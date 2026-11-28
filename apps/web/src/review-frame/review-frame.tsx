@@ -34,6 +34,12 @@ interface ReviewSession {
 }
 
 /** Project one host thread into the record the viewer paints and numbers. */
+// The artifact pane is untrusted content: it only needs where each thread is
+// anchored to report positions, never what reviewers wrote or a thread's state.
+function boardAnnotations(annotations: readonly ReviewAnnotation[]): Pick<ReviewAnnotation, "anchor" | "threadId">[] {
+  return annotations.slice(0, reviewAnchorRectLimit).map(({anchor, threadId}) => ({anchor, threadId}));
+}
+
 function toAnnotation(review: ReviewAnnotation): Annotation {
   const annotation: Annotation = {
     blockId: "",
@@ -140,7 +146,7 @@ export function ReviewFrame(): React.ReactNode {
         }
         if (reviewReaderReadySchema.safeParse(event.data).success) {
           pane.postMessage({type: "as-review-board-mode", enabled: boardMode.current, v: reviewProtocolVersion}, "*");
-          pane.postMessage({type: "as-review-board-annotations", annotations: reviewAnnotations.current.slice(0, reviewAnchorRectLimit), v: reviewProtocolVersion}, "*");
+          pane.postMessage({type: "as-review-board-annotations", annotations: boardAnnotations(reviewAnnotations.current), v: reviewProtocolVersion}, "*");
           return;
         }
         const scroll = comparisonScrollSchema.safeParse(event.data);
@@ -175,7 +181,7 @@ export function ReviewFrame(): React.ReactNode {
       }
       if (message.type === "as-review-annotations") {
         reviewAnnotations.current = message.annotations;
-        pane?.postMessage({type: "as-review-board-annotations", annotations: message.annotations.slice(0, reviewAnchorRectLimit), v: reviewProtocolVersion}, "*");
+        pane?.postMessage({type: "as-review-board-annotations", annotations: boardAnnotations(message.annotations), v: reviewProtocolVersion}, "*");
         const annotations = message.annotations.map(toAnnotation);
         setSession((current) =>
           current === null ? current : {...current, annotations}

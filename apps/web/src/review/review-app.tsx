@@ -149,6 +149,25 @@ function reviewShortcutBlocked(event: KeyboardEvent, allowInComposite: boolean):
   ].join(", ")) !== null;
 }
 
+// An arrow key belongs to whatever the browser would scroll with it: a focused
+// outline, status list, or drawer body that overflows along that axis keeps
+// the key instead of switching artifacts.
+function arrowScrollsFocusedRegion(event: KeyboardEvent): boolean {
+  const vertical = event.key === "ArrowDown" || event.key === "ArrowUp";
+  if (!vertical && event.key !== "ArrowLeft" && event.key !== "ArrowRight") return false;
+  let element = event.target instanceof Element ? event.target : null;
+  while (element !== null && element !== document.body && element !== document.documentElement) {
+    const style = window.getComputedStyle(element);
+    const overflow = vertical ? style.overflowY : style.overflowX;
+    const overflows = vertical
+      ? element.scrollHeight > element.clientHeight
+      : element.scrollWidth > element.clientWidth;
+    if ((overflow === "auto" || overflow === "scroll") && overflows) return true;
+    element = element.parentElement;
+  }
+  return false;
+}
+
 interface VersionListItem {
   readonly links: {readonly review: string; readonly version: string};
   readonly version: Version;
@@ -661,10 +680,14 @@ function ArtifactReview({
     comments: useRef<HTMLHeadingElement>(null),
     version: useRef<HTMLHeadingElement>(null),
   };
+  // The desktop board shows comments beside the document until the reader
+  // closes them; closing or reopening comments anywhere updates this choice.
+  const [boardCommentsDismissed, setBoardCommentsDismissed] = useState(false);
   const pendingDrawerFocusRef = useRef<{readonly name: DrawerName; readonly target: "heading" | "trigger"} | null>(null);
   const setDrawer = useCallback((name: DrawerName, open: boolean, moveFocus = false): void => {
     if (name === "catalog") setCatalogOpen(open);
-    else setRightDrawer((current) => open ? name : current === name ? null : current);
+    if (name === "comments") setBoardCommentsDismissed(!open);
+    if (name !== "catalog") setRightDrawer((current) => open ? name : current === name ? null : current);
     const others = drawerOrderRef.current.filter((entry) =>
       entry !== name && (!open || name === "catalog" || entry === "catalog"));
     drawerOrderRef.current = open ? [...others, name] : others;
@@ -674,6 +697,8 @@ function ArtifactReview({
   const [opening, setOpening] = useState(false);
   const [focusMode, setFocusMode] = useState(initialLocation.view === "focus");
   const [focusCommentsOpen, setFocusCommentsOpen] = useState(false);
+  const boardCommentsVisible = boardMode.enabled && boardWide && !focusMode && rightDrawer !== "version" && !boardCommentsDismissed;
+  const commentsDrawerShown = rightDrawer === "comments" || boardCommentsVisible;
   const [focusControlsCollapsed, setFocusControlsCollapsed] = useState(true);
   const [initialFocusCollapse, setInitialFocusCollapse] = useState(true);
   const [focusHint, setFocusHint] = useState(false);
@@ -710,7 +735,9 @@ function ArtifactReview({
   useEffect(() => {
     const pending = pendingDrawerFocusRef.current;
     if (pending === null) return;
-    const rendered = pending.name === "catalog" ? catalogOpen : rightDrawer === pending.name;
+    const rendered = pending.name === "catalog"
+      ? catalogOpen
+      : pending.name === "comments" ? commentsDrawerShown : rightDrawer === pending.name;
     if (rendered !== (pending.target === "heading")) return;
     pendingDrawerFocusRef.current = null;
     const target = pending.target === "heading"
@@ -1417,7 +1444,7 @@ function ArtifactReview({
       if (key === "c" || key === "]") {
         event.preventDefault();
         if (focusMode) setFocusCommentsOpen((current) => !current);
-        else setDrawer("comments", rightDrawer !== "comments", true);
+        else setDrawer("comments", !commentsDrawerShown, true);
         return;
       }
 
@@ -1438,7 +1465,7 @@ function ArtifactReview({
         : key === "k" || key === "arrowup" || key === "arrowleft"
           ? -1
           : 0;
-      if (direction === 0) return;
+      if (direction === 0 || arrowScrollsFocusedRegion(event)) return;
 
       event.preventDefault();
       stepArtifact(direction);
@@ -1448,6 +1475,7 @@ function ArtifactReview({
     return () => window.removeEventListener("keydown", handleReviewShortcut);
   }, [
     catalogOpen,
+    commentsDrawerShown,
     enterFocusMode,
     exitFocusMode,
     focusCommentsOpen,
@@ -1531,7 +1559,8 @@ function ArtifactReview({
     setSendRequested(true);
   };
   const toggleDrawer = (name: DrawerName): void => {
-    setDrawer(name, name === "catalog" ? !catalogOpen : rightDrawer !== name);
+    const shown = name === "catalog" ? catalogOpen : name === "comments" ? commentsDrawerShown : rightDrawer === name;
+    setDrawer(name, !shown);
   };
 
   const boardComparing = inspectorTab === "compare" && comparison !== null && sideBySide;
@@ -1540,7 +1569,6 @@ function ArtifactReview({
   // shows (as selecting a comment does) keeps the document, whose bridge only
   // reports changes, so the board must keep what it last reported.
   useEffect(() => {setBoardOutline([]); setBoardRects([]);}, [previewPath, selectedVersion?.version.id]);
-  const boardCommentsVisible = boardMode.enabled && boardWide && !focusMode && rightDrawer !== "version";
   return (
     <div
       data-board-mode={boardMode.enabled}
@@ -1765,7 +1793,7 @@ function ArtifactReview({
           />
           <button
             aria-controls="review-comments-drawer"
-            aria-expanded={rightDrawer === "comments" || boardCommentsVisible}
+            aria-expanded={commentsDrawerShown}
             aria-keyshortcuts="C ]"
             className="as-bar-button as-bar-button--line"
             onClick={() => toggleDrawer("comments")}
@@ -2258,7 +2286,7 @@ function ArtifactReview({
           <aside
             aria-labelledby="review-comments-drawer-title"
             className="as-drawer as-drawer--right as-comments-drawer"
-            hidden={rightDrawer !== "comments" && !boardCommentsVisible}
+            hidden={!commentsDrawerShown}
             id="review-comments-drawer"
           >
             <header className="as-drawer__head">

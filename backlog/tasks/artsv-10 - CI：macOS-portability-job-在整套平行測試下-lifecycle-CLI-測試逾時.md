@@ -1,10 +1,10 @@
 ---
 id: ARTSV-10
 title: CI：macOS portability job 在整套平行測試下 lifecycle CLI 測試逾時
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-11-27T18:44:05Z'
-updated_date: '2026-11-28T04:06:35Z'
+updated_date: '2026-11-28T16:48:23Z'
 labels: []
 dependencies:
   - ARTSV-9
@@ -34,4 +34,6 @@ PR #4（ARTSV-9）把 macOS job 從已停用的 macos-14 改成 macos-15 後，�
 2026-11-28：結論是 job 時間預算不夠，不是測試失敗。run 46051581432 的 pnpm check 在 9m15s 內通過（115/115 測試檔），之後 pnpm cache 冷啟動多出約 2 分鐘安裝，加上 cache save，超過 12 分鐘上限。PR #5 把 job 上限改成 20 分鐘，測試逾時不變。lifecycle-cli 30 s 逾時目前只出現過一次，列為剩下的風險。
 
 2026-11-28：PR #5 依 Scott 指示合併（f95caef），尚未有 CI 結果（Actions 停用）；AC2 待 Actions 恢復後確認。
+
+2026-11-29 合併後 main（6aab1c1）手動觸發 CI full：run 46164171996 通過，含 macOS portability 與 Full / Linux iteration gate；Security Scanning run 46164174840 通過。先前 Actions 一度回報停用，已自行恢復。
 <!-- SECTION:NOTES:END -->

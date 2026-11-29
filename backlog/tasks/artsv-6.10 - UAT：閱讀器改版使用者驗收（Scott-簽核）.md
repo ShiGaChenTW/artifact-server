@@ -4,7 +4,7 @@ title: UAT：閱讀器改版使用者驗收（Scott 簽核）
 status: In Progress
 assignee: []
 created_date: '2026-11-25T21:20:00Z'
-updated_date: '2026-11-28T01:29:24Z'
+updated_date: '2026-11-28T20:30:18Z'
 labels: []
 dependencies:
   - ARTSV-6.9
@@ -31,4 +31,6 @@ E2E 通過後，由 Scott 在接近正式的環境親手驗收：改版建置後
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-11-28：驗收清單 ~/Documents/-Inbox/2026-11-28_review_reader-redesign-uat.md 已產出（R01–R07），先在 8877 開發版跑並補種 UAT6 資料。查到 launchd 沒有 local.artifact-server、8787 被 atlas.cli 佔用，正式服務那一輪待 Scott 決定。
+
+2026-11-29 Scott 指示本次不做 UAT；任務保持未完成，ARTSV-6 與 ARTSV-7 的第 4 條驗收條件因此仍未勾選。
 <!-- SECTION:NOTES:END -->

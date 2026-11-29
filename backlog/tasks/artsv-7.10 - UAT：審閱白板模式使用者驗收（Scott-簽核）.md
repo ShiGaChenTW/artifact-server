@@ -4,7 +4,7 @@ title: UAT：審閱白板模式使用者驗收（Scott 簽核）
 status: To Do
 assignee: []
 created_date: '2026-11-25T21:21:00Z'
-updated_date: '2026-11-27T08:49:00Z'
+updated_date: '2026-11-28T20:30:18Z'
 labels: []
 dependencies:
   - ARTSV-7.8
@@ -34,4 +34,6 @@ ordinal: 45000
 
 <!-- SECTION:NOTES:BEGIN -->
 UAT清單與原版／示範／實作對照截圖已備妥：/Users/scottchen/Documents/-Inbox/2026-11-26_review_review-board-uat.md。全自動 gate 已通過。Safari／Chrome、觸控板、外接螢幕、本機與Tailscale實機驗收及Scott簽核保持待辦；本輪未更動正式launchd服務。
+
+2026-11-29 Scott 指示本次不做 UAT；任務保持未完成，ARTSV-6 與 ARTSV-7 的第 4 條驗收條件因此仍未勾選。
 <!-- SECTION:NOTES:END -->

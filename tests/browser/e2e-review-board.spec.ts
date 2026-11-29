@@ -223,6 +223,64 @@ test.describe("Review board", () => {
     await expect(drawer.getByRole("tabpanel")).not.toContainText("No comparison");
   });
 
+  test("UXR-009-B UXR-016-B: desktop board comments close and reopen from their trigger, key and close button", async () => {
+    const {page} = fixture;
+    await page.getByRole("button", {name: "Review board", exact: true}).click();
+    const drawer = page.locator("#review-comments-drawer");
+    const comments = page.getByRole("button", {name: /^Comments \d/u});
+    await expect(drawer).toBeVisible();
+    await expect(comments).toHaveAttribute("aria-expanded", "true");
+    await drawer.getByRole("button", {name: "Close comments", exact: true}).click();
+    await expect(drawer).toBeHidden();
+    await expect(comments).toHaveAttribute("aria-expanded", "false");
+    await expect(comments).toBeFocused();
+    await page.keyboard.press("c");
+    await expect(drawer).toBeVisible();
+    await expect(page.locator("#review-comments-drawer-title")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+    await expect(comments).toBeFocused();
+    await comments.click();
+    await expect(drawer).toBeVisible();
+    await expect(comments).toHaveAttribute("aria-expanded", "true");
+  });
+
+  test("UXR-011-F UXR-014-F: arrow keys scroll a focused board panel instead of switching artifacts", async () => {
+    const {page} = fixture;
+    await publishNew(fixture.server, fixture.installation, {accessSetting: "account_required", content, idempotencyKey: "board-report-second1", name: "Second board report"});
+    await page.reload();
+    await page.setViewportSize({width: 390, height: 844});
+    await page.getByRole("button", {name: "Review board", exact: true}).click();
+    const artifact = new URL(page.url()).searchParams.get("artifact");
+    const counts = page.locator(".as-board-cards dl");
+    await counts.focus();
+    await counts.press("ArrowDown");
+    await expect.poll(() => counts.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+    await counts.press("ArrowUp");
+    await expect.poll(() => counts.evaluate((node) => node.scrollTop)).toBe(0);
+    expect(new URL(page.url()).searchParams.get("artifact")).toBe(artifact);
+  });
+
+  test("UXR-017-F: the artifact pane receives thread anchors but never comment bodies or states", async () => {
+    const {page} = fixture;
+    const probe = await publishNew(fixture.server, fixture.installation, {
+      accessSetting: "account_required", idempotencyKey: "board-bridge-probe1", name: "Bridge probe",
+      content: '<!doctype html><title>Bridge probe</title><h1>Probe heading</h1><script>addEventListener("message",(event)=>{if(event.data&&event.data.type==="as-review-board-annotations")document.body.dataset.received=JSON.stringify(event.data.annotations)})</script>',
+    });
+    const thread = (await createThreadOverApi(fixture, {
+      artifactId: probe.body.artifact.id, versionId: probe.body.version.id,
+      body: "Private reviewer note", idempotencyKey: "board-bridge-probe-t1",
+      anchor: {htmlAnchor: {selector: "h1", tagName: "H1", text: "Probe heading"}, originalText: "Probe heading"},
+    })).id;
+    await page.goto(`${fixture.server.baseUrl}/review?project=prj_default&artifact=${probe.body.artifact.id}`);
+    const received = page.frameLocator("iframe.as-artifact-frame").frameLocator("iframe").locator("body");
+    await expect(received).toHaveAttribute("data-received", new RegExp(thread, "u"));
+    const payload = await received.getAttribute("data-received") ?? "";
+    expect(payload).not.toContain("Private reviewer note");
+    expect(payload).toContain('"anchor":');
+    expect(payload).not.toMatch(/"(?:body|state)":/u);
+  });
+
   test("UXR-012-F UXR-013-F UXR-014-F UXR-015-F UXR-016-F: narrow board and storage failure recover", async () => {
     const {page} = fixture;
     await page.emulateMedia({reducedMotion: "reduce"});

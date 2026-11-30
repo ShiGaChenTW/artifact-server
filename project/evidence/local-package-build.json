@@ -9,8 +9,8 @@
     "node": ">=24.12.0"
   },
   "schemaVersion": 1,
-  "sha256": "a964683e2d0a9c5949651fef84174d9b3826a883f9199d6cb263ac842e3199b3",
-  "sizeBytes": 35585224,
+  "sha256": "cf82794a2bd51065ad75dd934b7d47feadd8da48d9855e409471565d23dcf02d",
+  "sizeBytes": 35580279,
   "verification": {
     "node": "v24.15.0",
     "platform": "darwin",

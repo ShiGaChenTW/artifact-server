@@ -8,6 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import {withReaderBridge} from "./reader-bridge.ts";
 import {withComparisonScroll} from "./comparison-scroll.ts";
 import { withBaseHref } from "./base-href.ts";
+import { withFallbackTokens } from "./fallback-tokens.ts";
 import {
   comparisonScrollSchema,
   frameMessageSchema,
@@ -61,7 +62,8 @@ function toAnnotation(review: ReviewAnnotation): Annotation {
 }
 
 function sessionFrom(init: ReviewInit): ReviewSession {
-  const html = withReaderBridge(withBaseHref(init.html, init.baseHref));
+  // Fallback tokens go in first so the base element is still prepended ahead of them.
+  const html = withReaderBridge(withBaseHref(withFallbackTokens(init.html), init.baseHref));
   return {
     annotateModeActive: init.annotateModeActive ?? true,
     annotations: init.annotations.map(toAnnotation),

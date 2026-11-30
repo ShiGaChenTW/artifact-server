@@ -5926,5 +5926,5 @@ requirements:
         tests: [UXR-018-B, UXR-018-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-11-30T05:28:47.630Z"
+        recorded_at: "2026-11-30T06:09:56.747Z"
     depends_on: [UXR-009]

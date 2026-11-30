@@ -1,10 +1,10 @@
 ---
 id: ARTSV-13
 title: 審閱畫面：HTML 未定義的設計變數補預設值
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-11-30T17:09:28Z'
-updated_date: '2026-11-30T17:28:00Z'
+updated_date: '2026-11-30T20:37:34Z'
 labels:
   - review
 dependencies: []
@@ -30,4 +30,6 @@ Scott 2026-12-01：HTML artifact 用了外部 host 才提供的 CSS 變數（--c
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-01 verify:iteration exit 0；UXR-020 單元＋瀏覽器測試通過。等 Scott 確認後合併。
+
+2026-12-01 PR #11 合併（a79d38b），正式版已更新。
 <!-- SECTION:NOTES:END -->

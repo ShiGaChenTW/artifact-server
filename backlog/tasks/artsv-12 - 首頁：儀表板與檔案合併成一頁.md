@@ -1,10 +1,10 @@
 ---
 id: ARTSV-12
 title: 首頁：儀表板與檔案合併成一頁
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-11-30T16:01:43Z'
-updated_date: '2026-11-30T16:41:52Z'
+updated_date: '2026-11-30T20:37:33Z'
 labels:
   - ui-redesign
 dependencies: []
@@ -37,4 +37,6 @@ Scott 2026-12-01：儀表板和檔案列表合併成同一頁，頁名「首頁�
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-01 實作完成，等 Scott 看畫面。verify:iteration exit 0；瀏覽器 104/104；新增 UXR-019（tests/browser/home.spec.ts）。與示意圖差異：「需要你處理」三格點開是項目清單，不是篩選檔案列表（檔案 API 不能依這三種狀態篩選）。
+
+2026-12-01 PR #10 合併（1bd9483），正式版已更新。
 <!-- SECTION:NOTES:END -->

@@ -5922,4 +5922,9 @@ requirements:
         result: pass
         run: project/evidence/review-board-impeccable.json
         recorded_at: "2026-11-26T19:18:04.494Z"
+      - deployment: local
+        tests: [UXR-018-B, UXR-018-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-11-30T05:28:47.630Z"
     depends_on: [UXR-009]

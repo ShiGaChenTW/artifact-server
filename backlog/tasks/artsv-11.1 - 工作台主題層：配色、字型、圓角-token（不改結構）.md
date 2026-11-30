@@ -1,10 +1,11 @@
 ---
 id: ARTSV-11.1
 title: 工作台主題層：配色、字型、圓角 token（不改結構）
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-30T05:23:58Z'
+updated_date: '2026-11-30T05:43:27Z'
 labels:
   - ui-redesign
 dependencies: []
@@ -22,8 +23,14 @@ ordinal: 52000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 theme-workbench 淺深兩套都通過 UXR-018 的對比檢查（文字 4.5:1、控制邊界 3:1）
-- [ ] #2 沒有存過配色或存了未知值時預設為工作台，舊配色仍可選並持續保存
-- [ ] #3 產品規格與 ledger 的 UXR-018 改寫為三種配色、預設工作台，測試與證據更新
-- [ ] #4 pnpm verify:iteration 通過
+- [x] #1 theme-workbench 淺深兩套都通過 UXR-018 的對比檢查（文字 4.5:1、控制邊界 3:1）
+- [x] #2 沒有存過配色或存了未知值時預設為工作台，舊配色仍可選並持續保存
+- [x] #3 產品規格與 ledger 的 UXR-018 改寫為三種配色、預設工作台，測試與證據更新
+- [x] #4 pnpm verify:iteration 通過
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-11-30：新增 apps/web/src/themes/workbench.css（淺深兩套），review-palette.ts 改成三種配色、預設工作台；UXR-018 規格與 ledger 改寫並附 browser.json 證據。依 UXR-018 的 3:1 規則，控制邊界 --color-rule 用 #6B6E7D（深）／#80838F（淺），參考風格的 #22232A 細線放 --color-track。淺色版是依同一規則推導的，提案只畫了深色。verify:iteration exit 0（瀏覽器 104 項通過）。主要按鈕還沒改成膠囊形狀，留給 11.2/11.3 的元件改寫。
+<!-- SECTION:NOTES:END -->

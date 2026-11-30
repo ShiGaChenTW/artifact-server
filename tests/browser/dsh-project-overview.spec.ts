@@ -56,8 +56,10 @@ function projectRow(target: Page, projectId: string) {
   return target.locator(`tr[data-project-id="${projectId}"]`);
 }
 
+/** Overview is a Home tab with its own URL (ARTSV-12); following it keeps the scope. */
 async function openOverview(target: Page, label: string): Promise<void> {
-  await target.getByRole("tab", {name: label}).click();
+  await target.getByRole("link", {name: label, exact: true}).click();
+  await target.waitForURL(/\/review\/dashboard\/overview/u);
 }
 
 async function expectNoPageScroll(target: Page): Promise<void> {
@@ -95,7 +97,7 @@ test.describe("DSH dashboard project overview", () => {
     const alpha = projectRow(target, projects.alpha);
     await expect(alpha.getByRole("rowheader")).toHaveText("Alpha");
     await expect(alpha.getByRole("cell")).toHaveText([
-      "DashboardFiles", "2", "22 in 7 days", /now|ago/u, "1", "0", "0", /B$/u,
+      "ActivityFiles", "2", "22 in 7 days", /now|ago/u, "1", "0", "0", /B$/u,
     ]);
     await expect(projectRow(target, projects.empty).getByRole("rowheader")).toHaveText("EmptyEmpty");
     await expect(projectRow(target, projects.empty).getByRole("cell").nth(3)).toHaveText("None yet");
@@ -115,8 +117,8 @@ test.describe("DSH dashboard project overview", () => {
     expect((await axe()).violations).toEqual([]);
 
     // The drill-down links are reachable by keyboard alone.
-    await target.getByRole("tab", {name: "Overview"}).focus();
-    const dashboardLink = target.getByRole("link", {name: "Alpha dashboard"});
+    await target.getByRole("link", {name: "Overview", exact: true}).focus();
+    const dashboardLink = target.getByRole("link", {name: "Alpha activity"});
     let reached = false;
     for (let presses = 0; presses < 40 && !reached; presses += 1) {
       // Tabbing is sequential by nature: each press depends on the previous focus.
@@ -131,9 +133,9 @@ test.describe("DSH dashboard project overview", () => {
     const assertAlphaScope = async () => {
       await expect(target.getByRole("combobox", {name: "Project"})).toHaveValue(projects.alpha);
       await expect(target.getByRole("button", {name: "7 days"})).toHaveAttribute("aria-pressed", "true");
-      const recent = target.getByRole("region", {name: "Recent artifacts"}).getByRole("link");
-      await expect(recent).toHaveCount(2);
-      await expect(recent.filter({hasText: "Beta report"})).toHaveCount(0);
+      const artifacts = target.getByRole("region", {name: "Summary"}).locator(".as-home-summary__cell")
+        .filter({has: target.locator("dt").getByText("Artifacts", {exact: true})}).locator("dd");
+      await expect(artifacts).toHaveText("2");
     };
     await assertAlphaScope();
     await target.reload();
@@ -171,7 +173,7 @@ test.describe("DSH dashboard project overview", () => {
       await expect(region.getByText(/整台伺服器去重後實際儲存/u)).toBeVisible();
       await expect(projectRow(target, projects.empty).locator(".as-project-table__mark")).toHaveText("空專案");
       await expectNoPageScroll(target);
-      const link = target.getByRole("link", {name: "Alpha 的儀表板"});
+      const link = target.getByRole("link", {name: "Alpha 的活動"});
       await link.focus();
       await expect(link).toBeFocused();
       await expect(link).toBeInViewport();
@@ -193,11 +195,10 @@ test.describe("DSH dashboard project overview", () => {
       await held;
       await route.continue();
     });
-    await target.goto(`${fixture.server.baseUrl}/review/dashboard`);
+    await target.goto(`${fixture.server.baseUrl}/review/dashboard/overview`);
     await expect(target.getByLabel("Loading dashboard")).toHaveAttribute("aria-busy", "true");
     await expect(target.locator("tr[data-project-id]")).toHaveCount(0);
     release();
-    await openOverview(target, "Overview");
     await expect(projectRow(target, projects.alpha)).toBeVisible();
     await target.unrouteAll({behavior: "wait"});
 

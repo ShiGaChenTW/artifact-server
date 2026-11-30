@@ -34,9 +34,10 @@ test.describe("Files page", () => {
       await localLogin(fixture);
       const {page} = fixture;
 
-      await page.getByRole("navigation", {name: "Primary"}).getByRole("link", {name: "Files"}).click();
+      await page.getByRole("navigation", {name: "Primary"}).getByRole("link", {name: "Home"}).click();
       await expect(page).toHaveURL(/\/review\/files/u);
-      await expect(page.getByRole("heading", {name: "Files", exact: true, level: 1})).toBeVisible();
+      await expect(page.getByRole("heading", {name: "Home", exact: true, level: 1})).toBeVisible();
+      await expect(page.getByRole("navigation", {name: "Home sections"}).getByRole("link", {name: /^Files/u})).toHaveAttribute("aria-current", "page");
       await expect(rows(page)).toHaveCount(4);
       await page.getByRole("combobox", {name: "Kind"}).selectOption("markdown");
       await page.getByRole("searchbox", {name: "Search names and tags"}).fill("notes");
@@ -81,7 +82,7 @@ test.describe("Files page", () => {
       await page.getByRole("toolbar", {name: "Selection actions"}).getByRole("button", {name: "Move to Trash"}).click();
       await expect(rows(page)).toHaveCount(2);
       await page.getByRole("link", {name: "Trash"}).click();
-      await expect(page).toHaveURL(/\/review\/files\/trash$/u);
+      await expect(page).toHaveURL(/\/review\/files\/trash(?:\?project=[^&]+)?$/u);
       const trashed = page.getByRole("row").filter({hasText: "Beta notes"});
       await trashed.getByRole("button", {name: "Purge Beta notes"}).click();
       const purge = page.getByRole("dialog", {name: "Purge Beta notes?"});
@@ -104,7 +105,7 @@ test.describe("Files page", () => {
       try {
         const zh = await zhContext.newPage();
         await zh.goto(`${server.baseUrl}/review/files`);
-        await expect(zh.getByRole("heading", {name: "檔案", exact: true, level: 1})).toBeVisible();
+        await expect(zh.getByRole("heading", {name: "首頁", exact: true, level: 1})).toBeVisible();
         await expect(zh.getByRole("combobox", {name: "類型"})).toBeVisible();
       } finally {
         await zhContext.close();
@@ -155,7 +156,7 @@ test.describe("Files page", () => {
 
       await page.setViewportSize({width: 1280, height: 800});
       await page.goto(`${server.baseUrl}/review`);
-      await expect(page.getByRole("navigation", {name: "Primary"}).getByRole("link", {name: "Files"})).toBeVisible();
+      await expect(page.getByRole("navigation", {name: "Primary"}).getByRole("link", {name: "Home"})).toBeVisible();
       await expect(page.getByRole("navigation", {name: "Folders"})).toHaveCount(0);
     } finally {
       await stopBrowserFixture(fixture);
@@ -184,10 +185,11 @@ test.describe("Files page", () => {
         const page = await context.newPage();
         await page.goto(`${applicationOrigin}/auth/login?returnTo=%2Freview`);
         await expect(page.getByRole("heading", {name: "Remote fixture", exact: true})).toBeVisible();
-        await expect(page.getByRole("navigation", {name: "Primary"}).getByRole("link", {name: "Files"})).toHaveCount(0);
+        // Without the file overview, Home opens on its Activity tab instead.
+        await expect(page.getByRole("navigation", {name: "Primary"}).getByRole("link", {name: "Home"})).toHaveAttribute("href", /^\/review\/dashboard(?:\?|$)/u);
         await page.goto(`${applicationOrigin}/review/files`);
         await expect(page.getByRole("heading", {name: "Remote fixture", exact: true})).toBeVisible();
-        await expect(page.getByRole("heading", {name: "Files", exact: true})).toHaveCount(0);
+        await expect(page.getByRole("heading", {name: "Home", exact: true})).toHaveCount(0);
         await expect(page.getByRole("checkbox", {name: /^Select /u})).toHaveCount(0);
       } finally {
         await server.stop();

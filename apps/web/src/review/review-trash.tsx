@@ -12,7 +12,8 @@ import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "@/c
 import {folderText} from "@/i18n/messages/folders";
 import {trashText} from "@/i18n/messages/trash";
 import {errorMessage, formatTimestamp} from "@/lib/presentation";
-import {AppTopBar, FilesSectionHeader} from "./app-shell.tsx";
+import {HomeHead, useHomeScope, useInsights} from "../home/home-head.tsx";
+import {AppTopBar} from "./app-shell.tsx";
 
 type Dialogs =
   | {readonly kind: "purge"; readonly item: TrashedItem}
@@ -25,14 +26,17 @@ type Loaded =
 
 /** Trashed artifacts and folder groups across projects, with Recover and Purge. */
 export function TrashPage({
-  capabilities, onThemeChange, projects, theme,
+  capabilities, onThemeChange, principalId, projects, theme,
 }: {
   readonly capabilities: Session["capabilities"];
   readonly onThemeChange: () => void;
+  readonly principalId: string;
   readonly projects: readonly Project[];
   readonly theme: "dawn" | "moon";
 }) {
   const [loaded, setLoaded] = useState<Loaded>({status: "loading"});
+  const [scope, setScope] = useHomeScope();
+  const insights = useInsights(scope);
   const [attempt, setAttempt] = useState(0);
   const [pending, setPending] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -102,14 +106,18 @@ export function TrashPage({
 
   return (
     <div className="as-page">
-      <AppTopBar area="files" capabilities={capabilities} onThemeChange={onThemeChange} theme={theme} />
+      <AppTopBar area="home" capabilities={capabilities} onThemeChange={onThemeChange} projectId={scope.projectId} theme={theme} />
       <div className="as-page__scroll">
       <main className="as-page__wrap" id="main-content">
-        <FilesSectionHeader
+        <HomeHead
           capabilities={capabilities}
           counts={loaded.status === "ready" ? {trash: loaded.items.length} : {}}
           current="trash"
-          title={trashText.title}
+          insights={insights}
+          onScopeChange={setScope}
+          principalId={principalId}
+          projects={projects}
+          scope={scope}
         />
         <p className="as-page-description">{trashText.description}</p>
         <p aria-live="polite" className="as-files-status" role="status">{notice}</p>

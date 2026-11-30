@@ -141,20 +141,27 @@ test.describe("Review interface refinements", () => {
     await nextVersion(fixture, release, "New release");
     await publish(fixture, "Third publish");
     await page.goto(`${fixture.server.baseUrl}/review/dashboard`);
-    const band = page.getByRole("region", {name: "Needs you"});
-    await expect(band.locator("dt + dd")).toHaveText(["1", "1", "1"]);
+    // ARTSV-12: the three attention counts lead the Home summary row on every tab.
+    const band = page.getByRole("region", {name: "Summary"});
+    await expect(band.locator(".as-home-summary__cell[data-kind] dd")).toHaveText(["1", "1", "1"]);
     const group = page.locator("summary").filter({hasText: /3.*publish/iu});
     await expect(group).toHaveCount(1);
     await group.click();
     await expect(group.locator("..").getByRole("link")).toHaveCount(3);
-    expect((await new AxeBuilder({page}).include("section[aria-labelledby='dashboard-attention-title']")
-      .withTags(["wcag2a", "wcag2aa"]).analyze()).violations).toEqual([]);
+    const axe = () => new AxeBuilder({page}).include("section.as-home-summary").withTags(["wcag2a", "wcag2aa"]).analyze();
+    expect((await axe()).violations).toEqual([]);
     await page.getByRole("button", {name: "Use light theme"}).click();
-    expect((await new AxeBuilder({page}).include("section[aria-labelledby='dashboard-attention-title']")
-      .withTags(["wcag2a", "wcag2aa"]).analyze()).violations).toEqual([]);
-    const links = await band.getByRole("link").evaluateAll((elements) =>
-      elements.map((element) => element.getAttribute("href"))
-    );
+    expect((await axe()).violations).toEqual([]);
+    // Each count opens the list of its items; the lists are read one after another.
+    const links: (string | null)[] = [];
+    for (const name of ["Awaiting you, 1", "New versions, 1", "Failed dispatches, 1"]) {
+      // eslint-disable-next-line no-await-in-loop
+      await band.getByRole("button", {name}).click();
+      // eslint-disable-next-line no-await-in-loop
+      await expect(band.getByRole("list").getByRole("link")).toHaveCount(1);
+      // eslint-disable-next-line no-await-in-loop
+      links.push(await band.getByRole("list").getByRole("link").getAttribute("href"));
+    }
     expect(links).toHaveLength(3);
     await links.reduce<Promise<void>>(async (previous, link, index) => {
       await previous;
@@ -175,7 +182,7 @@ test.describe("Review interface refinements", () => {
       Object.defineProperty(window, "localStorage", {get: () => {throw new Error("Storage blocked");}});
     });
     await page.goto(`${fixture.server.baseUrl}/review/dashboard`);
-    await expect(page.getByRole("region", {name: "需要你處理"}).locator("dt + dd"))
+    await expect(page.getByRole("region", {name: "摘要"}).locator(".as-home-summary__cell[data-kind] dd"))
       .toHaveText(["0", "未知", "0"]);
   });
 

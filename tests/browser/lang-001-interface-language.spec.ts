@@ -42,11 +42,11 @@ test.describe("LANG-001 interface language", () => {
 
       await page.goto(`${fixture.server.baseUrl}/review/dashboard`);
       await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hant-TW");
-      await expect(page.getByRole("heading", {level: 1, name: "儀表板"})).toBeVisible();
+      await expect(page.getByRole("heading", {level: 1, name: "首頁"})).toBeVisible();
 
       await page.getByRole("button", {name: "Switch to English"}).click();
       await expect(page.locator("html")).toHaveAttribute("lang", "en");
-      await expect(page.getByRole("heading", {level: 1, name: "Dashboard"})).toBeVisible();
+      await expect(page.getByRole("heading", {level: 1, name: "Home"})).toBeVisible();
 
       // The choice holds across screens and reloads.
       await page.goto(`${fixture.server.baseUrl}/review/settings/projects`);
@@ -71,7 +71,7 @@ test.describe("LANG-001 interface language", () => {
         }, stored);
         await page.goto(`${unknown.server.baseUrl}/review/dashboard`);
         await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hant-TW");
-        await expect(page.getByRole("heading", {level: 1, name: "儀表板"})).toBeVisible();
+        await expect(page.getByRole("heading", {level: 1, name: "首頁"})).toBeVisible();
       };
       await opensInChinese("fr");
       await opensInChinese("EN");

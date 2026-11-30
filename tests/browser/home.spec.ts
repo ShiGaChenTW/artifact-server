@@ -1,0 +1,102 @@
+import {AxeBuilder} from "@axe-core/playwright";
+import {expect, test, type Page} from "@playwright/test";
+
+import {publishNew} from "../support/publishing.js";
+import {localLogin, startBrowserFixture, stopBrowserFixture, type BrowserFixture} from "./browser-fixture.js";
+
+/** The Home tabs in the order the head shows them on a local installation. */
+const tabs = [
+  {name: "Files", path: "/review/files"},
+  {name: "Activity", path: "/review/dashboard"},
+  {name: "Overview", path: "/review/dashboard/overview"},
+  {name: "Storage", path: "/review/dashboard/storage"},
+  {name: "Trash", path: "/review/files/trash"},
+] as const;
+
+function summaryValue(page: Page, label: string) {
+  return page.getByRole("region", {name: "Summary"}).locator(".as-home-summary__cell")
+    .filter({has: page.locator("dt").getByText(label, {exact: true})}).locator("dd");
+}
+
+test.describe("UXR-019 Home", () => {
+  let fixture: BrowserFixture;
+
+  test.beforeEach(async ({browser}) => {
+    fixture = await startBrowserFixture(browser);
+    await publishNew(fixture.server, fixture.installation, {
+      accessSetting: "account_required",
+      content: "<main>Home report</main>",
+      idempotencyKey: "home-browser-report",
+      name: "Home report",
+    });
+    await localLogin(fixture);
+  });
+
+  test.afterEach(async () => {
+    await stopBrowserFixture(fixture);
+  });
+
+  test("UXR-019-B: Review and Home are the two areas, and every Home tab shares one head, scope, and summary", async () => {
+    const {page} = fixture;
+    const primary = page.getByRole("navigation", {name: "Primary"});
+    await expect(primary.getByRole("link")).toHaveText(["Review", "Home"]);
+    await primary.getByRole("link", {name: "Home"}).click();
+    await expect(page).toHaveURL(/\/review\/files/u);
+
+    const sections = page.getByRole("navigation", {name: "Home sections"});
+    await expect(sections.getByRole("link")).toHaveCount(tabs.length);
+    // The files toolbar no longer repeats the shared project choice.
+    await expect(page.getByRole("region", {name: "Filters"}).getByRole("combobox", {name: "Project"})).toHaveCount(0);
+
+    // A window chosen on one tab follows every tab link and survives a refresh.
+    await page.getByRole("button", {name: "7 days"}).click();
+    await expect(page).toHaveURL(/window=7d/u);
+    for (const tab of tabs) {
+      // Each tab is a separate page load; they are visited in order.
+      // eslint-disable-next-line no-await-in-loop
+      await sections.getByRole("link", {name: new RegExp(`^${tab.name}`, "u")}).click();
+      // eslint-disable-next-line no-await-in-loop
+      await expect(page).toHaveURL(new RegExp(`${tab.path}\\?(?:.*&)?window=7d`, "u"));
+      // eslint-disable-next-line no-await-in-loop
+      await expect(page.getByRole("heading", {level: 1, name: "Home"})).toBeVisible();
+      // eslint-disable-next-line no-await-in-loop
+      await expect(sections.getByRole("link", {name: new RegExp(`^${tab.name}`, "u")})).toHaveAttribute("aria-current", "page");
+      // eslint-disable-next-line no-await-in-loop
+      await expect(page.getByRole("button", {name: "7 days"})).toHaveAttribute("aria-pressed", "true");
+      // eslint-disable-next-line no-await-in-loop
+      await expect(summaryValue(page, "Artifacts")).toHaveText("1");
+    }
+    await page.reload();
+    await expect(page.getByRole("button", {name: "7 days"})).toHaveAttribute("aria-pressed", "true");
+    expect((await new AxeBuilder({page}).include("main").withTags(["wcag2a", "wcag2aa"]).analyze()).violations).toEqual([]);
+  });
+
+  test("UXR-019-F: unreadable insights leave the file list working and never read as zeros", async ({browser}) => {
+    const {page} = fixture;
+    await page.route("**/api/v1/insights?*", (route) => route.fulfill({
+      json: {error: {code: "INTERNAL_ERROR", message: "Insights failed."}},
+      status: 500,
+    }));
+    await page.goto(`${fixture.server.baseUrl}/review/files`);
+    await expect(page.getByRole("row").filter({hasText: "Home report"})).toHaveCount(1);
+    await expect(summaryValue(page, "Artifacts")).toHaveText("Unavailable");
+    await expect(summaryValue(page, "Stored")).toHaveText("Unavailable");
+
+    // A 390-pixel phone keeps the head and summary inside the page width.
+    const phone = await browser.newContext({viewport: {height: 844, width: 390}});
+    try {
+      const narrow = await phone.newPage();
+      await narrow.goto(fixture.server.baseUrl);
+      await narrow.goto(`${fixture.server.baseUrl}/review/dashboard`);
+      await expect(narrow.getByRole("heading", {level: 1, name: "首頁"})).toBeVisible();
+      await expect(narrow.getByRole("region", {name: "摘要"})).toBeVisible();
+      expect(await narrow.evaluate(() => {
+        const scroller = document.querySelector(".as-page__scroll");
+        return document.documentElement.scrollWidth <= window.innerWidth &&
+          (scroller === null || scroller.scrollWidth <= scroller.clientWidth);
+      })).toBe(true);
+    } finally {
+      await phone.close();
+    }
+  });
+});

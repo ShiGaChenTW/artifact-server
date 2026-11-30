@@ -11,7 +11,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {dashboardText} from "@/i18n/messages/dashboard";
-import {readerText} from "@/i18n/messages/reader";
 import {formatBytes, formatRelativeTime, formatTimestamp} from "@/lib/presentation";
 import {GrowthChart, TagChart} from "./dashboard-charts.tsx";
 import {
@@ -117,47 +116,6 @@ function Subheading({children}: {readonly children: ReactNode}) {
 
 export function Quiet({children}: {readonly children: ReactNode}) {
   return <p className="as-dashboard-quiet">{children}</p>;
-}
-
-/** The latest artifacts as a divided list, each with its version number. */
-export function RecentArtifacts({
-  insights,
-  now,
-  onShowOverview,
-  projectNames,
-}: {
-  readonly insights: Insights;
-  readonly now: number;
-  readonly onShowOverview: () => void;
-  readonly projectNames: ReadonlyMap<string, string>;
-}) {
-  const recent = insights.overview.recentArtifacts.slice(0, 5);
-  return (
-    <section aria-labelledby="dashboard-recent-title" className="as-dashboard-section">
-      <div className="as-dashboard-section__head">
-        <h2 id="dashboard-recent-title">{readerText.dashboard.recent}</h2>
-        <button className="as-dashboard-link as-dashboard-section__aside" onClick={onShowOverview} type="button">
-          {readerText.dashboard.viewOverview}
-        </button>
-      </div>
-      {recent.length === 0 ? <Quiet>{overviewText.noArtifacts}</Quiet> : (
-        <ul className="as-recent">
-          {recent.map((artifact) => (
-            <li key={artifact.artifactId}>
-              <a href={artifactReviewHref(artifact.projectId, artifact.artifactId)}>
-                <span className="as-recent__name">{artifact.name}</span>
-                <span className="as-recent__meta">
-                  <span>{projectNames.get(artifact.projectId) ?? artifact.projectId}</span>
-                  <span title={formatTimestamp(artifact.latestVersionAt)}>{formatRelativeTime(artifact.latestVersionAt, now)}</span>
-                </span>
-                <span className="as-version-number">v{artifact.latestVersionNumber}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
 }
 
 /** What exists, what changed recently, and how it is tagged. */

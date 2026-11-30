@@ -1,5 +1,5 @@
 {
-  "clusterReadyMilliseconds": 26761.882458,
+  "clusterReadyMilliseconds": 26586.980084,
   "helmVersion": "v4.2.3+g43e8b7f",
   "imageRevision": "614b98b539b7d6a241d2e65f660389763a47528b",
   "kindNodeImage": "kindest/node:v1.36.1@sha256:3489c7674813ba5d8b1a9977baea8a6e553784dab7b84759d1014dbd78f7ebd5",
@@ -33,16 +33,16 @@
       "platform": "linux/arm64"
     }
   },
-  "measuredAt": "2026-11-30T16:41:20.376Z",
-  "providerReadyMilliseconds": 3297.3899579999998,
+  "measuredAt": "2026-11-30T17:27:25.376Z",
+  "providerReadyMilliseconds": 3023.5883749999994,
   "readBaseline": {
     "completedRequests": 40,
-    "elapsedMilliseconds": 73.07341700000688,
-    "p95Milliseconds": 71.02324999999837,
-    "requestsPerSecond": 547.3946838971035
+    "elapsedMilliseconds": 270.0384160000249,
+    "p95Milliseconds": 254.14433399995323,
+    "requestsPerSecond": 148.12707240882466
   },
-  "replacementMilliseconds": 6867.518874999994,
+  "replacementMilliseconds": 7764.47775000002,
   "replicas": 2,
-  "rolloutMilliseconds": 16181.017041999992,
-  "startupMilliseconds": 10183.949000000008
+  "rolloutMilliseconds": 153069.862583,
+  "startupMilliseconds": 10572.535791999995
 }

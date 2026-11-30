@@ -64,37 +64,40 @@
 
 :root.theme-workbench.dark {
   color-scheme: dark;
-  --color-paper: #09090B;
-  --color-paper-2: #0E0E11;
-  --color-paper-3: #0B0B0E;
-  --color-panel: #0E0E11;
-  --color-hover: #17181C;
-  --color-stage: #050506;
-  --color-surround: #050506;
+  /* 2026-11-30 Scott: the first pass (#09090B) read too black. Lifted to a
+     soft charcoal with a faint cool cast; hierarchy still comes from
+     hairlines and one step of surface lift, not from shadows. */
+  --color-paper: #1A1B20;
+  --color-paper-2: #202127;
+  --color-paper-3: #1D1E23;
+  --color-panel: #202127;
+  --color-hover: #2A2C33;
+  --color-stage: #131418;
+  --color-surround: #131418;
   --color-sheet: #FFFFFF;
-  --color-ink: #EDEDF0;
-  --color-ink-2: #C4C6D0;
-  --color-muted: #8F92A3;
-  --color-rule: #6B6E7D;
-  --color-rule-2: #6B6E7D;
-  --color-track: #22232A;
+  --color-ink: #EEEFF3;
+  --color-ink-2: #C9CBD4;
+  --color-muted: #9A9DAD;
+  --color-rule: #7C7F8E;
+  --color-rule-2: #7C7F8E;
+  --color-track: #30323A;
   --color-accent: #FFFFFF;
-  --color-accent-hover: #E9E9ED;
-  --color-accent-ink: #09090B;
-  --color-accent-soft: #17181C;
-  --color-focus: #C4C6D0;
-  --color-cool: #7FD1E0;
-  --color-cool-soft: #10222A;
-  --color-warn: #E5A54B;
-  --color-ok: #48BB78;
-  --color-ok-soft: #10261A;
-  --color-bad: #F08A73;
-  --color-bad-soft: #2E1612;
-  --color-error: #F08A73;
-  --color-success: #48BB78;
-  --color-scrim: rgb(0 0 0 / 0.6);
+  --color-accent-hover: #E6E7EC;
+  --color-accent-ink: #1A1B20;
+  --color-accent-soft: #2A2C33;
+  --color-focus: #C9CBD4;
+  --color-cool: #86D3E2;
+  --color-cool-soft: #1E2F36;
+  --color-warn: #E8AC55;
+  --color-ok: #5CC489;
+  --color-ok-soft: #1C3127;
+  --color-bad: #F29580;
+  --color-bad-soft: #3A2220;
+  --color-error: #F29580;
+  --color-success: #5CC489;
+  --color-scrim: rgb(0 0 0 / 0.55);
   --color-overlay-shadow: rgb(0 0 0 / 0);
-  --color-kbd: #09090B;
+  --color-kbd: #1A1B20;
   /* Dark layers separate with a hairline, never a shadow. */
-  --shadow-overlay: 0 0 0 1px #22232A;
+  --shadow-overlay: 0 0 0 1px #30323A;
 }

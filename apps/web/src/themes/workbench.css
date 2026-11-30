@@ -101,3 +101,152 @@
   /* Dark layers separate with a hairline, never a shadow. */
   --shadow-overlay: 0 0 0 1px #30323A;
 }
+
+/*
+ * Workbench buttons (Scott 2026-11-30: buttons must match the workbench).
+ * Reference: Reflag's compact pill. One filled pill per area is the primary
+ * action (`--color-accent`, white on charcoal); everything else is a quiet
+ * text control that gains a soft surface on hover. Pressed modes read as an
+ * underlined tab, not a boxed toggle. Scoped to this palette so Reader and
+ * Borderloop keep their own controls.
+ */
+:root.theme-workbench .as-bar-button,
+:root.theme-workbench .as-button,
+:root.theme-workbench .as-icon-button,
+:root.theme-workbench .as-palette-select {
+  border-radius: var(--radius-pill);
+}
+
+:root.theme-workbench .as-bar-button {
+  color: var(--color-ink-2);
+  font-weight: 500;
+  height: 32px;
+  padding: 0 12px;
+}
+
+:root.theme-workbench .as-bar-button:hover:not(:disabled) {
+  background: var(--color-hover);
+  color: var(--color-ink);
+}
+
+:root.theme-workbench .as-bar-button[aria-expanded="true"],
+:root.theme-workbench .as-bar-button[aria-pressed="true"] {
+  background: var(--color-hover);
+  border-color: transparent;
+  color: var(--color-ink);
+}
+
+:root.theme-workbench .as-bar-button--line,
+:root.theme-workbench .as-button--secondary {
+  border-color: var(--color-rule);
+  color: var(--color-ink);
+}
+
+/* The primary pill: filled, medium weight, no border of its own. */
+:root.theme-workbench .as-bar-button--accent,
+:root.theme-workbench .as-button--primary {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-weight: 500;
+  padding: 0 14px;
+}
+
+:root.theme-workbench .as-bar-button--accent:hover:not(:disabled),
+:root.theme-workbench .as-button--primary:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
+  color: var(--color-accent-ink);
+}
+
+:root.theme-workbench .as-bar-button--accent .as-bar-button__count {
+  color: inherit;
+  opacity: 0.7;
+}
+
+:root.theme-workbench .as-bar-button--icon,
+:root.theme-workbench .as-icon-button {
+  border-radius: 50%;
+  width: 32px;
+}
+
+:root.theme-workbench .as-button--danger {
+  background: var(--color-bad-soft);
+  border-color: transparent;
+  color: var(--color-bad);
+}
+
+/* Mode switches (Read / Review board, Annotate / Interact) become tabs. */
+:root.theme-workbench .as-segmented {
+  border: 0;
+  gap: 4px;
+  padding: 0;
+}
+
+:root.theme-workbench .as-segmented .as-bar-button {
+  background: transparent;
+  border-radius: 0;
+  color: var(--color-muted);
+  height: 32px;
+  padding: 0 6px;
+}
+
+:root.theme-workbench .as-segmented .as-bar-button:hover:not(:disabled) {
+  background: transparent;
+  color: var(--color-ink);
+}
+
+:root.theme-workbench .as-segmented .as-bar-button[aria-pressed="true"] {
+  background: transparent;
+  box-shadow: inset 0 -1px 0 var(--color-ink);
+  color: var(--color-ink);
+  font-weight: 500;
+}
+
+:root.theme-workbench .as-bar-button:focus-visible,
+:root.theme-workbench .as-button:focus-visible,
+:root.theme-workbench .as-icon-button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Review board controls keep their layout (ARTSV-11.6) and only take the
+   workbench button shape: outlined pills for canvas controls, round quiet
+   close buttons on the cards. */
+:root.theme-workbench .as-board__controls button,
+:root.theme-workbench .as-board__controls select,
+:root.theme-workbench .as-board-context > button {
+  background: transparent;
+  border-color: var(--color-rule);
+  border-radius: var(--radius-pill);
+  color: var(--color-ink-2);
+  font-weight: 500;
+  padding: 6px 12px;
+}
+
+:root.theme-workbench .as-board__controls button:hover:not(:disabled),
+:root.theme-workbench .as-board-context > button:hover:not(:disabled) {
+  background: var(--color-hover);
+  color: var(--color-ink);
+}
+
+:root.theme-workbench .as-board__controls [aria-pressed="true"] {
+  background: var(--color-hover);
+  color: var(--color-ink);
+}
+
+:root.theme-workbench .as-board-cards section {
+  border-color: var(--color-track);
+  border-radius: var(--radius-card);
+}
+
+:root.theme-workbench .as-board-cards header button {
+  border-color: transparent;
+  border-radius: 50%;
+  color: var(--color-muted);
+}
+
+:root.theme-workbench .as-board-cards header button:hover {
+  background: var(--color-hover);
+  color: var(--color-ink);
+}

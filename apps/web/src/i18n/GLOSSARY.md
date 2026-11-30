@@ -71,6 +71,7 @@
 | keyboard shortcuts | 鍵盤快捷鍵 | |
 | danger zone | 危險操作 | 危險區域 |
 | settings | 設定 | |
+| home (the area holding files and the dashboard tabs, ARTSV-12) | 首頁 | 主頁 |
 | dashboard | 儀表板 | 總覽 |
 | activity | 活動 | 動態 |
 | workspace | 工作區 | |

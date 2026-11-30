@@ -4819,6 +4819,109 @@ body:has(.as-settings),
   padding-bottom: 8px;
 }
 
+/* Home summary (ARTSV-12): what needs the reader, a rule, then four readings. */
+.as-home-summary {
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.as-home-summary__cells {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 0;
+}
+
+.as-home-summary__cell {
+  min-width: 0;
+  padding: 10px 12px 12px 2px;
+}
+
+.as-home-summary__cell--first-reading {
+  border-left: 1px solid var(--color-rule);
+  padding-left: 16px;
+}
+
+.as-home-summary__cell dt {
+  color: var(--color-muted);
+  font-size: 12.5px;
+}
+
+.as-home-summary__cell[data-kind="failed"] dt {
+  color: var(--color-bad);
+}
+
+.as-home-summary__cell dd {
+  font: 600 19px var(--font-outlier);
+  margin: 2px 0 0;
+}
+
+.as-home-summary__toggle {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+}
+
+.as-home-summary__toggle[aria-expanded="true"] {
+  color: var(--color-accent);
+}
+
+.as-home-summary__items {
+  border-top: 1px solid var(--color-rule);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.as-home-summary__items li {
+  border-bottom: 1px solid var(--color-rule);
+  display: flex;
+  font-size: 13.5px;
+  gap: 12px;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+  padding: 9px 2px;
+}
+
+.as-home-summary__items li:last-child {
+  border-bottom: 0;
+}
+
+.as-linked-page__intro {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: space-between;
+}
+
+@media (max-width: 1100px) {
+  .as-home-summary__cells {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .as-home-summary__cell--first-reading {
+    border-left: 0;
+    padding-left: 2px;
+  }
+}
+
+@media (max-width: 560px) {
+  .as-home-summary__cells {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .as-home-summary__cell {
+    padding: 8px 8px 8px 2px;
+  }
+
+  .as-home-summary__cell dd {
+    font-size: 16px;
+  }
+}
+
 /* A page under the shared top bar: Files, linked folders, trash, dashboard. */
 .as-page {
   background: var(--color-paper);

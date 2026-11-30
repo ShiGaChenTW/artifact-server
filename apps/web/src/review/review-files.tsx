@@ -23,7 +23,8 @@ import {filesText} from "@/i18n/messages/files";
 import {folderText} from "@/i18n/messages/folders";
 import {reviewAppText} from "@/i18n/messages/review-app";
 import {errorMessage, formatBytes, formatTimestamp, sourceFreshnessLabel} from "@/lib/presentation";
-import {AppTopBar, FilesSectionHeader} from "./app-shell.tsx";
+import {HomeHead, readHomeScope, setHomeScopeQuery, useInsights, writeHomeScope} from "../home/home-head.tsx";
+import {AppTopBar} from "./app-shell.tsx";
 import {FolderDestinationPicker, visibleArtifactName} from "./review-folders.tsx";
 import {filesPath, linkedFoldersPath} from "./review-routes.ts";
 
@@ -148,6 +149,10 @@ export function FilesPage({
   readonly theme: "dawn" | "moon";
 }) {
   const [filters, setFilters] = useState(() => readFilters(window.location.search));
+  const [insightWindow, setInsightWindow] = useState(() => readHomeScope().window);
+  const scope = useMemo(() => ({projectId: filters.project === "" ? null : filters.project, window: insightWindow}), [filters.project, insightWindow]);
+  const insights = useInsights(scope);
+  useEffect(() => writeHomeScope(scope), [scope]);
   const [searchDraft, setSearchDraft] = useState(filters.search);
   const [loaded, setLoaded] = useState<Loaded>({status: "loading"});
   const [facets, setFacets] = useState<FileFacets | null>(null);
@@ -178,7 +183,7 @@ export function FilesPage({
   const projectNames = useMemo(() => new Map(projects.map(({id, name}) => [id, name])), [projects]);
 
   useEffect(() => {
-    const next = pageQuery(filters).toString();
+    const next = setHomeScopeQuery(pageQuery(filters), {projectId: filters.project === "" ? null : filters.project, window: readHomeScope().window}).toString();
     window.history.replaceState(null, "", next === "" ? filesPath : `${filesPath}?${next}`);
     let current = true;
     setLoaded({status: "loading"});
@@ -291,7 +296,7 @@ export function FilesPage({
   return (
     <div className="as-page">
       <AppTopBar
-        area="files"
+        area="home"
         capabilities={session.capabilities}
         onThemeChange={onThemeChange}
         projectId={filters.project === "" ? null : filters.project}
@@ -299,12 +304,19 @@ export function FilesPage({
       />
       <div className="as-page__scroll">
       <main className="as-page__wrap as-files" id="main-content">
-        <FilesSectionHeader
+        <HomeHead
           capabilities={session.capabilities}
           counts={{files: total, linkedPending: linkedPending?.entries ?? 0}}
           current="files"
-          projectId={filters.project === "" ? null : filters.project}
-          title={filesText.title}
+          insights={insights}
+          onScopeChange={(next) => {
+            setInsightWindow(next.window);
+            const project = next.projectId ?? "";
+            if (project !== filters.project) change({project, folder: ""});
+          }}
+          principalId={session.principal.id}
+          projects={projects}
+          scope={scope}
         />
         <section aria-label={filesText.filters} className="as-files-toolbar">
           <button
@@ -322,13 +334,6 @@ export function FilesPage({
             <span className="as-visually-hidden">{filesText.search}</span>
             <HugeiconsIcon aria-hidden="true" icon={Search01Icon} strokeWidth={1.6} />
             <Input onChange={(event) => setSearchDraft(event.currentTarget.value)} placeholder={filesText.search} type="search" value={searchDraft} />
-          </label>
-          <label>
-            <span className="as-visually-hidden">{filesText.project}</span>
-            <NativeSelect onChange={(event) => change({project: event.currentTarget.value, folder: ""})} value={filters.project}>
-              <NativeSelectOption value="">{filesText.allProjects}</NativeSelectOption>
-              {projects.map(({id, name}) => <NativeSelectOption key={id} value={id}>{name}</NativeSelectOption>)}
-            </NativeSelect>
           </label>
           <label>
             <span className="as-visually-hidden">{filesText.kind}</span>

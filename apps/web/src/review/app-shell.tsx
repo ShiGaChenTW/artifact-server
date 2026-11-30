@@ -9,10 +9,10 @@ import {readerText} from "@/i18n/messages/reader";
 import {reviewAppText} from "@/i18n/messages/review-app";
 import {PaletteSelect} from "./palette-select.tsx";
 import {ArtifactMark} from "./artifact-mark.tsx";
-import {dashboardPath, filesPath, linkedFoldersPath, trashPath} from "./review-routes.ts";
+import {dashboardPath, filesPath} from "./review-routes.ts";
 
 /** The application area a page belongs to, marked current in the top bar. */
-export type AppArea = "dashboard" | "files" | "review" | "settings";
+export type AppArea = "home" | "review" | "settings";
 
 type Capabilities = Session["capabilities"];
 
@@ -41,26 +41,20 @@ function withProject(path: string, projectId: string | null | undefined): string
     : `${path}?${new URLSearchParams({project: projectId})}`;
 }
 
-/** Where the Files nav item goes: the first file view this installation offers. */
-export function filesAreaPath(
-  capabilities: Pick<Capabilities, "fileOverview" | "linkedFolders" | "trash">,
-): string | null {
-  if (capabilities.fileOverview) return filesPath;
-  if (capabilities.linkedFolders) return linkedFoldersPath;
-  if (capabilities.trash) return trashPath;
-  return null;
+/** Where the Home nav item goes: the Files tab when offered, otherwise Activity (ARTSV-12). */
+export function homePath(capabilities: Pick<Capabilities, "fileOverview">): string {
+  return capabilities.fileOverview ? filesPath : dashboardPath;
 }
 
 /**
- * The one top bar shared by Review, Files, the dashboard and settings: brand, the
- * page's own leading controls, the three areas, then language, theme and
+ * The one top bar shared by Review, Home and settings: brand, the page's own
+ * leading controls, the two areas, then language, theme and
  * settings. Every control carries a visible text label except the theme
  * switch, whose name is its action.
  */
 export function AppTopBar({
   area, capabilities, leading, onBrandClick, onThemeChange, projectId, reviewHref = "/review", settingsHref, status, theme, trailing,
 }: AppTopBarProps) {
-  const filesHref = filesAreaPath(capabilities);
   const themeLabel = theme === "moon" ? reviewAppText.catalog.useLightTheme : reviewAppText.catalog.useDarkTheme;
   return (
     <header className="as-topbar">
@@ -72,14 +66,9 @@ export function AppTopBar({
       <span aria-hidden="true" className="as-topbar__sep" />
       <nav aria-label={readerText.nav.label} className="as-topbar__nav">
         <a aria-current={area === "review" ? "page" : undefined} href={reviewHref}>{readerText.nav.review}</a>
-        <a aria-current={area === "dashboard" ? "page" : undefined} href={withProject(dashboardPath, projectId)}>
-          {readerText.nav.dashboard}
+        <a aria-current={area === "home" ? "page" : undefined} href={withProject(homePath(capabilities), projectId)}>
+          {readerText.nav.home}
         </a>
-        {filesHref === null ? null : (
-          <a aria-current={area === "files" ? "page" : undefined} href={withProject(filesHref, filesHref === trashPath ? null : projectId)}>
-            {readerText.nav.files}
-          </a>
-        )}
       </nav>
       <span className="as-topbar__grow" />
       {status === undefined ? null : <span className="as-topbar__status">{status}</span>}
@@ -108,61 +97,5 @@ export function AppTopBar({
       </a>
       {trailing}
     </header>
-  );
-}
-
-/** The three file views: the overview, linked folders, and the trash. */
-export type FilesSection = "files" | "linked" | "trash";
-
-interface FilesSectionHeaderProps {
-  readonly actions?: ReactNode;
-  readonly capabilities: Pick<Capabilities, "fileOverview" | "linkedFolders" | "trash">;
-  /** Known counts only; a view whose count this page does not hold shows none. */
-  readonly counts?: {
-    readonly files?: number;
-    readonly linkedPending?: number;
-    readonly trash?: number;
-  };
-  readonly current: FilesSection;
-  readonly projectId?: string | null;
-  readonly title: string;
-}
-
-/**
- * The page head of the file views: the title, then one underline tab per
- * view. Each view is its own refresh-safe URL, so the tabs are links marked
- * with aria-current rather than an in-page tablist.
- */
-export function FilesSectionHeader({actions, capabilities, counts, current, projectId, title}: FilesSectionHeaderProps) {
-  const sections: readonly {readonly href: string; readonly id: FilesSection; readonly label: string; readonly count: string | undefined}[] = [
-    ...(capabilities.fileOverview ? [{
-      href: withProject(filesPath, projectId), id: "files" as const, label: readerText.files.files,
-      count: counts?.files === undefined ? undefined : counts.files.toLocaleString(),
-    }] : []),
-    ...(capabilities.linkedFolders ? [{
-      href: withProject(linkedFoldersPath, projectId), id: "linked" as const, label: readerText.files.linked,
-      count: counts?.linkedPending === undefined || counts.linkedPending === 0
-        ? undefined : readerText.files.pending(counts.linkedPending),
-    }] : []),
-    ...(capabilities.trash ? [{
-      href: trashPath, id: "trash" as const, label: readerText.files.trash,
-      count: counts?.trash === undefined ? undefined : counts.trash.toLocaleString(),
-    }] : []),
-  ];
-  return (
-    <div className="as-page-head">
-      <h1>{title}</h1>
-      {sections.length < 2 ? null : (
-        <nav aria-label={readerText.files.sections} className="as-page-tabs">
-          {sections.map((section) => (
-            <a aria-current={section.id === current ? "page" : undefined} className="as-page-tab" href={section.href} key={section.id}>
-              {section.label}
-              {section.count === undefined ? null : <span className="as-page-tab__count">{section.count}</span>}
-            </a>
-          ))}
-        </nav>
-      )}
-      {actions === undefined ? null : <div className="as-page-head__actions">{actions}</div>}
-    </div>
   );
 }

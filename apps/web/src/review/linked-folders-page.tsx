@@ -11,11 +11,11 @@ import {
 } from "@/components/ui/dialog";
 import {Input} from "@/components/ui/input";
 import {Label} from "@/components/ui/label";
-import {NativeSelect} from "@/components/ui/native-select";
 import {ToggleGroup, ToggleGroupItem} from "@/components/ui/toggle-group";
 import {linkedFolderText as text} from "@/i18n/messages/linked-folders";
 import {displayError, formatBytes, formatRelativeTime} from "@/lib/presentation";
-import {AppTopBar, FilesSectionHeader} from "./app-shell.tsx";
+import {HomeHead, readHomeScope, useInsights, writeHomeScope} from "../home/home-head.tsx";
+import {AppTopBar} from "./app-shell.tsx";
 import {linkedFoldersPath} from "./review-routes.ts";
 
 type InventoryFilter = "pending" | "all" | "skipped";
@@ -31,11 +31,13 @@ interface Selection {
 export function LinkedFoldersPage({
   capabilities,
   onThemeChange,
+  principalId,
   projects,
   theme,
 }: {
   readonly capabilities: Session["capabilities"];
   readonly onThemeChange: () => void;
+  readonly principalId: string;
   readonly projects: readonly Project[];
   readonly theme: "dawn" | "moon";
 }) {
@@ -46,6 +48,9 @@ export function LinkedFoldersPage({
   const [attempt, setAttempt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const projectId = selection.projectId ?? activeProjects[0]?.id ?? null;
+  const [insightWindow, setInsightWindow] = useState(() => readHomeScope().window);
+  const scope = useMemo(() => ({projectId, window: insightWindow}), [projectId, insightWindow]);
+  const insights = useInsights(scope);
 
   const loadLinks = useCallback(async () => {
     if (projectId === null) return;
@@ -65,47 +70,42 @@ export function LinkedFoldersPage({
     const timer = window.setInterval(() => void loadLinks(), refreshMilliseconds);
     return () => window.clearInterval(timer);
   }, [attempt, loadLinks, projectId, selection]);
+  // Declared after the selection writer so the shared window survives it.
+  useEffect(() => writeHomeScope(scope), [scope, selection]);
 
   const selectedLink = links?.find((link) => link.id === selection.linkId) ?? links?.[0] ?? null;
 
   return (
     <div className="as-page">
-      <AppTopBar area="files" capabilities={capabilities} onThemeChange={onThemeChange} projectId={projectId} theme={theme} />
+      <AppTopBar area="home" capabilities={capabilities} onThemeChange={onThemeChange} projectId={projectId} theme={theme} />
       <div className="as-page__scroll">
       <main className="as-page__wrap as-linked-page" id="main-content">
-        <FilesSectionHeader
-          actions={(
-            <>
-              {activeProjects.length > 1 ? (
-                <NativeSelect
-                  aria-label={text.project}
-                  onChange={(event) => setSelection({linkId: null, projectId: event.target.value})}
-                  size="sm"
-                  value={projectId ?? ""}
-                >
-                  {activeProjects.map((project) => (
-                    <option key={project.id} value={project.id}>{project.name}</option>
-                  ))}
-                </NativeSelect>
-              ) : null}
-              {projectId === null ? null : (
-                <LinkFolderDialog
-                  onLinked={(link) => {
-                    setSelection({linkId: link.id, projectId});
-                    void loadLinks();
-                  }}
-                  projectId={projectId}
-                />
-              )}
-            </>
-          )}
+        <HomeHead
+          allowAllProjects={false}
           capabilities={capabilities}
           counts={{linkedPending: links?.filter((link) => !link.inTrash).reduce((sum, link) => sum + link.pendingCount, 0) ?? 0}}
           current="linked"
-          projectId={projectId}
-          title={text.title}
+          insights={insights}
+          onScopeChange={(next) => {
+            setInsightWindow(next.window);
+            if (next.projectId !== projectId) setSelection({linkId: null, projectId: next.projectId});
+          }}
+          principalId={principalId}
+          projects={projects}
+          scope={scope}
         />
-        <p className="as-page-description">{text.description}</p>
+        <div className="as-linked-page__intro">
+          <p className="as-page-description">{text.description}</p>
+          {projectId === null ? null : (
+            <LinkFolderDialog
+              onLinked={(link) => {
+                setSelection({linkId: link.id, projectId});
+                void loadLinks();
+              }}
+              projectId={projectId}
+            />
+          )}
+        </div>
         {projectId === null ? <StatePanel description={text.noProjectDescription} title={text.noProjectTitle} /> : null}
         {error === null ? null : <ErrorPanel error={error} onRetry={() => setAttempt((value) => value + 1)} />}
         {links === null && error === null && projectId !== null

@@ -75,8 +75,10 @@ async function openReview(page: Page, published: PublishResponse): Promise<void>
   await expect(artifactFrame(page).getByRole("heading", {level: 1})).toBeVisible();
 }
 
+/** One reading in the Home summary row, which every Home tab shows (ARTSV-12). */
 function metric(page: Page, label: string) {
-  return page.locator(".as-metric").filter({has: page.locator("dt", {hasText: label})}).locator(".as-metric__value");
+  return page.getByRole("region", {name: "Summary"}).locator(".as-home-summary__cell")
+    .filter({has: page.locator("dt").getByText(label, {exact: true})}).locator("dd");
 }
 
 interface ReaderLabels {
@@ -258,11 +260,13 @@ function journeys(viewport: Viewport): void {
       });
 
       await page.goto(`${fixture.server.baseUrl}/review/dashboard?project=${projectId}`);
-      await expect(page.getByRole("heading", {level: 1, name: "Dashboard"})).toBeVisible();
+      await expect(page.getByRole("heading", {level: 1, name: "Home"})).toBeVisible();
+      await expect(page.getByRole("navigation", {name: "Home sections"}).getByRole("link", {name: "Activity"})).toHaveAttribute("aria-current", "page");
       await expect(metric(page, "Artifacts")).toHaveText("2");
-      const band = page.getByRole("region", {name: "Needs you"});
-      const newVersions = band.locator('[data-kind="versions"]');
-      await expect(newVersions.locator(".as-queue__count")).toHaveText("1");
+      const band = page.getByRole("region", {name: "Summary"});
+      await expect(metric(page, "New versions")).toHaveText("1");
+      await band.getByRole("button", {name: "New versions, 1"}).click();
+      const newVersions = band.getByRole("list");
       await expect(newVersions.getByRole("link", {name: "Alpha plan"})).toBeVisible();
       await expect(newVersions.locator(".as-version-number")).toHaveText("v2");
 

@@ -7,7 +7,7 @@ import {readReviewVisits} from "@/lib/review-visits";
 
 const text = refinementText.attention;
 
-interface AttentionItem {
+export interface AttentionItem {
   readonly href: string;
   readonly id: string;
   readonly label: string;
@@ -15,7 +15,7 @@ interface AttentionItem {
   readonly version?: number;
 }
 
-interface Attention {
+export interface Attention {
   readonly addressed: readonly AttentionItem[];
   readonly failed: readonly AttentionItem[];
   readonly versions: readonly AttentionItem[] | null;
@@ -90,15 +90,14 @@ async function loadProjectAttention(
   return {addressed, failed, versions: visits === null ? null : groups.flatMap((group) => group.versions)};
 }
 
-export function DashboardAttention({
-  principalId,
-  projectId,
-  projectIds,
-}: {
-  readonly principalId: string;
-  readonly projectId: string | null;
-  readonly projectIds: readonly string[];
-}) {
+/** What needs the reader, loaded for one scope; null while unknown or unreadable. */
+export interface AttentionState {
+  readonly attention: Attention | null;
+  readonly loading: boolean;
+}
+
+/** Load the three attention groups (awaiting you, new versions, failed dispatches) for one scope. */
+export function useAttention(principalId: string, projectId: string | null, projectIds: readonly string[]): AttentionState {
   const [attention, setAttention] = useState<Attention | null>(null);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
@@ -124,36 +123,14 @@ export function DashboardAttention({
     void load();
     return () => { current = false; };
   }, [principalId, projectId, projectIds]);
-
-  return (
-    <section aria-busy={loading} aria-labelledby="dashboard-attention-title" className="as-dashboard-section">
-      <div className="as-dashboard-section__head">
-        <h2 id="dashboard-attention-title">{text.title}</h2>
-      </div>
-      <dl className="as-queue">
-        {([
-          ["addressed", text.addressed, attention?.addressed],
-          ["versions", text.versions, attention?.versions],
-          ["failed", text.failed, attention?.failed],
-        ] as const).map(([kind, label, items]) => (
-          <div className="as-queue__group" data-kind={kind} key={kind}>
-            <dt>{label}</dt>
-            <dd className="as-queue__count">{loading ? "…" : items?.length ?? text.unknown}</dd>
-            {loading || !items?.length ? null : (
-              <dd className="as-queue__items">
-                <ul>
-                  {items.map((item) => (
-                    <li key={item.id}>
-                      <a className="as-dashboard-link" href={item.href}>{item.label}</a>
-                      {item.version === undefined ? null : <span className="as-version-number">v{item.version}</span>}
-                    </li>
-                  ))}
-                </ul>
-              </dd>
-            )}
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
+  return {attention, loading};
 }
+
+/** The attention groups in the order the summary shows them, with their labels. */
+export const attentionGroups = [
+  {kind: "addressed", label: text.addressed},
+  {kind: "versions", label: text.versions},
+  {kind: "failed", label: text.failed},
+] as const;
+
+export type AttentionKind = (typeof attentionGroups)[number]["kind"];

@@ -5587,7 +5587,7 @@ requirements:
   # Fork-local review refinements (ShiGaChenTW/artifact-server); not upstream.
   - id: UXR-001
     kind: behavior
-    behavior: The dashboard opens with a Needs-you band counting and linking addressed-but-open threads, versions newer than the owner's last visit, and failed dispatches, with storage in a compact overview and repeated activity collapsed.
+    behavior: The dashboard opens with a Needs-you band counting and linking addressed-but-open threads, versions newer than the owner's last visit, and failed dispatches, with storage in a compact overview and repeated activity collapsed. Since ARTSV-12 the band leads the Home summary row and each count opens its linked items.
     owner: web-application
     source: {file: review-refinements-spec.md, anchor: contract}
     acceptance:
@@ -5923,3 +5923,20 @@ requirements:
         run: project/evidence/review-board-impeccable.json
         recorded_at: "2026-11-26T19:18:04.494Z"
     depends_on: [UXR-009]
+  - id: UXR-019
+    kind: behavior
+    behavior: Review and Home are the two top-bar areas; every Home tab (files, activity, overview, storage, linked folders, trash) shares one head with link tabs, the project and window scope carried in the URL, and a summary row of attention counts and readings.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: home}
+    acceptance:
+      behavior: {id: UXR-019-B, description: "The top bar lists Review and Home; Home opens Files; a 7-day window chosen on Files stays selected and in the URL across every Home tab and a refresh, each tab is marked current, and the summary reads the same artifact count."}
+      failure: {id: UXR-019-F, description: "With insights failing, the Files tab still lists files and the summary readings say Unavailable instead of zero; at 390 pixels the head and summary fit without sideways scrolling."}
+    deployments: [local]
+    status: verified
+    evidence:
+      - deployment: local
+        tests: [UXR-019-B, UXR-019-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-11-30T16:20:37.132Z"
+    depends_on: [UXR-001, DSH-001, FOV-004]

@@ -11,7 +11,7 @@ The redesigned interface shares one design language, but the review loop still h
 
 ## 2. Contract
 
-- **Dashboard attention first (UXR-001).** The dashboard opens with a "Needs you" band of three counts, each listing its items with links: threads whose agent dispatch is `addressed` and still open, versions published since the owner last opened that artifact, and failed dispatches. Storage moves into a compact overview. Consecutive activity entries with the same actor and verb collapse into one expandable row. "Last opened" is recorded per browser in local storage, guarded so unavailable storage degrades to "unknown" without failing.
+- **Dashboard attention first (UXR-001).** The dashboard opens with a "Needs you" band of three counts, each listing its items with links (since December 1, 2026 the band is the start of the Home summary row, and each count opens its list; see section 5): threads whose agent dispatch is `addressed` and still open, versions published since the owner last opened that artifact, and failed dispatches. Storage moves into a compact overview. Consecutive activity entries with the same actor and verb collapse into one expandable row. "Last opened" is recorded per browser in local storage, guarded so unavailable storage degrades to "unknown" without failing.
 - **Catalog rows show differences (UXR-002).** A row omits the visibility pill when the artifact is private (the default) and omits the comment count when zero. A non-zero open-thread count is a highlighted count. The row time is relative ("12 minutes ago") with the exact timestamp in the accessible name and tooltip.
 - **Awaiting confirmation (UXR-003).** The comments filters add "Awaiting you": open threads whose latest dispatch is `addressed`. Cards in the Open filter show the dispatch state chip when a dispatch exists.
 - **Quieter comment cards (UXR-004).** Clicking or pressing Enter on a card selects it and reveals its anchor in the page. Resolve stays visible on every card; reply and send-to-agent appear on the selected card and on hover or focus within. Split-button triggers are never truncated. With no connected agent, the send-all control becomes a sentence with a "Connect an agent" link instead of a filled button.
@@ -183,3 +183,29 @@ Ledger entries added to `conformance.yml` on November 25, 2026:
     status: implementing
     depends_on: [UXR-009]
 ```
+
+## 5. Home
+
+<a id="home"></a>
+
+Added December 1, 2026 (Backlog ARTSV-12). The owner asked for the dashboard and the file list to be one page, named Home (首頁), with the figures on every tab.
+
+- **Two areas (UXR-019).** The top bar names two areas, Review and Home. Home opens the Files tab when the installation offers the file overview and the Activity tab otherwise.
+- **One head for every tab.** Files (`/review/files`), Activity (`/review/dashboard`), Overview (`/review/dashboard/overview`), Storage (`/review/dashboard/storage`), Linked folders (`/review/linked-folders`, when offered) and Trash (`/review/files/trash`) share the heading 首頁, one row of link tabs marked with `aria-current`, and the project and window controls. Each tab keeps its own refresh-safe URL; the project and window ride along as `project` and `window` query parameters, and the default window stays out of the URL. Existing URLs keep working and open their tab.
+- **Summary row on every tab.** Three attention counts (UXR-001: awaiting you, new versions, failed dispatches), then four readings: artifacts, open threads, dispatches in the window, and stored bytes. A non-zero attention count is a button that opens the list of its items with links. Readings that cannot be loaded read "Unavailable", never zero. The detailed readings stay at the top of the Overview tab.
+- **No duplicates.** The file list's own project choice is removed because the head holds it; the dashboard's "Recent artifacts" list is removed because the Files tab is the list. Linked folders always needs one project, so its head offers no "All projects".
+
+```yaml
+  - id: UXR-019
+    kind: behavior
+    behavior: Review and Home are the two top-bar areas; every Home tab (files, activity, overview, storage, linked folders, trash) shares one head with link tabs, the project and window scope carried in the URL, and a summary row of attention counts and readings.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: home}
+    acceptance:
+      behavior: {id: UXR-019-B, description: "The top bar lists Review and Home; Home opens Files; a 7-day window chosen on Files stays selected and in the URL across every Home tab and a refresh, each tab is marked current, and the summary reads the same artifact count."}
+      failure: {id: UXR-019-F, description: "With insights failing, the Files tab still lists files and the summary readings say Unavailable instead of zero; at 390 pixels the head and summary fit without sideways scrolling."}
+    deployments: [local]
+    status: implementing
+    depends_on: [UXR-001, DSH-001, FOV-004]
+```
+

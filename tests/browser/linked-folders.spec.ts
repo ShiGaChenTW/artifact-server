@@ -34,13 +34,12 @@ async function expectAccessible(page: Page): Promise<void> {
   expect(results.violations).toEqual([]);
 }
 
-/** Reach Linked folders from Review: the Files area, then its section tab. */
+/** Reach Linked folders from Review: Home, then its Linked folders tab. */
 async function openLinkedFolders(page: Page): Promise<void> {
-  await page.getByRole("navigation", {name: "Primary"}).getByRole("link", {name: "Files"}).click();
-  await page.waitForURL(/\/review\/(?:files|linked-folders)/u);
-  if (!page.url().includes("/review/linked-folders")) {
-    await page.getByRole("navigation", {name: "File sections"}).getByRole("link", {name: "Linked folders"}).click();
-  }
+  await page.getByRole("navigation", {name: "Primary"}).getByRole("link", {name: "Home"}).click();
+  await page.waitForURL(/\/review\/(?:files|dashboard)/u);
+  await page.getByRole("navigation", {name: "Home sections"}).getByRole("link", {name: /^Linked folders/u}).click();
+  await page.waitForURL(/\/review\/linked-folders/u);
 }
 
 test.describe("Linked folders", () => {
@@ -166,12 +165,9 @@ test.describe("Linked folders", () => {
       const context = await browser.newContext();
       const page = await context.newPage();
       await page.goto(enabled.server.baseUrl);
-      await page.getByRole("navigation", {name: "主要"}).getByRole("link", {name: "檔案"}).click();
-      await page.waitForURL(/\/review\/(?:files|linked-folders)/u);
-      if (!page.url().includes("/review/linked-folders")) {
-        await expect(page.getByRole("link", {name: "連結的資料夾"})).toBeVisible();
-        await page.getByRole("link", {name: "連結的資料夾"}).click();
-      }
+      await page.getByRole("navigation", {name: "主要"}).getByRole("link", {name: "首頁"}).click();
+      await page.waitForURL(/\/review\/(?:files|dashboard)/u);
+      await page.getByRole("navigation", {name: "首頁分頁"}).getByRole("link", {name: /^連結的資料夾/u}).click();
       await expect(page.getByRole("heading", {name: "還沒有連結的資料夾"})).toBeVisible();
       await expect(page.getByRole("button", {name: "連結資料夾"})).toBeVisible();
       await context.close();

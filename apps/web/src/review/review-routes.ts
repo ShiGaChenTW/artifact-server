@@ -20,9 +20,22 @@ export function isLinkedFoldersPath(pathname: string): boolean {
   return pathname === linkedFoldersPath || pathname === `${linkedFoldersPath}/`;
 }
 
-/** Return whether the current document path is the dashboard. */
+/** The Home tabs that the dashboard data fills, each at its own refresh-safe path. */
+export const dashboardOverviewPath = "/review/dashboard/overview";
+export const dashboardStoragePath = "/review/dashboard/storage";
+
+/** The dashboard tab a path names, or null when the path is not a dashboard tab. */
+export function dashboardTabFor(pathname: string): "activity" | "overview" | "storage" | null {
+  const path = pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+  if (path === dashboardPath) return "activity";
+  if (path === dashboardOverviewPath) return "overview";
+  if (path === dashboardStoragePath) return "storage";
+  return null;
+}
+
+/** Return whether the current document path is one of the dashboard tabs. */
 export function isDashboardPath(pathname: string): boolean {
-  return pathname === dashboardPath || pathname === `${dashboardPath}/`;
+  return dashboardTabFor(pathname) !== null;
 }
 
 /** The Files page: the cross-project overview beside Dashboard and Settings. */

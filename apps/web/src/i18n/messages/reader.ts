@@ -12,8 +12,7 @@ export const readerText = defineMessages({
     nav: {
       label: "Primary",
       review: "Review",
-      dashboard: "Dashboard",
-      files: "Files",
+      home: "Home",
       settings: "Settings",
     },
     catalog: {
@@ -73,6 +72,18 @@ export const readerText = defineMessages({
       recent: "Recent artifacts",
       viewOverview: "View overview",
     },
+    home: {
+      title: "Home",
+      sections: "Home sections",
+      files: "Files",
+      activity: "Activity",
+      overview: "Overview",
+      storage: "Storage",
+      linked: "Linked folders",
+      trash: "Trash",
+      summary: "Summary",
+      unavailable: "Unavailable",
+    },
   },
   "zh-TW": {
     preview: "Artifact 預覽",
@@ -80,8 +91,7 @@ export const readerText = defineMessages({
     nav: {
       label: "主要",
       review: "審閱",
-      dashboard: "儀表板",
-      files: "檔案",
+      home: "首頁",
       settings: "設定",
     },
     catalog: {
@@ -140,6 +150,18 @@ export const readerText = defineMessages({
       storage: "儲存空間",
       recent: "最近 Artifact",
       viewOverview: "檢視概況",
+    },
+    home: {
+      title: "首頁",
+      sections: "首頁分頁",
+      files: "檔案",
+      activity: "活動",
+      overview: "概況",
+      storage: "儲存空間",
+      linked: "連結的資料夾",
+      trash: "垃圾桶",
+      summary: "摘要",
+      unavailable: "無法取得",
     },
   },
 });

@@ -58,10 +58,11 @@ test("Review moves an artifact to the trash with Undo, and Trash recovers and pu
     await inspector.getByRole("button", {name: "Move to Trash", exact: true}).click();
     await expect(catalog.getByRole("button", {name: /Doomed report/u})).toHaveCount(0);
 
-    await page.getByRole("navigation", {name: "Primary"}).getByRole("link", {name: "Files"}).click();
-    await page.getByRole("navigation", {name: "File sections"}).getByRole("link", {name: "Trash"}).click();
-    await expect(page).toHaveURL(/\/review\/files\/trash$/u);
-    await expect(page.getByRole("heading", {level: 1, name: "Trash", exact: true})).toBeVisible();
+    await page.getByRole("navigation", {name: "Primary"}).getByRole("link", {name: "Home"}).click();
+    await page.getByRole("navigation", {name: "Home sections"}).getByRole("link", {name: /^Trash/u}).click();
+    await expect(page).toHaveURL(/\/review\/files\/trash(?:\?project=[^&]+)?$/u);
+    await expect(page.getByRole("heading", {level: 1, name: "Home", exact: true})).toBeVisible();
+    await expect(page.getByRole("navigation", {name: "Home sections"}).getByRole("link", {name: /^Trash/u})).toHaveAttribute("aria-current", "page");
     const row = page.getByRole("row").filter({hasText: "Doomed report"});
     await expect(row).toContainText("Default");
     const accessibility = await new AxeBuilder({page}).withTags(["wcag2a", "wcag2aa"]).analyze();
@@ -89,7 +90,7 @@ test("Review moves an artifact to the trash with Undo, and Trash recovers and pu
     try {
       const zh = await zhContext.newPage();
       await zh.goto(`${fixture.server.baseUrl}/review/files/trash`);
-      await expect(zh.getByRole("heading", {name: "垃圾桶", exact: true, level: 1})).toBeVisible();
+      await expect(zh.getByRole("heading", {name: "首頁", exact: true, level: 1})).toBeVisible();
       await expect(zh.getByRole("heading", {name: "垃圾桶是空的"})).toBeVisible();
     } finally {
       await zhContext.close();

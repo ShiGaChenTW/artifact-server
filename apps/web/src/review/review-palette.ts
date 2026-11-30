@@ -1,26 +1,18 @@
 /** Palette and light/dark mode are independent browser preferences. */
-export type ReviewPalette = "workbench" | "reader" | "borderloop";
+export type ReviewPalette = "reader" | "borderloop";
 
-const palettes: readonly ReviewPalette[] = ["workbench", "reader", "borderloop"];
-
-/** Workbench is the default; an unknown or unreadable stored value falls back to it. */
 export function readReviewPalette(): ReviewPalette {
   try {
-    return parseReviewPalette(window.localStorage.getItem("artifact-review-palette"));
+    return window.localStorage.getItem("artifact-review-palette") === "borderloop" ? "borderloop" : "reader";
   } catch {
-    return "workbench";
+    return "reader";
   }
-}
-
-export function parseReviewPalette(value: string | null): ReviewPalette {
-  return palettes.find((palette) => palette === value) ?? "workbench";
 }
 
 /** Apply the shell palette without navigating or reloading artifact frames. */
 export function applyReviewPalette(palette: ReviewPalette, persist = true): void {
-  for (const candidate of palettes) {
-    document.documentElement.classList.toggle(`theme-${candidate}`, candidate === palette);
-  }
+  document.documentElement.classList.toggle("theme-reader", palette === "reader");
+  document.documentElement.classList.toggle("theme-borderloop", palette === "borderloop");
   if (!persist) return;
   try {
     window.localStorage.setItem("artifact-review-palette", palette);

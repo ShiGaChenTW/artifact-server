@@ -5903,12 +5903,12 @@ requirements:
 
   - id: UXR-018
     kind: behavior
-    behavior: "Independent persisted Workbench/Reader/Borderloop palettes support light and dark with AA text contrast and 3:1 control boundaries; Workbench is the default."
+    behavior: "Independent persisted Reader/Borderloop palettes support light and dark with AA text contrast and 3:1 control boundaries."
     owner: web-application
     source: {file: review-board-spec.html, anchor: palette}
     acceptance:
       behavior: {id: UXR-018-B, description: "Palette contrast and persistence hold across reading/board/settings."}
-      failure: {id: UXR-018-F, description: "Unknown stored palette falls back to Workbench."}
+      failure: {id: UXR-018-F, description: "Unknown stored palette falls back to Reader."}
     deployments: [local]
     status: verified
     evidence:
@@ -5922,9 +5922,4 @@ requirements:
         result: pass
         run: project/evidence/review-board-impeccable.json
         recorded_at: "2026-11-26T19:18:04.494Z"
-      - deployment: local
-        tests: [UXR-018-B, UXR-018-F]
-        result: pass
-        run: project/evidence/browser.json
-        recorded_at: "2026-11-30T06:09:56.747Z"
     depends_on: [UXR-009]

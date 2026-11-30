@@ -4,7 +4,7 @@ import {expect, test} from "@playwright/test";
 import {publishNew} from "../support/publishing.js";
 import {localLogin, startBrowserFixture, stopBrowserFixture, type BrowserFixture} from "./browser-fixture.js";
 
-test.describe("ARTSV-7.6 Borderloop palette", () => {
+test.describe("ARTSV-7.6 / ARTSV-11.1 palettes", () => {
   let fixture: BrowserFixture;
   test.beforeEach(async ({browser}) => {
     fixture = await startBrowserFixture(browser);
@@ -20,10 +20,10 @@ test.describe("ARTSV-7.6 Borderloop palette", () => {
   });
   test.afterEach(async () => { await stopBrowserFixture(fixture); });
 
-  for (const mode of ["moon", "dawn"]) {
-    test(`UXR-018-B: Borderloop text and control boundaries meet AA in ${mode}`, async () => {
+  for (const [palette, mode] of [["workbench", "moon"], ["workbench", "dawn"], ["borderloop", "moon"], ["borderloop", "dawn"]] as const) {
+    test(`UXR-018-B: ${palette} text and control boundaries meet AA in ${mode}`, async () => {
       const {page} = fixture;
-      await page.getByRole("combobox", {name: "Color palette", exact: true}).selectOption("borderloop");
+      await page.getByRole("combobox", {name: "Color palette", exact: true}).selectOption(palette);
       if (mode === "dawn") await page.getByRole("button", {name: "Use light theme", exact: true}).click();
       const pairs = await page.locator("html").evaluate((element) => {
         const style = getComputedStyle(element);
@@ -55,7 +55,7 @@ test.describe("ARTSV-7.6 Borderloop palette", () => {
         ];
       });
       for (const pair of pairs) {
-        expect(pair.ratio, `${mode}: ${pair.foreground} on ${pair.background}`).toBeGreaterThanOrEqual(pair.minimum);
+        expect(pair.ratio, `${palette} ${mode}: ${pair.foreground} on ${pair.background}`).toBeGreaterThanOrEqual(pair.minimum);
       }
       const accessibility = await new AxeBuilder({page}).exclude("iframe").withRules(["color-contrast"]).analyze();
       expect(accessibility.violations).toEqual([]);
@@ -65,12 +65,16 @@ test.describe("ARTSV-7.6 Borderloop palette", () => {
     });
   }
 
-  test("UXR-018-F: unknown stored palettes fall back safely and remain selectable", async () => {
+  test("UXR-018-F: unknown stored palettes fall back to Workbench and the others remain selectable", async () => {
     const {page} = fixture;
     await page.evaluate(() => localStorage.setItem("artifact-review-palette", "unknown-palette"));
     await page.reload();
-    await expect(page.getByRole("combobox", {name: "Color palette", exact: true})).toHaveValue("reader");
+    await expect(page.getByRole("combobox", {name: "Color palette", exact: true})).toHaveValue("workbench");
+    await expect(page.locator("html")).toHaveClass(/theme-workbench/u);
+    await expect(page.locator("html")).not.toHaveClass(/theme-reader|theme-borderloop/u);
+    await page.getByRole("combobox", {name: "Color palette", exact: true}).selectOption("reader");
     await expect(page.locator("html")).toHaveClass(/theme-reader/u);
+    await expect(page.locator("html")).not.toHaveClass(/theme-workbench/u);
     await page.getByRole("combobox", {name: "Color palette", exact: true}).selectOption("borderloop");
     await expect(page.locator("html")).toHaveClass(/theme-borderloop/u);
   });
@@ -78,7 +82,8 @@ test.describe("ARTSV-7.6 Borderloop palette", () => {
   test("UXR-018-B: palette and light/dark choices persist across reading, board and settings", async () => {
     const {page} = fixture;
     const palette = page.getByRole("combobox", {name: "Color palette", exact: true});
-    await expect(palette).toHaveValue("reader");
+    await expect(palette).toHaveValue("workbench");
+    await expect(page.locator("html")).toHaveClass(/theme-workbench/u);
     await palette.selectOption("borderloop");
     await expect(page.locator("html")).toHaveClass(/theme-borderloop/u);
     const frame = page.locator("iframe.as-artifact-frame");

@@ -1,0 +1,100 @@
+/*
+ * ARTSV-11.1: Workbench palette, the default. Direction B of the 2026-11-30
+ * redesign proposal (~/Documents/-Inbox/2026-11-30_proposal_ui-ux-redesign).
+ * Reference lock: a near-black canvas all the way down, 1px charcoal
+ * hairlines, white type, and one small white pill as the only primary
+ * action. Colour belongs to status, never to chrome.
+ *
+ * Token roles stay those of themes/plannotator.css:
+ * - `--color-accent` is the one primary action. Dark: the white pill with
+ *   near-black text. Light: the same pill inverted to near-black.
+ * - `--color-cool` is the instrument colour (versions, agents, chart series).
+ * - `--color-ok` is the operational status; keep it to small dots and labels.
+ * - Hairline dividers use `--color-track`. `--color-rule` / `--color-rule-2`
+ *   are control boundaries and must reach 3:1 (UXR-018), so they are lighter
+ *   than the reference's #22232a hairline on purpose.
+ *
+ * The light variant is derived from the same rules (monochrome, hairlines,
+ * inverted pill); the proposal only drew the dark one.
+ * Contrast is checked by tests/browser/review-palette.spec.ts.
+ */
+:root.theme-workbench {
+  color-scheme: light;
+  --color-paper: #FAFAFA;
+  --color-paper-2: #FFFFFF;
+  --color-paper-3: #F4F4F5;
+  --color-panel: #FFFFFF;
+  --color-hover: #ECECEE;
+  --color-stage: #ECECEE;
+  --color-surround: #ECECEE;
+  --color-sheet: #FFFFFF;
+  --color-ink: #09090B;
+  --color-ink-2: #3F3F46;
+  --color-muted: #5F6170;
+  --color-rule: #80838F;
+  --color-rule-2: #80838F;
+  --color-track: #E4E4E7;
+  --color-accent: #09090B;
+  --color-accent-hover: #27272A;
+  --color-accent-ink: #FFFFFF;
+  --color-accent-soft: #ECECEE;
+  --color-focus: #3F3F46;
+  --color-cool: #0B6478;
+  --color-cool-soft: #E3F1F4;
+  --color-warn: #8A5300;
+  --color-ok: #1F6B45;
+  --color-ok-soft: #E6F2EA;
+  --color-bad: #B42318;
+  --color-bad-soft: #FBE9E6;
+  --color-error: #B42318;
+  --color-success: #1F6B45;
+  --color-scrim: rgb(9 9 11 / 0.4);
+  --color-overlay-shadow: rgb(9 9 11 / 0.08);
+  --color-kbd: #FFFFFF;
+  --stage-light: none;
+  --shadow-overlay: 0 0 0 1px #E4E4E7, 0 8px 24px rgb(9 9 11 / 0.08);
+  --radius: 8px;
+  --radius-card: 8px;
+  --radius-pill: 999px;
+  --radius-chip: 4px;
+  --font-outlier: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, Consolas, "PingFang TC", "Noto Sans TC", monospace;
+  --font-display: "Geist Variable", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", ui-sans-serif, system-ui, sans-serif;
+  --tracking-display: -0.01em;
+}
+
+:root.theme-workbench.dark {
+  color-scheme: dark;
+  --color-paper: #09090B;
+  --color-paper-2: #0E0E11;
+  --color-paper-3: #0B0B0E;
+  --color-panel: #0E0E11;
+  --color-hover: #17181C;
+  --color-stage: #050506;
+  --color-surround: #050506;
+  --color-sheet: #FFFFFF;
+  --color-ink: #EDEDF0;
+  --color-ink-2: #C4C6D0;
+  --color-muted: #8F92A3;
+  --color-rule: #6B6E7D;
+  --color-rule-2: #6B6E7D;
+  --color-track: #22232A;
+  --color-accent: #FFFFFF;
+  --color-accent-hover: #E9E9ED;
+  --color-accent-ink: #09090B;
+  --color-accent-soft: #17181C;
+  --color-focus: #C4C6D0;
+  --color-cool: #7FD1E0;
+  --color-cool-soft: #10222A;
+  --color-warn: #E5A54B;
+  --color-ok: #48BB78;
+  --color-ok-soft: #10261A;
+  --color-bad: #F08A73;
+  --color-bad-soft: #2E1612;
+  --color-error: #F08A73;
+  --color-success: #48BB78;
+  --color-scrim: rgb(0 0 0 / 0.6);
+  --color-overlay-shadow: rgb(0 0 0 / 0);
+  --color-kbd: #09090B;
+  /* Dark layers separate with a hairline, never a shadow. */
+  --shadow-overlay: 0 0 0 1px #22232A;
+}

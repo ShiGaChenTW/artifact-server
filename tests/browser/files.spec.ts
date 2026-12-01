@@ -174,6 +174,8 @@ test.describe("Files page", () => {
         applicationOrigin,
         port,
         browserAccess: privateTeamBrowserAccess(browserLoginKinds.oidc),
+        // Stands in for a deployment with no file-management port (file-management-spec.md section 3).
+        fileManagement: "absent",
         interactiveIdentityProvider: new OidcIdentityProvider({
           clientId: provider.clientId, clientSecret: null, issuer: provider.issuer,
           redirectUri: `${applicationOrigin}/auth/callback`, scopes: "openid email profile",
@@ -193,6 +195,45 @@ test.describe("Files page", () => {
         await expect(page.getByRole("heading", {name: "Remote fixture", exact: true})).toBeVisible();
         await expect(page.getByRole("heading", {name: "Files", exact: true, level: 1})).toHaveCount(0);
         await expect(page.getByRole("checkbox", {name: /^Select /u})).toHaveCount(0);
+      } finally {
+        await server.stop();
+      }
+    } finally {
+      await context.close();
+      await provider.stop();
+      await removeTestInstallation(installation);
+    }
+  });
+
+  test("FOV-005-B: a private-team server shows Files and Trash in the top bar and keeps Linked folders out", async ({browser}) => {
+    const installation = await createTestInstallation();
+    const provider = await startStubOidcProvider();
+    const context = await englishContext(browser);
+    provider.claims.email = "administrator@example.test";
+    try {
+      const port = await reserveLoopbackPort();
+      const applicationOrigin = `http://127.0.0.1:${port}`;
+      const server = await startTestServer(installation, {
+        applicationOrigin,
+        port,
+        browserAccess: privateTeamBrowserAccess(browserLoginKinds.oidc),
+        interactiveIdentityProvider: new OidcIdentityProvider({
+          clientId: provider.clientId, clientSecret: null, issuer: provider.issuer,
+          redirectUri: `${applicationOrigin}/auth/callback`, scopes: "openid email profile",
+        }),
+      });
+      try {
+        await publish(server, installation, "Team notes", "text/markdown", "team.md");
+        const page = await context.newPage();
+        await page.goto(`${applicationOrigin}/auth/login?returnTo=%2Freview`);
+        await expect(page.getByRole("heading", {name: "Team notes", exact: true})).toBeVisible();
+        const files = page.getByRole("navigation", {name: "Primary"}).getByRole("link", {name: "Files"});
+        await expect(files).toBeVisible();
+        await files.click();
+        await expect(page.getByRole("heading", {name: "Files", exact: true, level: 1})).toBeVisible();
+        await expect(rows(page).filter({hasText: "Team notes"})).toHaveCount(1);
+        await expect(page.getByRole("link", {name: "Trash", exact: true})).toBeVisible();
+        await expect(page.getByRole("link", {name: "Linked folders", exact: true})).toHaveCount(0);
       } finally {
         await server.stop();
       }

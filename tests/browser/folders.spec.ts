@@ -136,6 +136,8 @@ test("Review hides placement actions when the live deployment reports folders un
       applicationOrigin,
       port,
       browserAccess: privateTeamBrowserAccess(browserLoginKinds.oidc),
+      // Stands in for a deployment with no file-management port (file-management-spec.md section 3).
+      fileManagement: "absent",
       interactiveIdentityProvider: new OidcIdentityProvider({
         clientId: provider.clientId, clientSecret: null, issuer: provider.issuer,
         redirectUri: `${applicationOrigin}/auth/callback`, scopes: "openid email profile",

@@ -111,6 +111,13 @@ export interface LocalRuntimeConfig {
   /** Complete provider seam for conformance tests; production composes REST and Git. */
   readonly gitHistoryProvider?: GitHistoryProvider;
   readonly interactiveIdentityProvider?: InteractiveIdentityProvider;
+  /**
+   * Folders, trash, the file overview, batch operations and cross-project
+   * moves. The SQLite runtime implements them in both access modes (local
+   * owner and private team); `"absent"` stands in for a deployment that has no
+   * port for them yet (file-management-spec.md section 3).
+   */
+  readonly fileManagement?: "absent" | "available";
   /** Linked-artifact capability switch; absent or "off" leaves it disabled. */
   readonly linkedFiles?: "off" | "on";
   /** Canonical roots linked source paths must resolve inside. */
@@ -246,7 +253,7 @@ export async function createLocalRuntime(
       }),
     ),
   );
-  const foldersAvailable = config.browserAccess.mode === browserAccessModes.localOwner;
+  const foldersAvailable = (config.fileManagement ?? "available") === "available";
   let applicationAdapters: Parameters<typeof createLocalApplicationLayer>[0] = {
     apiToken: config.browserAccess.mode === browserAccessModes.localOwner
       ? apiToken
@@ -287,7 +294,9 @@ export async function createLocalRuntime(
   if (linkedAdapters !== undefined) {
     applicationAdapters = {...applicationAdapters, linked: linkedAdapters};
   }
-  const linkedFoldersEnabled = linkedAdapters !== undefined && foldersAvailable;
+  // Linking reads directories on the server's own disk, so it stays local-owner only (LFD-001).
+  const linkedFoldersEnabled = linkedAdapters !== undefined && foldersAvailable &&
+    config.browserAccess.mode === browserAccessModes.localOwner;
   if (linkedFoldersEnabled) {
     const scanHooks = config.linkedFolderHooks?.beforeScanPage === undefined
       ? {}

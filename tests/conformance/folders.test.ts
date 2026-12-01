@@ -572,7 +572,7 @@ describe("local folders and artifact placement", () => {
     expect((await list("root")).folders.map(({id: folderId}) => folderId)).toContain(link.folderId);
   }, 90_000);
 
-  test("FLD-007-F: a private-team deployment advertises absent folders and answers stable failures", async () => {
+  test("FLD-007-F: a deployment without the file-management port advertises absent folders and answers stable failures", async () => {
     await createFolder("Read-only fixture");
     const cookies = await signInAdministrator(running(), installation);
     const readKey = await issueApiKey(running(), cookies, ["artifact:read"], "Read folders");
@@ -601,6 +601,8 @@ describe("local folders and artifact placement", () => {
         port,
         applicationOrigin,
         browserAccess: privateTeamBrowserAccess(browserLoginKinds.oidc),
+        // Stands in for a deployment with no file-management port (file-management-spec.md section 3).
+        fileManagement: "absent",
         interactiveIdentityProvider: new OidcIdentityProvider({
           clientId: provider.clientId, clientSecret: null, issuer: provider.issuer,
           redirectUri: `${applicationOrigin}/auth/callback`, scopes: "openid email profile",
@@ -851,6 +853,79 @@ describe("local folders and artifact placement", () => {
     ]));
     expect(report.problems.filter(({artifactId}) => artifactId === relinked)).toEqual([]);
   }, 30_000);
+
+  test("FOV-005-B: a private-team server offers folders, moves, trash, the file overview and batch", async () => {
+    await startPrivateTeamServer("folders-team-test");
+    const available = ["folders", "crossProjectMove", "trash", "fileOverview", "batch"] as const;
+    expect(await (await request("/api/v1/session")).json()).toMatchObject({
+      capabilities: {...Object.fromEntries(available.map((name) => [name, true])), linkedFolders: false},
+    });
+    expect((await tool("artifact_capabilities", {})).structuredContent).toMatchObject({
+      ...Object.fromEntries(available.map((name) => [name, {available: true}])), linkedFolders: {available: false},
+    });
+
+    const folder = await createFolder("Team reports");
+    const artifact = await publish();
+    const moved = await request(`${routeFor(artifact)}/move`, "POST", {toFolderId: folder.id, expectedCurrentVersionId: artifact.version.id});
+    expect(moved.ok).toBe(true);
+    const page = folderPage.parse(await (await request(`${foldersPath}/${folder.id}`)).json());
+    expect(page.artifacts.map(({artifact: item}) => item.id)).toEqual([artifact.artifact.id]);
+    const files = filePage.parse(await (await request(`/api/v1/files?projectId=${defaultProject}`)).json());
+    expect(files.items.map(({id}) => id)).toContain(artifact.artifact.id);
+    expect((await tool("folder_list", {})).isError).not.toBe(true);
+
+    const deletion = await request(routeFor(artifact), "DELETE", {expectedCurrentVersionId: artifact.version.id});
+    expect(deletion.ok).toBe(true);
+    await expect(deletion.json()).resolves.toMatchObject({recoverable: true});
+    const trashed = filePage.parse(await (await request("/api/v1/trash")).json());
+    expect(trashed.items.map(({id}) => id)).toContain(artifact.artifact.id);
+    expect((await request(`${routeFor(artifact)}/recover`, "POST")).ok).toBe(true);
+    expect((await request(routeFor(artifact))).status).toBe(200);
+  }, 30_000);
+
+  test("FOV-005-F: a private-team server keeps linked folders local-only and refuses file management without a credential", async () => {
+    await startPrivateTeamServer("folders-team-hostile-test");
+    await expectFailure(
+      await request(`/api/v1/projects/${defaultProject}/folder-links`, "POST", {path: installation.dataDirectory}),
+      501, "CAPABILITY_UNAVAILABLE",
+    );
+    const link = await tool("folder_link", {path: installation.dataDirectory});
+    expect(link.isError).toBe(true);
+    expect(JSON.stringify(link.structuredContent)).toContain("CAPABILITY_UNAVAILABLE");
+    const anonymous: readonly (readonly [string, string])[] = [
+      [`${foldersPath}/root`, "GET"], [foldersPath, "POST"], ["/api/v1/trash", "GET"],
+      [`/api/v1/files?projectId=${defaultProject}`, "GET"], ["/api/v1/batch", "POST"],
+    ];
+    for (const [route, method] of anonymous) {
+      // Each route is checked on its own so a failure names it.
+      // eslint-disable-next-line no-await-in-loop
+      const response = await fetch(`${running().baseUrl}${route}`, {method});
+      expect({route, status: response.status}).toEqual({route, status: 401});
+    }
+  }, 30_000);
+
+  /** The same SQLite runtime `start-compact` serves, behind private-team browser access. */
+  async function startPrivateTeamServer(clientId: string): Promise<void> {
+    await stop();
+    await removeTestInstallation(installation);
+    installation = await createTestInstallation();
+    const provider = await startStubOidcProvider({clientId});
+    try {
+      const port = await reserveLoopbackPort();
+      const applicationOrigin = `http://127.0.0.1:${port}`;
+      server = await startTestServer(installation, {
+        port,
+        applicationOrigin,
+        browserAccess: privateTeamBrowserAccess(browserLoginKinds.oidc),
+        interactiveIdentityProvider: new OidcIdentityProvider({
+          clientId: provider.clientId, clientSecret: null, issuer: provider.issuer,
+          redirectUri: `${applicationOrigin}/auth/callback`, scopes: "openid email profile",
+        }),
+      });
+    } finally {
+      await provider.stop();
+    }
+  }
 
   function running(): RunningTestServer {
     if (server === null) throw new Error("Start the fixture server first.");

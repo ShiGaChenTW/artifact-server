@@ -19,6 +19,13 @@ export type AppArea = "files" | "home" | "projects" | "review" | "settings";
 /** The canonical settings page that lists active and archived projects (ADM-002). */
 export const projectsPath = "/review/settings/projects";
 
+/**
+ * Where Settings opens when the page names no project settings page. Projects
+ * has its own top-bar area, so Settings starts at the next settings tab instead
+ * of reopening the projects list it shares with Projects.
+ */
+export const settingsLandingPath = "/review/settings/mcp";
+
 type Capabilities = Session["capabilities"];
 
 interface AppTopBarProps {
@@ -98,7 +105,7 @@ export function AppTopBar({
         // Until the Projects page exists (ARTSV-18), Projects is the settings projects list, so Settings stays marked there.
         aria-current={area === "projects" ? "true" : current("settings")}
         className="as-bar-button"
-        href={settingsHref ?? projectsPath}
+        href={settingsHref ?? settingsLandingPath}
       >
         <HugeiconsIcon aria-hidden="true" icon={Settings02Icon} strokeWidth={1.6} />
         <span className="as-topbar__optional-label">{readerText.nav.settings}</span>

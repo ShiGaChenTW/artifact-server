@@ -1,5 +1,5 @@
 import {AxeBuilder} from "@axe-core/playwright";
-import {expect, test} from "@playwright/test";
+import {expect, type Page, test} from "@playwright/test";
 
 import {
   localLogin,
@@ -61,6 +61,17 @@ const markdownFixture = [
   "![Relative dot](images/dot.png)",
   "",
 ].join("\n");
+
+/** A preview fills the preview area instead of shrinking to its content width (ARTSV-22). */
+async function expectFillsPreviewArea(page: Page, selector: string): Promise<void> {
+  const preview = page.locator(selector);
+  await expect(preview).toBeVisible();
+  const [previewWidth, areaWidth] = await Promise.all([
+    preview.evaluate((node) => node.getBoundingClientRect().width),
+    page.locator(".as-preview-panel__body").evaluate((node) => node.getBoundingClientRect().width),
+  ]);
+  expect(previewWidth).toBeGreaterThan(areaWidth * 0.9);
+}
 
 const hostileMarkdown = [
   "# Hostile document",
@@ -187,6 +198,7 @@ test.describe("More preview types", () => {
       ]);
       await localLogin(fixture);
       await openPath(fixture, published, "docs/readme.md");
+      await expectFillsPreviewArea(fixture.page, ".as-markdown-preview");
 
       const reviewFrame = fixture.page.frameLocator(".as-artifact-frame");
       const sandbox = reviewFrame.locator("iframe");
@@ -282,6 +294,7 @@ test.describe("More preview types", () => {
 
       await openPath(fixture, published, "notes/crlf.txt");
       await expect(code).toHaveText("first\nsecond\nthird");
+      await expectFillsPreviewArea(fixture.page, ".as-text-preview");
       await expect(gutter).toHaveText("1\n2\n3");
       await expect(fixture.page.getByRole("region", {name: "Contents of notes/crlf.txt"}))
         .toBeVisible();
@@ -357,6 +370,7 @@ test.describe("More preview types", () => {
       fixture.page.on("worker", (worker) => workers.push(worker.url()));
 
       await openPath(fixture, published, "data/rows.csv");
+      await expectFillsPreviewArea(fixture.page, ".as-data-preview");
       const table = fixture.page.getByRole("table");
       await expect(table).toHaveAttribute("aria-rowcount", "5001");
       await expect(fixture.page.getByRole("note")).toContainText("Showing the first 5,000 rows.");

@@ -196,6 +196,15 @@ importers:
       '@fontsource-variable/noto-sans':
         specifier: 5.3.0
         version: 5.3.0
+      '@fontsource-variable/noto-sans-tc':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource-variable/noto-serif-tc':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource-variable/source-sans-3':
+        specifier: 5.3.1
+        version: 5.3.1
       '@fontsource/atkinson-hyperlegible-mono':
         specifier: 5.3.0
         version: 5.3.0
@@ -203,6 +212,9 @@ importers:
         specifier: 5.3.0
         version: 5.3.0
       '@fontsource/host-grotesk':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource/noticia-text':
         specifier: 5.3.0
         version: 5.3.0
       '@hugeicons/core-free-icons':
@@ -1705,8 +1717,17 @@ packages:
   '@fontsource-variable/inter@5.3.0':
     resolution: {integrity: sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA==}
 
+  '@fontsource-variable/noto-sans-tc@5.3.1':
+    resolution: {integrity: sha512-gueh+AySNkihE+HvizXLHltxt5/xVFSvw6ISnKTlpb/lG5QQm6u/KwuempTJ/jDYMST3xwiERYTTyseoJ/Kxew==}
+
   '@fontsource-variable/noto-sans@5.3.0':
     resolution: {integrity: sha512-e3ZuxzY9AL2psXPZlhwhnYrHUHv6PMoyK9MQ7croF0CUgURLqu9EMjW7q2FgVLwij1tjLsIHQrnwQ8aUcg4BiA==}
+
+  '@fontsource-variable/noto-serif-tc@5.3.1':
+    resolution: {integrity: sha512-IW3Pydbc5NWA5JNPyk2SST3x85STRtakYXs4HQKU2cv3xB4Y192z1OV2z09XOS9TcZckbPPzagpQ1lgeBjSFNw==}
+
+  '@fontsource-variable/source-sans-3@5.3.1':
+    resolution: {integrity: sha512-u0p5Z/PM2e1uxYOMiodLM6NVzxHwULcB6Oi7QSr2WU/sdoLBFP/BeOZ3YYHeJ6rHsjPZA1nZweZVaV7sf2MAyQ==}
 
   '@fontsource/atkinson-hyperlegible-mono@5.3.0':
     resolution: {integrity: sha512-7Iha5azCRXJVk4NdxbVdKAE+4p/rMJoW6dslvhktugDFPSp7kxFRGAavBtwtSTrnyNhKXW8w1NHgMnrh/6OshA==}
@@ -1716,6 +1737,9 @@ packages:
 
   '@fontsource/host-grotesk@5.3.0':
     resolution: {integrity: sha512-/4lcEvSbI3IELjz7UHW5Z1tXuRwOJACKK1ynJKSR28/MscudnKjxXIPQYfRmguv4niURtuksL0Hiusx+SPZS8w==}
+
+  '@fontsource/noticia-text@5.3.0':
+    resolution: {integrity: sha512-xjtgOXvGVs2veS9glvb+NSlJBYfjpddt4FL6I3axVHnY+3HznRyjpRaLzyYFqsvVxVF75cBAVvWOH76vd8ttJw==}
 
   '@gar/promise-retry@1.0.3':
     resolution: {integrity: sha512-GmzA9ckNokPypTg10pgpeHNQe7ph+iIKKmhKu3Ob9ANkswreCx7R3cKmY781K8QK3AqVL3xVh9A42JvIAbkkSA==}
@@ -9629,13 +9653,21 @@ snapshots:
 
   '@fontsource-variable/inter@5.3.0': {}
 
+  '@fontsource-variable/noto-sans-tc@5.3.1': {}
+
   '@fontsource-variable/noto-sans@5.3.0': {}
+
+  '@fontsource-variable/noto-serif-tc@5.3.1': {}
+
+  '@fontsource-variable/source-sans-3@5.3.1': {}
 
   '@fontsource/atkinson-hyperlegible-mono@5.3.0': {}
 
   '@fontsource/atkinson-hyperlegible-next@5.3.0': {}
 
   '@fontsource/host-grotesk@5.3.0': {}
+
+  '@fontsource/noticia-text@5.3.0': {}
 
   '@gar/promise-retry@1.0.3': {}
 

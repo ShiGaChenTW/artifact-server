@@ -6078,3 +6078,20 @@ requirements:
         run: project/evidence/browser.json
         recorded_at: "2026-12-01T17:56:10.390Z"
     depends_on: [UXR-012, UXR-015]
+  - id: UXR-027
+    kind: behavior
+    behavior: The Reader palette reproduces the reader direction's dashboard comp, with its self-hosted faces, type sizes, colours, current-area underline, view tabs, ink-filled segments and version rail, while text keeps AA contrast.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: reader-replica}
+    acceptance:
+      behavior: {id: UXR-027-B, description: "In light and dark, Reader text tokens meet 4.5:1 and the focus ring 3:1 on every surface; the body is Source Sans 3 with Noto Sans TC at 14 pixels, the page title Noticia Text with Noto Serif TC at 22 pixels bold; the current top-bar area has a 2-pixel underline in the rail colour and no fill; and the chosen time window is ink-filled."}
+      failure: {id: UXR-027-F, description: "Every font request goes to this origin, the Latin, Han, display and Han display faces all load for mixed text, and code stays monospace."}
+    deployments: [local]
+    status: verified
+    evidence:
+      - deployment: local
+        tests: [UXR-027-B, UXR-027-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-01T19:58:39.896Z"
+    depends_on: [UXR-018, UXR-022]

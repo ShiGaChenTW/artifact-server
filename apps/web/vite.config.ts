@@ -4,6 +4,10 @@ import { defineConfig, type Plugin, type ProxyOptions } from "vite";
 
 export default defineConfig({
   build: {
+    // The CSP allows fonts from this origin only (font-src 'self'), so a font
+    // must never be inlined as a data: URI, however small its unicode-range
+    // slice is. Other assets keep Vite's default inlining.
+    assetsInlineLimit: (filePath) => /\.(?:woff2?|ttf|otf)$/u.test(filePath) ? false : undefined,
     emptyOutDir: true,
     outDir: "../../dist/web",
     rollupOptions: {

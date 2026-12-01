@@ -2132,6 +2132,17 @@ body {
   width: 100%;
 }
 
+/*
+ * UXR-021: the review frame follows the shell's color scheme and paints
+ * nothing until its own document does, so dark theme never flashes a white
+ * sheet while an artifact loads. The review frame decides when an artifact
+ * needs white paper; the browser's PDF viewer keeps the sheet above.
+ */
+.as-artifact-frame:not(.as-pdf-frame) {
+  background: transparent;
+  color-scheme: inherit;
+}
+
 .as-preview-error {
   background: color-mix(in oklab, var(--as-love) 15%, var(--as-surface));
   border-bottom: 1px solid color-mix(in oklab, var(--as-love) 34%, transparent);

@@ -32,6 +32,14 @@ setIdentityProvider({
 
 setSkillCatalogTransport(() => Promise.resolve([]));
 
+// Until the host's theme arrives, follow the scheme of the shell's frame
+// element (which the browser exposes here as the preferred color scheme), so
+// the first paint already matches the shell's light or dark theme.
+document.documentElement.classList.toggle(
+  "light",
+  !window.matchMedia("(prefers-color-scheme: dark)").matches,
+);
+
 const rootElement = document.querySelector("#review-root");
 
 if (!(rootElement instanceof HTMLElement)) {

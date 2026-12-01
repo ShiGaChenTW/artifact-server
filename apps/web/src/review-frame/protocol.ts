@@ -169,6 +169,33 @@ export const frameMessageSchema = z.discriminatedUnion("type", [
 /** Private handshake from the opaque artifact relay, never forwarded to host. */
 export const reviewReaderReadySchema = z.object({type: z.literal("as-review-reader-ready"), v: versionSchema});
 
+/** Bounds for the opaque artifact's readability report (UXR-021). */
+export const reviewSheetSampleLimit = 24;
+export const reviewSheetLayerLimit = 32;
+const channelSchema = z.number().int().min(0).max(255);
+const rgbaSchema = z.tuple([channelSchema, channelSchema, channelSchema, channelSchema]);
+export type Rgba = z.infer<typeof rgbaSchema>;
+
+/**
+ * Private report from the opaque artifact, never forwarded to host: whether
+ * it currently prefers dark, the canvas color under it, and for a few text
+ * runs the text color plus each background from the run up to the root.
+ * `generation` names the document it measured so a stale report from a
+ * replaced document cannot reveal or restyle the next one.
+ */
+export const reviewSheetReportSchema = z.object({
+  canvas: rgbaSchema,
+  dark: z.boolean(),
+  generation: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+  samples: z.array(z.object({
+    layers: z.array(rgbaSchema).max(reviewSheetLayerLimit),
+    text: rgbaSchema,
+  })).max(reviewSheetSampleLimit + 1),
+  type: z.literal("as-review-sheet"),
+  v: versionSchema,
+});
+export type ReviewSheetReport = z.infer<typeof reviewSheetReportSchema>;
+
 export type FrameMessage = z.infer<typeof frameMessageSchema>;
 
 /** Build the anchor stored on a thread from what the viewer emitted. */

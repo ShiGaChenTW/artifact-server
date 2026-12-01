@@ -6008,3 +6008,20 @@ requirements:
         run: project/evidence/browser.json
         recorded_at: "2026-12-01T10:28:34.185Z"
     depends_on: [UXR-012, UXR-022]
+  - id: UXR-025
+    kind: behavior
+    behavior: Review's action bar opens the catalog from its far left, before the artifact name, with the catalog's label, count and T shortcut; the top bar no longer carries it. In the version list, Make current reads as an underlined text button in the body color that keeps its confirmation and behavior.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: action-bar}
+    acceptance:
+      behavior: {id: UXR-025-B, description: "The catalog trigger is the action bar's first control, before the artifact name, and absent from the top bar; it keeps its label, count, T hint and aria-keyshortcuts, and T or a click opens and closes the catalog drawer; Make current is a real button with no border or fill, normal weight, underlined, in the drawer's body color, shows a 2px focus ring from the keyboard, and confirming it makes that version current."}
+      failure: {id: UXR-025-F, description: "While a held Make current request is pending the trigger is disabled and reads muted with a dotted underline, then the version becomes current once the request completes; at 390 pixels the catalog still leads the action bar inside the viewport, T still opens it, and the page does not scroll sideways."}
+    deployments: [local]
+    status: verified
+    evidence:
+      - deployment: local
+        tests: [UXR-025-B, UXR-025-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-01T12:03:04.752Z"
+    depends_on: [UXR-022, UXR-023, ART-010]

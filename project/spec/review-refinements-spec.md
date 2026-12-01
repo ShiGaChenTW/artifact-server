@@ -262,3 +262,27 @@ Added December 1, 2026 (Backlog ARTSV-20, prototype review slides 2 and 7). Revi
     status: implementing
     depends_on: [UXR-012, UXR-022]
 ```
+
+## 8. Action bar
+
+<a id="action-bar"></a>
+
+Added December 1, 2026 (Backlog ARTSV-19, prototype review comments 2 and 7). The owner asked for the catalog to open from the Review action bar, and for Make current to read as a link rather than a box.
+
+- **Catalog first (UXR-025).** The catalog trigger (目錄, with its artifact count and the `T` hint) is the first control of the Review action bar, the second row that holds the artifact name, version, Reading/Annotate, share, comments, send and more. It sits before the name. The top bar (UXR-022) no longer carries it and keeps its project selector and area order. `T` and `[` still open and close the catalog drawer, and closing returns focus to the trigger.
+- **Make current is a text button.** In the version list, Make current (設為目前版本) is plain text in the body color, normal weight and underlined, with no border or fill. It stays a real `<button>` with a visible keyboard focus ring, opens the same confirmation and calls the same restore. While the request is pending the trigger is disabled and reads muted with a dotted underline.
+- On a 390-pixel screen the name shares the first row with the catalog trigger, the remaining actions wrap below, and the page does not scroll sideways.
+
+```yaml
+  - id: UXR-025
+    kind: behavior
+    behavior: Review's action bar opens the catalog from its far left, before the artifact name, with the catalog's label, count and T shortcut; the top bar no longer carries it. In the version list, Make current reads as an underlined text button in the body color that keeps its confirmation and behavior.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: action-bar}
+    acceptance:
+      behavior: {id: UXR-025-B, description: "The catalog trigger is the action bar's first control, before the artifact name, and absent from the top bar; it keeps its label, count, T hint and aria-keyshortcuts, and T or a click opens and closes the catalog drawer; Make current is a real button with no border or fill, normal weight, underlined, in the drawer's body color, shows a 2px focus ring from the keyboard, and confirming it makes that version current."}
+      failure: {id: UXR-025-F, description: "While a held Make current request is pending the trigger is disabled and reads muted with a dotted underline, then the version becomes current once the request completes; at 390 pixels the catalog still leads the action bar inside the viewport, T still opens it, and the page does not scroll sideways."}
+    deployments: [local]
+    status: implementing
+    depends_on: [UXR-022, UXR-023, ART-010]
+```

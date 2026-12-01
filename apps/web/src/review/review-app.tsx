@@ -1710,24 +1710,6 @@ function ArtifactReview({
               selectedProjectId={projectId}
             />
           )}
-          leading={(
-            <>
-              <button
-                aria-controls="review-catalog-drawer"
-                aria-expanded={catalogOpen}
-                aria-keyshortcuts="T ["
-                className="as-bar-button as-catalog-trigger"
-                onClick={() => toggleDrawer("catalog")}
-                ref={drawerTriggerRefs.catalog}
-                type="button"
-              >
-                <HugeiconsIcon aria-hidden="true" icon={LayoutLeftIcon} strokeWidth={1.6} />
-                {readerText.catalog.trigger}
-                <span className="as-bar-button__count">{catalogItems.length}</span>
-                <kbd aria-hidden="true">T</kbd>
-              </button>
-            </>
-          )}
           onBrandClick={returnHome}
           onThemeChange={onThemeChange}
           projectId={selectedProject?.id ?? null}
@@ -1740,6 +1722,21 @@ function ArtifactReview({
 
       {focusMode ? null : (
         <div className="as-titlebar">
+          {/* The catalog opens from the action bar's far left, before the name (UXR-025). */}
+          <button
+            aria-controls="review-catalog-drawer"
+            aria-expanded={catalogOpen}
+            aria-keyshortcuts="T ["
+            className="as-bar-button as-bar-button--line as-catalog-trigger"
+            onClick={() => toggleDrawer("catalog")}
+            ref={drawerTriggerRefs.catalog}
+            type="button"
+          >
+            <HugeiconsIcon aria-hidden="true" icon={LayoutLeftIcon} strokeWidth={1.6} />
+            {readerText.catalog.trigger}
+            <span className="as-bar-button__count">{catalogItems.length}</span>
+            <kbd aria-hidden="true">T</kbd>
+          </button>
           <h1 title={previewName}>{previewName}</h1>
           {selectedVersion === null ? null : (
             <button
@@ -3070,7 +3067,7 @@ function MakeCurrentControl({
   };
   return (
     <Dialog.Root onOpenChange={setOpen} open={open}>
-      <Dialog.Trigger className="as-version-list__make-current">
+      <Dialog.Trigger className="as-version-list__make-current" disabled={pending}>
         {reviewAppText.makeCurrent.trigger}
       </Dialog.Trigger>
       <Dialog.Portal>

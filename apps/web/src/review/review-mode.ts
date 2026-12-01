@@ -23,13 +23,16 @@ export function readReviewMode(storage: ModeStorage): ReviewMode {
   }
 }
 
-/** Store the choice; a write that fails leaves the reader in Reading. */
+/**
+ * Store the choice. A write that fails still returns the chosen mode: the
+ * reader keeps it for this tab only, and the next load reads as Reading.
+ */
 export function writeReviewMode(storage: ModeStorage, mode: ReviewMode): ReviewMode {
   try {
     storage.setItem(reviewModeStorageKey, mode);
     storage.removeItem(legacyBoardStorageKey);
     return mode;
   } catch {
-    return "reading";
+    return mode;
   }
 }

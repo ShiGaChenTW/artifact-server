@@ -56,10 +56,11 @@ describe("UXR-023 Review mode storage", () => {
     expect(readReviewMode(legacyReading)).toBe("reading");
   });
 
-  test("UXR-023-F: unreadable, unwritable, or unknown storage reads as Reading", () => {
+  test("UXR-023-F: unreadable or unknown storage reads as Reading, and an unwritable choice is kept for the tab", () => {
     const blocked = new BlockedStorage();
     expect(readReviewMode(blocked)).toBe("reading");
-    expect(writeReviewMode(blocked, "annotate")).toBe("reading");
+    expect(writeReviewMode(blocked, "annotate")).toBe("annotate");
+    expect(readReviewMode(blocked)).toBe("reading");
 
     const unknown = new MemoryStorage();
     unknown.setItem(reviewModeStorageKey, "board");

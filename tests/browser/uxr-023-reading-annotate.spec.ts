@@ -145,7 +145,7 @@ test.describe("UXR-023 Reading and Annotate", () => {
     await expect(linked.getByRole("textbox", {name: "Reply", exact: true})).toBeVisible();
   });
 
-  test("UXR-023-F: unreadable or unwritable storage leaves Reading, and a frame submission while reading is refused", async () => {
+  test("UXR-023-F: unreadable storage starts in Reading, an unstorable choice holds for the tab, and a frame submission while reading is refused", async () => {
     const {page} = fixture;
     const published = await publish(fixture);
 
@@ -163,9 +163,11 @@ test.describe("UXR-023 Reading and Annotate", () => {
     expect(await page.evaluate(() => [localStorage.getItem("artifact-review-mode"), localStorage.getItem("artifact-review-board")]))
       .toEqual(["reading", null]);
 
-    // Storage that throws on write: choosing Annotate stays in Reading.
+    // Storage that throws on write: Annotate still applies for this tab.
     await page.evaluate(() => {Storage.prototype.setItem = () => {throw new Error("storage unavailable");};});
     await modeButton(page, "Annotate").click();
+    await expect(modeButton(page, "Annotate")).toHaveAttribute("aria-pressed", "true");
+    await modeButton(page, "Reading").click();
     await expect(modeButton(page, "Reading")).toHaveAttribute("aria-pressed", "true");
 
     // Storage that throws on every read and write: Reading, in the default
@@ -179,6 +181,8 @@ test.describe("UXR-023 Reading and Annotate", () => {
     const blockedModes = page.getByRole("group", {name: "審閱模式"});
     await expect(blockedModes.getByRole("button", {name: "閱讀", exact: true})).toHaveAttribute("aria-pressed", "true");
     await blockedModes.getByRole("button", {name: "標註", exact: true}).click();
+    await expect(blockedModes.getByRole("button", {name: "標註", exact: true})).toHaveAttribute("aria-pressed", "true");
+    await blockedModes.getByRole("button", {name: "閱讀", exact: true}).click();
     await expect(blockedModes.getByRole("button", {name: "閱讀", exact: true})).toHaveAttribute("aria-pressed", "true");
 
     // A frame that submits a comment anyway while Reading creates no thread.

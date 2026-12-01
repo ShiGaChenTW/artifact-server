@@ -12,7 +12,7 @@ function browserStorage(): ModeStorage | null {
   try { return window.localStorage; } catch { return null; }
 }
 
-/** Storage failure always falls back to Reading, including failed writes. */
+/** Unreadable storage starts in Reading; a choice that cannot be stored is kept for this tab. */
 export function useReviewMode() {
   const [mode, setMode] = useState<ReviewMode>(() => {
     const storage = browserStorage();
@@ -20,7 +20,7 @@ export function useReviewMode() {
   });
   const change = useCallback((next: ReviewMode) => {
     const storage = browserStorage();
-    setMode(storage === null ? "reading" : writeReviewMode(storage, next));
+    setMode(storage === null ? next : writeReviewMode(storage, next));
   }, []);
   return useMemo(() => ({mode, annotate: mode === "annotate", change}), [change, mode]);
 }

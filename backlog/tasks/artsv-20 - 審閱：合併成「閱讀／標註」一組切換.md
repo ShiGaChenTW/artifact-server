@@ -4,7 +4,7 @@ title: 審閱：合併成「閱讀／標註」一組切換
 status: In Progress
 assignee: []
 created_date: '2026-12-01T08:47:04Z'
-updated_date: '2026-12-01T10:47:34Z'
+updated_date: '2026-12-01T11:31:24Z'
 labels:
   - review
 dependencies: []
@@ -43,4 +43,6 @@ Scott 2026-12-01。原本「閱讀／審閱白板」和「標註模式／互動�
 - 測試：tests/client/review-mode.test.ts、tests/browser/uxr-023-reading-annotate.spec.ts；既有白板與模式測試改成新模型。
 
 驗證：pnpm verify:iteration exit 0（2026-12-01，瀏覽器 116 passed）；UXR-023 以 project/evidence/browser.json 標為 verified。狀態維持 In Progress，未 commit。
+
+2026-12-01 Scott 改規則：儲存讀不到時仍從閱讀開始；寫不進去或被擋時切換照樣生效，只記在這個分頁，重新載入回到閱讀。UXR-023-F、UXR-012-F 措辭與測試更新，verify:iteration exit 0。
 <!-- SECTION:NOTES:END -->

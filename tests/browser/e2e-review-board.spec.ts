@@ -313,7 +313,7 @@ test.describe("Review board", () => {
     await page.getByRole("button", {name: "Reading", exact: true}).click();
     await expect(page.getByRole("button", {name: "Reading", exact: true})).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("button", {name: "Annotate", exact: true}).click();
-    await expect(page.getByRole("button", {name: "Reading", exact: true})).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", {name: "Annotate", exact: true})).toHaveAttribute("aria-pressed", "true");
   });
 });
 

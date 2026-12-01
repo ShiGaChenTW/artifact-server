@@ -6076,7 +6076,7 @@ requirements:
         tests: [UXR-026-B, UXR-026-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-01T20:15:15.414Z"
+        recorded_at: "2026-12-01T20:38:34.459Z"
     depends_on: [UXR-012, UXR-015]
   - id: UXR-027
     kind: behavior
@@ -6093,5 +6093,5 @@ requirements:
         tests: [UXR-027-B, UXR-027-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-01T19:58:39.896Z"
+        recorded_at: "2026-12-01T20:38:34.459Z"
     depends_on: [UXR-018, UXR-022]

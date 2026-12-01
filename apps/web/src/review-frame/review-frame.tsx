@@ -9,11 +9,13 @@ import {withReaderBridge} from "./reader-bridge.ts";
 import {withComparisonScroll} from "./comparison-scroll.ts";
 import { withBaseHref } from "./base-href.ts";
 import { withFallbackTokens } from "./fallback-tokens.ts";
+import { needsLightSheet, withSheetProbe } from "./frame-sheet.ts";
 import {
   comparisonScrollSchema,
   frameMessageSchema,
   reviewReaderReadySchema,
   reviewAnchorRectLimit,
+  reviewSheetReportSchema,
   type ReviewAnchorRect,
   hostMessageSchema,
   reviewAnchorFrom,
@@ -29,6 +31,8 @@ interface ReviewSession {
   readonly annotations: Annotation[];
   readonly comparison: boolean;
   readonly entryPath: string;
+  /** Which rendered document this is; the sheet probe reports it back. */
+  readonly generation: number;
   readonly html: string;
   readonly readOnly: boolean;
   readonly supportsAnnotateMode: boolean;
@@ -61,14 +65,29 @@ function toAnnotation(review: ReviewAnnotation): Annotation {
   return annotation;
 }
 
-function sessionFrom(init: ReviewInit): ReviewSession {
+/**
+ * How the sandbox frame shows the current document (UXR-021). `light` puts a
+ * document that cannot be read in dark preference on the white sheet;
+ * `painted` reveals the frame once the document has painted.
+ */
+interface FrameSheet {
+  readonly generation: number;
+  readonly light: boolean;
+  readonly painted: boolean;
+}
+
+/** Reveal anyway if a document never reports, e.g. one whose own policy blocks scripts. */
+const sheetRevealTimeoutMs = 1500;
+
+function sessionFrom(init: ReviewInit, generation: number): ReviewSession {
   // Fallback tokens go in first so the base element is still prepended ahead of them.
-  const html = withReaderBridge(withBaseHref(withFallbackTokens(init.html), init.baseHref));
+  const html = withReaderBridge(withSheetProbe(withBaseHref(withFallbackTokens(init.html), init.baseHref), generation));
   return {
     annotateModeActive: init.annotateModeActive ?? true,
     annotations: init.annotations.map(toAnnotation),
     comparison: init.comparison === true,
     entryPath: init.entryPath,
+    generation,
     html: init.comparison === true ? withComparisonScroll(html) : html,
     readOnly: init.readOnly,
     supportsAnnotateMode: init.annotateModeActive !== undefined,
@@ -104,6 +123,20 @@ export function ReviewFrame(): React.ReactNode {
   const focusFrame = useRef(0);
   const viewerRef = useRef<ViewerHandle | null>(null);
   const paintedIdsRef = useRef<ReadonlySet<string>>(new Set<string>());
+  const generationRef = useRef(0);
+  const documentKeyRef = useRef<string | null>(null);
+  const [sheet, setSheet] = useState<FrameSheet>({generation: 0, light: false, painted: false});
+
+  // A report or timeout for an earlier document never touches the current one;
+  // once a document needed the white sheet it keeps it until it is replaced.
+  const showSheet = useCallback((generation: number, light: boolean): void => {
+    if (generation !== generationRef.current) return;
+    setSheet((current) => ({
+      generation,
+      light: light || (current.generation === generation && current.light),
+      painted: true,
+    }));
+  }, []);
 
   const send = useCallback((message: FrameMessage): void => {
     window.parent.postMessage(message, window.location.origin);
@@ -127,6 +160,11 @@ export function ReviewFrame(): React.ReactNode {
     const onMessage = (event: MessageEvent<unknown>): void => {
       const pane = comparePaneRef.current?.querySelector("iframe")?.contentWindow;
       if (pane !== undefined && pane !== null && event.source === pane && event.origin === "null") {
+        const report = reviewSheetReportSchema.safeParse(event.data);
+        if (report.success) {
+          showSheet(report.data.generation, needsLightSheet(report.data));
+          return;
+        }
         const reader = frameMessageSchema.safeParse(event.data);
         if (reader.success && reader.data.type === "as-review-board-zoom") {
           if (boardMode.current) send(reader.data);
@@ -169,7 +207,14 @@ export function ReviewFrame(): React.ReactNode {
         paintedIdsRef.current = new Set(
           message.annotations.map((annotation) => annotation.threadId),
         );
-        setSession(sessionFrom(message));
+        // The same document keeps its generation, so its rendering (and the
+        // sandbox) is not reloaded by a repeated init.
+        const documentKey = JSON.stringify([message.html, message.baseHref, message.comparison === true]);
+        if (documentKey !== documentKeyRef.current) {
+          documentKeyRef.current = documentKey;
+          generationRef.current += 1;
+        }
+        setSession(sessionFrom(message, generationRef.current));
         return;
       }
       if (message.type === "as-review-board-mode") {
@@ -223,7 +268,15 @@ export function ReviewFrame(): React.ReactNode {
       window.cancelAnimationFrame(focusFrame.current);
       window.removeEventListener("message", onMessage);
     };
-  }, [send]);
+  }, [send, showSheet]);
+
+  const generation = session?.generation;
+  useEffect(() => {
+    const timer = generation === undefined
+      ? undefined
+      : window.setTimeout(() => showSheet(generation, false), sheetRevealTimeoutMs);
+    return () => window.clearTimeout(timer);
+  }, [generation, showSheet]);
 
   // The viewer paints marks for its initial prop set when the bridge reports
   // ready; every later arrival or removal is reconciled by id so a replaced
@@ -334,7 +387,13 @@ export function ReviewFrame(): React.ReactNode {
     previousMarkerY = y;
     return {threadId: rect.threadId, x: rect.x, width: rect.width, height: rect.height, y};
   }).filter(rect => rect.y + 28 <= window.innerHeight);
-  return <div className="as-reader-frame" ref={comparePaneRef}>
+  const currentSheet = sheet.generation === session.generation ? sheet : null;
+  return <div
+    className="as-reader-frame"
+    data-sheet={currentSheet?.light === true ? "light" : "theme"}
+    data-painted={currentSheet?.painted === true ? "true" : "false"}
+    ref={comparePaneRef}
+  >
     {viewer}
     {!session.comparison && <div className="as-reader-markers" ref={markerLayerRef}>
       {markers.map(rect => <button

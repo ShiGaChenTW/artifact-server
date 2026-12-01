@@ -312,3 +312,29 @@ Added December 1, 2026 (Backlog ARTSV-17, prototype review comment 6, screens 1 
     status: verified
     depends_on: [UXR-019, UXR-022, FOV-004]
 ```
+
+## 10. Resizable panels
+
+<a id="resizable-panels"></a>
+
+Added December 2, 2026 (Backlog ARTSV-23). The owner asked for the width of two Review panels to be adjustable: the Annotate board's cards column (文件目錄 and 留言狀態) and the comments drawer.
+
+- **Two handles (UXR-026).** A vertical separator sits on the cards column's end edge and on the comments drawer's start edge. Dragging away from the panel widens it. Each handle is a `role="separator"` with `aria-orientation="vertical"`, its bounds in `aria-valuemin` and `aria-valuemax`, and the current width in `aria-valuenow`. It is labelled "Resize board cards" (調整卡片欄寬度) or "Resize comments panel" (調整留言面板寬度).
+- **Bounds.** The cards column is 200 pixels wide by default, between 160 and 480. The comments drawer is 360 pixels wide by default, between 280 and 720. A drag past a bound stops at it.
+- **Keyboard.** With the handle focused, the arrow keys move the edge 16 pixels, or 64 with Shift. Home and End jump to the narrowest and widest width, and Enter restores the default. Double-clicking the handle also restores the default.
+- **Kept per browser.** The chosen widths are kept in this browser's local storage and survive a reload. A stored value that is not a number inside the bounds is ignored and the default applies. When the browser refuses storage, the widths still change for the open tab.
+- **Narrow screens.** At 760 pixels and below, the cards become a row and the comments drawer becomes an overlay of fixed width, so neither handle is shown and the page does not scroll sideways.
+
+```yaml
+  - id: UXR-026
+    kind: behavior
+    behavior: In Review, the viewer resizes the Annotate board's cards column and the comments drawer by dragging or with the keyboard, within fixed bounds, and the widths are kept in the browser.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: resizable-panels}
+    acceptance:
+      behavior: {id: UXR-026-B, description: "The cards column starts at 200 pixels and the comments drawer at 360; dragging the cards handle right by 80 and pressing ArrowRight makes the column 296 pixels, dragging the comments handle left by 100 and pressing ArrowLeft makes the drawer 476 pixels, both widths survive a reload, and a double-click or Enter restores each default."}
+      failure: {id: UXR-026-F, description: "Home, End, ArrowLeft at the minimum and drags past either bound stop at 160 and 480 for the cards and 280 and 720 for the drawer; a stored width that is not a number or is out of bounds falls back to the default; with local storage refused the Traditional Chinese handle still resizes the drawer; and at 390 pixels neither handle is shown and the page does not scroll sideways."}
+    deployments: [local]
+    status: verified
+    depends_on: [UXR-012, UXR-015]
+```

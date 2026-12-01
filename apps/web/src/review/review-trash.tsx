@@ -107,7 +107,7 @@ export function TrashPage({
   return (
     <div className="as-page">
       <AppTopBar
-        area="files"
+        area={capabilities.fileOverview ? "files" : "home"}
         capabilities={capabilities}
         onThemeChange={onThemeChange}
         projectControl={(

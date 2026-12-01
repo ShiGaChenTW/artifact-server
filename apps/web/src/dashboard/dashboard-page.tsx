@@ -10,7 +10,7 @@ import {AppTopBar, TopBarProjectSelect} from "../review/app-shell.tsx";
 import {dashboardTabFor} from "../review/review-routes.ts";
 import {ActivitySection} from "./dashboard-activity.tsx";
 import {dashboardWindows} from "./dashboard-format.ts";
-import {ProjectsSection} from "./dashboard-projects.tsx";
+import {ProjectFilesSection} from "./dashboard-project-files.tsx";
 import {DashboardHeadline, OverviewSection, ReviewSection, StorageSection} from "./dashboard-sections.tsx";
 
 const text = dashboardText.page;
@@ -96,17 +96,10 @@ export function DashboardPage({
           <div className="as-dashboard__panel">
             <div className="as-dashboard__stack">
               <DashboardHeadline insights={state.insights} />
-              {state.insights.projectId === null
-                ? (
-                  <ProjectsSection
-                    filesAvailable={filesCapabilities.fileOverview}
-                    insights={state.insights}
-                    now={now}
-                    windowLabel={windowLabel}
-                  />
-                )
+              <OverviewSection insights={state.insights} />
+              {filesCapabilities.fileOverview
+                ? <ProjectFilesSection now={now} projects={projects} scope={scope} />
                 : null}
-              <OverviewSection insights={state.insights} now={now} projectNames={projectNames} />
             </div>
           </div>
         ) : null}

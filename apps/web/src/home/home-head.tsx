@@ -16,8 +16,17 @@ const pageText = dashboardText.page;
 const readingsText = dashboardText.readings;
 const attentionText = refinementText.attention;
 
-/** The Home tabs (ARTSV-12): the file views and the dashboard views on one page. */
+/**
+ * The tabs under the top bar's Home and Files areas (ARTSV-12, ARTSV-17):
+ * Home holds activity, overview and storage; Files holds all files, trash
+ * and linked folders. Both share one head component and one scope.
+ */
 export type HomeTab = "activity" | "files" | "linked" | "overview" | "storage" | "trash";
+
+/** Whether a tab belongs to the Files area rather than Home (UXR-024). */
+export function isFilesTab(tab: HomeTab): boolean {
+  return tab === "files" || tab === "linked" || tab === "trash";
+}
 
 type Capabilities = Pick<Session["capabilities"], "fileOverview" | "linkedFolders" | "trash">;
 
@@ -118,36 +127,43 @@ interface HomeHeadProps {
 }
 
 /**
- * The one head of every Home tab: the title, one link tab per view, the
- * window shared by all tabs, then the summary row. The project is chosen only
+ * The one head of every Home and Files tab: the area title, one link tab per
+ * view of that area only, the window shared by all tabs, then the summary row. The project is chosen only
  * in the top bar (UXR-022). Each tab is its own refresh-safe URL, so the tabs
  * are links marked with aria-current.
  */
 export function HomeHead({
   capabilities, counts, current, insights, onScopeChange, principalId, projects, scope,
 }: HomeHeadProps) {
-  const tabs: readonly {readonly count?: string | undefined; readonly href: string; readonly id: HomeTab; readonly label: string}[] = [
-    ...(capabilities.fileOverview ? [{
-      count: counts?.files?.toLocaleString(), href: filesPath, id: "files" as const, label: text.files,
-    }] : []),
-    {href: dashboardPath, id: "activity" as const, label: text.activity},
-    {href: dashboardOverviewPath, id: "overview" as const, label: text.overview},
-    {href: dashboardStoragePath, id: "storage" as const, label: text.storage},
-    ...(capabilities.linkedFolders ? [{
-      count: counts?.linkedPending === undefined || counts.linkedPending === 0
-        ? undefined : readerText.files.pending(counts.linkedPending),
-      href: linkedFoldersPath, id: "linked" as const, label: text.linked,
-    }] : []),
-    ...(capabilities.trash ? [{
-      count: counts?.trash?.toLocaleString(), href: trashPath, id: "trash" as const, label: text.trash,
-    }] : []),
-  ];
+  // Trash and linked folders live under Files. Without the file overview the
+  // top bar has no Files area, so they stay reachable from Home's tab row.
+  const files = isFilesTab(current) && capabilities.fileOverview;
+  const trashTab = capabilities.trash ? [{
+    count: counts?.trash?.toLocaleString(), href: trashPath, id: "trash" as const, label: text.trash,
+  }] : [];
+  const linkedTab = capabilities.linkedFolders ? [{
+    count: counts?.linkedPending === undefined || counts.linkedPending === 0
+      ? undefined : readerText.files.pending(counts.linkedPending),
+    href: linkedFoldersPath, id: "linked" as const, label: text.linked,
+  }] : [];
+  const tabs: readonly {readonly count?: string | undefined; readonly href: string; readonly id: HomeTab; readonly label: string}[] = files
+    ? [
+      {count: counts?.files?.toLocaleString(), href: filesPath, id: "files" as const, label: text.all},
+      ...trashTab,
+      ...linkedTab,
+    ]
+    : [
+      {href: dashboardPath, id: "activity" as const, label: text.activity},
+      {href: dashboardOverviewPath, id: "overview" as const, label: text.overview},
+      {href: dashboardStoragePath, id: "storage" as const, label: text.storage},
+      ...(capabilities.fileOverview ? [] : [...trashTab, ...linkedTab]),
+    ];
 
   return (
     <>
       <div className="as-page-head">
-        <h1>{text.title}</h1>
-        <nav aria-label={text.sections} className="as-page-tabs">
+        <h1>{files ? text.filesTitle : text.title}</h1>
+        <nav aria-label={files ? text.filesSections : text.sections} className="as-page-tabs">
           {tabs.map((tab) => (
             <a aria-current={tab.id === current ? "page" : undefined} className="as-page-tab" href={homeTabHref(tab.href, scope)} key={tab.id}>
               {tab.label}

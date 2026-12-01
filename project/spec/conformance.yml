@@ -5001,21 +5001,17 @@ requirements:
 
   - id: DSH-008
     kind: behavior
-    behavior: The dashboard's All-projects view shows one row per project with labelled current and in-window figures and links to that project's dashboard and artifact list that keep the scope and window across a refresh.
+    # ARTSV-17 (UXR-024) removed this table from Home's Overview tab; the projects page (ARTSV-18) will hold it again, so proof starts over there.
+    behavior: The projects page shows one row per project with labelled current and in-window figures and links to that project's dashboard and artifact list that keep the scope and window across a refresh.
     owner: web-application
     source: {file: dashboard-insights-spec.md, anchor: all-projects-summary}
     acceptance:
       behavior: {id: DSH-008-B, description: "In English and Traditional Chinese, light and dark themes, and at 390 pixels without horizontal page scroll, every project row shows its figures, marks, and IDs for same-name projects; keyboard-reached links open the project's dashboard with the same window and its Files list, and a refresh keeps both."}
       failure: {id: DSH-008-F, description: "While loading the page is busy with no figures, a failed read shows an error with retry, an unknown project shows Project not found, and an installation without projects shows its own empty state, never a table of zeros."}
     deployments: [local]
-    status: verified
+    status: specified
     depends_on: [DSH-006]
-    evidence:
-      - deployment: local
-        tests: [DSH-008-B, DSH-008-F]
-        result: pass
-        run: project/evidence/browser.json
-        recorded_at: "2026-11-28T04:31:42.351Z"
+    evidence: []
 
   # Fork-local interface language (ShiGaChenTW/artifact-server); not upstream.
   - id: LANG-001
@@ -5942,11 +5938,11 @@ requirements:
     depends_on: [UXR-009]
   - id: UXR-019
     kind: behavior
-    behavior: Every Home tab (files, activity, overview, storage, linked folders, trash) shares one head with link tabs, the project (chosen in the top bar, UXR-022) and window scope carried in the URL, and a summary row of attention counts and readings.
+    behavior: Every Home and Files tab (activity, overview, storage; all files, trash, linked folders) shares one head with its area's link tabs, the project (chosen in the top bar, UXR-022) and window scope carried in the URL, and a summary row of attention counts and readings.
     owner: web-application
     source: {file: review-refinements-spec.md, anchor: home}
     acceptance:
-      behavior: {id: UXR-019-B, description: "Files opens the file list with no in-page project choice; a 7-day window chosen on Files stays selected and in the URL across every Home tab and a refresh, each tab is marked current, and the summary reads the same artifact count."}
+      behavior: {id: UXR-019-B, description: "Files opens the file list with no in-page project choice; a 7-day window chosen on a tab stays selected and in the URL across that area's tabs and a refresh, each tab is marked current under its area's heading, and the summary reads the same artifact count."}
       failure: {id: UXR-019-F, description: "With insights failing, the Files tab still lists files and the summary readings say Unavailable instead of zero; at 390 pixels the head and summary fit without sideways scrolling."}
     deployments: [local]
     status: verified
@@ -5955,7 +5951,7 @@ requirements:
         tests: [UXR-019-B, UXR-019-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-01T09:31:51.048Z"
+        recorded_at: "2026-12-01T11:43:18.914Z"
     depends_on: [UXR-001, DSH-001, FOV-004]
   - id: UXR-022
     kind: behavior
@@ -5972,5 +5968,22 @@ requirements:
         tests: [UXR-022-B, UXR-022-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-01T09:31:51.048Z"
+        recorded_at: "2026-12-01T11:43:18.914Z"
     depends_on: [UXR-019, ADM-002]
+  - id: UXR-024
+    kind: behavior
+    behavior: Home's tab row shows Activity, Overview and Storage, Files' tab row shows All, Trash and Linked folders, and Overview lists the top-bar project's five most recently updated live files with a link to all of them on Files, while the old Home and Files URLs keep opening their views.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: home-files}
+    acceptance:
+      behavior: {id: UXR-024-B, description: "Home lists exactly Activity, Overview, Storage and Files lists All with its count and Trash; Overview shows the project's five latest files newest first with name, version, kind, tags, comments, size and updated time and no project statistics table; switching the top-bar project or choosing All projects updates the list; View all opens Files for that project, a name opens Review, and the old Files, Trash, Activity, Overview and Storage URLs open their views with the right area marked."}
+      failure: {id: UXR-024-F, description: "A project without files shows its empty state and no view-all link, a failed file read shows a retry that recovers instead of an empty list, an unknown project shows Project not found with no file list, and at 390 pixels in Traditional Chinese the list and tab rows fit without sideways scrolling."}
+    deployments: [local]
+    status: verified
+    evidence:
+      - deployment: local
+        tests: [UXR-024-B, UXR-024-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-01T11:43:18.914Z"
+    depends_on: [UXR-019, UXR-022, FOV-004]

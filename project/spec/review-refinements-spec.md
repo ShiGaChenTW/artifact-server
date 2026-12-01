@@ -191,18 +191,18 @@ Ledger entries added to `conformance.yml` on November 25, 2026:
 Added December 1, 2026 (Backlog ARTSV-12). The owner asked for the dashboard and the file list to be one page, named Home (首頁), with the figures on every tab.
 
 - **Areas (UXR-019, superseded by UXR-022).** The top bar first named two areas, Review and Home, with Home opening the Files tab. Since ARTSV-16 the top bar names four areas (section 6): Home opens Activity and Files opens the file list.
-- **One head for every tab.** Files (`/review/files`), Activity (`/review/dashboard`), Overview (`/review/dashboard/overview`), Storage (`/review/dashboard/storage`), Linked folders (`/review/linked-folders`, when offered) and Trash (`/review/files/trash`) share the heading 首頁, one row of link tabs marked with `aria-current`, and the window control; the project is chosen in the top bar. Each tab keeps its own refresh-safe URL; the project and window ride along as `project` and `window` query parameters, and the default window stays out of the URL. Existing URLs keep working and open their tab.
+- **One head for every tab.** Files (`/review/files`), Activity (`/review/dashboard`), Overview (`/review/dashboard/overview`), Storage (`/review/dashboard/storage`), Linked folders (`/review/linked-folders`, when offered) and Trash (`/review/files/trash`) share one head component: the area's heading, one row of link tabs marked with `aria-current`, and the window control; the project is chosen in the top bar. Since ARTSV-17 the tabs are split by area (section 7, UXR-024): Home (首頁) holds Activity, Overview and Storage, and Files (檔案) holds All, Trash and Linked folders. Each tab keeps its own refresh-safe URL; the project and window ride along as `project` and `window` query parameters, and the default window stays out of the URL. Tab links inside one area keep the window; the top bar's area links carry only the project. Existing URLs keep working and open their tab.
 - **Summary row on every tab.** Three attention counts (UXR-001: awaiting you, new versions, failed dispatches), then four readings: artifacts, open threads, dispatches in the window, and stored bytes. A non-zero attention count is a button that opens the list of its items with links. Readings that cannot be loaded read "Unavailable", never zero. The detailed readings stay at the top of the Overview tab.
-- **No duplicates.** The file list's own project choice is removed; since ARTSV-16 the head's project choice is removed too, because the top bar holds it (UXR-022); the dashboard's "Recent artifacts" list is removed because the Files tab is the list. Linked folders always needs one project, so there the top bar offers no "All projects".
+- **No duplicates.** The file list's own project choice is removed; since ARTSV-16 the head's project choice is removed too, because the top bar holds it (UXR-022); the dashboard's "Recent artifacts" list is removed because the Files tab is the list; since ARTSV-17 Overview's "Recently updated" table gives way to the project's file list (section 7). Linked folders always needs one project, so there the top bar offers no "All projects".
 
 ```yaml
   - id: UXR-019
     kind: behavior
-    behavior: Every Home tab (files, activity, overview, storage, linked folders, trash) shares one head with link tabs, the project (chosen in the top bar, UXR-022) and window scope carried in the URL, and a summary row of attention counts and readings.
+    behavior: Every Home and Files tab (activity, overview, storage; all files, trash, linked folders) shares one head with its area's link tabs, the project (chosen in the top bar, UXR-022) and window scope carried in the URL, and a summary row of attention counts and readings.
     owner: web-application
     source: {file: review-refinements-spec.md, anchor: home}
     acceptance:
-      behavior: {id: UXR-019-B, description: "Files opens the file list with no in-page project choice; a 7-day window chosen on Files stays selected and in the URL across every Home tab and a refresh, each tab is marked current, and the summary reads the same artifact count."}
+      behavior: {id: UXR-019-B, description: "Files opens the file list with no in-page project choice; a 7-day window chosen on a tab stays selected and in the URL across that area's tabs and a refresh, each tab is marked current under its area's heading, and the summary reads the same artifact count."}
       failure: {id: UXR-019-F, description: "With insights failing, the Files tab still lists files and the summary readings say Unavailable instead of zero; at 390 pixels the head and summary fit without sideways scrolling."}
     deployments: [local]
     status: implementing
@@ -215,7 +215,7 @@ Added December 1, 2026 (Backlog ARTSV-12). The owner asked for the dashboard and
 
 Added December 1, 2026 (Backlog ARTSV-16, prototype review comments 1 and 6). The owner asked for one top bar on every page with the project chosen in one place.
 
-- **One order everywhere (UXR-022).** Review, Home, Files, Trash, Linked folders and every settings page show, left to right: the Artifact Server mark, a divider, the project selector, then the areas Home (首頁, `/review/dashboard`), Files (檔案, `/review/files`, only when the installation offers the file overview), Review (審閱) and Projects (專案). Language, palette, theme and Settings (設定) stay on the right. The current area carries `aria-current="page"`.
+- **One order everywhere (UXR-022).** Review, Home, Files, Trash, Linked folders and every settings page show, left to right: the Artifact Server mark, a divider, the project selector, then the areas Home (首頁, `/review/dashboard`), Files (檔案, `/review/files`, only when the installation offers the file overview), Review (審閱) and Projects (專案). Language, palette, theme and Settings (設定) stay on the right. The current area carries `aria-current="page"`: Files on All, Trash and Linked folders; Home on Activity, Overview and Storage (section 7).
 - **Project only in the top bar.** Home and Files have no in-page project choice; their content follows the top bar. Review keeps its picker (with create) in the same place. Pages that read every project at once (Home, Files, Trash) offer All projects (所有專案); Linked folders and settings list active projects only. The choice rides in the `project` query parameter, and the Home, Files and Review links carry it, so moving between them keeps the project and existing deep links keep working.
 - **Projects tab.** Until the projects page exists (ARTSV-18), Projects opens the canonical settings list of active and archived projects (`/review/settings/projects`, ADM-002) and is marked current there; Settings stays marked as that page's section (`aria-current="true"`). Other settings pages mark Settings current.
 - **Unknown project.** A deep link to a project that does not exist keeps that value in the selector (shown as Unknown project) and shows the page's not-found state, never another project's data; choosing All projects or another project recovers.
@@ -233,4 +233,31 @@ Added December 1, 2026 (Backlog ARTSV-16, prototype review comments 1 and 6). Th
     deployments: [local]
     status: implementing
     depends_on: [UXR-019, ADM-002]
+```
+
+## 7. Home and Files tabs
+
+<a id="home-files"></a>
+
+Added December 1, 2026 (Backlog ARTSV-17, prototype review comment 6, screens 1 and 10). The owner asked Home to show what the project holds and the trash to live with the files.
+
+- **Two tab rows (UXR-024).** Home (首頁) shows exactly Activity (活動), Overview (概況) and Storage (儲存空間). Files (檔案) shows All (全部, with the live-file count), Trash (垃圾桶) and, when the installation offers it, Linked folders (連結的資料夾). Linked folders is a Files tab because it manages where files come from and the top bar already marks Files on it. Without the file overview there is no Files area in the top bar, so Trash and Linked folders stay reachable as extra tabs on Home's row and the top bar marks Home on them.
+- **Same URLs.** `/review/files`, `/review/files/trash`, `/review/linked-folders`, `/review/dashboard`, `/review/dashboard/overview` and `/review/dashboard/storage` keep resolving to their content; only the tab row and the top-bar highlight moved.
+- **The project's files on Overview.** Below the readings and the tag summary, Overview lists the top-bar project's five most recently updated live files under "<project> 的檔案" ("Files in <project>"): name, version, kind, tags, comment count, size and updated time. A name opens that file in Review. "查看全部 N 個檔案 →" ("View all N files →") opens Files for the same project, N being the same live-file count Files shows. The list reads the Files page's own list and facet count (newest first, limit 5), so no new endpoint is needed. Switching the top-bar project reloads the list.
+- **All projects.** With All projects (所有專案) chosen, the section reads "所有專案的檔案" ("Files in all projects"), lists the five latest files across every project with a Project column, and links to the unfiltered Files page. Hiding it would leave the default Home view without the files it is meant to surface.
+- **No project statistics table.** The All-projects table of per-project figures (DSH-008) leaves Home; the projects page (ARTSV-18) will hold it.
+- **Failure.** A project without files says so and offers no view-all link. A failed file read shows an error with a retry, never an empty list. An unknown project shows Project not found and no file list.
+
+```yaml
+  - id: UXR-024
+    kind: behavior
+    behavior: Home's tab row shows Activity, Overview and Storage, Files' tab row shows All, Trash and Linked folders, and Overview lists the top-bar project's five most recently updated live files with a link to all of them on Files, while the old Home and Files URLs keep opening their views.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: home-files}
+    acceptance:
+      behavior: {id: UXR-024-B, description: "Home lists exactly Activity, Overview, Storage and Files lists All with its count and Trash; Overview shows the project's five latest files newest first with name, version, kind, tags, comments, size and updated time and no project statistics table; switching the top-bar project or choosing All projects updates the list; View all opens Files for that project, a name opens Review, and the old Files, Trash, Activity, Overview and Storage URLs open their views with the right area marked."}
+      failure: {id: UXR-024-F, description: "A project without files shows its empty state and no view-all link, a failed file read shows a retry that recovers instead of an empty list, an unknown project shows Project not found with no file list, and at 390 pixels in Traditional Chinese the list and tab rows fit without sideways scrolling."}
+    deployments: [local]
+    status: verified
+    depends_on: [UXR-019, UXR-022, FOV-004]
 ```

@@ -62,7 +62,8 @@
 | catalog | 目錄 | 清單、列表 |
 | inspector | 資訊面板 | 檢視器 |
 | details | 詳細資料 | 細節 |
-| files | 檔案 | |
+| files (the area holding all files, trash and linked folders, ARTSV-17) | 檔案 | |
+| all (the Files tab listing every live file) | 全部 | 所有檔案 |
 | preview | 預覽 | |
 | full screen | 全螢幕 | |
 | raw artifact | 原始檔 | 原始內容 |
@@ -71,7 +72,8 @@
 | keyboard shortcuts | 鍵盤快捷鍵 | |
 | danger zone | 危險操作 | 危險區域 |
 | settings | 設定 | |
-| home (the area holding files and the dashboard tabs, ARTSV-12) | 首頁 | 主頁 |
+| home (the area holding the activity, overview and storage tabs; files moved to the Files area in ARTSV-17) | 首頁 | 主頁 |
+| files in <project> (the Overview list of a project's latest files) | <專案> 的檔案 | |
 | dashboard | 儀表板 | 總覽 |
 | activity | 活動 | 動態 |
 | workspace | 工作區 | |

@@ -84,6 +84,12 @@ test.describe("UXR-022 Top bar", () => {
     await expect(page.getByRole("row").filter({hasText: "Beta report"})).toHaveCount(1);
     await expect(page.getByRole("row").filter({hasText: "Alpha"})).toHaveCount(0);
 
+    // Trash sits under Files, so Files stays the current area there (ARTSV-17).
+    await page.getByRole("navigation", {name: "Files sections"}).getByRole("link", {name: /^Trash/u}).click();
+    await expect(page).toHaveURL(new RegExp(`/review/files/trash\\?project=${beta}`, "u"));
+    await expect(primary(page).getByRole("link", {name: "Files"})).toHaveAttribute("aria-current", "page");
+    await expect(primary(page).getByRole("link", {name: "Home"})).not.toHaveAttribute("aria-current", /.+/u);
+
     // Home keeps the project chosen on Files; changing it there updates the readings.
     await primary(page).getByRole("link", {name: "Home"}).click();
     await expect(page).toHaveURL(new RegExp(`/review/dashboard\\?project=${beta}`, "u"));
@@ -95,6 +101,17 @@ test.describe("UXR-022 Top bar", () => {
     await topBarProject(page).selectOption({label: "Alpha"});
     await expect(page).toHaveURL(new RegExp(`project=${alpha}`, "u"));
     await expect(summaryValue(page, "Artifacts")).toHaveText("2");
+    // Overview and Storage are Home tabs, so Home stays the current area.
+    for (const tab of ["Overview", "Storage"]) {
+      // eslint-disable-next-line no-await-in-loop
+      await page.getByRole("navigation", {name: "Home sections"}).getByRole("link", {name: tab}).click();
+      // eslint-disable-next-line no-await-in-loop
+      await expect(page).toHaveURL(new RegExp(`/review/dashboard/${tab.toLowerCase()}\\?project=${alpha}`, "u"));
+      // eslint-disable-next-line no-await-in-loop
+      await expect(primary(page).getByRole("link", {name: "Home"})).toHaveAttribute("aria-current", "page");
+      // eslint-disable-next-line no-await-in-loop
+      await expect(primary(page).getByRole("link", {name: "Files"})).not.toHaveAttribute("aria-current", /.+/u);
+    }
 
     // Review opens in the same project.
     await expect(primary(page).getByRole("link", {name: "Review"})).toHaveAttribute("href", `/review?project=${alpha}`);

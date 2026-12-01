@@ -36,8 +36,8 @@ test.describe("Files page", () => {
 
       await page.getByRole("navigation", {name: "Primary"}).getByRole("link", {name: "Files"}).click();
       await expect(page).toHaveURL(/\/review\/files/u);
-      await expect(page.getByRole("heading", {name: "Home", exact: true, level: 1})).toBeVisible();
-      await expect(page.getByRole("navigation", {name: "Home sections"}).getByRole("link", {name: /^Files/u})).toHaveAttribute("aria-current", "page");
+      await expect(page.getByRole("heading", {name: "Files", exact: true, level: 1})).toBeVisible();
+      await expect(page.getByRole("navigation", {name: "Files sections"}).getByRole("link", {name: /^All/u})).toHaveAttribute("aria-current", "page");
       await expect(rows(page)).toHaveCount(4);
       await page.getByRole("combobox", {name: "Kind"}).selectOption("markdown");
       await page.getByRole("searchbox", {name: "Search names and tags"}).fill("notes");
@@ -81,7 +81,7 @@ test.describe("Files page", () => {
       await page.getByRole("checkbox", {name: "Select Beta notes"}).click();
       await page.getByRole("toolbar", {name: "Selection actions"}).getByRole("button", {name: "Move to Trash"}).click();
       await expect(rows(page)).toHaveCount(2);
-      await page.getByRole("link", {name: "Trash"}).click();
+      await page.getByRole("navigation", {name: "Files sections"}).getByRole("link", {name: /^Trash/u}).click();
       await expect(page).toHaveURL(/\/review\/files\/trash(?:\?project=[^&]+)?$/u);
       const trashed = page.getByRole("row").filter({hasText: "Beta notes"});
       await trashed.getByRole("button", {name: "Purge Beta notes"}).click();
@@ -105,7 +105,8 @@ test.describe("Files page", () => {
       try {
         const zh = await zhContext.newPage();
         await zh.goto(`${server.baseUrl}/review/files`);
-        await expect(zh.getByRole("heading", {name: "首頁", exact: true, level: 1})).toBeVisible();
+        await expect(zh.getByRole("heading", {name: "檔案", exact: true, level: 1})).toBeVisible();
+        await expect(zh.getByRole("navigation", {name: "檔案分頁"}).getByRole("link", {name: /^全部/u})).toHaveAttribute("aria-current", "page");
         await expect(zh.getByRole("combobox", {name: "類型"})).toBeVisible();
       } finally {
         await zhContext.close();
@@ -190,7 +191,7 @@ test.describe("Files page", () => {
         await expect(page.getByRole("navigation", {name: "Primary"}).getByRole("link", {name: "Files"})).toHaveCount(0);
         await page.goto(`${applicationOrigin}/review/files`);
         await expect(page.getByRole("heading", {name: "Remote fixture", exact: true})).toBeVisible();
-        await expect(page.getByRole("heading", {name: "Home", exact: true})).toHaveCount(0);
+        await expect(page.getByRole("heading", {name: "Files", exact: true, level: 1})).toHaveCount(0);
         await expect(page.getByRole("checkbox", {name: /^Select /u})).toHaveCount(0);
       } finally {
         await server.stop();

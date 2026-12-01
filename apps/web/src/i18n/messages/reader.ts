@@ -77,7 +77,9 @@ export const readerText = defineMessages({
     home: {
       title: "Home",
       sections: "Home sections",
-      files: "Files",
+      filesTitle: "Files",
+      filesSections: "Files sections",
+      all: "All",
       activity: "Activity",
       overview: "Overview",
       storage: "Storage",
@@ -158,7 +160,9 @@ export const readerText = defineMessages({
     home: {
       title: "首頁",
       sections: "首頁分頁",
-      files: "檔案",
+      filesTitle: "檔案",
+      filesSections: "檔案分頁",
+      all: "全部",
       activity: "活動",
       overview: "概況",
       storage: "儲存空間",

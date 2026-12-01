@@ -74,8 +74,8 @@ test.describe("Reader layout", () => {
     const frame = page.locator("iframe.as-artifact-frame");
     await expect(frame).toBeVisible();
     const original = await frame.elementHandle();
-    await page.getByRole("button", {name: "Review board", exact: true}).click();
-    await expect(page.getByRole("button", {name: "Review board", exact: true})).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", {name: "Annotate", exact: true}).click();
+    await expect(page.getByRole("button", {name: "Annotate", exact: true})).toHaveAttribute("aria-pressed", "true");
     expect(await frame.evaluate((element, previous) => element === previous, original)).toBe(true);
     await page.getByRole("combobox", {name: "Original", exact: true}).selectOption("1040");
     const checkWidth = async (width: number) => {
@@ -92,9 +92,9 @@ test.describe("Reader layout", () => {
     await checkWidth(600);
     await page.getByRole("button", {name: "Reading", exact: true}).click();
     expect(await frame.evaluate((element, previous) => element === previous, original)).toBe(true);
-    await page.getByRole("button", {name: "Review board", exact: true}).click();
+    await page.getByRole("button", {name: "Annotate", exact: true}).click();
     await page.reload();
-    await expect(page.getByRole("button", {name: "Review board", exact: true})).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", {name: "Annotate", exact: true})).toHaveAttribute("aria-pressed", "true");
   });
 
   test("UXR-009-B: drawers start closed and toggle from their triggers, narrowing the preview on a wide screen", async () => {

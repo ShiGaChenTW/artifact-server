@@ -25,7 +25,7 @@ export const refinementText = defineMessages({
     focusRestore: (label: string, count: number) => `${label} (${count} open comment${count === 1 ? "" : "s"})`,
     openThreads: (count: number) => `${count} open thread${count === 1 ? "" : "s"}`,
     palette: {
-      annotate: "Enter annotate mode",
+      annotate: "Switch to Annotate",
       compare: "Compare versions",
       noResults: "No results.",
       search: "Search artifacts and commands",
@@ -60,7 +60,7 @@ export const refinementText = defineMessages({
     focusRestore: (label, count) => `${label}（${count} 則未解決留言）`,
     openThreads: (count) => `${count} 個未解決留言串`,
     palette: {
-      annotate: "進入標註模式",
+      annotate: "切換到標註",
       compare: "比較版本",
       noResults: "找不到結果。",
       search: "搜尋 Artifact 和指令",

@@ -2638,13 +2638,18 @@ body {
   padding: 0.55rem 0.75rem;
 }
 
-.as-comments__read-only {
+.as-comments__read-only,
+.as-comments__reading {
   border-bottom: 1px solid var(--as-border);
   color: var(--as-subtle);
   font-size: var(--text-xs);
   line-height: 1.45;
   margin: 0;
   padding: 0.75rem;
+}
+
+.as-comments__reading .as-button {
+  margin-top: 0.4rem;
 }
 
 .as-comments > .as-inspector-empty,

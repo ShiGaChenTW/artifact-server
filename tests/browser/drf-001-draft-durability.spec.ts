@@ -3,6 +3,7 @@ import {expect, test} from "@playwright/test";
 import {publishNew, publishVersion} from "../support/publishing.js";
 import {
   localLogin,
+  chooseAnnotate,
   openDrawer,
   startBrowserFixture,
   stopBrowserFixture,
@@ -59,6 +60,7 @@ test.describe("DRF-001 draft durability", () => {
       const reviewUrl =
         `${fixture.server.baseUrl}/review?project=prj_default&artifact=${artifactId}&version=${versionId}`;
       await page.goto(reviewUrl);
+      await chooseAnnotate(page);
       await openDrawer(page, "comments");
 
       const thread = page.getByRole("article").filter({hasText: "Seeded thread for the reply draft."});

@@ -614,6 +614,11 @@ export function HtmlPreview({
         onAnnotateModeChange(message.active);
         return;
       }
+      if (!annotateModeActive) {
+        // Reading never starts a comment (UXR-023-F), whatever the frame says.
+        postToFrame({annotations: [...annotations], type: "as-review-annotations", v: reviewProtocolVersion});
+        return;
+      }
       void (async () => {
         const saved = await onSubmitAnnotation(message.body, message.anchor, entry.path);
         if (!saved) {
@@ -628,6 +633,7 @@ export function HtmlPreview({
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
   }, [
+    annotateModeActive,
     annotations,
     comparison,
     entry.path,

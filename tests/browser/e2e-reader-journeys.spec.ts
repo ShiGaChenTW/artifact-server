@@ -5,6 +5,7 @@ import {ApiClient, dispatchPageSchema, issueApiKey, signInAdministrator} from ".
 import {publishNew, publishVersion, type PublishResponse} from "../support/publishing.js";
 import {apiHeaders} from "../support/runtime-harness.js";
 import {
+  chooseAnnotate,
   localLogin,
   openVersionTab,
   startBrowserFixture,
@@ -313,6 +314,7 @@ function journeys(viewport: Viewport): void {
       await expect(metric(page, "Dispatches")).toHaveText("0");
 
       await openReview(page, published);
+      await chooseAnnotate(page);
       const reviewFrame = page.frameLocator(".as-artifact-frame");
       const commentsDrawer = page.locator("#review-comments-drawer");
       const annotate = async (selector: string, body: string): Promise<void> => {
@@ -328,6 +330,9 @@ function journeys(viewport: Viewport): void {
       await commentsDrawer.getByRole("button", {name: "Close comments", exact: true}).click();
       await annotate("#second", "The second claim overstates the result.");
 
+      // Replying, resolving and sending need no Annotate: read on (UXR-023).
+      await page.getByRole("group", {name: "Review mode"}).getByRole("button", {name: "Reading", exact: true}).click();
+      await expect(commentsDrawer).toBeVisible();
       const first = commentsDrawer.getByRole("article").filter({hasText: "The first claim needs a source."});
       await first.focus();
       await first.getByRole("button", {name: "Reply", exact: true}).click();

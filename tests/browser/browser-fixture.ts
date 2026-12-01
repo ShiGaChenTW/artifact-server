@@ -110,3 +110,15 @@ export async function browserStorage(page: Page): Promise<{
     sessionStorageKeys: Object.keys(sessionStorage).toSorted(),
   }));
 }
+
+/**
+ * Switch Review to Annotate (UXR-023), unless it already is: Reading starts no
+ * comment, so a test that writes a new thread chooses Annotate first, as a
+ * reviewer does. Works in either interface language.
+ */
+export async function chooseAnnotate(page: Page): Promise<void> {
+  const annotate = page.getByRole("group", {name: /^(?:Review mode|審閱模式)$/u})
+    .getByRole("button", {name: /^(?:Annotate|標註)$/u});
+  if (await annotate.getAttribute("aria-pressed") !== "true") await annotate.click();
+  await expect(annotate).toHaveAttribute("aria-pressed", "true");
+}

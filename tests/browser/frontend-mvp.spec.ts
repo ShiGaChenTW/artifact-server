@@ -155,13 +155,16 @@ test.describe("Artifact Server frontend MVP", () => {
       await expect(preview.getByRole("heading", {name: "Review preview content"}))
         .toBeVisible();
 
-      const modes = fixture.page.getByRole("group", {name: "Preview mode"});
-      const annotateMode = modes.getByRole("button", {name: "Annotate mode", exact: true});
+      const modes = fixture.page.getByRole("group", {name: "Review mode"});
+      const annotateMode = modes.getByRole("button", {name: "Annotate", exact: true});
+      const readingMode = modes.getByRole("button", {name: "Reading", exact: true});
+      await expect(readingMode).toHaveAttribute("aria-pressed", "true");
+      await annotateMode.click();
       await expect(annotateMode).toHaveAttribute("aria-pressed", "true");
+      // Escape inside the artifact leaves Annotate for Reading (UXR-023).
       await preview.locator("#review-native-action").focus();
       await fixture.page.keyboard.press("Escape");
-      const interactMode = modes.getByRole("button", {name: "Interact mode", exact: true});
-      await expect(interactMode).toHaveAttribute("aria-pressed", "true");
+      await expect(readingMode).toHaveAttribute("aria-pressed", "true");
       await expect(annotateMode).toHaveAttribute("aria-pressed", "false");
       await preview.locator("#review-native-action").click();
       await expect(preview.locator("#review-native-action"))
@@ -359,15 +362,15 @@ test.describe("Artifact Server frontend MVP", () => {
       await fixture.page.keyboard.press("f");
       await fixture.page.getByRole("button", {name: /Show viewer controls/u}).click();
       await expect(fixture.page.getByRole("button", {name: "Exit full screen"})).toBeVisible();
-      await expect(fixture.page.getByRole("button", {name: "Annotate mode", exact: true}))
+      await expect(fixture.page.getByRole("button", {name: "Annotate", exact: true}))
         .toHaveAttribute("aria-pressed", "true");
       await fixture.page.keyboard.press("Escape");
-      const focusInteractMode = fixture.page.getByRole("button", {
-        name: "Interact mode",
+      const focusReadingMode = fixture.page.getByRole("button", {
+        name: "Reading",
         exact: true,
       });
-      await expect(focusInteractMode).toHaveAttribute("aria-pressed", "false");
-      await focusInteractMode.click();
+      await expect(focusReadingMode).toHaveAttribute("aria-pressed", "false");
+      await focusReadingMode.click();
       const focusComments = fixture.page.getByRole("complementary", {name: "Comments"});
       await expect(focusComments).toBeHidden();
       await preview.locator("#review-native-action").click();
@@ -511,8 +514,8 @@ test.describe("Artifact Server frontend MVP", () => {
         .analyze();
       expect(accessibility.violations).toEqual([]);
 
-      await fixture.page.getByRole("group", {name: "Preview mode"})
-        .getByRole("button", {name: "Annotate mode", exact: true}).click();
+      await fixture.page.getByRole("group", {name: "Review mode"})
+        .getByRole("button", {name: "Annotate", exact: true}).click();
       await preview.locator("#review-theme-target").click();
       const themedCommentPopover = reviewFrame.locator('[data-comment-popover="true"]');
       await expect(themedCommentPopover).toBeVisible();

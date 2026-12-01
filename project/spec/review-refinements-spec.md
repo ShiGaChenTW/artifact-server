@@ -234,3 +234,31 @@ Added December 1, 2026 (Backlog ARTSV-16, prototype review comments 1 and 6). Th
     status: implementing
     depends_on: [UXR-019, ADM-002]
 ```
+
+## 7. Reading and Annotate
+
+<a id="reading-annotate"></a>
+
+Added December 1, 2026 (Backlog ARTSV-20, prototype review slides 2 and 7). Review had two independent toggles, a layout choice (Reading / Review board) and a frame mode (Annotate / Interact). The owner asked for one choice: 閱讀／標註 (Reading / Annotate).
+
+- **One toggle (UXR-023).** The title bar's Review mode group (審閱模式) holds exactly two buttons, Reading (閱讀) and Annotate (標註). Full screen shows the same choice as one button. The palette command Switch to Annotate (切換到標註) selects Annotate.
+- **Reading** is the centered layout with the artifact live: links navigate and controls act. Nothing starts a comment, neither clicking an element nor selecting text. Existing markers still show, read-only, and clicking one opens its thread. The comment list stays available; where the new-comment composer was, it says that comments can't be started while reading and offers Switch to Annotate. Replies, edits and resolving existing threads stay available, since they don't start a comment.
+- **Annotate** is the board layout (free view, zoom, width presets, context and cards; comment cards beside the document on wide screens) with annotation armed: clicking an element or selecting text opens the composer, and links and controls in the artifact don't act. On narrow and touch screens Annotate keeps the narrow board (context, outline and status cards above the document), and the comments open in their drawer.
+- **Escape** toggles between Reading and Annotate only when nothing else owns it: an open dialog, popover, menu, drawer, the full-screen comments panel or an in-frame composer closes first. In full screen, Escape goes from Annotate to Reading and then leaves full screen, so full screen keeps its keyboard exit. While focus is inside the artifact in Reading, Escape belongs to the artifact; Command/Control+Shift+A toggles from there.
+- **Remembered in the browser.** The choice is stored as `artifact-review-mode` (`reading` or `annotate`). An earlier `artifact-review-board=board` reads as Annotate and the old key is removed on the next choice. Storage that cannot be read, a value that is unknown, or a write that fails all leave Review in Reading.
+- **Deep links.** A Review URL that names a thread opens the comments drawer on that thread in either mode; it does not change the stored mode. Replying needs no switch.
+- The shell also refuses a comment submitted by the frame while in Reading, so a frame that misbehaves cannot start one.
+
+```yaml
+  - id: UXR-023
+    kind: behavior
+    behavior: Review offers one Reading/Annotate choice; Reading keeps the centered layout with links and controls live and no way to start a comment, Annotate is the board layout where clicking an element or selecting text starts one and links and controls do not act; Escape toggles when nothing else owns it, and the choice is kept in the browser with Reading as the fallback.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: reading-annotate}
+    acceptance:
+      behavior: {id: UXR-023-B, description: "The title bar has one Review mode group with Reading and Annotate; in Reading a link inside the artifact navigates, a button acts, and clicking an element or selecting text opens no composer; in Annotate clicking an element opens the composer and links and buttons do not act; Escape closes the shortcuts dialog first and then toggles the mode; the choice survives a reload; a thread deep link opens that thread."}
+      failure: {id: UXR-023-F, description: "Storage that throws on read or write, or holds an unknown value, leaves Review in Reading; a comment the frame submits while Reading is refused and creates no thread."}
+    deployments: [local]
+    status: implementing
+    depends_on: [UXR-012, UXR-022]
+```

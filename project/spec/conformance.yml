@@ -5681,7 +5681,7 @@ requirements:
     owner: web-application
     source: {file: review-refinements-spec.md, anchor: contract}
     acceptance:
-      behavior: {id: UXR-006-B, description: "Control-K, typing part of an artifact name, and Enter opens that artifact; a command entry enters annotate mode; ? opens the sheet listing J/K, the left and right arrows, T, C, V, F, [, ], Esc, Command-backslash, Command-K, and Command-Enter."}
+      behavior: {id: UXR-006-B, description: "Control-K, typing part of an artifact name, and Enter opens that artifact; a command entry switches to Annotate; ? opens the sheet listing J/K, the left and right arrows, T, C, V, F, [, ], Esc, Command-backslash, Command-K, and Command-Enter."}
       failure: {id: UXR-006-F, description: "Neither opens while typing in an input or composer, Escape closes and restores focus to the previous element, and an empty search shows no results without errors."}
     deployments: [local]
     status: verified
@@ -5785,7 +5785,7 @@ requirements:
 
   - id: UXR-012
     kind: behavior
-    behavior: "Reading and board modes preserve the same preview and selection; remember mode and fall back to reading on storage failure."
+    behavior: "Reading and Annotate (the board layout, UXR-023) preserve the same preview and selection; remember the mode and fall back to Reading on storage failure."
     owner: web-application
     source: {file: review-board-spec.html, anchor: mode}
     acceptance:
@@ -5991,3 +5991,20 @@ requirements:
         run: project/evidence/browser.json
         recorded_at: "2026-12-01T09:31:51.048Z"
     depends_on: [UXR-019, ADM-002]
+  - id: UXR-023
+    kind: behavior
+    behavior: Review offers one Reading/Annotate choice; Reading keeps the centered layout with links and controls live and no way to start a comment, Annotate is the board layout where clicking an element or selecting text starts one and links and controls do not act; Escape toggles when nothing else owns it, and the choice is kept in the browser with Reading as the fallback.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: reading-annotate}
+    acceptance:
+      behavior: {id: UXR-023-B, description: "The title bar has one Review mode group with Reading and Annotate; in Reading a link inside the artifact navigates, a button acts, and clicking an element or selecting text opens no composer; in Annotate clicking an element opens the composer and links and buttons do not act; Escape closes the shortcuts dialog first and then toggles the mode; the choice survives a reload; a thread deep link opens that thread."}
+      failure: {id: UXR-023-F, description: "Storage that throws on read or write, or holds an unknown value, leaves Review in Reading; a comment the frame submits while Reading is refused and creates no thread."}
+    deployments: [local]
+    status: verified
+    evidence:
+      - deployment: local
+        tests: [UXR-023-B, UXR-023-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-01T10:28:34.185Z"
+    depends_on: [UXR-012, UXR-022]

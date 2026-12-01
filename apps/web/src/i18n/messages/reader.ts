@@ -13,6 +13,8 @@ export const readerText = defineMessages({
       label: "Primary",
       review: "Review",
       home: "Home",
+      files: "Files",
+      projects: "Projects",
       settings: "Settings",
     },
     catalog: {
@@ -24,7 +26,6 @@ export const readerText = defineMessages({
       currentVersion: "Current version",
       earlierVersion: "Earlier version",
       versionLabel: (version: number) => `Version ${version}. Open version info`,
-      modeGroup: "Preview mode",
       comments: "Comments",
       sendToAgent: "Send to agent",
       more: "More actions",
@@ -92,6 +93,8 @@ export const readerText = defineMessages({
       label: "主要",
       review: "審閱",
       home: "首頁",
+      files: "檔案",
+      projects: "專案",
       settings: "設定",
     },
     catalog: {
@@ -103,7 +106,6 @@ export const readerText = defineMessages({
       currentVersion: "目前版本",
       earlierVersion: "較早版本",
       versionLabel: (version: number) => `版本 ${version}，開啟版本資訊`,
-      modeGroup: "預覽模式",
       comments: "留言",
       sendToAgent: "交給 Agent",
       more: "更多動作",

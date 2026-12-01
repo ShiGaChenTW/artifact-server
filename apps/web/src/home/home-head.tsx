@@ -1,7 +1,6 @@
 import {useEffect, useMemo, useState} from "react";
 
 import {api, type Insights, type InsightWindow, type Project, type Session} from "@/api/client";
-import {NativeSelect} from "@/components/ui/native-select";
 import {dashboardText} from "@/i18n/messages/dashboard";
 import {readerText} from "@/i18n/messages/reader";
 import {refinementText} from "@/i18n/messages/review-refinements";
@@ -103,8 +102,6 @@ export function useHomeScope(): readonly [HomeScope, (scope: HomeScope) => void]
 }
 
 interface HomeHeadProps {
-  /** False where a tab needs one project, such as linked folders. */
-  readonly allowAllProjects?: boolean;
   readonly capabilities: Capabilities;
   /** Known counts only; a tab whose count this page does not hold shows none. */
   readonly counts?: {
@@ -122,13 +119,13 @@ interface HomeHeadProps {
 
 /**
  * The one head of every Home tab: the title, one link tab per view, the
- * project and window shared by all tabs, then the summary row. Each tab is its
- * own refresh-safe URL, so the tabs are links marked with aria-current.
+ * window shared by all tabs, then the summary row. The project is chosen only
+ * in the top bar (UXR-022). Each tab is its own refresh-safe URL, so the tabs
+ * are links marked with aria-current.
  */
 export function HomeHead({
-  allowAllProjects = true, capabilities, counts, current, insights, onScopeChange, principalId, projects, scope,
+  capabilities, counts, current, insights, onScopeChange, principalId, projects, scope,
 }: HomeHeadProps) {
-  const choices = allowAllProjects ? projects : projects.filter((project) => project.archivedAt === null);
   const tabs: readonly {readonly count?: string | undefined; readonly href: string; readonly id: HomeTab; readonly label: string}[] = [
     ...(capabilities.fileOverview ? [{
       count: counts?.files?.toLocaleString(), href: filesPath, id: "files" as const, label: text.files,
@@ -159,14 +156,6 @@ export function HomeHead({
           ))}
         </nav>
         <div className="as-page-head__actions">
-          <NativeSelect
-            aria-label={pageText.project}
-            onChange={(event) => onScopeChange({...scope, projectId: event.target.value === "" ? null : event.target.value})}
-            value={scope.projectId ?? ""}
-          >
-            {allowAllProjects ? <option value="">{pageText.allProjects}</option> : null}
-            {choices.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
-          </NativeSelect>
           <div aria-label={pageText.timeWindow} className="as-segmented" role="group">
             {dashboardWindows.map((option) => (
               <button

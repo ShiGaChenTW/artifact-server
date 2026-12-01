@@ -94,12 +94,15 @@ export const reviewAppText = defineMessages({
     },
     focus: {
       toolbarLabel: "Artifact viewer controls",
-      annotateModeDescription:
-        "Annotate mode: click an element or select text to comment. Press Escape to interact.",
-      interactModeDescription:
-        "Interact mode: links and controls work normally. Select text or turn annotation mode back on to comment.",
-      annotateMode: "Annotate mode",
-      interactMode: "Interact mode",
+      modeGroup: "Review mode",
+      reading: "Reading",
+      annotate: "Annotate",
+      readingDescription:
+        "Reading: links and controls work, and no comment can be started. Press Escape to annotate.",
+      annotateDescription:
+        "Annotate: click an element or select text to comment; links and controls don't act. Press Escape to read.",
+      readingNoComposer: "Comments can't be started while reading. Switch to Annotate to comment.",
+      switchToAnnotate: "Switch to Annotate",
       toggleCommentsTitle: "Toggle comments (])",
       comments: "Comments",
       exitFullScreen: "Exit full screen",
@@ -348,12 +351,15 @@ export const reviewAppText = defineMessages({
     },
     focus: {
       toolbarLabel: "Artifact 檢視器控制項",
-      annotateModeDescription:
-        "標註模式：點選元素或選取文字即可留言。按 Esc 切換為互動模式。",
-      interactModeDescription:
-        "互動模式：連結與控制項照常運作。選取文字或重新開啟標註模式即可留言。",
-      annotateMode: "標註模式",
-      interactMode: "互動模式",
+      modeGroup: "審閱模式",
+      reading: "閱讀",
+      annotate: "標註",
+      readingDescription:
+        "閱讀：連結與控制項照常運作，不能新增留言。按 Esc 切換到標註。",
+      annotateDescription:
+        "標註：點選元素或選取文字即可留言，連結與控制項不會作用。按 Esc 切換到閱讀。",
+      readingNoComposer: "閱讀時不能新增留言。切換到標註即可留言。",
+      switchToAnnotate: "切換到標註",
       toggleCommentsTitle: "顯示或隱藏留言（]）",
       comments: "留言",
       exitFullScreen: "離開全螢幕",

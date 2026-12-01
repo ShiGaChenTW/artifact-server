@@ -67,7 +67,8 @@
 | full screen | 全螢幕 | |
 | raw artifact | 原始檔 | 原始內容 |
 | focus mode | 專注模式 | |
-| annotate mode／interact mode | 標註模式／互動模式 | |
+| Reading／Annotate（Review 的唯一模式切換，ARTSV-20） | 閱讀／標註 | 不再用「互動模式」「審閱白板」；按鈕上只寫兩個字，不加「模式」 |
+| board view（標註時的白板版面） | 白板檢視 | 審閱白板 |
 | keyboard shortcuts | 鍵盤快捷鍵 | |
 | danger zone | 危險操作 | 危險區域 |
 | settings | 設定 | |

@@ -38,6 +38,15 @@ interface ReviewSession {
   readonly supportsAnnotateMode: boolean;
 }
 
+/**
+ * A host that drives the mode (UXR-023) makes Reading read-only: links and
+ * controls act and neither a click nor a text selection starts a comment.
+ * Existing markers still paint and still select their thread.
+ */
+function readOnlyNow(session: ReviewSession): boolean {
+  return session.readOnly || (session.supportsAnnotateMode && !session.annotateModeActive);
+}
+
 /** Project one host thread into the record the viewer paints and numbers. */
 // The artifact pane is untrusted content: it only needs where each thread is
 // anchored to report positions, never what reviewers wrote or a thread's state.
@@ -375,7 +384,7 @@ export function ReviewFrame(): React.ReactNode {
       onSelectAnnotation={handleSelect}
       onUnanchoredChange={handleUnanchored}
       rawHtml={session.html}
-      readOnly={session.readOnly}
+      readOnly={readOnlyNow(session)}
       ref={viewerRef}
       selectedAnnotationId={selectedThreadId}
       title={`Artifact review: ${session.entryPath}`}

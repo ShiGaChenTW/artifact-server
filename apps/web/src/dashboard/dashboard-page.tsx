@@ -6,7 +6,7 @@ import {ButtonLink} from "@/components/ui/button";
 import {Skeleton} from "@/components/ui/skeleton";
 import {dashboardText} from "@/i18n/messages/dashboard";
 import {HomeHead, useHomeScope, useInsights} from "../home/home-head.tsx";
-import {AppTopBar} from "../review/app-shell.tsx";
+import {AppTopBar, TopBarProjectSelect} from "../review/app-shell.tsx";
 import {dashboardTabFor} from "../review/review-routes.ts";
 import {ActivitySection} from "./dashboard-activity.tsx";
 import {dashboardWindows} from "./dashboard-format.ts";
@@ -46,6 +46,14 @@ export function DashboardPage({
         area="home"
         capabilities={filesCapabilities}
         onThemeChange={onThemeChange}
+        projectControl={(
+          <TopBarProjectSelect
+            allowAllProjects
+            onChange={(projectId) => setScope({...scope, projectId})}
+            projects={projects}
+            value={scope.projectId}
+          />
+        )}
         projectId={scope.projectId}
         theme={theme}
       />

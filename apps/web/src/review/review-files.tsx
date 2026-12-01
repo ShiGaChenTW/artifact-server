@@ -24,7 +24,7 @@ import {folderText} from "@/i18n/messages/folders";
 import {reviewAppText} from "@/i18n/messages/review-app";
 import {errorMessage, formatBytes, formatTimestamp, sourceFreshnessLabel} from "@/lib/presentation";
 import {HomeHead, readHomeScope, setHomeScopeQuery, useInsights, writeHomeScope} from "../home/home-head.tsx";
-import {AppTopBar} from "./app-shell.tsx";
+import {AppTopBar, TopBarProjectSelect} from "./app-shell.tsx";
 import {FolderDestinationPicker, visibleArtifactName} from "./review-folders.tsx";
 import {filesPath, linkedFoldersPath} from "./review-routes.ts";
 
@@ -296,9 +296,20 @@ export function FilesPage({
   return (
     <div className="as-page">
       <AppTopBar
-        area="home"
+        area="files"
         capabilities={session.capabilities}
         onThemeChange={onThemeChange}
+        projectControl={(
+          <TopBarProjectSelect
+            allowAllProjects
+            onChange={(projectId) => {
+              const project = projectId ?? "";
+              if (project !== filters.project) change({project, folder: ""});
+            }}
+            projects={projects}
+            value={filters.project === "" ? null : filters.project}
+          />
+        )}
         projectId={filters.project === "" ? null : filters.project}
         theme={theme}
       />
@@ -309,11 +320,7 @@ export function FilesPage({
           counts={{files: total, linkedPending: linkedPending?.entries ?? 0}}
           current="files"
           insights={insights}
-          onScopeChange={(next) => {
-            setInsightWindow(next.window);
-            const project = next.projectId ?? "";
-            if (project !== filters.project) change({project, folder: ""});
-          }}
+          onScopeChange={(next) => setInsightWindow(next.window)}
           principalId={session.principal.id}
           projects={projects}
           scope={scope}

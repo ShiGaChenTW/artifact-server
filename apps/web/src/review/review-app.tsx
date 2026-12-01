@@ -84,7 +84,7 @@ import {
 } from "./review-comments.tsx";
 import {BoardContext, BoardCards, BoardConnections, type BoardStats} from "./board-details.tsx";
 import type {ReviewOutlineEntry, ReviewAnchorRect} from "@/review-frame/protocol";
-import {ReviewBoard, boardText, useBoardMode} from "./review-board.tsx";
+import {ReviewBoard, useReviewMode} from "./review-board.tsx";
 import { ReviewPreview } from "./review-preview.tsx";
 import {readReviewTheme, type ReviewTheme} from "./review-theme.ts";
 import {ReviewProjectPicker} from "./review-project-picker.tsx";
@@ -634,7 +634,7 @@ function ArtifactReview({
   const [actionNextCursor, setActionNextCursor] = useState<string | null>(null);
   const [activityLoading, setActivityLoading] = useState(false);
   const [activityError, setActivityError] = useState<Error | null>(null);
-  const boardMode = useBoardMode();
+  const reviewMode = useReviewMode();
   const [boardZoomRequest, setBoardZoomRequest] = useState<{readonly id: number; readonly delta: number} | null>(null);
   const receiveBoardZoom = useCallback((delta: number) => setBoardZoomRequest((current) => ({id: (current?.id ?? 0) + 1, delta})), []);
   const [boardWide, setBoardWide] = useState(() => window.matchMedia("(min-width: 761px)").matches);
@@ -699,7 +699,7 @@ function ArtifactReview({
   const [opening, setOpening] = useState(false);
   const [focusMode, setFocusMode] = useState(initialLocation.view === "focus");
   const [focusCommentsOpen, setFocusCommentsOpen] = useState(false);
-  const boardCommentsVisible = boardMode.enabled && boardWide && !focusMode && rightDrawer !== "version" && !boardCommentsDismissed;
+  const boardCommentsVisible = reviewMode.annotate && boardWide && !focusMode && rightDrawer !== "version" && !boardCommentsDismissed;
   const commentsDrawerShown = rightDrawer === "comments" || boardCommentsVisible;
   const [focusControlsCollapsed, setFocusControlsCollapsed] = useState(true);
   const [initialFocusCollapse, setInitialFocusCollapse] = useState(true);
@@ -721,7 +721,6 @@ function ArtifactReview({
   }, [focusMode]);
   const [focusControlsHoverArmed, setFocusControlsHoverArmed] = useState(true);
   const [focusControlsInstant, setFocusControlsInstant] = useState(false);
-  const [htmlAnnotateModeActive, setHtmlAnnotateModeActive] = useState(true);
   const [homeOpen, setHomeOpen] = useState(false);
   const focusCommentsButtonRef = useRef<HTMLButtonElement>(null);
   const focusControlsRestoreRef = useRef<HTMLButtonElement>(null);
@@ -1160,9 +1159,6 @@ function ArtifactReview({
     && session.principal.membershipRole === "administrator"
   ) || session.principal.capabilities.includes("artifact:manage:any");
   const previewKind = reviewPreviewKind(selectedVersion, selectedPath);
-  // Markdown renders in the same review sandbox as HTML, so it annotates too.
-  const previewAnnotatable = previewKind === "html"
-    || reviewEntryIsMarkdown(selectedVersion, selectedPath);
   const download = reviewDownload(
     projectId,
     selectedArtifactId,
@@ -1424,12 +1420,14 @@ function ArtifactReview({
         } else if (!focusMode && lastDrawer !== undefined) {
           event.preventDefault();
           setDrawer(lastDrawer, false, true);
-        } else if (htmlAnnotateModeActive) {
-          event.preventDefault();
-          setHtmlAnnotateModeActive(false);
-        } else if (focusMode) {
+        } else if (focusMode && !reviewMode.annotate) {
+          // Full screen keeps its exit: Annotate reads first, then Esc leaves.
           event.preventDefault();
           exitFocusMode();
+        } else {
+          // Nothing else owns this Escape: switch between Reading and Annotate.
+          event.preventDefault();
+          reviewMode.change(reviewMode.annotate ? "reading" : "annotate");
         }
         return;
       }
@@ -1483,9 +1481,9 @@ function ArtifactReview({
     focusCommentsOpen,
     focusMode,
     homeOpen,
-    htmlAnnotateModeActive,
     keyboardDialog,
     openKeyboardDialog,
+    reviewMode,
     rightDrawer,
     selectedVersionId,
     setDrawer,
@@ -1573,11 +1571,12 @@ function ArtifactReview({
   useEffect(() => {setBoardOutline([]); setBoardRects([]);}, [previewPath, selectedVersion?.version.id]);
   return (
     <div
-      data-board-mode={boardMode.enabled}
+      data-board-mode={reviewMode.annotate}
       className="as-app"
       data-catalog-open={catalogOpen}
       data-focus-mode={focusMode}
-      data-html-annotate-mode={htmlAnnotateModeActive}
+      data-html-annotate-mode={reviewMode.annotate}
+      data-review-mode={reviewMode.mode}
       data-right-drawer={rightDrawer ?? "none"}
     >
       <a className="as-skip-link" href="#review-preview">{reviewAppText.home.skipLink}</a>
@@ -1702,30 +1701,14 @@ function ArtifactReview({
         <AppTopBar
           area="review"
           capabilities={session.capabilities}
-          leading={(
-            <>
-              <ReviewProjectPicker
-                canCreate={canManageProjects}
-                onCreate={onCreateProject}
-                onSelect={selectProject}
-                projects={projects}
-                selectedProjectId={projectId}
-              />
-              <button
-                aria-controls="review-catalog-drawer"
-                aria-expanded={catalogOpen}
-                aria-keyshortcuts="T ["
-                className="as-bar-button as-catalog-trigger"
-                onClick={() => toggleDrawer("catalog")}
-                ref={drawerTriggerRefs.catalog}
-                type="button"
-              >
-                <HugeiconsIcon aria-hidden="true" icon={LayoutLeftIcon} strokeWidth={1.6} />
-                {readerText.catalog.trigger}
-                <span className="as-bar-button__count">{catalogItems.length}</span>
-                <kbd aria-hidden="true">T</kbd>
-              </button>
-            </>
+          projectControl={(
+            <ReviewProjectPicker
+              canCreate={canManageProjects}
+              onCreate={onCreateProject}
+              onSelect={selectProject}
+              projects={projects}
+              selectedProjectId={projectId}
+            />
           )}
           onBrandClick={returnHome}
           onThemeChange={onThemeChange}
@@ -1739,6 +1722,21 @@ function ArtifactReview({
 
       {focusMode ? null : (
         <div className="as-titlebar">
+          {/* The catalog opens from the action bar's far left, before the name (UXR-025). */}
+          <button
+            aria-controls="review-catalog-drawer"
+            aria-expanded={catalogOpen}
+            aria-keyshortcuts="T ["
+            className="as-bar-button as-bar-button--line as-catalog-trigger"
+            onClick={() => toggleDrawer("catalog")}
+            ref={drawerTriggerRefs.catalog}
+            type="button"
+          >
+            <HugeiconsIcon aria-hidden="true" icon={LayoutLeftIcon} strokeWidth={1.6} />
+            {readerText.catalog.trigger}
+            <span className="as-bar-button__count">{catalogItems.length}</span>
+            <kbd aria-hidden="true">T</kbd>
+          </button>
           <h1 title={previewName}>{previewName}</h1>
           {selectedVersion === null ? null : (
             <button
@@ -1759,32 +1757,28 @@ function ArtifactReview({
             </button>
           )}
           <span className="as-titlebar__grow" />
-          <div className="as-segmented" role="group" aria-label={boardText.modes}>
-            <button className="as-bar-button" type="button" aria-pressed={!boardMode.enabled} onClick={() => boardMode.change(false)}>{boardText.reading}</button>
-            <button className="as-bar-button" type="button" aria-pressed={boardMode.enabled} onClick={() => boardMode.change(true)}>{boardText.board}</button>
+          <div aria-label={reviewAppText.focus.modeGroup} className="as-segmented" role="group">
+            <button
+              aria-keyshortcuts="Escape"
+              aria-pressed={!reviewMode.annotate}
+              className="as-bar-button"
+              onClick={() => reviewMode.change("reading")}
+              title={reviewAppText.focus.readingDescription}
+              type="button"
+            >
+              {reviewAppText.focus.reading}
+            </button>
+            <button
+              aria-keyshortcuts="Escape"
+              aria-pressed={reviewMode.annotate}
+              className="as-bar-button"
+              onClick={() => reviewMode.change("annotate")}
+              title={reviewAppText.focus.annotateDescription}
+              type="button"
+            >
+              {reviewAppText.focus.annotate}
+            </button>
           </div>
-          {previewAnnotatable && canComment ? (
-            <div aria-label={readerText.title.modeGroup} className="as-segmented" role="group">
-              <button
-                aria-pressed={htmlAnnotateModeActive}
-                className="as-bar-button"
-                onClick={() => setHtmlAnnotateModeActive(true)}
-                title={reviewAppText.focus.annotateModeDescription}
-                type="button"
-              >
-                {reviewAppText.focus.annotateMode}
-              </button>
-              <button
-                aria-pressed={!htmlAnnotateModeActive}
-                className="as-bar-button"
-                onClick={() => setHtmlAnnotateModeActive(false)}
-                title={reviewAppText.focus.interactModeDescription}
-                type="button"
-              >
-                {reviewAppText.focus.interactMode}
-              </button>
-            </div>
-          ) : null}
           <ReviewShareControl
             details={details}
             key={`header-share-${details?.artifact.id ?? "empty"}`}
@@ -1869,7 +1863,7 @@ function ArtifactReview({
       )}
 
       <main className="as-workspace">
-        {boardMode.enabled && !focusMode && !boardComparing ? <BoardConnections rects={boardRects} selected={comments.selectedThreadId} /> : null}
+        {reviewMode.annotate && !focusMode && !boardComparing ? <BoardConnections rects={boardRects} selected={comments.selectedThreadId} /> : null}
         {focusMode ? null : (
           <aside
             aria-label={reviewAppText.catalog.label}
@@ -2091,21 +2085,19 @@ function ArtifactReview({
                   inert={focusControlsCollapsed}
                   role="toolbar"
                 >
-                  {previewAnnotatable && canComment ? (
-                    <button
-                      aria-pressed={htmlAnnotateModeActive}
-                      className="as-button as-focus-controls__button"
-                      data-active={htmlAnnotateModeActive}
-                      onClick={() => setHtmlAnnotateModeActive((active) => !active)}
-                      title={htmlAnnotateModeActive
-                        ? reviewAppText.focus.annotateModeDescription
-                        : reviewAppText.focus.interactModeDescription}
-                      type="button"
-                    >
-                      <HugeiconsIcon aria-hidden="true" icon={Edit02Icon} strokeWidth={1.8} />
-                      {htmlAnnotateModeActive ? reviewAppText.focus.annotateMode : reviewAppText.focus.interactMode}
-                    </button>
-                  ) : null}
+                  <button
+                    aria-pressed={reviewMode.annotate}
+                    className="as-button as-focus-controls__button"
+                    data-active={reviewMode.annotate}
+                    onClick={() => reviewMode.change(reviewMode.annotate ? "reading" : "annotate")}
+                    title={reviewMode.annotate
+                      ? reviewAppText.focus.annotateDescription
+                      : reviewAppText.focus.readingDescription}
+                    type="button"
+                  >
+                    <HugeiconsIcon aria-hidden="true" icon={Edit02Icon} strokeWidth={1.8} />
+                    {reviewMode.annotate ? reviewAppText.focus.annotate : reviewAppText.focus.reading}
+                  </button>
                   <button
                     aria-controls="review-focus-comments"
                     aria-expanded={focusCommentsOpen}
@@ -2194,7 +2186,9 @@ function ArtifactReview({
                 </header>
                 <div className="as-focus-comments__body">
                   <ReviewCommentsInspector
-                    boardMode={boardMode.enabled}
+                    boardMode={reviewMode.annotate}
+                    composing={reviewMode.annotate}
+                    onRequestAnnotate={() => reviewMode.change("annotate")}
                     onBoardStats={setBoardStats}
                     onBoardPeople={setBoardPeople}
                     canComment={canComment}
@@ -2212,7 +2206,7 @@ function ArtifactReview({
             </>
           ) : null}
           <div className="as-preview-panel__body" data-preview-kind={previewKind}>
-            <ReviewBoard zoomRequest={boardZoomRequest} enabled={boardMode.enabled && !focusMode} cardsVisible={boardCardsVisible}
+            <ReviewBoard zoomRequest={boardZoomRequest} enabled={reviewMode.annotate && !focusMode} cardsVisible={boardCardsVisible}
               context={<BoardContext people={boardPeople} version={selectedVersion} path={selectedPath} threads={comments.threads} versions={versions} onVersion={(id) => {setSelectedVersionId(id); setSelectedPath(null);}} />}
               cards={<BoardCards outline={boardComparing ? [] : boardOutline} stats={boardStats} onSpaceChange={setBoardCardsVisible} />}>
             {detailError === null ? null : (
@@ -2220,7 +2214,7 @@ function ArtifactReview({
             )}
             {!focusMode && inspectorTab === "compare" && comparison !== null && sideBySide
               && comparison.from.artifactId === selectedArtifactId ? (
-              <ComparisonPreview boardModeActive={boardMode.enabled} onBoardZoom={receiveBoardZoom} comparison={comparison} isLight={theme === "dawn"} key={`${comparison.from.id}:${comparison.to.id}`} />
+              <ComparisonPreview boardModeActive={reviewMode.annotate} onBoardZoom={receiveBoardZoom} comparison={comparison} isLight={theme === "dawn"} key={`${comparison.from.id}:${comparison.to.id}`} />
             ) : selectedArtifactId === null ? (
               <PreviewWelcome />
             ) : detailLoading && details === null ? (
@@ -2232,17 +2226,17 @@ function ArtifactReview({
               />
             ) : (
               <ReviewPreview
-                boardModeActive={boardMode.enabled && !focusMode}
+                boardModeActive={reviewMode.annotate && !focusMode}
                 onBoardZoom={receiveBoardZoom}
                 onBoardOutline={setBoardOutline}
                 onBoardRects={setBoardRects}
-                annotateModeActive={htmlAnnotateModeActive}
+                annotateModeActive={reviewMode.annotate}
                 annotations={comments.annotations}
                 artifactId={selectedArtifactId}
                 artifactName={visibleArtifactName(details?.artifact.name ?? selectedItem?.artifact.name ?? "Artifact")}
                 isLight={theme === "dawn"}
                 onOpenRawArtifact={() => void openRawArtifact()}
-                onAnnotateModeChange={setHtmlAnnotateModeActive}
+                onAnnotateModeChange={(active) => reviewMode.change(active ? "annotate" : "reading")}
                 onSelectAnnotation={(threadId) => {
                   comments.selectThread(threadId);
                   if (threadId !== null) {
@@ -2303,13 +2297,15 @@ function ArtifactReview({
                 <HugeiconsIcon icon={Cancel01Icon} strokeWidth={1.6} />
               </IconButton>
             </header>
-            {rightDrawer === "comments" || boardMode.enabled ? (
+            {rightDrawer === "comments" || reviewMode.annotate ? (
               <div className="as-drawer__body as-inspector__body">
                 {details === null || selectedVersion === null ? (
                   <InlineState description={reviewAppText.inspector.nothingDescription} title={reviewAppText.inspector.nothingTitle} />
                 ) : (
                   <ReviewCommentsInspector
-                    boardMode={boardMode.enabled}
+                    boardMode={reviewMode.annotate}
+                    composing={reviewMode.annotate}
+                    onRequestAnnotate={() => reviewMode.change("annotate")}
                     onBoardStats={setBoardStats}
                     onBoardPeople={setBoardPeople}
                     canComment={canComment}
@@ -2452,7 +2448,7 @@ function ArtifactReview({
                     openDrawer("version");
                     setInspectorTab("versions");
                   }},
-                  {label: refinementText.palette.annotate, run: () => setHtmlAnnotateModeActive(true)},
+                  {label: refinementText.palette.annotate, run: () => reviewMode.change("annotate")},
                   {label: refinementText.palette.send, run: sendToAgent},
                   {label: refinementText.palette.compare, run: () => {
                     exitFocusMode();
@@ -3071,7 +3067,7 @@ function MakeCurrentControl({
   };
   return (
     <Dialog.Root onOpenChange={setOpen} open={open}>
-      <Dialog.Trigger className="as-version-list__make-current">
+      <Dialog.Trigger className="as-version-list__make-current" disabled={pending}>
         {reviewAppText.makeCurrent.trigger}
       </Dialog.Trigger>
       <Dialog.Portal>
@@ -3316,20 +3312,6 @@ function reviewPreviewKind(
     return "media";
   }
   return "other";
-}
-
-function reviewEntryIsMarkdown(
-  version: ArtifactVersion | null,
-  selectedPath: string | null,
-): boolean {
-  if (version === null) return false;
-  const path = selectedPath ?? version.manifest.entryPath;
-  const mediaType = version.manifest.entries
-    .find((entry) => entry.path === path)
-    ?.mediaType.split(";", 1)[0]
-    ?.trim()
-    .toLowerCase();
-  return mediaType === "text/markdown" || mediaType === "text/x-markdown";
 }
 
 function compactId(value: string): string {

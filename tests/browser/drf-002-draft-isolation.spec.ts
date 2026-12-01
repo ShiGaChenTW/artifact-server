@@ -4,6 +4,7 @@ import {z} from "zod";
 import {publishNew} from "../support/publishing.js";
 import {
   localLogin,
+  chooseAnnotate,
   openDrawer,
   startBrowserFixture,
   stopBrowserFixture,
@@ -46,6 +47,7 @@ test.describe("DRF-002 draft isolation", () => {
       const reviewUrl =
         `${fixture.server.baseUrl}/review?project=prj_default&artifact=${artifactId}&version=${versionId}`;
       await page.goto(reviewUrl);
+      await chooseAnnotate(page);
       await openDrawer(page, "comments");
 
       const thread = page.getByRole("article").filter({hasText: "Seeded thread."});
@@ -87,6 +89,7 @@ test.describe("DRF-002 draft isolation", () => {
       ).catch(() => null)).toEqual([foreignKey]);
       await localLogin(fixture);
       await page.goto(reviewUrl);
+      await chooseAnnotate(page);
       await openDrawer(page, "comments");
       await expect(page.getByLabel("Reply", {exact: true})).toHaveCount(0);
       await thread.focus();

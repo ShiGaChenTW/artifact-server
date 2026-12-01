@@ -17,6 +17,7 @@ import {
   browserStorage,
   englishContext,
   localLogin,
+  chooseAnnotate,
   openDrawer,
 } from "./browser-fixture.js";
 import {createThreadOverApi} from "./comment-api.js";
@@ -108,6 +109,7 @@ test.describe("PRS-006 presence avatar", () => {
       await page.goto(
         `${fixture.server.baseUrl}/review?project=prj_default&artifact=${artifactId}&version=${published.version.id}`,
       );
+      await chooseAnnotate(page);
       await openDrawer(page, "comments");
       const cards = page.getByRole("article");
       await expect(cards).toHaveCount(2);
@@ -124,6 +126,11 @@ test.describe("PRS-006 presence avatar", () => {
           height: element.getBoundingClientRect().height,
         };
       })).toEqual({borderWidth: "1px", height: 80});
+
+      // Send-all sits at the top of the list while reading (UXR-023); the
+      // board's own gate replaces it in Annotate.
+      await page.getByRole("group", {name: "Review mode"}).getByRole("button", {name: "Reading", exact: true}).click();
+      await openDrawer(page, "comments");
 
       // Idle: the primary send-all control carries the agent's avatar — the
       // Pi brand mark in a circle whose solid ring is the state, not a bare
@@ -275,6 +282,7 @@ test.describe("PRS-006 presence avatar", () => {
         indexedDatabaseNames: [],
         localStorageKeys: [
           "artifact-review-locale",
+          "artifact-review-mode",
           "artifact-review-theme",
           "artifact-review-visits",
           expect.stringMatching(/^dispatch-default:/u),

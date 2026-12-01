@@ -2,27 +2,34 @@ import {GlobeIcon, Moon02Icon, Settings02Icon, Sun03Icon} from "@hugeicons/core-
 import {HugeiconsIcon} from "@hugeicons/react";
 import type {MouseEvent as ReactMouseEvent, ReactNode} from "react";
 
-import type {Session} from "@/api/client";
+import type {Project, Session} from "@/api/client";
+import {NativeSelect} from "@/components/ui/native-select";
 import {locale, setLocale} from "@/i18n/locale";
 import {commonText} from "@/i18n/messages/common";
+import {dashboardText} from "@/i18n/messages/dashboard";
 import {readerText} from "@/i18n/messages/reader";
 import {reviewAppText} from "@/i18n/messages/review-app";
 import {PaletteSelect} from "./palette-select.tsx";
 import {ArtifactMark} from "./artifact-mark.tsx";
 import {dashboardPath, filesPath} from "./review-routes.ts";
 
-/** The application area a page belongs to, marked current in the top bar. */
-export type AppArea = "home" | "review" | "settings";
+/** The application area a page belongs to, marked current in the top bar (UXR-022). */
+export type AppArea = "files" | "home" | "projects" | "review" | "settings";
+
+/** The canonical settings page that lists active and archived projects (ADM-002). */
+export const projectsPath = "/review/settings/projects";
 
 type Capabilities = Session["capabilities"];
 
 interface AppTopBarProps {
   readonly area: AppArea;
   readonly capabilities: Pick<Capabilities, "fileOverview" | "linkedFolders" | "trash">;
-  /** Review's project switcher and catalog trigger, placed after the brand. */
+  /** Page controls after the area links, such as Review's catalog trigger. */
   readonly leading?: ReactNode;
   readonly onBrandClick?: (event: ReactMouseEvent<HTMLAnchorElement>) => void;
   readonly onThemeChange: () => void;
+  /** The one project selector, placed before the area links (UXR-022). */
+  readonly projectControl?: ReactNode;
   /** The project the user is working in; nav links keep it. */
   readonly projectId?: string | null;
   /** Where the brand and the Review link go; settings returns to the Review it came from. */
@@ -41,35 +48,35 @@ function withProject(path: string, projectId: string | null | undefined): string
     : `${path}?${new URLSearchParams({project: projectId})}`;
 }
 
-/** Where the Home nav item goes: the Files tab when offered, otherwise Activity (ARTSV-12). */
-export function homePath(capabilities: Pick<Capabilities, "fileOverview">): string {
-  return capabilities.fileOverview ? filesPath : dashboardPath;
-}
-
 /**
- * The one top bar shared by Review, Home and settings: brand, the page's own
- * leading controls, the two areas, then language, theme and
- * settings. Every control carries a visible text label except the theme
- * switch, whose name is its action.
+ * The one top bar shared by Review, Home, Files and settings (UXR-022): brand,
+ * the project selector, the four areas — Home, Files, Review, Projects — then
+ * the page's own controls, language, theme and settings. Every control carries
+ * a visible text label except the theme switch, whose name is its action.
  */
 export function AppTopBar({
-  area, capabilities, leading, onBrandClick, onThemeChange, projectId, reviewHref = "/review", settingsHref, status, theme, trailing,
+  area, capabilities, leading, onBrandClick, onThemeChange, projectControl, projectId, reviewHref, settingsHref, status, theme, trailing,
 }: AppTopBarProps) {
   const themeLabel = theme === "moon" ? reviewAppText.catalog.useLightTheme : reviewAppText.catalog.useDarkTheme;
+  const reviewLink = reviewHref ?? withProject("/review", projectId);
+  const current = (target: AppArea) => area === target ? "page" as const : undefined;
   return (
     <header className="as-topbar">
-      <a aria-label="Artifact Server" className="as-topbar__brand" href={reviewHref} onClick={onBrandClick} title="Artifact Server">
+      <a aria-label="Artifact Server" className="as-topbar__brand" href={reviewLink} onClick={onBrandClick} title="Artifact Server">
         <ArtifactMark className="as-topbar__mark" />
         <span className="as-topbar__brand-label">Artifact Server</span>
       </a>
-      {leading}
       <span aria-hidden="true" className="as-topbar__sep" />
+      {projectControl}
       <nav aria-label={readerText.nav.label} className="as-topbar__nav">
-        <a aria-current={area === "review" ? "page" : undefined} href={reviewHref}>{readerText.nav.review}</a>
-        <a aria-current={area === "home" ? "page" : undefined} href={withProject(homePath(capabilities), projectId)}>
-          {readerText.nav.home}
-        </a>
+        <a aria-current={current("home")} href={withProject(dashboardPath, projectId)}>{readerText.nav.home}</a>
+        {capabilities.fileOverview
+          ? <a aria-current={current("files")} href={withProject(filesPath, projectId)}>{readerText.nav.files}</a>
+          : null}
+        <a aria-current={current("review")} href={reviewLink}>{readerText.nav.review}</a>
+        <a aria-current={current("projects")} href={projectsPath}>{readerText.nav.projects}</a>
       </nav>
+      {leading}
       <span className="as-topbar__grow" />
       {status === undefined ? null : <span className="as-topbar__status">{status}</span>}
       <button
@@ -88,14 +95,45 @@ export function AppTopBar({
         <HugeiconsIcon aria-hidden="true" icon={theme === "moon" ? Sun03Icon : Moon02Icon} strokeWidth={1.6} />
       </button>
       <a
-        aria-current={area === "settings" ? "page" : undefined}
+        // Until the Projects page exists (ARTSV-18), Projects is the settings projects list, so Settings stays marked there.
+        aria-current={area === "projects" ? "true" : current("settings")}
         className="as-bar-button"
-        href={settingsHref ?? "/review/settings/projects"}
+        href={settingsHref ?? projectsPath}
       >
         <HugeiconsIcon aria-hidden="true" icon={Settings02Icon} strokeWidth={1.6} />
         <span className="as-topbar__optional-label">{readerText.nav.settings}</span>
       </a>
       {trailing}
     </header>
+  );
+}
+
+/**
+ * The top bar's project selector for pages without Review's picker. Pages that
+ * read every project at once offer All projects; the others list active projects.
+ */
+export function TopBarProjectSelect({
+  allowAllProjects, onChange, projects, value,
+}: {
+  readonly allowAllProjects: boolean;
+  readonly onChange: (projectId: string | null) => void;
+  readonly projects: readonly Project[];
+  readonly value: string | null;
+}) {
+  const choices = allowAllProjects ? projects : projects.filter((project) => project.archivedAt === null || project.id === value);
+  // A deep link to a project this list does not hold stays shown, so choosing another one still registers.
+  const unknown = value !== null && !choices.some((project) => project.id === value);
+  return (
+    <NativeSelect
+      aria-label={dashboardText.page.project}
+      className="as-topbar__project"
+      onChange={(event) => onChange(event.target.value === "" ? null : event.target.value)}
+      size="sm"
+      value={value ?? ""}
+    >
+      {allowAllProjects || value === null ? <option value="">{dashboardText.page.allProjects}</option> : null}
+      {unknown ? <option disabled value={value}>{dashboardText.page.unknownProject}</option> : null}
+      {choices.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
+    </NativeSelect>
   );
 }

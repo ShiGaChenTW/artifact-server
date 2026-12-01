@@ -68,17 +68,17 @@ Existing terms (source binding, fingerprint, freshness, live view, capture, reli
 
 | Capability | local | single_server | kubernetes / cloudflare / aws / gcp |
 | --- | --- | --- | --- |
-| Folders, move, rename (in-project) | Available | Absent in this fork until a Postgres/D1 port exists | Absent in this fork |
-| Cross-project move | Available | Absent | Absent |
-| Trash: recover and purge | Available | Delete keeps current one-way tombstone semantics | Same |
-| File overview | Available | Absent | Absent |
-| Batch operations | Available | Absent | Absent |
+| Folders, move, rename (in-project) | Available | Available on compact (SQLite); absent on external storage | Absent in this fork |
+| Cross-project move | Available | Available on compact; absent on external storage | Absent |
+| Trash: recover and purge | Available | Available on compact; external storage keeps the one-way tombstone | Delete keeps current one-way tombstone semantics |
+| File overview | Available | Available on compact; absent on external storage | Absent |
+| Batch operations | Available | Available on compact; absent on external storage | Absent |
 | Linked folders | Available when `ARTIFACT_SERVER_LINKED_FILES=on` | Absent | Absent (impossible on Workers; pointless and dangerous on shared remotes) |
 | Preview slices (section 12) | Available | Available | Available (web-only, over existing delivery) |
 
 Rules:
 
-- **Fork-local, SQLite first.** This follows the dashboard precedent: only the SQLite (local) persistence implements those queries, and every other deployment answers `CAPABILITY_UNAVAILABLE` (`project/spec/dashboard-insights-spec.md`, "Contract"). The domain model and ports are backend-neutral, so a later Postgres or D1 adapter can implement the same ports without changing the product contract. **[Assumption]** The owner runs only the local deployment and does not need these features on other deployments soon.
+- **Fork-local, SQLite first.** This follows the dashboard precedent: only the SQLite (local) persistence implements those queries, and every other deployment answers `CAPABILITY_UNAVAILABLE` (`project/spec/dashboard-insights-spec.md`, "Contract"). The domain model and ports are backend-neutral, so a later Postgres or D1 adapter can implement the same ports without changing the product contract. **[Superseded December 2, 2026, ARTSV-24]** The original assumption was that the owner runs only the local deployment. The owner now runs a compact private-team server (`start-compact`), which serves the same SQLite runtime as the local deployment, so the SQLite runtime offers folders, moves, trash, the file overview and batch in both access modes (local owner and private team). Linked folders stay local-owner only, because linking reads directories on the server's own disk (LFD-001). The authorization ladder is unchanged: listing needs artifact read, every write needs artifact management, and private-team requests without a session or key are refused (FOV-005). External-storage deployments still have no port and keep answering `CAPABILITY_UNAVAILABLE`.
 - **Capability discovery is the source of truth.** `artifact_capabilities` (MCP) and the HTTP capability shape gain `folders`, `trash`, `fileOverview`, `crossProjectMove`, and `linkedFolders`. Each is advertised only where it is implemented and enabled. The web application renders no affordance for an absent capability.
 - **Absent surfaces answer a stable shape.** Routes answer `501` with code `capability-unavailable`, and MCP tools return the same coded error. This matches `local-workspace-spec.md` section 3.
 - **Delete must not silently change meaning.** Where `trash` is absent, `DELETE /api/v1/artifacts/:artifactId` and `artifact_delete` keep today's one-way tombstone contract (`src/mcp/artifact-mcp-server.ts:1397-1424`). Where `trash` is present, the same call trashes. The response gains `recoverable: boolean` so callers can tell which one happened.
@@ -164,7 +164,7 @@ What changes for links and URLs:
 
 - `/artifacts/:artifactId`, version content origins, and public links keep working unchanged, because they resolve by artifact ID or content token.
 - Review URLs embed `project=` (`src/http/artifact-http-links.ts:10-24`), and a project-scoped artifact read answers not-found for an artifact in another project (`phase-8-project-scoped-artifacts.md`, "Domain contract"). The spec adds `GET /api/v1/artifacts/:artifactId/location`. For a principal with installation-wide artifact read, it answers `{projectId, folderId}` for a live or trashed artifact. The web application calls it when a Review URL answers not-found and replaces the URL with the new project. Callers without installation-wide read get the ordinary not-found, so nothing is disclosed.
-- Plannotator workspace references name a project and an artifact (`artifact-server-product-spec.md`, line 308). Plannotator is not a local-deployment integration (`plannotator_capable` excludes `local`), so the local-only cross-project move cannot strand one. A future non-local port must revisit this.
+- Plannotator workspace references name a project and an artifact (`artifact-server-product-spec.md`, line 308). Plannotator is not a local-deployment integration (`plannotator_capable` excludes `local`), so the local-only cross-project move cannot strand one. A future non-local port must revisit this. Compact private-team servers now offer cross-project moves (ARTSV-24). Plannotator integration is still only specified (PLN-001), so no workspace reference exists yet; implementing it must revisit cross-project moves first.
 
 ### 4.4 Trash (ADR 0030)
 
@@ -534,7 +534,7 @@ There is no data move, no blob change, and no backfill job. Existing review URLs
 - Project deletion. That stays out of scope (`artifact-server-product-spec.md:78`).
 - Folder-level permissions, per-folder sharing, or public folder links. Access stays per artifact plus installation membership.
 - Server-side thumbnails, transcoding, office-document rendering, and full-text content search.
-- Folders, trash, overview, or linked folders on non-local deployments in this fork.
+- Folders, trash, overview, or batch on external-storage, Kubernetes, or cloud deployments in this fork, and linked folders anywhere but the local-owner deployment. (Compact private-team servers gained folders, trash, overview and batch on December 2, 2026; see section 3.)
 - An MCP surface for purge (pending open question 8).
 
 ## 16. Open questions for the owner
@@ -980,3 +980,19 @@ Notes on the entries:
 - `LFD-001` names `*all` for the same reason `LNK-001` does: every non-local deployment must prove the absence shape.
 - `PRV-006`..`PRV-010` name `*all` because previews are web-only over existing delivery, as `PRV-001`..`PRV-005` are.
 - Every `depends_on` ID outside this spec was checked to exist in `conformance.yml`: `PRJ-001` and `PRJ-002` (project scope), `ART-001`, `ART-002`, and `ART-007`, `MAN-001`, `CNT-003` (origin separation), `CMT-020` (a held thread cannot be deleted), `DSP-003` (single-project dispatch bundles), `OPS-003` (backup and restore identities), `OPS-004` (integrity check), `OPS-007` (blob collection disabled), `PRV-003` through `PRV-005`, and the `LNK` entries.
+
+Added December 2, 2026 (ARTSV-24):
+
+```yaml
+  - id: FOV-005
+    kind: behavior
+    behavior: A compact private-team server (the SQLite runtime behind private-team browser access) offers folders, moves, trash, the file overview and batch with the same authorization as the local deployment, while linked folders stay local-owner only.
+    owner: deployment
+    source: {file: file-management-spec.md, anchor: proposed-ledger-entries}
+    acceptance:
+      behavior: {id: FOV-005-B, description: "On a private-team server the session and MCP capabilities report folders, crossProjectMove, trash, fileOverview and batch available and linkedFolders absent; a folder is created, an artifact is moved into it and listed by the folder page and the file overview, trashed as recoverable, listed in Trash and recovered; in a browser the top bar shows Files, the Files page lists the artifact and shows Trash, and no Linked folders tab appears."}
+      failure: {id: FOV-005-F, description: "On a private-team server, linking a folder over HTTP or MCP answers capability-unavailable, and the folder, trash, file overview and batch routes refuse a request without a session or key with 401."}
+    deployments: [local]
+    status: verified
+    depends_on: [FLD-007, TRS-005, FOV-004, LFD-001]
+```

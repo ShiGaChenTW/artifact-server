@@ -126,6 +126,10 @@ test.describe("UXR-022 Top bar", () => {
     await expect(page.locator(".as-topbar").getByRole("link", {name: "Settings", exact: true})).toHaveAttribute("aria-current", "true");
     await expectSelectorBeforeAreas(page, ".as-topbar__project");
 
+    // Settings does not reopen the projects list Projects already shows; it opens the next settings page.
+    await page.locator(".as-topbar").getByRole("link", {name: "Settings", exact: true}).click();
+    await expect(page).toHaveURL(`${server.baseUrl}/review/settings/mcp`);
+
     // Other settings pages keep Settings current and Projects unmarked.
     await page.goto(`${server.baseUrl}/review/settings/mcp`);
     await expect(primary(page).getByRole("link")).toHaveText([...areas]);

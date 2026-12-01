@@ -98,6 +98,7 @@ export async function startTestServer(
     readonly gitHistoryProvider?: GitHistoryProvider;
     readonly hostname?: string;
     readonly interactiveIdentityProvider?: InteractiveIdentityProvider;
+    readonly fileManagement?: "absent" | "available";
     readonly linkedFiles?: "off" | "on";
     readonly linkRoots?: readonly string[];
     readonly linkedFolderHooks?: LocalServerConfig["linkedFolderHooks"];
@@ -177,6 +178,9 @@ export async function startTestServer(
   }
   if (options.hostname !== undefined) {
     config = {...config, hostname: options.hostname};
+  }
+  if (options.fileManagement !== undefined) {
+    config = {...config, fileManagement: options.fileManagement};
   }
   if (options.linkedFiles !== undefined) {
     config = {...config, linkedFiles: options.linkedFiles};

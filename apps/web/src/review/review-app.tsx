@@ -75,7 +75,7 @@ import {ComparisonPreview} from "./comparison-preview.tsx";
 import {useCatalogOpenCounts} from "./use-catalog-open-counts.ts";
 import {reviewAppText} from "@/i18n/messages/review-app";
 import {readerText} from "@/i18n/messages/reader";
-import {AppTopBar} from "./app-shell.tsx";
+import {AppTopBar, settingsLandingPath} from "./app-shell.tsx";
 import artifactServerAnimationUrl from "./assets/artifact-server.svg";
 import {
   useReviewComments,
@@ -1714,7 +1714,7 @@ function ArtifactReview({
           onThemeChange={onThemeChange}
           projectId={selectedProject?.id ?? null}
           settingsHref={selectedProject === null
-            ? "/review/settings/projects"
+            ? settingsLandingPath
             : `/review/settings/projects/${encodeURIComponent(selectedProject.id)}`}
           theme={theme}
         />

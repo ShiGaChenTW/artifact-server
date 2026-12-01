@@ -5346,6 +5346,20 @@ requirements:
         run: project/evidence/browser.json
         recorded_at: "2026-11-24T10:30:00.000Z"
 
+  - id: FOV-005
+    kind: behavior
+    behavior: A compact private-team server (the SQLite runtime behind private-team browser access) offers folders, moves, trash, the file overview and batch with the same authorization as the local deployment, while linked folders stay local-owner only.
+    owner: deployment
+    source: {file: file-management-spec.md, anchor: proposed-ledger-entries}
+    acceptance:
+      behavior: {id: FOV-005-B, description: "On a private-team server the session and MCP capabilities report folders, crossProjectMove, trash, fileOverview and batch available and linkedFolders absent; a folder is created, an artifact is moved into it and listed by the folder page and the file overview, trashed as recoverable, listed in Trash and recovered; in a browser the top bar shows Files, the Files page lists the artifact and shows Trash, and no Linked folders tab appears."}
+      failure: {id: FOV-005-F, description: "On a private-team server, linking a folder over HTTP or MCP answers capability-unavailable, and the folder, trash, file overview and batch routes refuse a request without a session or key with 401."}
+    deployments: [local]
+    status: implementing
+    proof_gap: The conformance and browser runs that record FOV-005-B and FOV-005-F have not been attached yet.
+    depends_on: [FLD-007, TRS-005, FOV-004, LFD-001]
+    evidence: []
+
   - id: LFD-001
     kind: constraint
     behavior: Linking a folder is local-only behind linked files, protocol-callable, binds one canonical in-root directory to one Artifact Server folder, refuses overlapping links, and creates no artifact or version.

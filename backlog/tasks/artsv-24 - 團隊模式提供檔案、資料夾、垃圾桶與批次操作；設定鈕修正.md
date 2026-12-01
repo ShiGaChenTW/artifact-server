@@ -1,9 +1,10 @@
 ---
 id: ARTSV-24
 title: 團隊模式提供檔案、資料夾、垃圾桶與批次操作；設定鈕修正
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-01T17:35:15Z'
+updated_date: '2026-12-01T18:16:54Z'
 labels:
   - enhancement
 dependencies: []
@@ -19,6 +20,6 @@ Scott 2026-12-02 要求。團隊模式（start-compact，同樣是 SQLite 本機
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Normal: 團隊模式頂列有「檔案」，能建立資料夾、移動、移到垃圾桶並復原；設定鈕在專案頁會打開 MCP 設定
-- [ ] #2 Hostile: 團隊模式沒有連結資料夾；不支援這些功能的執行環境（fileManagement 關閉）不顯示任何入口；沒有管理權限的 API 金鑰不能搬移或刪除
+- [x] #1 Normal: 團隊模式頂列有「檔案」，能建立資料夾、移動、移到垃圾桶並復原；設定鈕在專案頁會打開 MCP 設定
+- [x] #2 Hostile: 團隊模式沒有連結資料夾；不支援這些功能的執行環境（fileManagement 關閉）不顯示任何入口；沒有管理權限的 API 金鑰不能搬移或刪除
 <!-- AC:END -->

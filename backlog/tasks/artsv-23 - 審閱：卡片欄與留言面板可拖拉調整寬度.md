@@ -1,9 +1,10 @@
 ---
 id: ARTSV-23
 title: 審閱：卡片欄與留言面板可拖拉調整寬度
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-01T17:12:21Z'
+updated_date: '2026-12-01T18:16:54Z'
 labels:
   - enhancement
 dependencies: []
@@ -19,6 +20,6 @@ Scott 2026-12-02 要求：標註模式白板左側的卡片欄（文件目錄、
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Normal: 拖拉或用方向鍵可以調整卡片欄與留言面板寬度，重新整理後保留
-- [ ] #2 Hostile: 寬度限制在最小與最大值之間；儲存值無效或 localStorage 不能用時，回到預設寬度且頁面照常運作；窄螢幕不出現把手
+- [x] #1 Normal: 拖拉或用方向鍵可以調整卡片欄與留言面板寬度，重新整理後保留
+- [x] #2 Hostile: 寬度限制在最小與最大值之間；儲存值無效或 localStorage 不能用時，回到預設寬度且頁面照常運作；窄螢幕不出現把手
 <!-- AC:END -->

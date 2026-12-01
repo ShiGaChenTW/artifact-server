@@ -15,7 +15,7 @@
 .as-board-context__columns > div { min-width: 0; overflow-wrap: anywhere; }
 .as-board-context__columns ul { max-height: 120px; overflow: auto; padding: 0; list-style: none; }
 .as-board-context button, .as-board-cards button { color: inherit; background: transparent; border: 1px solid var(--as-border); border-radius: 4px; padding: 6px; }
-.as-board-cards { width: 200px; flex: none; padding: 12px 0 12px 12px; color: var(--as-text); overflow: auto; }
+.as-board-cards { width: var(--as-board-cards-width, 200px); flex: none; padding: 12px 0 12px 12px; color: var(--as-text); overflow: auto; }
 .as-board[data-cards="false"] .as-board-cards { width: auto; max-width: 100px; }
 .as-board-cards section { background: var(--as-surface); border: 1px solid var(--as-border); padding: 10px; margin-bottom: 12px; border-radius: 4px; }
 .as-board-cards header { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
@@ -98,4 +98,10 @@
   .as-board__controls { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; }
   .as-board__controls > * { flex: none; }
   .as-board-context[data-expanded="true"] ~ .as-board__stage .as-board-cards { display: none; }
+}
+
+/* The viewer drags the cards column's end edge to resize it (UXR-026). */
+.as-board__cards-handle { flex: none; align-self: stretch; margin-inline-start: 4px; }
+@media (max-width: 760px) {
+  .as-board__cards-handle { display: none; }
 }

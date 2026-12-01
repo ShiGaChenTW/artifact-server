@@ -58,7 +58,7 @@ test("Review moves an artifact to the trash with Undo, and Trash recovers and pu
     await inspector.getByRole("button", {name: "Move to Trash", exact: true}).click();
     await expect(catalog.getByRole("button", {name: /Doomed report/u})).toHaveCount(0);
 
-    await page.getByRole("navigation", {name: "Primary"}).getByRole("link", {name: "Home"}).click();
+    await page.getByRole("navigation", {name: "Primary"}).getByRole("link", {name: "Files"}).click();
     await page.getByRole("navigation", {name: "Home sections"}).getByRole("link", {name: /^Trash/u}).click();
     await expect(page).toHaveURL(/\/review\/files\/trash(?:\?project=[^&]+)?$/u);
     await expect(page.getByRole("heading", {level: 1, name: "Home", exact: true})).toBeVisible();

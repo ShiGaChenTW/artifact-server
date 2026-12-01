@@ -5942,11 +5942,11 @@ requirements:
     depends_on: [UXR-009]
   - id: UXR-019
     kind: behavior
-    behavior: Review and Home are the two top-bar areas; every Home tab (files, activity, overview, storage, linked folders, trash) shares one head with link tabs, the project and window scope carried in the URL, and a summary row of attention counts and readings.
+    behavior: Every Home tab (files, activity, overview, storage, linked folders, trash) shares one head with link tabs, the project (chosen in the top bar, UXR-022) and window scope carried in the URL, and a summary row of attention counts and readings.
     owner: web-application
     source: {file: review-refinements-spec.md, anchor: home}
     acceptance:
-      behavior: {id: UXR-019-B, description: "The top bar lists Review and Home; Home opens Files; a 7-day window chosen on Files stays selected and in the URL across every Home tab and a refresh, each tab is marked current, and the summary reads the same artifact count."}
+      behavior: {id: UXR-019-B, description: "Files opens the file list with no in-page project choice; a 7-day window chosen on Files stays selected and in the URL across every Home tab and a refresh, each tab is marked current, and the summary reads the same artifact count."}
       failure: {id: UXR-019-F, description: "With insights failing, the Files tab still lists files and the summary readings say Unavailable instead of zero; at 390 pixels the head and summary fit without sideways scrolling."}
     deployments: [local]
     status: verified
@@ -5955,5 +5955,22 @@ requirements:
         tests: [UXR-019-B, UXR-019-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-11-30T17:34:13.446Z"
+        recorded_at: "2026-12-01T09:31:51.048Z"
     depends_on: [UXR-001, DSH-001, FOV-004]
+  - id: UXR-022
+    kind: behavior
+    behavior: Every page's top bar shows the project selector, then Home, Files, Review and Projects in that order with the current area marked; Home and Files have no in-page project choice and follow the top-bar project, which the area links carry in the URL.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: top-bar}
+    acceptance:
+      behavior: {id: UXR-022-B, description: "Review, Files, Home, the settings projects list and another settings page all list Home, Files, Review, Projects after the project selector; choosing a project in the top bar filters Files and Home, survives moving to Home and Review, and Projects opens the settings projects list marked current."}
+      failure: {id: UXR-022-F, description: "A deep link to an unknown project shows Project not found with the unknown value kept in the selector, and choosing All projects recovers; at 390 pixels the top bar fits without sideways scrolling."}
+    deployments: [local]
+    status: verified
+    evidence:
+      - deployment: local
+        tests: [UXR-022-B, UXR-022-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-01T09:31:51.048Z"
+    depends_on: [UXR-019, ADM-002]

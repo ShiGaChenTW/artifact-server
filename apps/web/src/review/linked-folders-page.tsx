@@ -15,7 +15,7 @@ import {ToggleGroup, ToggleGroupItem} from "@/components/ui/toggle-group";
 import {linkedFolderText as text} from "@/i18n/messages/linked-folders";
 import {displayError, formatBytes, formatRelativeTime} from "@/lib/presentation";
 import {HomeHead, readHomeScope, useInsights, writeHomeScope} from "../home/home-head.tsx";
-import {AppTopBar} from "./app-shell.tsx";
+import {AppTopBar, TopBarProjectSelect} from "./app-shell.tsx";
 import {linkedFoldersPath} from "./review-routes.ts";
 
 type InventoryFilter = "pending" | "all" | "skipped";
@@ -77,19 +77,31 @@ export function LinkedFoldersPage({
 
   return (
     <div className="as-page">
-      <AppTopBar area="home" capabilities={capabilities} onThemeChange={onThemeChange} projectId={projectId} theme={theme} />
+      <AppTopBar
+        area="files"
+        capabilities={capabilities}
+        onThemeChange={onThemeChange}
+        projectControl={(
+          <TopBarProjectSelect
+            allowAllProjects={false}
+            onChange={(next) => {
+              if (next !== projectId) setSelection({linkId: null, projectId: next});
+            }}
+            projects={projects}
+            value={projectId}
+          />
+        )}
+        projectId={projectId}
+        theme={theme}
+      />
       <div className="as-page__scroll">
       <main className="as-page__wrap as-linked-page" id="main-content">
         <HomeHead
-          allowAllProjects={false}
           capabilities={capabilities}
           counts={{linkedPending: links?.filter((link) => !link.inTrash).reduce((sum, link) => sum + link.pendingCount, 0) ?? 0}}
           current="linked"
           insights={insights}
-          onScopeChange={(next) => {
-            setInsightWindow(next.window);
-            if (next.projectId !== projectId) setSelection({linkId: null, projectId: next.projectId});
-          }}
+          onScopeChange={(next) => setInsightWindow(next.window)}
           principalId={principalId}
           projects={projects}
           scope={scope}

@@ -13,7 +13,7 @@ import {folderText} from "@/i18n/messages/folders";
 import {trashText} from "@/i18n/messages/trash";
 import {errorMessage, formatTimestamp} from "@/lib/presentation";
 import {HomeHead, useHomeScope, useInsights} from "../home/home-head.tsx";
-import {AppTopBar} from "./app-shell.tsx";
+import {AppTopBar, TopBarProjectSelect} from "./app-shell.tsx";
 
 type Dialogs =
   | {readonly kind: "purge"; readonly item: TrashedItem}
@@ -106,7 +106,21 @@ export function TrashPage({
 
   return (
     <div className="as-page">
-      <AppTopBar area="home" capabilities={capabilities} onThemeChange={onThemeChange} projectId={scope.projectId} theme={theme} />
+      <AppTopBar
+        area="files"
+        capabilities={capabilities}
+        onThemeChange={onThemeChange}
+        projectControl={(
+          <TopBarProjectSelect
+            allowAllProjects
+            onChange={(projectId) => setScope({...scope, projectId})}
+            projects={projects}
+            value={scope.projectId}
+          />
+        )}
+        projectId={scope.projectId}
+        theme={theme}
+      />
       <div className="as-page__scroll">
       <main className="as-page__wrap" id="main-content">
         <HomeHead

@@ -2,8 +2,10 @@ import {api, type Project, type Session} from "@/api/client";
 import {StatePanel} from "@/components/product";
 import {ButtonLink} from "@/components/ui/button";
 import {settingsText} from "@/i18n/messages/settings";
-import {AppTopBar} from "./app-shell.tsx";
-import {parseSettingsRoute, type SettingsRoute} from "./review-routes.ts";
+import {useState} from "react";
+
+import {AppTopBar, TopBarProjectSelect} from "./app-shell.tsx";
+import {parseSettingsRoute, projectSettingsHref, type SettingsRoute} from "./review-routes.ts";
 import {ApiKeysScreen} from "./settings-api-keys.tsx";
 import {McpScreen} from "./settings-mcp.tsx";
 import {MembersScreen} from "./settings-members.tsx";
@@ -35,17 +37,33 @@ export function ReviewSettings({
     || principal.capabilities.includes("project:manage");
   const administrator = directHuman
     && principal.membershipRole === "administrator";
-  const reviewHref = readReturnToReview();
+  const [reviewHref, setReviewHref] = useState(readReturnToReview);
+  const projectId = route.kind === "project" ? route.projectId : reviewProjectId(reviewHref);
+  // The projects list is the Projects area until its own page exists (ARTSV-18); the rest is Settings (UXR-022).
+  const area = route.kind === "projects" ? "projects" : "settings";
+  const chooseProject = (next: string | null): void => {
+    if (next === null) return;
+    if (route.kind === "project") {
+      window.location.assign(projectSettingsHref(next));
+      return;
+    }
+    const href = `/review?${new URLSearchParams({project: next})}`;
+    window.sessionStorage.setItem("artifact-review-return-url", href);
+    setReviewHref(href);
+  };
 
   return (
     <div className="as-settings">
       <div className="as-settings__topbar">
         <AppTopBar
-          area="settings"
+          area={area}
           capabilities={session.capabilities}
           onThemeChange={onThemeChange}
-          projectId={reviewProjectId(reviewHref)}
-          reviewHref={reviewHref}
+          projectControl={(
+            <TopBarProjectSelect allowAllProjects={false} onChange={chooseProject} projects={projects} value={projectId} />
+          )}
+          projectId={projectId}
+          reviewHref={projectId === reviewProjectId(reviewHref) ? reviewHref : `/review?${new URLSearchParams({project: projectId ?? ""})}`}
           theme={theme}
           trailing={(
             <button

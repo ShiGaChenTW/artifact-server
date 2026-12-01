@@ -36,17 +36,18 @@ test.describe("UXR-019 Home", () => {
     await stopBrowserFixture(fixture);
   });
 
-  test("UXR-019-B: Review and Home are the two areas, and every Home tab shares one head, scope, and summary", async () => {
+  test("UXR-019-B: every Home tab shares one head, scope, and summary", async () => {
     const {page} = fixture;
     const primary = page.getByRole("navigation", {name: "Primary"});
-    await expect(primary.getByRole("link")).toHaveText(["Review", "Home"]);
-    await primary.getByRole("link", {name: "Home"}).click();
+    // The areas themselves are UXR-022; Files opens the file list.
+    await expect(primary.getByRole("link")).toHaveText(["Home", "Files", "Review", "Projects"]);
+    await primary.getByRole("link", {name: "Files"}).click();
     await expect(page).toHaveURL(/\/review\/files/u);
 
     const sections = page.getByRole("navigation", {name: "Home sections"});
     await expect(sections.getByRole("link")).toHaveCount(tabs.length);
-    // The files toolbar no longer repeats the shared project choice.
-    await expect(page.getByRole("region", {name: "Filters"}).getByRole("combobox", {name: "Project"})).toHaveCount(0);
+    // Neither the files toolbar nor the head repeats the top bar's project choice.
+    await expect(page.getByRole("main").getByRole("combobox", {name: "Project"})).toHaveCount(0);
 
     // A window chosen on one tab follows every tab link and survives a refresh.
     await page.getByRole("button", {name: "7 days"}).click();

@@ -4403,7 +4403,8 @@ body:has(.as-settings),
   flex: 1;
 }
 
-.as-topbar .as-bar-button[aria-current="page"] {
+.as-topbar .as-bar-button[aria-current="page"],
+.as-topbar .as-bar-button[aria-current="true"] {
   background: var(--color-hover);
   font-weight: 600;
 }
@@ -4429,6 +4430,13 @@ body:has(.as-settings),
   height: 30px;
   max-width: 14rem;
   padding: 0 8px;
+}
+
+/* The project selector on pages without Review's picker (UXR-022). */
+.as-topbar .as-topbar__project {
+  flex: 0 1 auto;
+  max-width: 14rem;
+  min-width: 0;
 }
 
 /* Title bar: the artifact's name, its version, then the actions. */
@@ -4994,7 +5002,8 @@ body:has(.as-settings),
   }
 
   /* The project keeps a readable name; the area links scroll instead. */
-  .as-topbar .as-project-trigger {
+  .as-topbar .as-project-trigger,
+  .as-topbar .as-topbar__project {
     flex-shrink: 0;
     max-width: 6.5rem;
   }

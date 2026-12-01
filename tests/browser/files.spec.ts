@@ -34,7 +34,7 @@ test.describe("Files page", () => {
       await localLogin(fixture);
       const {page} = fixture;
 
-      await page.getByRole("navigation", {name: "Primary"}).getByRole("link", {name: "Home"}).click();
+      await page.getByRole("navigation", {name: "Primary"}).getByRole("link", {name: "Files"}).click();
       await expect(page).toHaveURL(/\/review\/files/u);
       await expect(page.getByRole("heading", {name: "Home", exact: true, level: 1})).toBeVisible();
       await expect(page.getByRole("navigation", {name: "Home sections"}).getByRole("link", {name: /^Files/u})).toHaveAttribute("aria-current", "page");
@@ -185,8 +185,9 @@ test.describe("Files page", () => {
         const page = await context.newPage();
         await page.goto(`${applicationOrigin}/auth/login?returnTo=%2Freview`);
         await expect(page.getByRole("heading", {name: "Remote fixture", exact: true})).toBeVisible();
-        // Without the file overview, Home opens on its Activity tab instead.
+        // Home opens on its Activity tab; without the file overview there is no Files area.
         await expect(page.getByRole("navigation", {name: "Primary"}).getByRole("link", {name: "Home"})).toHaveAttribute("href", /^\/review\/dashboard(?:\?|$)/u);
+        await expect(page.getByRole("navigation", {name: "Primary"}).getByRole("link", {name: "Files"})).toHaveCount(0);
         await page.goto(`${applicationOrigin}/review/files`);
         await expect(page.getByRole("heading", {name: "Remote fixture", exact: true})).toBeVisible();
         await expect(page.getByRole("heading", {name: "Home", exact: true})).toHaveCount(0);

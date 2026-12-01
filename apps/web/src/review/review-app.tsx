@@ -1702,15 +1702,17 @@ function ArtifactReview({
         <AppTopBar
           area="review"
           capabilities={session.capabilities}
+          projectControl={(
+            <ReviewProjectPicker
+              canCreate={canManageProjects}
+              onCreate={onCreateProject}
+              onSelect={selectProject}
+              projects={projects}
+              selectedProjectId={projectId}
+            />
+          )}
           leading={(
             <>
-              <ReviewProjectPicker
-                canCreate={canManageProjects}
-                onCreate={onCreateProject}
-                onSelect={selectProject}
-                projects={projects}
-                selectedProjectId={projectId}
-              />
               <button
                 aria-controls="review-catalog-drawer"
                 aria-expanded={catalogOpen}

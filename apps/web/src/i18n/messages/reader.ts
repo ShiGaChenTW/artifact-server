@@ -13,6 +13,8 @@ export const readerText = defineMessages({
       label: "Primary",
       review: "Review",
       home: "Home",
+      files: "Files",
+      projects: "Projects",
       settings: "Settings",
     },
     catalog: {
@@ -92,6 +94,8 @@ export const readerText = defineMessages({
       label: "主要",
       review: "審閱",
       home: "首頁",
+      files: "檔案",
+      projects: "專案",
       settings: "設定",
     },
     catalog: {

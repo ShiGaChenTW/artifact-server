@@ -190,22 +190,47 @@ Ledger entries added to `conformance.yml` on November 25, 2026:
 
 Added December 1, 2026 (Backlog ARTSV-12). The owner asked for the dashboard and the file list to be one page, named Home (首頁), with the figures on every tab.
 
-- **Two areas (UXR-019).** The top bar names two areas, Review and Home. Home opens the Files tab when the installation offers the file overview and the Activity tab otherwise.
-- **One head for every tab.** Files (`/review/files`), Activity (`/review/dashboard`), Overview (`/review/dashboard/overview`), Storage (`/review/dashboard/storage`), Linked folders (`/review/linked-folders`, when offered) and Trash (`/review/files/trash`) share the heading 首頁, one row of link tabs marked with `aria-current`, and the project and window controls. Each tab keeps its own refresh-safe URL; the project and window ride along as `project` and `window` query parameters, and the default window stays out of the URL. Existing URLs keep working and open their tab.
+- **Areas (UXR-019, superseded by UXR-022).** The top bar first named two areas, Review and Home, with Home opening the Files tab. Since ARTSV-16 the top bar names four areas (section 6): Home opens Activity and Files opens the file list.
+- **One head for every tab.** Files (`/review/files`), Activity (`/review/dashboard`), Overview (`/review/dashboard/overview`), Storage (`/review/dashboard/storage`), Linked folders (`/review/linked-folders`, when offered) and Trash (`/review/files/trash`) share the heading 首頁, one row of link tabs marked with `aria-current`, and the window control; the project is chosen in the top bar. Each tab keeps its own refresh-safe URL; the project and window ride along as `project` and `window` query parameters, and the default window stays out of the URL. Existing URLs keep working and open their tab.
 - **Summary row on every tab.** Three attention counts (UXR-001: awaiting you, new versions, failed dispatches), then four readings: artifacts, open threads, dispatches in the window, and stored bytes. A non-zero attention count is a button that opens the list of its items with links. Readings that cannot be loaded read "Unavailable", never zero. The detailed readings stay at the top of the Overview tab.
-- **No duplicates.** The file list's own project choice is removed because the head holds it; the dashboard's "Recent artifacts" list is removed because the Files tab is the list. Linked folders always needs one project, so its head offers no "All projects".
+- **No duplicates.** The file list's own project choice is removed; since ARTSV-16 the head's project choice is removed too, because the top bar holds it (UXR-022); the dashboard's "Recent artifacts" list is removed because the Files tab is the list. Linked folders always needs one project, so there the top bar offers no "All projects".
 
 ```yaml
   - id: UXR-019
     kind: behavior
-    behavior: Review and Home are the two top-bar areas; every Home tab (files, activity, overview, storage, linked folders, trash) shares one head with link tabs, the project and window scope carried in the URL, and a summary row of attention counts and readings.
+    behavior: Every Home tab (files, activity, overview, storage, linked folders, trash) shares one head with link tabs, the project (chosen in the top bar, UXR-022) and window scope carried in the URL, and a summary row of attention counts and readings.
     owner: web-application
     source: {file: review-refinements-spec.md, anchor: home}
     acceptance:
-      behavior: {id: UXR-019-B, description: "The top bar lists Review and Home; Home opens Files; a 7-day window chosen on Files stays selected and in the URL across every Home tab and a refresh, each tab is marked current, and the summary reads the same artifact count."}
+      behavior: {id: UXR-019-B, description: "Files opens the file list with no in-page project choice; a 7-day window chosen on Files stays selected and in the URL across every Home tab and a refresh, each tab is marked current, and the summary reads the same artifact count."}
       failure: {id: UXR-019-F, description: "With insights failing, the Files tab still lists files and the summary readings say Unavailable instead of zero; at 390 pixels the head and summary fit without sideways scrolling."}
     deployments: [local]
     status: implementing
     depends_on: [UXR-001, DSH-001, FOV-004]
 ```
 
+## 6. Top bar
+
+<a id="top-bar"></a>
+
+Added December 1, 2026 (Backlog ARTSV-16, prototype review comments 1 and 6). The owner asked for one top bar on every page with the project chosen in one place.
+
+- **One order everywhere (UXR-022).** Review, Home, Files, Trash, Linked folders and every settings page show, left to right: the Artifact Server mark, a divider, the project selector, then the areas Home (首頁, `/review/dashboard`), Files (檔案, `/review/files`, only when the installation offers the file overview), Review (審閱) and Projects (專案). Language, palette, theme and Settings (設定) stay on the right. The current area carries `aria-current="page"`.
+- **Project only in the top bar.** Home and Files have no in-page project choice; their content follows the top bar. Review keeps its picker (with create) in the same place. Pages that read every project at once (Home, Files, Trash) offer All projects (所有專案); Linked folders and settings list active projects only. The choice rides in the `project` query parameter, and the Home, Files and Review links carry it, so moving between them keeps the project and existing deep links keep working.
+- **Projects tab.** Until the projects page exists (ARTSV-18), Projects opens the canonical settings list of active and archived projects (`/review/settings/projects`, ADM-002) and is marked current there; Settings stays marked as that page's section (`aria-current="true"`). Other settings pages mark Settings current.
+- **Unknown project.** A deep link to a project that does not exist keeps that value in the selector (shown as Unknown project) and shows the page's not-found state, never another project's data; choosing All projects or another project recovers.
+- On a 390-pixel screen the areas take a second row instead of scrolling the page sideways.
+
+```yaml
+  - id: UXR-022
+    kind: behavior
+    behavior: Every page's top bar shows the project selector, then Home, Files, Review and Projects in that order with the current area marked; Home and Files have no in-page project choice and follow the top-bar project, which the area links carry in the URL.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: top-bar}
+    acceptance:
+      behavior: {id: UXR-022-B, description: "Review, Files, Home, the settings projects list and another settings page all list Home, Files, Review, Projects after the project selector; choosing a project in the top bar filters Files and Home, survives moving to Home and Review, and Projects opens the settings projects list marked current."}
+      failure: {id: UXR-022-F, description: "A deep link to an unknown project shows Project not found with the unknown value kept in the selector, and choosing All projects recovers; at 390 pixels the top bar fits without sideways scrolling."}
+    deployments: [local]
+    status: implementing
+    depends_on: [UXR-019, ADM-002]
+```

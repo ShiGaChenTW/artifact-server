@@ -33,6 +33,7 @@ import {componentsText} from "@/i18n/messages/components";
 import {boardCommentsText} from "@/i18n/messages/review-board-comments";
 import "./review-board-comments.css";
 import {refinementText} from "@/i18n/messages/review-refinements";
+import {reviewAppText} from "@/i18n/messages/review-app";
 import {reviewPartsText} from "@/i18n/messages/review-parts";
 import {formatTimestamp, displayError} from "@/lib/presentation";
 import {bundleOfThreads} from "@/components/dispatch/dispatch-bundle";
@@ -598,7 +599,10 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   readonly onBoardStats?: (stats: ReviewBoardCommentStats) => void;
   readonly canDeleteAny: boolean;
   readonly canComment: boolean;
+  /** False while reading (UXR-023): no new thread can start; replies still can. */
+  readonly composing?: boolean;
   readonly linkedThreadId?: string | null;
+  readonly onRequestAnnotate?: () => void;
   readonly principalId: string;
   readonly onSendRequestHandled?: () => void;
   readonly sendRequested?: boolean;
@@ -610,7 +614,9 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   onBoardPeople,
   canDeleteAny,
   canComment,
+  composing = true,
   linkedThreadId = null,
+  onRequestAnnotate,
   principalId,
   onSendRequestHandled,
   sendRequested = false,
@@ -633,7 +639,15 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   const [sentLoading, setSentLoading] = useState(false);
   const [resolvingAll, setResolvingAll] = useState(false);
   const [sentError, setSentError] = useState<Error | null>(null);
+  // Each layout opens on its own filter: switching between Reading and
+  // Annotate (UXR-023) starts the list where that layout starts it.
+  const shownBoardMode = useRef(boardMode);
   useEffect(() => {
+    if (shownBoardMode.current !== boardMode) {
+      shownBoardMode.current = boardMode;
+      setView(boardMode ? "all" : "open");
+      return;
+    }
     if (boardMode && view === "sent") setView("all");
   }, [boardMode, view]);
   const sendAllRef = useRef<HTMLDivElement>(null);
@@ -847,7 +861,17 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
           </button>
         ))}
       </nav>
-      {canComment && versionId !== null && session.artifactId !== null ? (
+      {canComment && !composing ? (
+        <p className="as-comments__reading" data-reading-no-composer>
+          {reviewAppText.focus.readingNoComposer}{" "}
+          {onRequestAnnotate === undefined ? null : (
+            <button className="as-button as-button--ghost" onClick={onRequestAnnotate} type="button">
+              {reviewAppText.focus.switchToAnnotate}
+            </button>
+          )}
+        </p>
+      ) : null}
+      {canComment && composing && versionId !== null && session.artifactId !== null ? (
         <NewThreadComposer
           artifactId={session.artifactId}
           key={`${session.artifactId}-${versionId}`}

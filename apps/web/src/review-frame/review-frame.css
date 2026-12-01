@@ -31,13 +31,47 @@ body {
 }
 
 /*
- * The artifact is the sheet under the lamp: an artifact that paints no
- * background of its own reads on white paper in both themes. The annotation
- * chrome around it keeps following the shell's theme.
+ * This document follows the scheme of the shell's frame element, so its canvas
+ * stays transparent over the shell instead of painting a light page while the
+ * stylesheet and theme are still on their way.
  */
-iframe {
+:root {
+  color-scheme: light dark;
+}
+
+/*
+ * UXR-021: the sandbox frame follows the shell's theme. In dark theme it is a
+ * dark-scheme element on the shell's background, so an artifact's own
+ * `prefers-color-scheme: dark` styles apply. An artifact that is not
+ * dark-capable still reads on white: the browser paints its canvas in the
+ * artifact's own light scheme. A document the readability probe found
+ * unreadable in dark preference gets the light sheet (`data-sheet="light"`),
+ * which is the white paper under the lamp in both themes.
+ *
+ * The frame stays hidden over this document's background until the artifact
+ * reports that it has painted, then fades in. The viewer writes its own
+ * inline `color-scheme` on the iframe, so the scheme here is `!important`.
+ */
+.as-reader-frame iframe {
   background: #ffffff;
-  color-scheme: light;
+  color-scheme: light !important;
+  opacity: 0;
+  transition: opacity 140ms ease-out;
+}
+
+:root:not(.light) .as-reader-frame[data-sheet="theme"] iframe {
+  background: var(--background);
+  color-scheme: dark !important;
+}
+
+.as-reader-frame[data-painted="true"] iframe {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .as-reader-frame iframe {
+    transition: none;
+  }
 }
 
 .as-reader-frame { height: 100%; }

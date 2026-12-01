@@ -5677,7 +5677,7 @@ requirements:
     owner: web-application
     source: {file: review-refinements-spec.md, anchor: contract}
     acceptance:
-      behavior: {id: UXR-006-B, description: "Control-K, typing part of an artifact name, and Enter opens that artifact; a command entry enters annotate mode; ? opens the sheet listing J/K, the left and right arrows, T, C, V, F, [, ], Esc, Command-backslash, Command-K, and Command-Enter."}
+      behavior: {id: UXR-006-B, description: "Control-K, typing part of an artifact name, and Enter opens that artifact; a command entry switches to Annotate; ? opens the sheet listing J/K, the left and right arrows, T, C, V, F, [, ], Esc, Command-backslash, Command-K, and Command-Enter."}
       failure: {id: UXR-006-F, description: "Neither opens while typing in an input or composer, Escape closes and restores focus to the previous element, and an empty search shows no results without errors."}
     deployments: [local]
     status: verified
@@ -5781,12 +5781,12 @@ requirements:
 
   - id: UXR-012
     kind: behavior
-    behavior: "Reading and board modes preserve the same preview and selection; remember mode and fall back to reading on storage failure."
+    behavior: "Reading and Annotate (the board layout, UXR-023) preserve the same preview and selection; remember the mode, start in Reading when storage is unreadable, and keep an unstorable choice for the tab."
     owner: web-application
     source: {file: review-board-spec.html, anchor: mode}
     acceptance:
       behavior: {id: UXR-012-B, description: "Mode preserves iframe identity and reload preference."}
-      failure: {id: UXR-012-F, description: "Blocked storage falls back to reading."}
+      failure: {id: UXR-012-F, description: "Blocked storage starts in reading and a choice made there holds for the tab."}
     deployments: [local]
     status: verified
     evidence:
@@ -5914,6 +5914,23 @@ requirements:
         run: project/evidence/browser.json
         recorded_at: "2026-11-30T17:34:13.446Z"
     depends_on: [UXR-017]
+  - id: UXR-021
+    kind: behavior
+    behavior: In Review the sandbox frame follows the shell's light or dark theme and stays hidden over the shell's background until the artifact has painted; a document unreadable in dark preference falls back to its light version on a white sheet.
+    owner: web-application
+    source: {file: review-dark-frame-spec.md, anchor: contract}
+    acceptance:
+      behavior: {id: UXR-021-B, description: "In dark theme an artifact with its own prefers-color-scheme dark styles renders its dark version and in light theme its light version; a document with no background reads black on white; the sandbox frame stays at opacity 0 over the dark shell background while the document is held, then fades in; the real shell frame is transparent and inherits the theme."}
+      failure: {id: UXR-021-F, description: "An author dark query that sets light text with no background, and a declared dark-capable document with hard-coded dark text, are both moved to the light sheet (color-scheme light on white, readable text); reports that are stale, unversioned, or out of bounds are refused."}
+    deployments: [local]
+    status: verified
+    evidence:
+      - deployment: local
+        tests: [UXR-021-B, UXR-021-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-01T09:02:35.194Z"
+    depends_on: [UXR-017, UXR-020]
   - id: UXR-018
     kind: behavior
     behavior: "Independent persisted Reader/Borderloop palettes support light and dark with AA text contrast and 3:1 control boundaries."
@@ -5970,6 +5987,23 @@ requirements:
         run: project/evidence/browser.json
         recorded_at: "2026-12-01T11:43:18.914Z"
     depends_on: [UXR-019, ADM-002]
+  - id: UXR-023
+    kind: behavior
+    behavior: Review offers one Reading/Annotate choice; Reading keeps the centered layout with links and controls live and no way to start a comment, Annotate is the board layout where clicking an element or selecting text starts one and links and controls do not act; Escape toggles when nothing else owns it, and the choice is kept in the browser, starts in Reading when unreadable, and holds for the tab when it cannot be stored.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: reading-annotate}
+    acceptance:
+      behavior: {id: UXR-023-B, description: "The title bar has one Review mode group with Reading and Annotate; in Reading a link inside the artifact navigates, a button acts, and clicking an element or selecting text opens no composer; in Annotate clicking an element opens the composer and links and buttons do not act; Escape closes the shortcuts dialog first and then toggles the mode; the choice survives a reload; a thread deep link opens that thread."}
+      failure: {id: UXR-023-F, description: "Storage that throws on read or holds an unknown value starts Review in Reading; with storage that throws on write or is blocked the switch still applies for the tab; a comment the frame submits while Reading is refused and creates no thread."}
+    deployments: [local]
+    status: verified
+    evidence:
+      - deployment: local
+        tests: [UXR-023-B, UXR-023-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-01T10:28:34.185Z"
+    depends_on: [UXR-012, UXR-022]
   - id: UXR-024
     kind: behavior
     behavior: Home's tab row shows Activity, Overview and Storage, Files' tab row shows All, Trash and Linked folders, and Overview lists the top-bar project's five most recently updated live files with a link to all of them on Files, while the old Home and Files URLs keep opening their views.
@@ -5987,3 +6021,20 @@ requirements:
         run: project/evidence/browser.json
         recorded_at: "2026-12-01T11:43:18.914Z"
     depends_on: [UXR-019, UXR-022, FOV-004]
+  - id: UXR-025
+    kind: behavior
+    behavior: Review's action bar opens the catalog from its far left, before the artifact name, with the catalog's label, count and T shortcut; the top bar no longer carries it. In the version list, Make current reads as an underlined text button in the body color that keeps its confirmation and behavior.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: action-bar}
+    acceptance:
+      behavior: {id: UXR-025-B, description: "The catalog trigger is the action bar's first control, before the artifact name, and absent from the top bar; it keeps its label, count, T hint and aria-keyshortcuts, and T or a click opens and closes the catalog drawer; Make current is a real button with no border or fill, normal weight, underlined, in the drawer's body color, shows a 2px focus ring from the keyboard, and confirming it makes that version current."}
+      failure: {id: UXR-025-F, description: "While a held Make current request is pending the trigger is disabled and reads muted with a dotted underline, then the version becomes current once the request completes; at 390 pixels the catalog still leads the action bar inside the viewport, T still opens it, and the page does not scroll sideways."}
+    deployments: [local]
+    status: verified
+    evidence:
+      - deployment: local
+        tests: [UXR-025-B, UXR-025-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-01T12:03:04.752Z"
+    depends_on: [UXR-022, UXR-023, ART-010]

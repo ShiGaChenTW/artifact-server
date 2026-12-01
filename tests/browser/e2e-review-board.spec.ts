@@ -27,7 +27,7 @@ test.describe("Review board", () => {
   test("UXR-012-B UXR-013-B UXR-014-B UXR-015-B: mode, context, widths, outline and cards form a continuous review", async () => {
     const {page} = fixture;
     const original = await page.locator("iframe.as-artifact-frame").elementHandle();
-    await page.getByRole("button", {name: "Review board", exact: true}).click();
+    await page.getByRole("button", {name: "Annotate", exact: true}).click();
     expect(await page.locator("iframe.as-artifact-frame").evaluate((node, previous) => node === previous, original)).toBe(true);
     await expect(page.locator("#review-comments-drawer")).toBeVisible();
     const context = page.getByRole("region", {name: "Document context"});
@@ -75,12 +75,12 @@ test.describe("Review board", () => {
     await page.getByRole("button", {name: "Reset position", exact: true}).click();
     await expect(page.locator(".as-board__sheet")).toHaveAttribute("style", /translate\(0px/u);
     await page.reload();
-    await expect(page.getByRole("button", {name: "Review board", exact: true})).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", {name: "Annotate", exact: true})).toHaveAttribute("aria-pressed", "true");
   });
 
   test("UXR-017-B UXR-017-F: markers connect to selected cards after transforms and ignore spoofed messages", async () => {
     const {page} = fixture;
-    await page.getByRole("button", {name: "Review board", exact: true}).click();
+    await page.getByRole("button", {name: "Annotate", exact: true}).click();
     const frame = page.frameLocator("iframe.as-artifact-frame");
     await frame.getByRole("button", {name: "Select comment 1", exact: true}).click();
     const card = page.locator(`[data-board-thread="${anchoredThread}"]`);
@@ -142,7 +142,7 @@ test.describe("Review board", () => {
       anchor: {htmlAnchor: {selector: "h2", tagName: "H2", text: "Context"}, originalText: "Context"},
     })).id;
     await page.reload();
-    await page.getByRole("button", {name: "Review board", exact: true}).click();
+    await page.getByRole("button", {name: "Annotate", exact: true}).click();
     const outline = page.getByRole("navigation", {name: "Document outline"});
     await expect(outline.getByRole("button", {name: "Decision", exact: true})).toBeVisible();
     const card = page.locator(`[data-board-thread="${fileThread}"]`);
@@ -163,7 +163,7 @@ test.describe("Review board", () => {
       anchor: {htmlAnchor: null, originalText: "Long report context"},
     })).id;
     await page.reload();
-    await page.getByRole("button", {name: "Review board", exact: true}).click();
+    await page.getByRole("button", {name: "Annotate", exact: true}).click();
     const card = page.locator(`[data-board-thread="${thread}"]`);
     await card.click({position: {x: 8, y: 8}});
     await page.locator(".as-version-trigger").hover();
@@ -173,7 +173,7 @@ test.describe("Review board", () => {
 
   test("UXR-017-F: comparison clears single-document outline and geometry", async () => {
     const {page} = fixture;
-    await page.getByRole("button", {name: "Review board", exact: true}).click();
+    await page.getByRole("button", {name: "Annotate", exact: true}).click();
     const outline = page.getByRole("navigation", {name: "Document outline"});
     await expect(outline.getByRole("button", {name: "Decision", exact: true})).toBeVisible();
     await page.locator(".as-version-trigger").click();
@@ -194,7 +194,7 @@ test.describe("Review board", () => {
     await publishNew(fixture.server, fixture.installation, {accessSetting: "account_required", content: "<!doctype html><title>Other report</title><h1>Other report</h1>", idempotencyKey: "board-other-00001", name: "Other report"});
     await page.reload();
     await expect(page.locator("iframe.as-artifact-frame")).toBeVisible();
-    await page.getByRole("button", {name: "Review board", exact: true}).click();
+    await page.getByRole("button", {name: "Annotate", exact: true}).click();
     const catalog = page.getByRole("button", {name: /^Catalog \d/u});
     await catalog.click();
     await page.getByRole("button", {name: /Board report/u}).first().click();
@@ -225,7 +225,7 @@ test.describe("Review board", () => {
 
   test("UXR-009-B UXR-016-B: desktop board comments close and reopen from their trigger, key and close button", async () => {
     const {page} = fixture;
-    await page.getByRole("button", {name: "Review board", exact: true}).click();
+    await page.getByRole("button", {name: "Annotate", exact: true}).click();
     const drawer = page.locator("#review-comments-drawer");
     const comments = page.getByRole("button", {name: /^Comments \d/u});
     await expect(drawer).toBeVisible();
@@ -250,7 +250,7 @@ test.describe("Review board", () => {
     await publishNew(fixture.server, fixture.installation, {accessSetting: "account_required", content, idempotencyKey: "board-report-second1", name: "Second board report"});
     await page.reload();
     await page.setViewportSize({width: 390, height: 844});
-    await page.getByRole("button", {name: "Review board", exact: true}).click();
+    await page.getByRole("button", {name: "Annotate", exact: true}).click();
     const artifact = new URL(page.url()).searchParams.get("artifact");
     const counts = page.locator(".as-board-cards dl");
     await counts.focus();
@@ -285,7 +285,7 @@ test.describe("Review board", () => {
     const {page} = fixture;
     await page.emulateMedia({reducedMotion: "reduce"});
     await page.setViewportSize({width: 390, height: 844});
-    await page.getByRole("button", {name: "Review board", exact: true}).click();
+    await page.getByRole("button", {name: "Annotate", exact: true}).click();
     await expect(page.locator("#review-comments-drawer")).toBeHidden();
     await page.getByRole("button", {name: "Expand context", exact: true}).click();
     await expect.poll(() => page.locator("iframe.as-artifact-frame").evaluate((node) => node.getBoundingClientRect().height)).toBeGreaterThan(100);
@@ -312,8 +312,8 @@ test.describe("Review board", () => {
     await page.evaluate(() => {Storage.prototype.setItem = () => {throw new Error("storage unavailable");};});
     await page.getByRole("button", {name: "Reading", exact: true}).click();
     await expect(page.getByRole("button", {name: "Reading", exact: true})).toHaveAttribute("aria-pressed", "true");
-    await page.getByRole("button", {name: "Review board", exact: true}).click();
-    await expect(page.getByRole("button", {name: "Reading", exact: true})).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", {name: "Annotate", exact: true}).click();
+    await expect(page.getByRole("button", {name: "Annotate", exact: true})).toHaveAttribute("aria-pressed", "true");
   });
 });
 
@@ -331,7 +331,7 @@ test.describe("Review board on a touch phone", () => {
   test("UXR-013-F UXR-015-F: expanded context on a coarse-pointer phone keeps a readable preview", async () => {
     const {page} = fixture;
     expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
-    await page.getByRole("button", {name: "Review board", exact: true}).click();
+    await page.getByRole("button", {name: "Annotate", exact: true}).click();
     await expect(page.getByRole("navigation", {name: "Document outline"})).toBeVisible();
     await expect(page.locator(".as-board-cards dl")).toBeVisible();
     const previewHeight = () => page.locator("iframe.as-artifact-frame").evaluate((node) => node.getBoundingClientRect().height);

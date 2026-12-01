@@ -59,7 +59,7 @@ test.describe("ARTSV-7.6 Borderloop palette", () => {
       }
       const accessibility = await new AxeBuilder({page}).exclude("iframe").withRules(["color-contrast"]).analyze();
       expect(accessibility.violations).toEqual([]);
-      await page.getByRole("button", {name: "Review board", exact: true}).click();
+      await page.getByRole("button", {name: "Annotate", exact: true}).click();
       const boardAccessibility = await new AxeBuilder({page}).exclude("iframe").withRules(["color-contrast"]).analyze();
       expect(boardAccessibility.violations).toEqual([]);
     });
@@ -87,7 +87,7 @@ test.describe("ARTSV-7.6 Borderloop palette", () => {
     await page.getByRole("button", {name: "Use light theme", exact: true}).click();
     await expect(page.locator("html")).not.toHaveClass(/\bdark\b/u);
     await expect.poll(() => page.locator("html").evaluate((element) => getComputedStyle(element).getPropertyValue("--color-paper").trim().toUpperCase())).toBe("#F3F4F8");
-    await page.getByRole("button", {name: "Review board", exact: true}).click();
+    await page.getByRole("button", {name: "Annotate", exact: true}).click();
     expect(await frame.evaluate((element, previous) => element === previous, original)).toBe(true);
     await page.reload();
     await expect(palette).toHaveValue("borderloop");

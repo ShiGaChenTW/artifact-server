@@ -2132,6 +2132,17 @@ body {
   width: 100%;
 }
 
+/*
+ * UXR-021: the review frame follows the shell's color scheme and paints
+ * nothing until its own document does, so dark theme never flashes a white
+ * sheet while an artifact loads. The review frame decides when an artifact
+ * needs white paper; the browser's PDF viewer keeps the sheet above.
+ */
+.as-artifact-frame:not(.as-pdf-frame) {
+  background: transparent;
+  color-scheme: inherit;
+}
+
 .as-preview-error {
   background: color-mix(in oklab, var(--as-love) 15%, var(--as-surface));
   border-bottom: 1px solid color-mix(in oklab, var(--as-love) 34%, transparent);
@@ -2627,13 +2638,18 @@ body {
   padding: 0.55rem 0.75rem;
 }
 
-.as-comments__read-only {
+.as-comments__read-only,
+.as-comments__reading {
   border-bottom: 1px solid var(--as-border);
   color: var(--as-subtle);
   font-size: var(--text-xs);
   line-height: 1.45;
   margin: 0;
   padding: 0.75rem;
+}
+
+.as-comments__reading .as-button {
+  margin-top: 0.4rem;
 }
 
 .as-comments > .as-inspector-empty,
@@ -3035,13 +3051,33 @@ body {
   min-width: 0;
 }
 
+/* Make current reads as a text link (UXR-025): body color, normal weight,
+   underlined, no box. It stays a real button with a visible focus ring. */
 .as-version-list__make-current {
   background: transparent;
   border: 0;
+  border-radius: 2px;
   color: var(--color-ink);
   cursor: pointer;
+  font: inherit;
   font-size: var(--text-xs);
+  font-weight: 400;
   padding: 0.45rem;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.as-version-list__make-current:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+/* Busy or unavailable: muted with a dotted underline, never mistaken for live. */
+.as-version-list__make-current:disabled {
+  color: var(--color-muted);
+  cursor: not-allowed;
+  text-decoration-style: dotted;
 }
 
 .as-confirm-dialog__backdrop {
@@ -3917,7 +3953,7 @@ body:has(.as-settings),
 
 /* Links read in ink and take the signal only on hover. */
 .as-inspector-section__action:hover,
-.as-version-list__make-current:hover,
+.as-version-list__make-current:hover:not(:disabled),
 .as-catalog-filter-popover__clear:hover {
   color: var(--color-accent);
 }
@@ -5013,8 +5049,10 @@ body:has(.as-settings),
     padding: 8px 12px;
   }
 
+  /* The name shares the first row with the catalog trigger before it and
+     takes the rest of that row; the actions wrap below. */
   .as-titlebar h1 {
-    flex: 1 1 100%;
+    flex: 1 1 calc(100% - 8rem);
     max-width: none;
     white-space: normal;
   }

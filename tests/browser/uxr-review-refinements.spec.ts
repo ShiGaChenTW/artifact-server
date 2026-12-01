@@ -5,6 +5,7 @@ import {ApiClient, dispatchCreationSchema, dispatchEnvelopeSchema, issueApiKey, 
 import {publishNew, publishVersion, type PublishResponse} from "../support/publishing.js";
 import {
   type BrowserFixture,
+  chooseAnnotate,
   localLogin,
   openDrawer,
   startBrowserFixture,
@@ -288,6 +289,7 @@ test.describe("Review interface refinements", () => {
   test("UXR-005-B: modifier Enter posts a comment and reply once and clears their drafts", async () => {
     const {page} = fixture;
     await openArtifact(fixture, await publish(fixture, "Composer fixture"));
+    await chooseAnnotate(page);
     await comments(page);
     const composer = page.getByRole("textbox", {name: "Add a comment"});
     await composer.fill("Keyboard comment");
@@ -308,6 +310,7 @@ test.describe("Review interface refinements", () => {
   test("UXR-005-F: blank, oversized and composing input cannot submit", async () => {
     const {page} = fixture;
     await openArtifact(fixture, await publish(fixture, "Invalid composer fixture"));
+    await chooseAnnotate(page);
     await comments(page);
     const composer = page.getByRole("textbox", {name: "Add a comment"});
     await composer.press("Control+Enter");
@@ -329,11 +332,10 @@ test.describe("Review interface refinements", () => {
     await search.fill("palette arti");
     await search.press("Enter");
     await expect.poll(() => new URL(page.url()).searchParams.get("artifact")).toBe(item.artifact.id);
-    const annotate = page.getByRole("button", {name: /Annotate/u}).first();
-    await annotate.click();
-    await expect(page.getByRole("button", {name: "Interact mode"})).toHaveAttribute("aria-pressed", "false");
+    const annotate = page.getByRole("group", {name: "Review mode"}).getByRole("button", {name: "Annotate", exact: true});
+    await expect(annotate).toHaveAttribute("aria-pressed", "false");
     await page.keyboard.press("Meta+k");
-    await search.fill("annotate mode");
+    await search.fill("switch to annotate");
     await search.press("Enter");
     await expect(annotate).toHaveAttribute("aria-pressed", "true");
     await page.keyboard.press("?");

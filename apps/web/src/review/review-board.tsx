@@ -1,24 +1,28 @@
-import {useEffect, useRef, useState, type ReactNode} from "react";
+import {useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from "react";
 import {defineMessages} from "../i18n/locale.ts";
 import "./review-board.css";
+import {readReviewMode, writeReviewMode, type ModeStorage, type ReviewMode} from "./review-mode.ts";
 
 export const boardText = defineMessages({
-  en: {reading: "Reading", board: "Review board", modes: "Review layout", centered: "Centered", free: "Free view", narrow: "Narrow", original: "Original", wide: "Wide", fit: "Fit width", zoom: "Zoom", move: "Move document (arrow keys)", reset: "Reset position"},
-  "zh-TW": {reading: "閱讀", board: "審閱白板", modes: "審閱版面", centered: "置中", free: "自由視角", narrow: "窄", original: "原始", wide: "寬", fit: "符合寬度", zoom: "縮放", move: "移動文件（方向鍵）", reset: "重設位置"},
+  en: {board: "Board view", centered: "Centered", free: "Free view", narrow: "Narrow", original: "Original", wide: "Wide", fit: "Fit width", zoom: "Zoom", move: "Move document (arrow keys)", reset: "Reset position"},
+  "zh-TW": {board: "白板檢視", centered: "置中", free: "自由視角", narrow: "窄", original: "原始", wide: "寬", fit: "符合寬度", zoom: "縮放", move: "移動文件（方向鍵）", reset: "重設位置"},
 });
 
-/** Storage failure always falls back to reading, including failed writes. */
-export function useBoardMode() {
-  const [enabled, setEnabled] = useState(() => {
-    try { return localStorage.getItem("artifact-review-board") === "board"; }
-    catch { return false; }
+function browserStorage(): ModeStorage | null {
+  try { return window.localStorage; } catch { return null; }
+}
+
+/** Unreadable storage starts in Reading; a choice that cannot be stored is kept for this tab. */
+export function useReviewMode() {
+  const [mode, setMode] = useState<ReviewMode>(() => {
+    const storage = browserStorage();
+    return storage === null ? "reading" : readReviewMode(storage);
   });
-  return {enabled, change: (next: boolean) => {
-    try {
-      localStorage.setItem("artifact-review-board", next ? "board" : "reading");
-      setEnabled(next);
-    } catch { setEnabled(false); }
-  }};
+  const change = useCallback((next: ReviewMode) => {
+    const storage = browserStorage();
+    setMode(storage === null ? next : writeReviewMode(storage, next));
+  }, []);
+  return useMemo(() => ({mode, annotate: mode === "annotate", change}), [change, mode]);
 }
 
 /** Keep the child at the same React position when switching layouts. */

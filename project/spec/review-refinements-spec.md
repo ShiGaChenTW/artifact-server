@@ -191,9 +191,9 @@ Ledger entries added to `conformance.yml` on November 25, 2026:
 Added December 1, 2026 (Backlog ARTSV-12). The owner asked for the dashboard and the file list to be one page, named Home (首頁), with the figures on every tab.
 
 - **Areas (UXR-019, superseded by UXR-022).** The top bar first named two areas, Review and Home, with Home opening the Files tab. Since ARTSV-16 the top bar names four areas (section 6): Home opens Activity and Files opens the file list.
-- **One head for every tab.** Files (`/review/files`), Activity (`/review/dashboard`), Overview (`/review/dashboard/overview`), Storage (`/review/dashboard/storage`), Linked folders (`/review/linked-folders`, when offered) and Trash (`/review/files/trash`) share one head component: the area's heading, one row of link tabs marked with `aria-current`, and the window control; the project is chosen in the top bar. Since ARTSV-17 the tabs are split by area (section 7, UXR-024): Home (首頁) holds Activity, Overview and Storage, and Files (檔案) holds All, Trash and Linked folders. Each tab keeps its own refresh-safe URL; the project and window ride along as `project` and `window` query parameters, and the default window stays out of the URL. Tab links inside one area keep the window; the top bar's area links carry only the project. Existing URLs keep working and open their tab.
+- **One head for every tab.** Files (`/review/files`), Activity (`/review/dashboard`), Overview (`/review/dashboard/overview`), Storage (`/review/dashboard/storage`), Linked folders (`/review/linked-folders`, when offered) and Trash (`/review/files/trash`) share one head component: the area's heading, one row of link tabs marked with `aria-current`, and the window control; the project is chosen in the top bar. Since ARTSV-17 the tabs are split by area (section 9, UXR-024): Home (首頁) holds Activity, Overview and Storage, and Files (檔案) holds All, Trash and Linked folders. Each tab keeps its own refresh-safe URL; the project and window ride along as `project` and `window` query parameters, and the default window stays out of the URL. Tab links inside one area keep the window; the top bar's area links carry only the project. Existing URLs keep working and open their tab.
 - **Summary row on every tab.** Three attention counts (UXR-001: awaiting you, new versions, failed dispatches), then four readings: artifacts, open threads, dispatches in the window, and stored bytes. A non-zero attention count is a button that opens the list of its items with links. Readings that cannot be loaded read "Unavailable", never zero. The detailed readings stay at the top of the Overview tab.
-- **No duplicates.** The file list's own project choice is removed; since ARTSV-16 the head's project choice is removed too, because the top bar holds it (UXR-022); the dashboard's "Recent artifacts" list is removed because the Files tab is the list; since ARTSV-17 Overview's "Recently updated" table gives way to the project's file list (section 7). Linked folders always needs one project, so there the top bar offers no "All projects".
+- **No duplicates.** The file list's own project choice is removed; since ARTSV-16 the head's project choice is removed too, because the top bar holds it (UXR-022); the dashboard's "Recent artifacts" list is removed because the Files tab is the list; since ARTSV-17 Overview's "Recently updated" table gives way to the project's file list (section 9). Linked folders always needs one project, so there the top bar offers no "All projects".
 
 ```yaml
   - id: UXR-019
@@ -215,7 +215,7 @@ Added December 1, 2026 (Backlog ARTSV-12). The owner asked for the dashboard and
 
 Added December 1, 2026 (Backlog ARTSV-16, prototype review comments 1 and 6). The owner asked for one top bar on every page with the project chosen in one place.
 
-- **One order everywhere (UXR-022).** Review, Home, Files, Trash, Linked folders and every settings page show, left to right: the Artifact Server mark, a divider, the project selector, then the areas Home (首頁, `/review/dashboard`), Files (檔案, `/review/files`, only when the installation offers the file overview), Review (審閱) and Projects (專案). Language, palette, theme and Settings (設定) stay on the right. The current area carries `aria-current="page"`: Files on All, Trash and Linked folders; Home on Activity, Overview and Storage (section 7).
+- **One order everywhere (UXR-022).** Review, Home, Files, Trash, Linked folders and every settings page show, left to right: the Artifact Server mark, a divider, the project selector, then the areas Home (首頁, `/review/dashboard`), Files (檔案, `/review/files`, only when the installation offers the file overview), Review (審閱) and Projects (專案). Language, palette, theme and Settings (設定) stay on the right. The current area carries `aria-current="page"`: Files on All, Trash and Linked folders; Home on Activity, Overview and Storage (section 9).
 - **Project only in the top bar.** Home and Files have no in-page project choice; their content follows the top bar. Review keeps its picker (with create) in the same place. Pages that read every project at once (Home, Files, Trash) offer All projects (所有專案); Linked folders and settings list active projects only. The choice rides in the `project` query parameter, and the Home, Files and Review links carry it, so moving between them keeps the project and existing deep links keep working.
 - **Projects tab.** Until the projects page exists (ARTSV-18), Projects opens the canonical settings list of active and archived projects (`/review/settings/projects`, ADM-002) and is marked current there; Settings stays marked as that page's section (`aria-current="true"`). Other settings pages mark Settings current.
 - **Unknown project.** A deep link to a project that does not exist keeps that value in the selector (shown as Unknown project) and shows the page's not-found state, never another project's data; choosing All projects or another project recovers.
@@ -235,7 +235,58 @@ Added December 1, 2026 (Backlog ARTSV-16, prototype review comments 1 and 6). Th
     depends_on: [UXR-019, ADM-002]
 ```
 
-## 7. Home and Files tabs
+## 7. Reading and Annotate
+
+<a id="reading-annotate"></a>
+
+Added December 1, 2026 (Backlog ARTSV-20, prototype review slides 2 and 7). Review had two independent toggles, a layout choice (Reading / Review board) and a frame mode (Annotate / Interact). The owner asked for one choice: 閱讀／標註 (Reading / Annotate).
+
+- **One toggle (UXR-023).** The title bar's Review mode group (審閱模式) holds exactly two buttons, Reading (閱讀) and Annotate (標註). Full screen shows the same choice as one button. The palette command Switch to Annotate (切換到標註) selects Annotate.
+- **Reading** is the centered layout with the artifact live: links navigate and controls act. Nothing starts a comment, neither clicking an element nor selecting text. Existing markers still show, read-only, and clicking one opens its thread. The comment list stays available; where the new-comment composer was, it says that comments can't be started while reading and offers Switch to Annotate. Replies, edits and resolving existing threads stay available, since they don't start a comment.
+- **Annotate** is the board layout (free view, zoom, width presets, context and cards; comment cards beside the document on wide screens) with annotation armed: clicking an element or selecting text opens the composer, and links and controls in the artifact don't act. On narrow and touch screens Annotate keeps the narrow board (context, outline and status cards above the document), and the comments open in their drawer.
+- **Escape** toggles between Reading and Annotate only when nothing else owns it: an open dialog, popover, menu, drawer, the full-screen comments panel or an in-frame composer closes first. In full screen, Escape goes from Annotate to Reading and then leaves full screen, so full screen keeps its keyboard exit. While focus is inside the artifact in Reading, Escape belongs to the artifact; Command/Control+Shift+A toggles from there.
+- **Remembered in the browser.** The choice is stored as `artifact-review-mode` (`reading` or `annotate`). An earlier `artifact-review-board=board` reads as Annotate and the old key is removed on the next choice. Storage that cannot be read, or a value that is unknown, starts Review in Reading. When the choice cannot be stored (a write fails or storage is blocked), the switch still works and the choice holds for that tab only; the next load starts in Reading.
+- **Deep links.** A Review URL that names a thread opens the comments drawer on that thread in either mode; it does not change the stored mode. Replying needs no switch.
+- The shell also refuses a comment submitted by the frame while in Reading, so a frame that misbehaves cannot start one.
+
+```yaml
+  - id: UXR-023
+    kind: behavior
+    behavior: Review offers one Reading/Annotate choice; Reading keeps the centered layout with links and controls live and no way to start a comment, Annotate is the board layout where clicking an element or selecting text starts one and links and controls do not act; Escape toggles when nothing else owns it, and the choice is kept in the browser with Reading as the fallback.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: reading-annotate}
+    acceptance:
+      behavior: {id: UXR-023-B, description: "The title bar has one Review mode group with Reading and Annotate; in Reading a link inside the artifact navigates, a button acts, and clicking an element or selecting text opens no composer; in Annotate clicking an element opens the composer and links and buttons do not act; Escape closes the shortcuts dialog first and then toggles the mode; the choice survives a reload; a thread deep link opens that thread."}
+      failure: {id: UXR-023-F, description: "Storage that throws on read or holds an unknown value starts Review in Reading; with storage that throws on write or is blocked the switch still applies for the tab; a comment the frame submits while Reading is refused and creates no thread."}
+    deployments: [local]
+    status: implementing
+    depends_on: [UXR-012, UXR-022]
+```
+
+## 8. Action bar
+
+<a id="action-bar"></a>
+
+Added December 1, 2026 (Backlog ARTSV-19, prototype review comments 2 and 7). The owner asked for the catalog to open from the Review action bar, and for Make current to read as a link rather than a box.
+
+- **Catalog first (UXR-025).** The catalog trigger (目錄, with its artifact count and the `T` hint) is the first control of the Review action bar, the second row that holds the artifact name, version, Reading/Annotate, share, comments, send and more. It sits before the name. The top bar (UXR-022) no longer carries it and keeps its project selector and area order. `T` and `[` still open and close the catalog drawer, and closing returns focus to the trigger.
+- **Make current is a text button.** In the version list, Make current (設為目前版本) is plain text in the body color, normal weight and underlined, with no border or fill. It stays a real `<button>` with a visible keyboard focus ring, opens the same confirmation and calls the same restore. While the request is pending the trigger is disabled and reads muted with a dotted underline.
+- On a 390-pixel screen the name shares the first row with the catalog trigger, the remaining actions wrap below, and the page does not scroll sideways.
+
+```yaml
+  - id: UXR-025
+    kind: behavior
+    behavior: Review's action bar opens the catalog from its far left, before the artifact name, with the catalog's label, count and T shortcut; the top bar no longer carries it. In the version list, Make current reads as an underlined text button in the body color that keeps its confirmation and behavior.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: action-bar}
+    acceptance:
+      behavior: {id: UXR-025-B, description: "The catalog trigger is the action bar's first control, before the artifact name, and absent from the top bar; it keeps its label, count, T hint and aria-keyshortcuts, and T or a click opens and closes the catalog drawer; Make current is a real button with no border or fill, normal weight, underlined, in the drawer's body color, shows a 2px focus ring from the keyboard, and confirming it makes that version current."}
+      failure: {id: UXR-025-F, description: "While a held Make current request is pending the trigger is disabled and reads muted with a dotted underline, then the version becomes current once the request completes; at 390 pixels the catalog still leads the action bar inside the viewport, T still opens it, and the page does not scroll sideways."}
+    deployments: [local]
+    status: implementing
+    depends_on: [UXR-022, UXR-023, ART-010]
+
+## 9. Home and Files tabs
 
 <a id="home-files"></a>
 

@@ -223,9 +223,14 @@ test.describe("More preview types", () => {
       await expect(reviewFrame.frameLocator("iframe")
         .getByRole("heading", {level: 1, name: "Preview heading"})).toBeVisible();
       // Markdown shares the HTML review sandbox, so it can be annotated too.
-      await expect(fixture.page.getByRole("group", {name: "Preview mode"})
-        .getByRole("button", {name: "Annotate mode", exact: true}))
-        .toHaveAttribute("aria-pressed", "true");
+      const annotateMarkdown = fixture.page.getByRole("group", {name: "Review mode"})
+        .getByRole("button", {name: "Annotate", exact: true});
+      await annotateMarkdown.click();
+      await expect(annotateMarkdown).toHaveAttribute("aria-pressed", "true");
+      await reviewFrame.frameLocator("iframe")
+        .getByRole("heading", {level: 1, name: "Preview heading"}).click();
+      await expect(reviewFrame.getByPlaceholder("Add a comment...")).toBeVisible();
+      await reviewFrame.getByPlaceholder("Add a comment...").press("Escape");
 
       await openPath(fixture, published, "docs/hostile.md");
       const hostile = fixture.page.frameLocator(".as-artifact-frame").frameLocator("iframe");

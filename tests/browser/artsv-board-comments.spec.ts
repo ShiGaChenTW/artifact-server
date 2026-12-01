@@ -11,7 +11,7 @@ test.describe("Board comment workflow", () => {
     fixture = await startBrowserFixture(browser);
     await fixture.page.setViewportSize({width: 1600, height: 1000});
     await fixture.context.addInitScript(() => {
-      if (window.top === window) localStorage.setItem("artifact-review-board", "board");
+      if (window.top === window) localStorage.setItem("artifact-review-mode", "annotate");
     });
     await localLogin(fixture);
   });

@@ -5,7 +5,7 @@ import {readReviewMode, writeReviewMode, type ModeStorage, type ReviewMode} from
 import {resizeText, useStoredWidth, WidthHandle, type WidthBounds} from "./resizable-width.tsx";
 
 const cardsWidthKey = "artifact-server.review.board-cards-width";
-const cardsWidthBounds: WidthBounds = {initial: 200, max: 480, min: 160};
+const cardsWidthBounds: WidthBounds = {initial: 300, max: 480, min: 160};
 
 export const boardText = defineMessages({
   en: {board: "Board view", centered: "Centered", free: "Free view", narrow: "Narrow", original: "Original", wide: "Wide", fit: "Fit width", zoom: "Zoom", move: "Move document (arrow keys)", reset: "Reset position"},

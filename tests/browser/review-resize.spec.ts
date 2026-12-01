@@ -45,17 +45,31 @@ test.describe("Resizable Review panels", () => {
     const cardsHandle = page.getByRole("separator", {name: "Resize board cards"});
     const commentsHandle = page.getByRole("separator", {name: "Resize comments panel"});
 
-    await expect(cardsHandle).toHaveAttribute("aria-valuenow", "200");
+    await expect(cardsHandle).toHaveAttribute("aria-valuenow", "300");
     await expect(commentsHandle).toHaveAttribute("aria-valuenow", "360");
-    expect(await width(cards)).toBe(200);
+    expect(await width(cards)).toBe(300);
     expect(await width(drawer)).toBe(360);
 
+    // The cards are frosted glass over the stage: a translucent fill with a blur behind it.
+    const glass = await page.locator(".as-board-cards section").first().evaluate((node) => {
+      const style = getComputedStyle(node);
+      return {background: style.backgroundColor, blur: style.backdropFilter};
+    });
+    expect(glass.blur).toContain("blur(");
+    // A translucent colour: "color(srgb … / 0.72)", "oklab(… / 0.72)" or "rgba(…, 0.72)".
+    expect(glass.background).toMatch(/(?:\/\s*|,\s*)0?\.\d+\)$/u);
+
+    // The board surface behind the document is a faint whiteboard grid, not a flat colour.
+    const surface = await page.locator(".as-board__viewport").evaluate((node) => getComputedStyle(node).backgroundImage);
+    expect(surface).toContain("radial-gradient(");
+    expect(surface).toContain("linear-gradient(");
+
     await dragBy(page, cardsHandle, 80);
-    await expect(cardsHandle).toHaveAttribute("aria-valuenow", "280");
-    expect(await width(cards)).toBe(280);
+    await expect(cardsHandle).toHaveAttribute("aria-valuenow", "380");
+    expect(await width(cards)).toBe(380);
     await cardsHandle.focus();
     await cardsHandle.press("ArrowRight");
-    await expect(cardsHandle).toHaveAttribute("aria-valuenow", "296");
+    await expect(cardsHandle).toHaveAttribute("aria-valuenow", "396");
 
     await dragBy(page, commentsHandle, -100);
     await expect(commentsHandle).toHaveAttribute("aria-valuenow", "460");
@@ -66,16 +80,16 @@ test.describe("Resizable Review panels", () => {
 
     await page.reload();
     await expect(page.locator("#review-comments-drawer")).toBeVisible();
-    await expect(cardsHandle).toHaveAttribute("aria-valuenow", "296");
+    await expect(cardsHandle).toHaveAttribute("aria-valuenow", "396");
     await expect(commentsHandle).toHaveAttribute("aria-valuenow", "476");
-    expect(await width(cards)).toBe(296);
+    expect(await width(cards)).toBe(396);
     expect(await width(drawer)).toBe(476);
 
     await commentsHandle.dblclick();
     await expect(commentsHandle).toHaveAttribute("aria-valuenow", "360");
     await cardsHandle.focus();
     await cardsHandle.press("Enter");
-    await expect(cardsHandle).toHaveAttribute("aria-valuenow", "200");
+    await expect(cardsHandle).toHaveAttribute("aria-valuenow", "300");
   });
 
   test("UXR-026-F: widths stay within bounds, bad or unavailable storage falls back to the defaults, and narrow screens show no handles", async () => {
@@ -101,7 +115,7 @@ test.describe("Resizable Review panels", () => {
       window.localStorage.setItem("artifact-server.review.comments-width", "99999");
     });
     await page.reload();
-    await expect(cardsHandle).toHaveAttribute("aria-valuenow", "200");
+    await expect(cardsHandle).toHaveAttribute("aria-valuenow", "300");
     await expect(commentsHandle).toHaveAttribute("aria-valuenow", "360");
 
     const blocked = await fixture.page.context().newPage();

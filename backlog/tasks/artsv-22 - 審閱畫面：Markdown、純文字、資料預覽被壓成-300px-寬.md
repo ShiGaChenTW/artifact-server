@@ -1,9 +1,10 @@
 ---
 id: ARTSV-22
 title: 審閱畫面：Markdown、純文字、資料預覽被壓成 300px 寬
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-01T16:30:46Z'
+updated_date: '2026-12-01T17:04:41Z'
 labels:
   - bug
 dependencies: []
@@ -19,6 +20,6 @@ Review 裡 Markdown（排版／原始碼）、純文字、結構化資料預覽�
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Normal: 開 Markdown、純文字、資料預覽時，外框寬度等於預覽區寬度
-- [ ] #2 Hostile: 很短的內容（一行）也不會縮成內容寬度
+- [x] #1 Normal: 開 Markdown、純文字、資料預覽時，外框寬度等於預覽區寬度
+- [x] #2 Hostile: 很短的內容（一行）也不會縮成內容寬度
 <!-- AC:END -->

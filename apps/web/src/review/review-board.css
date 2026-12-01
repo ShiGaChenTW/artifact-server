@@ -2,6 +2,20 @@
 .as-board__viewport, .as-board__sheet, .as-board__content { display: flex; flex: 1; min-height: 0; min-width: 0; }
 .as-board__sheet { flex-direction: column; }
 .as-board[data-enabled="true"] .as-board__viewport { display: block; overflow: auto; padding: 24px; }
+/* The board surface reads as a whiteboard: a faint dot every 24px and a fainter
+   line every 120px, in a translucent neutral grey that sits quietly on a dark or
+   light stage. The grid scrolls with the board (ARTSV-26). */
+.as-board[data-enabled="true"] .as-board__viewport {
+  --as-board-dot: rgb(140 152 166 / 0.22);
+  --as-board-line: rgb(140 152 166 / 0.07);
+  background-attachment: local;
+  background-image:
+    radial-gradient(circle at 1px 1px, var(--as-board-dot) 1px, transparent 1.4px),
+    linear-gradient(var(--as-board-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--as-board-line) 1px, transparent 1px);
+  background-position: 11px 11px, -1px -1px, -1px -1px;
+  background-size: 24px 24px, 120px 120px, 120px 120px;
+}
 .as-board[data-enabled="true"] .as-board__sheet { margin-inline: auto; flex: none; transform-origin: top center; }
 .as-board__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; background: var(--as-surface); color: var(--as-text); }
 .as-board__controls button, .as-board__controls select, .as-board__handle { background: var(--as-surface); color: var(--as-text); border: 1px solid var(--as-border); border-radius: 4px; padding: 6px 10px; }
@@ -15,9 +29,10 @@
 .as-board-context__columns > div { min-width: 0; overflow-wrap: anywhere; }
 .as-board-context__columns ul { max-height: 120px; overflow: auto; padding: 0; list-style: none; }
 .as-board-context button, .as-board-cards button { color: inherit; background: transparent; border: 1px solid var(--as-border); border-radius: 4px; padding: 6px; }
-.as-board-cards { width: var(--as-board-cards-width, 200px); flex: none; padding: 12px 0 12px 12px; color: var(--as-text); overflow: auto; }
+.as-board-cards { width: var(--as-board-cards-width, 300px); flex: none; padding: 12px 0 12px 12px; color: var(--as-text); overflow: auto; }
 .as-board[data-cards="false"] .as-board-cards { width: auto; max-width: 100px; }
-.as-board-cards section { background: var(--as-surface); border: 1px solid var(--as-border); padding: 10px; margin-bottom: 12px; border-radius: 4px; }
+/* Cards float over the dark stage as frosted glass: the surface at 72% with a blur behind it (ARTSV-27). */
+.as-board-cards section { background: color-mix(in oklab, var(--as-surface) 72%, transparent); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); border: 1px solid color-mix(in oklab, var(--as-border) 70%, transparent); padding: 10px; margin-bottom: 12px; border-radius: 6px; }
 .as-board-cards header { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
 .as-board-cards nav button { display: block; width: 100%; text-align: start; border: 0; overflow-wrap: anywhere; }
 .as-board-cards [aria-current] { font-weight: 700; text-decoration: underline; }

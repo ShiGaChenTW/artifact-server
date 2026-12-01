@@ -1,9 +1,10 @@
 ---
 id: ARTSV-25
 title: 閱讀器色盤：完整復刻「方向一：內容先行閱讀器」儀表板原稿
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-01T18:27:21Z'
+updated_date: '2026-12-01T21:00:46Z'
 labels:
   - enhancement
 dependencies: []
@@ -19,6 +20,6 @@ Scott 2026-12-02 要求：深入分析桌面上的原稿（~/Desktop/方向一�
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Normal: 閱讀器色盤的字體、字級、頁籤、分段按鈕與版本細線符合原稿；文字對比 AA
-- [ ] #2 Hostile: 字體全部由本站提供、沒有外部字體請求；程式碼維持等寬；其他色盤不受影響
+- [x] #1 Normal: 閱讀器色盤的字體、字級、頁籤、分段按鈕與版本細線符合原稿；文字對比 AA
+- [x] #2 Hostile: 字體全部由本站提供、沒有外部字體請求；程式碼維持等寬；其他色盤不受影響
 <!-- AC:END -->

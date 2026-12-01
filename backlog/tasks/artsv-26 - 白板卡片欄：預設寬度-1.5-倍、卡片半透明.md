@@ -1,9 +1,10 @@
 ---
 id: ARTSV-26
 title: 白板卡片欄：預設寬度 1.5 倍、卡片半透明
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-01T18:43:15Z'
+updated_date: '2026-12-01T21:00:47Z'
 labels:
   - enhancement
 dependencies: []
@@ -19,6 +20,6 @@ Scott 2026-12-02 截圖要求：標註模式白板左側卡片欄（文件目錄
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Normal: 預設 300px，卡片半透明有模糊
-- [ ] #2 Hostile: 已儲存的寬度與上下限照舊；窄螢幕版面不變
+- [x] #1 Normal: 預設 300px，卡片半透明有模糊
+- [x] #2 Hostile: 已儲存的寬度與上下限照舊；窄螢幕版面不變
 <!-- AC:END -->

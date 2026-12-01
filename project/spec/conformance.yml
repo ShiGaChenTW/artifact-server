@@ -6052,3 +6052,20 @@ requirements:
         run: project/evidence/browser.json
         recorded_at: "2026-12-01T12:03:04.752Z"
     depends_on: [UXR-022, UXR-023, ART-010]
+  - id: UXR-026
+    kind: behavior
+    behavior: In Review, the viewer resizes the Annotate board's cards column and the comments drawer by dragging or with the keyboard, within fixed bounds, and the widths are kept in the browser.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: resizable-panels}
+    acceptance:
+      behavior: {id: UXR-026-B, description: "The cards column starts at 200 pixels and the comments drawer at 360; dragging the cards handle right by 80 and pressing ArrowRight makes the column 296 pixels, dragging the comments handle left by 100 and pressing ArrowLeft makes the drawer 476 pixels, both widths survive a reload, and a double-click or Enter restores each default."}
+      failure: {id: UXR-026-F, description: "Home, End, ArrowLeft at the minimum and drags past either bound stop at 160 and 480 for the cards and 280 and 720 for the drawer; a stored width that is not a number or is out of bounds falls back to the default; with local storage refused the Traditional Chinese handle still resizes the drawer; and at 390 pixels neither handle is shown and the page does not scroll sideways."}
+    deployments: [local]
+    status: verified
+    evidence:
+      - deployment: local
+        tests: [UXR-026-B, UXR-026-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-01T17:19:14.654Z"
+    depends_on: [UXR-012, UXR-015]

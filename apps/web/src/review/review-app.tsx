@@ -85,6 +85,7 @@ import {
 import {BoardContext, BoardCards, BoardConnections, type BoardStats} from "./board-details.tsx";
 import type {ReviewOutlineEntry, ReviewAnchorRect} from "@/review-frame/protocol";
 import {ReviewBoard, useReviewMode} from "./review-board.tsx";
+import {resizeText, useStoredWidth, WidthHandle, type WidthBounds} from "./resizable-width.tsx";
 import { ReviewPreview } from "./review-preview.tsx";
 import {readReviewTheme, type ReviewTheme} from "./review-theme.ts";
 import {ReviewProjectPicker} from "./review-project-picker.tsx";
@@ -378,6 +379,9 @@ function ReviewKeyboardShortcuts() {
   );
 }
 
+const commentsWidthKey = "artifact-server.review.comments-width";
+const commentsWidthBounds: WidthBounds = {initial: 360, max: 720, min: 280};
+
 /** Start the artifact-first Artifact Server review application. */
 export function ReviewApp() {
   const [session, setSession] = useState<Session | null>(null);
@@ -635,6 +639,7 @@ function ArtifactReview({
   const [activityLoading, setActivityLoading] = useState(false);
   const [activityError, setActivityError] = useState<Error | null>(null);
   const reviewMode = useReviewMode();
+  const commentsWidth = useStoredWidth(commentsWidthKey, commentsWidthBounds);
   const [boardZoomRequest, setBoardZoomRequest] = useState<{readonly id: number; readonly delta: number} | null>(null);
   const receiveBoardZoom = useCallback((delta: number) => setBoardZoomRequest((current) => ({id: (current?.id ?? 0) + 1, delta})), []);
   const [boardWide, setBoardWide] = useState(() => window.matchMedia("(min-width: 761px)").matches);
@@ -2284,7 +2289,9 @@ function ArtifactReview({
             className="as-drawer as-drawer--right as-comments-drawer"
             hidden={!commentsDrawerShown}
             id="review-comments-drawer"
+            ref={(node) => node?.style.setProperty("--as-comments-drawer-width", `${commentsWidth.width}px`)}
           >
+            <WidthHandle bounds={commentsWidth.bounds} className="as-comments-drawer__handle" edge="start" label={resizeText.comments} onChange={commentsWidth.change} width={commentsWidth.width} />
             <header className="as-drawer__head">
               <h2 id="review-comments-drawer-title" ref={drawerHeadingRefs.comments} tabIndex={-1}>
                 {readerText.drawer.comments}

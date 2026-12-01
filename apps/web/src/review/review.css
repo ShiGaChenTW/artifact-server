@@ -4657,6 +4657,46 @@ body:has(.as-settings),
   width: 360px;
 }
 
+/* The viewer drags the comments drawer's start edge to resize it (UXR-026). */
+.as-comments-drawer {
+  position: relative;
+  width: var(--as-comments-drawer-width, 360px);
+}
+
+/* An 8px hit area with a thin rule that shows on hover and while dragging. */
+.as-width-handle {
+  cursor: col-resize;
+  position: relative;
+  touch-action: none;
+  width: 8px;
+}
+
+.as-comments-drawer__handle.as-width-handle {
+  bottom: 0;
+  left: 0;
+  position: absolute;
+  top: 0;
+  z-index: 2;
+}
+
+.as-width-handle::after {
+  background: transparent;
+  content: "";
+  inset: 0 3px;
+  position: absolute;
+  transition: background 120ms var(--ease-out);
+}
+
+.as-width-handle:hover::after,
+.as-width-handle:active::after {
+  background: var(--color-cool);
+}
+
+.as-width-handle:focus-visible {
+  outline: 2px solid var(--as-text);
+  outline-offset: -2px;
+}
+
 @keyframes as-drawer-in {
   from {
     opacity: 0;
@@ -5980,4 +6020,11 @@ body:has(.as-settings),
   justify-self: start;
   margin-top: 12px;
   padding: 4px 0;
+}
+
+/* Narrow screens show the comments drawer as an overlay of fixed width. */
+@media (max-width: 760px) {
+  .as-comments-drawer__handle {
+    display: none;
+  }
 }

@@ -2,6 +2,10 @@ import {useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from 
 import {defineMessages} from "../i18n/locale.ts";
 import "./review-board.css";
 import {readReviewMode, writeReviewMode, type ModeStorage, type ReviewMode} from "./review-mode.ts";
+import {resizeText, useStoredWidth, WidthHandle, type WidthBounds} from "./resizable-width.tsx";
+
+const cardsWidthKey = "artifact-server.review.board-cards-width";
+const cardsWidthBounds: WidthBounds = {initial: 200, max: 480, min: 160};
 
 export const boardText = defineMessages({
   en: {board: "Board view", centered: "Centered", free: "Free view", narrow: "Narrow", original: "Original", wide: "Wide", fit: "Fit width", zoom: "Zoom", move: "Move document (arrow keys)", reset: "Reset position"},
@@ -28,6 +32,11 @@ export function useReviewMode() {
 /** Keep the child at the same React position when switching layouts. */
 export function ReviewBoard({enabled, children, context, cards, cardsVisible, zoomRequest}: {readonly zoomRequest?: {readonly id: number; readonly delta: number} | null;readonly enabled: boolean; readonly children: ReactNode; readonly context?: ReactNode; readonly cards?: ReactNode; readonly cardsVisible?: boolean}) {
   const viewport = useRef<HTMLDivElement>(null);
+  const board = useRef<HTMLDivElement>(null);
+  const cardsWidth = useStoredWidth(cardsWidthKey, cardsWidthBounds);
+  useEffect(() => {
+    board.current?.style.setProperty("--as-board-cards-width", `${cardsWidth.width}px`);
+  }, [cardsWidth.width]);
   const [available, setAvailable] = useState(0);
   const [width, setWidth] = useState(780);
   const [zoom, setZoom] = useState(1);
@@ -61,7 +70,7 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
     element.addEventListener("wheel", wheel, {passive: false});
     return () => element.removeEventListener("wheel", wheel);
   }, [documentWidth, enabled]);
-  return <div className="as-board" data-enabled={enabled} data-cards={cardsVisible}>
+  return <div className="as-board" data-enabled={enabled} data-cards={cardsVisible} ref={board}>
     {enabled ? context : null}
     {enabled ? <div className="as-board__controls" role="group" aria-label={boardText.board}>
       <button type="button" aria-pressed={!free} onClick={() => {setFree(false); setPosition({x: 0, y: 0});}}>{boardText.centered}</button>
@@ -79,6 +88,7 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
     </div> : null}
     <div className="as-board__stage">
     {enabled ? cards : null}
+    {enabled && cards !== undefined && cardsVisible === true ? <WidthHandle bounds={cardsWidth.bounds} className="as-board__cards-handle" edge="end" label={resizeText.cards} onChange={cardsWidth.change} width={cardsWidth.width} /> : null}
     <div className="as-board__viewport" ref={viewport}
       onPointerDown={(event) => {
         if (!enabled || !free || event.target !== event.currentTarget) return;

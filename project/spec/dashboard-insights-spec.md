@@ -44,6 +44,11 @@ installation or one of its projects:
 
 ## All-projects summary
 
+> December 1, 2026 (ARTSV-17, UXR-024): the per-project table no longer
+> appears on Home's Overview tab. The projects page (ARTSV-18) will show it;
+> until then DSH-008 is back to `specified`. The `overview.projects` figures in
+> the insights response (DSH-006, DSH-007) are unchanged.
+
 The All-projects view (no `projectId`) compares projects side by side and is
 the entry point to each project's own reports. A report is an existing
 artifact; projects are the classification. Folders and tags keep their roles,

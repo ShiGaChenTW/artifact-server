@@ -1,0 +1,120 @@
+import {useEffect, useState} from "react";
+
+import {api, type FileItem, type Project} from "@/api/client";
+import {ErrorPanel} from "@/components/product";
+import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "@/components/ui/table";
+import {dashboardText} from "@/i18n/messages/dashboard";
+import {filesText} from "@/i18n/messages/files";
+import {folderText} from "@/i18n/messages/folders";
+import {formatBytes, formatRelativeTime, formatTimestamp} from "@/lib/presentation";
+import {homeTabHref, type HomeScope} from "../home/home-head.tsx";
+import {visibleArtifactName} from "../review/review-folders.tsx";
+import {filesPath} from "../review/review-routes.ts";
+import {artifactReviewHref} from "./dashboard-format.ts";
+import {Quiet, SectionCard} from "./dashboard-sections.tsx";
+
+const text = dashboardText.projectFiles;
+
+/** How many of the latest files the Overview tab lists (ARTSV-17). */
+export const overviewFileCount = 5;
+
+type Loaded =
+  | {readonly status: "loading"}
+  | {readonly error: Error; readonly status: "failed"}
+  | {readonly items: readonly FileItem[]; readonly status: "ready"; readonly total: number};
+
+/**
+ * The top-bar project's most recently updated live files at the foot of the
+ * Overview tab, with a link to all of them on Files (UXR-024). With All
+ * projects chosen it lists the latest files across every project and names
+ * each file's project. It reads the same file list and facet count the Files
+ * page reads, so the figures agree with that page.
+ */
+export function ProjectFilesSection({
+  now, projects, scope,
+}: {
+  readonly now: number;
+  readonly projects: readonly Project[];
+  readonly scope: HomeScope;
+}) {
+  const [loaded, setLoaded] = useState<Loaded>({status: "loading"});
+  const [attempt, setAttempt] = useState(0);
+  const {projectId} = scope;
+
+  useEffect(() => {
+    let current = true;
+    setLoaded({status: "loading"});
+    const query = new URLSearchParams({direction: "desc", sort: "updated"});
+    if (projectId !== null) query.set("projectId", projectId);
+    void (async () => {
+      try {
+        const [page, facets] = await Promise.all([
+          api.files(new URLSearchParams([...query, ["limit", String(overviewFileCount)]])),
+          api.fileFacets(query),
+        ]);
+        if (current) setLoaded({items: page.items.slice(0, overviewFileCount), status: "ready", total: facets.total});
+      } catch (caught) {
+        if (current) setLoaded({error: caught instanceof Error ? caught : new Error(text.loading), status: "failed"});
+      }
+    })();
+    return () => {
+      current = false;
+    };
+  }, [attempt, projectId]);
+
+  const allProjects = projectId === null;
+  const projectName = (id: string, fallback: string) => projects.find((project) => project.id === id)?.name ?? fallback;
+  const title = allProjects ? text.allProjectsTitle : text.title(projectName(projectId, projectId));
+
+  return (
+    <SectionCard description={text.description} id="dashboard-project-files-title" title={title}>
+      {loaded.status === "loading" ? <Quiet>{text.loading}</Quiet> : null}
+      {loaded.status === "failed" ? <ErrorPanel error={loaded.error} onRetry={() => setAttempt((value) => value + 1)} /> : null}
+      {loaded.status === "ready" && loaded.items.length === 0
+        ? <Quiet>{allProjects ? text.emptyAll : text.empty}</Quiet>
+        : null}
+      {loaded.status === "ready" && loaded.items.length > 0 ? (
+        <>
+          <Table className="as-page-table as-project-files">
+            <caption className="as-visually-hidden">{text.caption}</caption>
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">{filesText.columns.name}</TableHead>
+                {allProjects ? <TableHead scope="col">{text.project}</TableHead> : null}
+                <TableHead scope="col">{text.version}</TableHead>
+                <TableHead className="as-files-col-optional" scope="col">{filesText.columns.kind}</TableHead>
+                <TableHead className="as-files-col-optional" scope="col">{filesText.columns.tags}</TableHead>
+                <TableHead className="as-files-col-optional text-right" scope="col">{filesText.columns.comments}</TableHead>
+                <TableHead className="as-files-col-optional text-right" scope="col">{filesText.columns.size}</TableHead>
+                <TableHead className="text-right" scope="col">{filesText.columns.updated}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loaded.items.map((item) => (
+                <TableRow data-artifact-id={item.id} key={item.id}>
+                  <TableCell className="as-files-name">
+                    <a href={artifactReviewHref(item.projectId, item.id)} title={filesText.openInReview}>
+                      {visibleArtifactName(item.name)}
+                    </a>
+                  </TableCell>
+                  {allProjects ? <TableCell>{projectName(item.projectId, item.projectName)}</TableCell> : null}
+                  <TableCell><span className="as-files-version">v{item.currentVersionNumber}</span></TableCell>
+                  <TableCell className="as-files-col-optional">{folderText.kinds[item.fileKind]}</TableCell>
+                  <TableCell className="as-files-col-optional max-w-[12rem] truncate">{item.tags.join(", ")}</TableCell>
+                  <TableCell className="as-files-col-optional as-files-num">{item.commentCount}</TableCell>
+                  <TableCell className="as-files-col-optional as-files-num">{formatBytes(item.size)}</TableCell>
+                  <TableCell className="as-files-num" title={formatTimestamp(item.updatedAt)}>
+                    {formatRelativeTime(item.updatedAt, now)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          <a className="as-dashboard-link as-project-files__all" href={homeTabHref(filesPath, scope)}>
+            {text.viewAll(loaded.total)}
+          </a>
+        </>
+      ) : null}
+    </SectionCard>
+  );
+}

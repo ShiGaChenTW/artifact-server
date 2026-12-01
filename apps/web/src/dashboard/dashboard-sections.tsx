@@ -11,7 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {dashboardText} from "@/i18n/messages/dashboard";
-import {formatBytes, formatRelativeTime, formatTimestamp} from "@/lib/presentation";
+import {formatBytes, formatRelativeTime} from "@/lib/presentation";
 import {GrowthChart, TagChart} from "./dashboard-charts.tsx";
 import {
   artifactReviewHref,
@@ -118,66 +118,18 @@ export function Quiet({children}: {readonly children: ReactNode}) {
   return <p className="as-dashboard-quiet">{children}</p>;
 }
 
-/** What exists, what changed recently, and how it is tagged. */
-export function OverviewSection({
-  insights,
-  now,
-  projectNames,
-}: {
-  readonly insights: Insights;
-  readonly now: number;
-  readonly projectNames: ReadonlyMap<string, string>;
-}) {
+/**
+ * How the live artifacts are tagged. The recently-updated list moved to the
+ * project's file list below it (ARTSV-17, UXR-024).
+ */
+export function OverviewSection({insights}: {readonly insights: Insights}) {
   const {overview} = insights;
-  const showProjects = insights.projectId === null && overview.projects.length > 1;
   return (
     <SectionCard
       description={overviewText.description}
       id="dashboard-overview-title"
       title={overviewText.title}
     >
-      <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <div className="grid min-w-0 grid-cols-1 content-start gap-3">
-        <Subheading>{overviewText.recentlyUpdated}</Subheading>
-        {overview.recentArtifacts.length === 0
-          ? <Quiet>{overviewText.noArtifacts}</Quiet>
-          : (
-            <Table className="as-page-table">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{overviewText.artifact}</TableHead>
-                  {showProjects ? <TableHead>{overviewText.project}</TableHead> : null}
-                  <TableHead className="text-right">{overviewText.version}</TableHead>
-                  <TableHead className="text-right">{overviewText.updated}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {overview.recentArtifacts.map((artifact) => (
-                  <TableRow key={artifact.artifactId}>
-                    <TableCell className="max-w-64 truncate">
-                      <a
-                        className="underline-offset-4 hover:underline"
-                        href={artifactReviewHref(artifact.projectId, artifact.artifactId)}
-                      >
-                        {artifact.name}
-                      </a>
-                    </TableCell>
-                    {showProjects
-                      ? <TableCell>{projectNames.get(artifact.projectId) ?? artifact.projectId}</TableCell>
-                      : null}
-                    <TableCell className="text-right font-mono tabular-nums">
-                      v{artifact.latestVersionNumber}
-                    </TableCell>
-                    <TableCell className="text-right" title={formatTimestamp(artifact.latestVersionAt)}>
-                      {formatRelativeTime(artifact.latestVersionAt, now)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-      </div>
-      <div className="grid min-w-0 content-start gap-6">
       <div className="grid min-w-0 grid-cols-1 gap-3">
         <Subheading>{overviewText.tags}</Subheading>
         {overview.tags.length === 0
@@ -186,8 +138,6 @@ export function OverviewSection({
         <Quiet>
           {overviewText.tagSummary(overview.untaggedArtifactCount, overview.publicLinkCount)}
         </Quiet>
-      </div>
-      </div>
       </div>
     </SectionCard>
   );

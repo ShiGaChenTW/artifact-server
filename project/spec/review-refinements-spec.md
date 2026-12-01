@@ -340,3 +340,28 @@ Added December 2, 2026 (Backlog ARTSV-23). The owner asked for the width of two 
     status: verified
     depends_on: [UXR-012, UXR-015]
 ```
+
+## 11. Reader palette replica
+
+<a id="reader-replica"></a>
+
+Added December 2, 2026 (Backlog ARTSV-25). The owner asked for the reader direction's dashboard comp (方向一：內容先行閱讀器, November 25, 2026) to be reproduced in full: its type, leading, spacing and colour. The comp is the source of truth for the Reader palette; the other palettes are unchanged.
+
+- **Type.** Text is Source Sans 3 with Noto Sans TC for Han text, 14 pixels at 1.45 line height, antialiased, with tabular figures. The page title is Noticia Text with Noto Serif TC, 22 pixels, bold, tracked -0.01em; section headings are the text face at 600. Measured facts (times, counts, versions) are set in the text face, not a monospace; code, keys and shortcuts stay monospace. Every face is self-hosted through Fontsource (the CSP allows fonts from this origin only), and the Han faces load one unicode-range slice at a time.
+- **Colour.** Ink `#0A2239` on paper `#F1F6F9`, surface `#F8FBFD`, top bar `#EDF3F7`; hairline rules at 12% and 7.5% ink; Baltic `#176087` for links and the one primary action; Ocean `#1D84B5` for the focus ring, the current-area underline and the version rail; danger `#9E2A2B`. The comp's translucent values are resolved to solid colours over the paper. The night palette keeps the same roles on `#0D1923`.
+- **Components.** The top bar is a 48-pixel band whose areas are full-height links; the current one carries a 2-pixel Ocean underline and no fill. View tabs (Home, Files, settings) are 36 pixels with 6-pixel corners; the current tab has a faint blue wash and an inset 2-pixel Ocean underline. The chosen segment of a segmented control is filled with ink. Tables put a 1-pixel ink rule under the header and 7.5% hairlines between rows, with a faint blue wash on hover. Readings are set in the display face at 20 pixels. Every version number carries a short Ocean rail (2.5 by 13 pixels).
+- **Accessibility.** Text tokens meet 4.5:1 and the focus ring 3:1 on every surface in both themes. The comp's hairline rules separate rows and do not identify controls, so they are exempt from the 3:1 boundary bar that UXR-018 applies to Borderloop.
+
+```yaml
+  - id: UXR-027
+    kind: behavior
+    behavior: The Reader palette reproduces the reader direction's dashboard comp, with its self-hosted faces, type sizes, colours, current-area underline, view tabs, ink-filled segments and version rail, while text keeps AA contrast.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: reader-replica}
+    acceptance:
+      behavior: {id: UXR-027-B, description: "In light and dark, Reader text tokens meet 4.5:1 and the focus ring 3:1 on every surface; the body is Source Sans 3 with Noto Sans TC at 14 pixels, the page title Noticia Text with Noto Serif TC at 22 pixels bold; the current top-bar area has a 2-pixel underline in the rail colour and no fill; and the chosen time window is ink-filled."}
+      failure: {id: UXR-027-F, description: "Every font request goes to this origin, the Latin, Han, display and Han display faces all load for mixed text, and code stays monospace."}
+    deployments: [local]
+    status: verified
+    depends_on: [UXR-018, UXR-022]
+```

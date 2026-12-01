@@ -156,6 +156,8 @@ components:
 
 # Design System: Artifact Server (fork)
 
+> **Active palette (December 2, 2026, ARTSV-25).** The Reader palette, which the owner uses, now reproduces the reader direction's dashboard comp (方向一：內容先行閱讀器, November 25, 2026). For Reader, `apps/web/src/themes/reader.css` and `project/spec/review-refinements-spec.md` section 11 (UXR-027) are the source of truth: Source Sans 3 with Noto Sans TC for text, Noticia Text with Noto Serif TC for the page title and readings, ink `#0A2239` on paper `#F1F6F9`, Baltic `#176087` for links and the primary action, Ocean `#1D84B5` for focus, the current-area underline and the version rail, 6px controls, and facts in the text face with tabular figures. The workbench description below still applies to the other palettes.
+
 ## Overview
 
 **Creative North Star: "The Workbench Under One Lamp"**

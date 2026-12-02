@@ -1,9 +1,10 @@
 ---
 id: ARTSV-29
 title: 審閱白板底色跟著深淺模式
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-02T12:07:35Z'
+updated_date: '2026-12-02T12:44:32Z'
 labels: []
 dependencies: []
 priority: medium
@@ -18,6 +19,6 @@ ordinal: 65000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 淺色模式白板底為淺色、深色模式不變
-- [ ] #2 pnpm verify:iteration 通過
+- [x] #1 淺色模式白板底為淺色、深色模式不變
+- [x] #2 pnpm verify:iteration 通過
 <!-- AC:END -->

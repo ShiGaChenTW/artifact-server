@@ -6110,7 +6110,7 @@ requirements:
         tests: [DSC-001-B, DSC-001-F]
         result: pass
         run: project/evidence/local-foundation.json
-        recorded_at: "2026-12-02T13:50:04.458Z"
+        recorded_at: "2026-12-02T13:56:21.766Z"
     depends_on: [FLD-003]
   - id: DSC-002
     kind: behavior
@@ -6127,7 +6127,7 @@ requirements:
         tests: [DSC-002-B, DSC-002-F]
         result: pass
         run: project/evidence/local-foundation.json
-        recorded_at: "2026-12-02T13:50:04.458Z"
+        recorded_at: "2026-12-02T13:56:21.766Z"
     depends_on: [DSC-001]
   - id: DSC-003
     kind: behavior
@@ -6144,7 +6144,7 @@ requirements:
         tests: [DSC-003-B, DSC-003-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-02T12:48:26.453Z"
+        recorded_at: "2026-12-02T13:58:00.095Z"
     depends_on: [DSC-001, DSC-002, UXR-025]
   - id: DSC-004
     kind: behavior
@@ -6161,5 +6161,5 @@ requirements:
         tests: [DSC-004-B, DSC-004-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-02T12:48:26.453Z"
+        recorded_at: "2026-12-02T13:58:00.095Z"
     depends_on: [DSC-003, DSP-002]

@@ -134,6 +134,7 @@ test.describe("Artifact Server frontend MVP", () => {
         "C",
         "]",
         "V",
+        "I",
         "F",
         "Esc",
         "⌘ / Ctrl",

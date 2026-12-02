@@ -1,9 +1,10 @@
 ---
 id: ARTSV-21
 title: 檔案說明：短說明、長說明、資訊面板與請 Agent 補說明
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-01T08:47:05Z'
+updated_date: '2026-12-02T12:15:07Z'
 labels:
   - artifacts
 dependencies: []
@@ -27,3 +28,9 @@ Scott 2026-12-01。檔案加兩個說明欄位：短說明（≤30 字，列表�
 - [ ] #3 列表顯示短說明、資訊面板顯示長說明與過時提示；請 Agent 補說明建立派工並回填
 - [ ] #4 正常與失敗測試通過，verify:iteration 通過
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-02 規格：project/spec/file-descriptions-spec.md，ledger DSC-001~004（local）。照資料夾的做法只做 SQLite 本機 port；請 Agent 補說明走 DSP 派工，伺服器不接模型。分三段實作：伺服器（模型、SQLite、HTTP）→ MCP/CLI/發布/skill → 網頁。
+<!-- SECTION:NOTES:END -->

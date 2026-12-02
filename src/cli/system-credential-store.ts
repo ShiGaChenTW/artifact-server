@@ -167,23 +167,61 @@ function macOsCredentialStore(
         label: "artifact-server-cli-profile",
       })),
     ),
-    write: (account, secret) => runCredentialProcess({
-      arguments: [
-        "add-generic-password",
-        "-a",
-        account,
-        "-s",
-        credentialService,
-        "-U",
-        "-w",
-      ],
-      environment,
-      executable: "/usr/bin/security",
-      input: `${Redacted.value(secret)}\n`,
-      operation: "write",
-    }).pipe(Effect.asVoid),
+    // `security add-generic-password -w` reads the password from the terminal,
+    // not standard input, so a run without a tty stored an empty secret
+    // (ARTSV-14). Interactive mode reads the whole command from standard input
+    // instead, which keeps the secret out of the process arguments; hex
+    // encoding keeps any secret byte from being parsed as command syntax.
+    write: (account, secret) => safeKeychainToken(account)
+      ? runCredentialProcess({
+        arguments: ["-i"],
+        environment,
+        executable: "/usr/bin/security",
+        input: `add-generic-password -a ${account} -s ${credentialService} -U -X ${
+          Buffer.from(Redacted.value(secret), "utf8").toString("hex")
+        }\n`,
+        operation: "write",
+      }).pipe(Effect.asVoid)
+      : Effect.fail(new CliCredentialStoreError({
+        message: "The credential account name cannot be stored safely.",
+        operation: "write",
+        reason: "operation_failed",
+      })),
   };
 }
+
+/** Account names are generated identifiers; anything else could alter the interactive command. */
+function safeKeychainToken(value: string): boolean {
+  return /^[A-Za-z0-9._-]{1,128}$/u.test(value);
+}
+
+/**
+ * Write a secret, then read it back and compare. A store that accepted the
+ * write but kept something else (ARTSV-14) is cleaned up and reported as a
+ * failed write, so login never reports a credential it cannot use.
+ */
+export const writeConfirmedCredential = Effect.fn("CliCredentialStore.writeConfirmed")(
+  function*(
+    store: CliCredentialStoreOperations,
+    account: string,
+    secret: Redacted.Redacted,
+  ) {
+    yield* store.write(account, secret);
+    const storedMatches = yield* store.read(account).pipe(
+      Effect.map((stored) => Redacted.value(stored) === Redacted.value(secret)),
+      Effect.catchTag("CliCredentialStoreError", () => Effect.succeed(false)),
+    );
+    if (!storedMatches) {
+      yield* store.delete(account).pipe(Effect.ignore);
+      yield* new CliCredentialStoreError({
+        message:
+          "The operating-system credential store did not keep the credential; nothing was saved.",
+        operation: "write",
+        reason: "operation_failed",
+      });
+    }
+  },
+);
 
 function linuxCredentialStore(
   environment: NodeJS.ProcessEnv,

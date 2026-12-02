@@ -419,6 +419,103 @@ describe("authenticated CLI profiles and remote publication", () => {
     }
   }, 30_000);
 
+  test("ARTSV-14 hostile: fails login when the stored credential cannot be read back", async () => {
+    const temporaryDirectory = await mkdtemp(
+      path.join(tmpdir(), "artifact-server-cli-dropped-credential-"),
+    );
+    const profileData = path.join(temporaryDirectory, "profiles");
+    const helperState = path.join(temporaryDirectory, "credential-helper.json");
+    const helper = path.join(temporaryDirectory, "credential-helper.mjs");
+    const serverData = path.join(temporaryDirectory, "server");
+    const environment = {
+      ...await credentialHelperEnvironment(helper, helperState),
+      CREDENTIAL_HELPER_DROP_WRITES: "1",
+    };
+    const port = await availablePort();
+    const server = startServer(serverData, port);
+    try {
+      await waitForReady(server, port);
+      const token = (await readFile(
+        path.join(serverData, "local-api-token"),
+        "utf8",
+      )).trim();
+      const login = await runCli(
+        [
+          "auth",
+          "login",
+          `http://127.0.0.1:${port}`,
+          "--api-key-stdin",
+          "--profile-data",
+          profileData,
+        ],
+        environment,
+        `${token}\n`,
+      );
+      expect(login.exitCode).not.toBe(0);
+      expect(login.stdout).not.toContain("authenticated");
+      expect(login.stderr).toContain("did not keep the credential");
+      expect(login.stderr).not.toContain(token);
+      await expect(readFile(path.join(profileData, "cli-profiles.json"), "utf8"))
+        .rejects.toMatchObject({code: "ENOENT"});
+      expect(JSON.parse(await readFile(helperState, "utf8"))).toEqual({});
+    } finally {
+      await stopProcess(server);
+      await rm(temporaryDirectory, {force: true, recursive: true});
+    }
+  }, 30_000);
+
+  test.runIf(process.platform === "darwin")("ARTSV-14 normal: stores a usable macOS keychain credential from a login without a terminal", async () => {
+    const temporaryDirectory = await mkdtemp(
+      path.join(tmpdir(), "artifact-server-cli-keychain-"),
+    );
+    const profileData = path.join(temporaryDirectory, "profiles");
+    const serverData = path.join(temporaryDirectory, "server");
+    const environment = {...process.env};
+    delete environment["ARTIFACT_SERVER_CREDENTIAL_HELPER"];
+    const port = await availablePort();
+    const server = startServer(serverData, port);
+    try {
+      await waitForReady(server, port);
+      const token = (await readFile(
+        path.join(serverData, "local-api-token"),
+        "utf8",
+      )).trim();
+      // runCli pipes standard input, so security(1) sees no terminal here.
+      const login = await runCli(
+        [
+          "auth",
+          "login",
+          `http://127.0.0.1:${port}`,
+          "--api-key-stdin",
+          "--name",
+          "keychain",
+          "--profile-data",
+          profileData,
+        ],
+        environment,
+        `${token}\n`,
+      );
+      expect(login.exitCode).toBe(0);
+      expect(login.stdout).not.toContain(token);
+      const status = await runCli(
+        ["auth", "status", "keychain", "--profile-data", profileData],
+        environment,
+      );
+      expect(status.exitCode).toBe(0);
+      expect(status.stdout).not.toContain(token);
+      expect(JSON.parse(status.stdout)).toMatchObject({
+        profiles: [{name: "keychain", status: "authenticated"}],
+      });
+    } finally {
+      await runCli(
+        ["auth", "logout", "keychain", "--profile-data", profileData],
+        environment,
+      );
+      await stopProcess(server);
+      await rm(temporaryDirectory, {force: true, recursive: true});
+    }
+  }, 30_000);
+
   test("completes browser PKCE, refresh, status, and revocation against real HTTP boundaries", async () => {
     const temporaryDirectory = await mkdtemp(
       path.join(tmpdir(), "artifact-server-cli-oauth-"),
@@ -697,7 +794,8 @@ if (operation === "read") {
   if (!(input.account in state)) process.exit(2);
   process.stdout.write(state[input.account]);
 } else if (operation === "write") {
-  state[input.account] = input.secret;
+  // A store that accepts the write but keeps nothing usable (ARTSV-14).
+  state[input.account] = process.env.CREDENTIAL_HELPER_DROP_WRITES === "1" ? "" : input.secret;
   writeFileSync(statePath, JSON.stringify(state));
 } else if (operation === "delete") {
   if (!(input.account in state)) process.exit(2);

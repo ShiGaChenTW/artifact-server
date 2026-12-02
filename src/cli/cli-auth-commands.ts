@@ -32,6 +32,7 @@ import {
 } from "./cli-profile-store.js";
 import {
   createSystemCredentialStore,
+  writeConfirmedCredential,
   type CliCredentialStoreOperations,
 } from "./system-credential-store.js";
 import {runCliEffect} from "./run-cli-effect.js";
@@ -220,7 +221,11 @@ const loginProfile = Effect.fn("CliAuth.login")(
       profile.origin === origin && profile.accountId === account.principal.id
     );
     const credentialId = randomUUID();
-    yield* store.write(credentialId, encodeStoredCliCredential(credential));
+    yield* writeConfirmedCredential(
+      store,
+      credentialId,
+      encodeStoredCliCredential(credential),
+    );
     const profileInput = {
       accountId: account.principal.id,
       authentication: credential.kind,

@@ -1,0 +1,19 @@
+---
+id: ARTSV-18.6
+title: E2E 與整體驗證
+status: To Do
+assignee: []
+created_date: '2026-12-02T14:18:48Z'
+labels: []
+dependencies:
+  - ARTSV-18.5
+parent_task_id: ARTSV-18
+priority: high
+ordinal: 71000
+---
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 E2E 涵蓋歸檔、解除歸檔、跨專案移入，版本與留言一起帶走
+- [ ] #2 verify:iteration 通過，ledger 條目附證據
+<!-- AC:END -->

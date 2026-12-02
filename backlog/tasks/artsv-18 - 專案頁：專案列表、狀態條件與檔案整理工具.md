@@ -4,7 +4,7 @@ title: 專案頁：專案列表、狀態條件與檔案整理工具
 status: To Do
 assignee: []
 created_date: '2026-12-01T08:47:03Z'
-updated_date: '2026-12-01T08:47:10Z'
+updated_date: '2026-12-02T14:18:44Z'
 labels:
   - projects
 dependencies:
@@ -29,3 +29,14 @@ Scott 2026-12-01。新頁 /review/projects：上方總數；左邊專案列表�
 - [ ] #3 勾選檔案可移到專案、歸檔、移到垃圾桶；加入檔案可從其他專案移入，版本與留言一起帶走
 - [ ] #4 HTTP、MCP、CLI 提供相同的歸檔操作；正常與失敗測試通過，verify:iteration 通過
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-02 Scott 定案（PM 提問）：
+- 歸檔後讀取：照常可讀。穩定網址、版本網址、公開連結都不變，只是從列表收起來。
+- 歸檔後寫入：全部擋。新版本、新留言、改名、搬移都拒絕並回固定錯誤碼，要先解除歸檔。
+- 範圍：檔案和資料夾都可以歸檔，資料夾整包歸檔比照垃圾桶的群組做法。
+- 專案狀態：待審閱 = 最近有新版本，還沒有人留言或看過；需處理 = 有未解決的留言串；專案已歸檔就顯示已歸檔；其他是正常。
+拆單：18.1 規格與 ledger → 18.2 核心與持久層 → 18.3 HTTP/MCP/CLI → 18.4 專案摘要 API → 18.5 /review/projects 頁 → 18.6 E2E 與驗證。
+<!-- SECTION:NOTES:END -->

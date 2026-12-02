@@ -1,0 +1,21 @@
+---
+id: ARTSV-18.5
+title: 前端：/review/projects 專案頁
+status: To Do
+assignee: []
+created_date: '2026-12-02T14:18:47Z'
+labels: []
+dependencies:
+  - ARTSV-18.3
+  - ARTSV-18.4
+parent_task_id: ARTSV-18
+priority: medium
+ordinal: 70000
+---
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 專案列表、狀態條件、專案動作照原型第 13 張
+- [ ] #2 檔案表勾選後可移到專案、歸檔、移到垃圾桶；加入檔案可從其他專案移入或上傳
+- [ ] #3 繁中與英文字串、瀏覽器測試通過
+<!-- AC:END -->

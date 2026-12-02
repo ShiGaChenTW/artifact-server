@@ -126,6 +126,7 @@ export function SendToAgentControl({
   buttonVariant = "outline",
   feedback,
   label,
+  noteMenu = true,
   onSent,
   oneAgentLabel,
   openCount,
@@ -141,6 +142,11 @@ export function SendToAgentControl({
   readonly feedback: DispatchFeedback;
   /** Label used before the first destination is chosen. */
   readonly label: string;
+  /**
+   * Whether the caret offers "send with a note". A control whose bundle is
+   * created on demand turns it off, so only choosing an agent creates it.
+   */
+  readonly noteMenu?: boolean;
   readonly onSent: () => Promise<void>;
   /** Exact number of open, undispatched annotations represented. */
   readonly openCount: number;
@@ -441,16 +447,18 @@ export function SendToAgentControl({
                 ))}
               </div>
             )}
-            <button
-              className="border-t p-2 text-left text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
-              onClick={() => {
-                setMenuOpen(false);
-                changeNoteOpen(true);
-              }}
-              type="button"
-            >
-              {text.sendWithNoteMenu}
-            </button>
+            {noteMenu ? (
+              <button
+                className="border-t p-2 text-left text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
+                onClick={() => {
+                  setMenuOpen(false);
+                  changeNoteOpen(true);
+                }}
+                type="button"
+              >
+                {text.sendWithNoteMenu}
+              </button>
+            ) : null}
           </PopoverContent>
         </Popover>
       </span>

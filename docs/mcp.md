@@ -89,10 +89,13 @@ opens its raw immutable content. Agents should hand people the Review URL.
 | Artifacts | `artifact_list`, `artifact_get`, `artifact_open`, `artifact_version_list`, `artifact_diff` |
 | Publication | `artifact_create_upload`, `artifact_commit_upload` |
 | Management | `artifact_set_visibility`, `artifact_set_tags`, `artifact_restore_version`, `artifact_delete` |
+| Descriptions | `artifact_set_description`, `artifact_confirm_description` |
 | Comments | `comment_list`, `comment_get`, `comment_create`, `comment_reply`, `comment_update`, `comment_resolve`, `comment_delete` |
 | Git history planning | `project_git_history_status`, `project_git_history_estimate` |
 
 Linked-artifact tools appear only when the deployment enables linked artifacts.
+
+Description tools appear only where the deployment stores descriptions; `artifact_capabilities` then reports `descriptions.available` with the limits (short: 30 characters on one line, long: 200 characters). `artifact_set_description` writes either text, both, or clears one with `null`; `artifact_confirm_description` keeps a stale text and anchors it to the current version. `artifact_commit_upload` accepts an optional `description: {short, long}` that is validated before the version commits. Artifact reads (`artifact_get`, `artifact_list`, `folder_list`, `file_search`) include `description` with `stale` on those deployments.
 
 `project_set_git_history` enables one project only after an authorized caller confirms a fresh estimate. Provider configuration alone copies nothing. Agents should report the returned project state and must not describe `waiting`, `degraded`, or `budget-limited` history as ready.
 

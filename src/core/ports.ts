@@ -1,3 +1,6 @@
+import type {
+  ArtifactDescription, ArtifactDescriptionChange, ArtifactDescriptionResult, ArtifactDescriptionWrite,
+} from "./descriptions.js";
 import type {FileFacets, FileFilters, FilePage, ListFiles} from "./file-catalog.js";
 import type {
   CaptureEntryResult, FolderLinkRecord, FolderLinkStatus, InventoryEntryRecord, InventoryState,
@@ -783,6 +786,20 @@ export interface ArtifactPlacementRepository {
   moveFolderToProject(command: FolderProjectMove): Promise<FolderRecord>;
   /** Resolve a live or trashed artifact's current placement across every project. */
   locateArtifact(installationId: string, artifactId: string): Promise<ArtifactLocation | null>;
+}
+
+/** Artifact descriptions: a local-only store beside folders and placement. */
+export interface ArtifactDescriptionRepository {
+  /** Apply one guarded, idempotent set or confirm to a live artifact in its project. */
+  writeArtifactDescription(
+    command: ArtifactDescriptionWrite,
+    change: ArtifactDescriptionChange,
+  ): Promise<ArtifactDescriptionResult>;
+  /** Read the stored descriptions of these artifacts in one installation; absent ones are omitted. */
+  readArtifactDescriptions(
+    installationId: string,
+    artifactIds: readonly string[],
+  ): Promise<readonly ArtifactDescription[]>;
 }
 
 /** Values used to create one folder link after the path ladder passed. */

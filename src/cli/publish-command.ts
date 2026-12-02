@@ -5,6 +5,7 @@ import {Option, type Command} from "commander";
 import {Effect} from "effect";
 
 import {
+  type FilePublicationDescription,
   type FilePublicationFailure,
   type FilePublicationIntent,
   type FilePublicationResult,
@@ -24,6 +25,7 @@ interface PublishOptions {
   readonly data: string;
   readonly entry?: string;
   readonly expectedVersion?: string;
+  readonly long?: string;
   readonly name?: string;
   readonly public: boolean;
   readonly project?: string;
@@ -31,6 +33,7 @@ interface PublishOptions {
   readonly profileData: string;
   readonly routing: "spa" | "static";
   readonly server?: string;
+  readonly short?: string;
   readonly tag: readonly string[];
   readonly tokenFile?: string;
 }
@@ -87,6 +90,8 @@ export function configurePublishCommand(
         "current version ID required when publishing a new version",
       ),
     )
+    .addOption(new Option("--short <text>", "short description: what the file is, 1-30 characters on one line"))
+    .addOption(new Option("--long <text>", "long description: why it exists and what to look at, 1-200 characters"))
     .action(async (inputPath: string, options: PublishOptions) => {
       let connection = await resolveCliServerConnection(options, "publish");
       const intent = publicationCommand(inputPath, options);
@@ -133,7 +138,7 @@ function publicationCommand(
     );
   }
 
-  const common: Omit<FilePublicationIntent, "entryPath" | "target"> =
+  const located: Omit<FilePublicationIntent, "entryPath" | "target"> =
     options.project === undefined
       ? {inputPath, routingMode: options.routing}
       : {
@@ -141,6 +146,8 @@ function publicationCommand(
         projectId: options.project,
         routingMode: options.routing,
       };
+  const description = publicationDescription(options);
+  const common = description === undefined ? located : {...located, description};
   if (options.artifact !== undefined && options.expectedVersion !== undefined) {
     if (options.name !== undefined || options.public || options.tag.length > 0) {
       throw new Error(
@@ -210,6 +217,14 @@ async function preparePublication(
       Effect.provide(NodeFileSystem.layer),
     ),
   );
+}
+
+/** The descriptions to write with the version; undefined when neither flag was given. */
+function publicationDescription(options: PublishOptions): FilePublicationDescription | undefined {
+  if (options.short !== undefined && options.long !== undefined) return {short: options.short, long: options.long};
+  if (options.short !== undefined) return {short: options.short};
+  if (options.long !== undefined) return {long: options.long};
+  return undefined;
 }
 
 function collectTag(value: string, previous: readonly string[]): readonly string[] {

@@ -291,6 +291,8 @@ export class SqliteTrash implements TrashRepository {
     this.refuseHeld([artifactId]);
     this.database.prepare("UPDATE artifacts SET purged_at = ? WHERE project_id = ? AND id = ?")
       .run(command.createdAt, command.projectId, artifactId);
+    this.database.prepare("DELETE FROM artifact_descriptions WHERE project_id = ? AND artifact_id = ?")
+      .run(command.projectId, artifactId);
     this.insertAction(command, artifactId, current.currentVersionId, "purge");
     this.queueGitDeletion(command.projectId, artifactId, command.createdAt);
     const result: ArtifactPurge = {
@@ -318,6 +320,10 @@ export class SqliteTrash implements TrashRepository {
       this.insertAction(command, artifact.id, artifact.currentVersionId, "purge");
       this.queueGitDeletion(command.projectId, artifact.id, command.createdAt);
     }
+    // Purging removes descriptions; the purged artifact rows remain as tombstones.
+    this.database.prepare(`
+      DELETE FROM artifact_descriptions WHERE project_id = ? AND artifact_id IN (SELECT value FROM json_each(?))
+    `).run(command.projectId, JSON.stringify(artifacts.map(({id}) => id)));
     this.database.prepare(`
       UPDATE artifacts SET purged_at = ?
       WHERE project_id = ? AND trash_group_id = ? AND deleted_at IS NOT NULL AND purged_at IS NULL

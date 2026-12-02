@@ -263,7 +263,7 @@ export class SqliteProjectMoves {
     for (const {name} of triggers) this.database.exec(`DROP TRIGGER "${name}"`);
     const moveArtifact = this.database.prepare("UPDATE artifacts SET project_id = ?, folder_id = ? WHERE id = ?");
     for (const artifact of artifacts) moveArtifact.run(command.toProjectId, artifact.folderId, artifact.id);
-    for (const table of ["versions", "actions", "comment_threads"] as const) {
+    for (const table of ["versions", "actions", "comment_threads", "artifact_descriptions"] as const) {
       this.database.prepare(`UPDATE ${table} SET project_id = ? WHERE artifact_id IN (SELECT value FROM json_each(?))`)
         .run(command.toProjectId, ids);
     }

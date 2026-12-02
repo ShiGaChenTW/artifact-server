@@ -179,6 +179,9 @@ export class SqliteFileCatalog implements FileCatalogRepository {
     if (filters.search !== null) {
       clauses.push(`(instr(a.search_name, :search) > 0 OR EXISTS (
         SELECT 1 FROM artifact_tags searched_tag WHERE searched_tag.artifact_id = a.id AND searched_tag.tag = :search
+      ) OR EXISTS (
+        SELECT 1 FROM artifact_descriptions searched_description
+        WHERE searched_description.artifact_id = a.id AND instr(searched_description.short_search_key, :search) > 0
       ))`);
       parameters.set("search", filters.search);
     }

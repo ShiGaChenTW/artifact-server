@@ -140,7 +140,22 @@ const projectGitHistoryEstimateSchema = z.object({
   versions: z.number().int().nonnegative(),
 });
 
+/**
+ * The descriptions written for one artifact (file-descriptions-spec.md §2).
+ * Reads carry `null` when there is none; the field is absent altogether on a
+ * deployment without the description store, which the interface treats as off.
+ */
+const artifactDescriptionSchema = z.object({
+  short: z.string().nullable(),
+  long: z.string().nullable(),
+  versionId: z.string(),
+  authorPrincipalId: z.string(),
+  updatedAt: z.string(),
+  stale: z.boolean(),
+});
+
 const artifactSchema = z.object({
+  description: artifactDescriptionSchema.nullable().optional(),
   folderId: z.string().nullable().optional(),
   fileKind: z.enum([
     "site", "html", "markdown", "pdf", "image", "video", "audio", "code", "text", "data", "archive", "other",
@@ -218,6 +233,7 @@ export type Project = z.infer<typeof projectSchema>;
 export type ProjectGitHistorySetting = z.infer<typeof projectGitHistorySettingSchema>;
 export type ProjectGitHistoryEstimate = z.infer<typeof projectGitHistoryEstimateSchema>;
 export type Artifact = z.infer<typeof artifactSchema>;
+export type ArtifactDescription = z.infer<typeof artifactDescriptionSchema>;
 export type ManifestEntry = z.infer<typeof manifestEntrySchema>;
 export type Version = z.infer<typeof versionSchema>;
 export type Manifest = z.infer<typeof manifestSchema>;
@@ -571,6 +587,7 @@ const fileItemSchema = z.object({
   versionCount: z.number().int().nonnegative(),
   accessSetting: accessSettingSchema,
   linked: sourceFreshnessSchema.nullable(),
+  description: artifactDescriptionSchema.nullable().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -617,6 +634,10 @@ const artifactLocationSchema = z.object({location: z.object({
   folderId: z.string().nullable(),
 })});
 export type ArtifactLocation = z.infer<typeof artifactLocationSchema>["location"];
+const artifactDescriptionMutationSchema = z.object({
+  artifactId: z.string(),
+  description: artifactDescriptionSchema.nullable(),
+});
 const placementMutationSchema = z.object({artifact: z.object({
   id: z.string(),
   projectId: z.string(),
@@ -1407,6 +1428,29 @@ export const api = {
     folderMutationSchema,
     `${folderUrl(folder.projectId, folder.id)}/move-to-project`,
     {method: "POST", headers: mutationHeaders(key), body: JSON.stringify({toProjectId, toParentFolderId, expectedRevision: folder.revision})},
+  ),
+  setArtifactDescription: (
+    artifact: Pick<Artifact, "id" | "projectId">,
+    expectedCurrentVersionId: string,
+    texts: {readonly long: string | null; readonly short: string | null},
+    key: string,
+  ) => request(
+    artifactDescriptionMutationSchema,
+    `/api/v1/artifacts/${encodeURIComponent(artifact.id)}/description?${projectQuery(artifact.projectId)}`,
+    {method: "PUT", headers: mutationHeaders(key), body: JSON.stringify({
+      projectId: artifact.projectId, expectedCurrentVersionId, idempotencyKey: key, short: texts.short, long: texts.long,
+    })},
+  ),
+  confirmArtifactDescription: (
+    artifact: Pick<Artifact, "id" | "projectId">,
+    expectedCurrentVersionId: string,
+    key: string,
+  ) => request(
+    artifactDescriptionMutationSchema,
+    `/api/v1/artifacts/${encodeURIComponent(artifact.id)}/description/confirm?${projectQuery(artifact.projectId)}`,
+    {method: "POST", headers: mutationHeaders(key), body: JSON.stringify({
+      projectId: artifact.projectId, expectedCurrentVersionId, idempotencyKey: key,
+    })},
   ),
   locateArtifact: (artifactId: string) => request(
     artifactLocationSchema,

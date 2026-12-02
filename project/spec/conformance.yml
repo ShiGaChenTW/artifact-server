@@ -6095,3 +6095,71 @@ requirements:
         run: project/evidence/browser.json
         recorded_at: "2026-12-01T20:38:34.459Z"
     depends_on: [UXR-018, UXR-022]
+  - id: DSC-001
+    kind: behavior
+    behavior: An artifact carries an optional short description (1-30 characters, one line) and long description (1-200 characters), set, changed and cleared over HTTP, MCP and CLI under the current-version guard, returned by every artifact read with its author and anchor version, matched by file search on the short text, and never changing a version, content token, comment or link.
+    owner: artifact-core
+    source: {file: file-descriptions-spec.md, anchor: proposed-ledger-entries}
+    acceptance:
+      behavior: {id: DSC-001-B, description: "Set, change and clear both descriptions over HTTP, MCP and CLI; artifact reads and the file list return them with the author, anchor version and stale false; file search finds the artifact by its short description; versions, content tokens, comments and links are unchanged."}
+      failure: {id: DSC-001-F, description: "Over-limit text, a line break in the short description, a control character, a stale expectedCurrentVersionId, a principal without management permission and a reused idempotency key with different input are each refused without a change; public share links and raw content never expose a description."}
+    deployments: [local]
+    status: verified
+    evidence:
+      - deployment: local
+        tests: [DSC-001-B, DSC-001-F]
+        result: pass
+        run: project/evidence/local-foundation.json
+        recorded_at: "2026-12-02T13:56:21.766Z"
+    depends_on: [FLD-003]
+  - id: DSC-002
+    kind: behavior
+    behavior: A description written at publish is anchored to the new version, becomes stale when a later version is current, and can be confirmed as still accurate, which moves its anchor without changing its text.
+    owner: artifact-core
+    source: {file: file-descriptions-spec.md, anchor: proposed-ledger-entries}
+    acceptance:
+      behavior: {id: DSC-002-B, description: "Publishing with a description anchors it to the new version; publishing a new version without one keeps the text and reports stale true; confirming moves the anchor and clears stale; restoring the anchored version clears stale."}
+      failure: {id: DSC-002-F, description: "An invalid description on publish refuses the publication before any version is committed; confirming with no description returns description-missing; a deployment without the description store answers description-unavailable and does not advertise the capability."}
+    deployments: [local]
+    status: verified
+    evidence:
+      - deployment: local
+        tests: [DSC-002-B, DSC-002-F]
+        result: pass
+        run: project/evidence/local-foundation.json
+        recorded_at: "2026-12-02T13:56:21.766Z"
+    depends_on: [DSC-001]
+  - id: DSC-003
+    kind: behavior
+    behavior: File lists show the short description under the file name, and the Review information panel (the 資訊 button or I) shows both descriptions with their anchor version and author, edits them with live limits, and flags a stale description with a confirm action.
+    owner: web-application
+    source: {file: file-descriptions-spec.md, anchor: proposed-ledger-entries}
+    acceptance:
+      behavior: {id: DSC-003-B, description: "Home and Files show the short description under the file name; 資訊 and I open the panel with both texts, the anchor version and author; editing saves both with live counters; a stale description shows the notice and 仍然適用 clears it."}
+      failure: {id: DSC-003-F, description: "Over-limit input disables save; a version-guard conflict shows the reload message and stores nothing; a reader without management permission sees no edit, confirm or request buttons; I typed into a field does not open the panel."}
+    deployments: [local]
+    status: verified
+    evidence:
+      - deployment: local
+        tests: [DSC-003-B, DSC-003-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-02T13:58:00.095Z"
+    depends_on: [DSC-001, DSC-002, UXR-025]
+  - id: DSC-004
+    kind: behavior
+    behavior: 請 Agent 補說明 sends one request thread to a chosen registered agent through the dispatch mailbox, and the agent's description appears in the information panel; the server never calls a model.
+    owner: web-application
+    source: {file: file-descriptions-spec.md, anchor: proposed-ledger-entries}
+    acceptance:
+      behavior: {id: DSC-004-B, description: "The button sends one request thread to the chosen registered agent through the dispatch mailbox; after that agent calls artifact_set_description the panel shows the new text."}
+      failure: {id: DSC-004-F, description: "With no registered agent the button is disabled with its hint; a failed dispatch shows the failure and returns the thread."}
+    deployments: [local]
+    status: verified
+    evidence:
+      - deployment: local
+        tests: [DSC-004-B, DSC-004-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-02T13:58:00.095Z"
+    depends_on: [DSC-003, DSP-002]

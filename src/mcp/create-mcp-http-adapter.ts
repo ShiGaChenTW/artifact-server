@@ -65,6 +65,7 @@ export interface McpHttpAdapterDependencies {
   readonly linkedArtifacts?: boolean;
   readonly linkedFolders?: boolean;
   readonly folders?: boolean;
+  readonly descriptions?: boolean;
   readonly trash?: boolean;
   readonly mode: ArtifactMcpServerDependencies["mode"];
   readonly oauthResource: string | null;
@@ -94,6 +95,7 @@ export function createMcpHttpAdapter(
         linkedArtifacts: dependencies.linkedArtifacts === true,
         linkedFolders: dependencies.linkedFolders === true,
         folders: dependencies.folders === true,
+        descriptions: dependencies.descriptions === true,
         trash: dependencies.trash === true,
         mode: dependencies.mode,
         requestId: requestIdFrom(context.requestInfo),

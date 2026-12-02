@@ -13,6 +13,12 @@ const folderFailureStatus = {
   "invalid-name": {code: errorCodes.invalidInput, status: 422},
 } as const;
 
+const descriptionFailureStatus = {
+  "invalid-description": {code: errorCodes.invalidDescription, status: 422},
+  "description-missing": {code: errorCodes.descriptionMissing, status: 409},
+  "description-unavailable": {code: errorCodes.descriptionUnavailable, status: 501},
+} as const;
+
 const projectMoveStatus = {
   "dispatch-held": errorCodes.dispatchHeld,
   "git-history-enabled": errorCodes.gitHistoryEnabled,
@@ -50,6 +56,8 @@ export function artifactServerFailureResponse(failure: ArtifactServerFailure) {
         ? withCurrent
         : {...withCurrent, conflictingFolderId: failure.conflictingFolderId};
     }
+    case "DescriptionFailure":
+      return {...descriptionFailureStatus[failure.reason], message: failure.message};
     case "ProjectMoveRefused":
       return {code: projectMoveStatus[failure.reason], message: failure.message, status: 409};
     case "TrashFailure":

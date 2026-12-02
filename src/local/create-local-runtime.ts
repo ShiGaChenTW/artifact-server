@@ -286,6 +286,7 @@ export async function createLocalRuntime(
   if (foldersAvailable) {
     applicationAdapters = {
       ...applicationAdapters, folders: repository.folders, trash: repository.trash, fileCatalog: repository.fileCatalog,
+      descriptions: repository.descriptions,
     };
   }
   if (gitHistoryProvider !== null) {
@@ -380,6 +381,7 @@ export async function createLocalRuntime(
       linkedArtifacts: linkedFilesEnabled,
       linkedFolders: linkedFoldersEnabled,
       folders: foldersAvailable,
+      descriptions: applicationAdapters.descriptions !== undefined,
       trash: foldersAvailable,
       trustedApplicationOrigin: config.applicationOrigin ?? null,
       webAssets: createNodeWebAssetStore(config.webAssetsRoot),

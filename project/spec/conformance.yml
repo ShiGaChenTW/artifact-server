@@ -6165,7 +6165,7 @@ requirements:
         tests: [UXR-022-B, UXR-022-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-02T21:23:47.175Z"
+        recorded_at: "2026-12-02T22:35:32.124Z"
     depends_on: [UXR-019, ADM-002]
   - id: UXR-023
     kind: behavior
@@ -6233,7 +6233,7 @@ requirements:
         tests: [UXR-026-B, UXR-026-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-01T20:38:34.459Z"
+        recorded_at: "2026-12-02T22:35:32.124Z"
     depends_on: [UXR-012, UXR-015]
   - id: UXR-027
     kind: behavior
@@ -6267,8 +6267,25 @@ requirements:
         tests: [UXR-028-B, UXR-028-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-02T21:23:47.175Z"
+        recorded_at: "2026-12-02T22:35:32.124Z"
     depends_on: [UXR-019, UXR-022, UXR-027]
+  - id: UXR-029
+    kind: behavior
+    behavior: Every page draws each component kind in one standard size and shape whichever component family renders it — buttons at 32 or 28 pixels with 6-pixel corners and 13/500 text, 32-pixel fields, 26-pixel segments, 16-pixel checkboxes, 20-pixel chips, 36-pixel table headers, 6-pixel ruled cards and 15.5 or 14.5-pixel headings — in both themes and at every width.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: component-standard}
+    acceptance:
+      behavior: {id: UXR-029-B, description: "At 1440 pixels in the light theme Review, Home, its overview and storage views, Files, Trash and every settings screen show buttons, fields, segments, checkboxes, chips, table headers, cards and headings only in the standard sizes, corners and type, and every one of those kinds appears."}
+      failure: {id: UXR-029-F, description: "At 390 pixels in the dark theme the same pages keep every component in the same standard; no field, button or heading changes size with the theme or the narrow screen."}
+    deployments: [local]
+    status: verified
+    evidence:
+      - deployment: local
+        tests: [UXR-029-B, UXR-029-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-02T22:35:32.124Z"
+    depends_on: [UXR-022, UXR-027, UXR-028]
   - id: DSC-001
     kind: behavior
     behavior: An artifact carries an optional short description (1-30 characters, one line) and long description (1-200 characters), set, changed and cleared over HTTP, MCP and CLI under the current-version guard, returned by every artifact read with its author and anchor version, matched by file search on the short text, and never changing a version, content token, comment or link.

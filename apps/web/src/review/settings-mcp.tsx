@@ -170,8 +170,9 @@ function CopyableValue({
   readonly value: string;
 }) {
   return (
-    <div className="flex min-w-0 items-stretch overflow-hidden rounded-[var(--radius-pill)] border bg-[var(--color-paper-3)]">
-      <code className="min-w-0 flex-1 overflow-x-auto px-3 py-2.5 text-xs leading-5 whitespace-nowrap">
+    // An input group from the component standard (ARTSV-32): 32px tall with its border, like every field.
+    <div className="flex min-w-0 items-stretch overflow-hidden rounded-[var(--radius-pill)] border bg-[var(--color-paper-3)]" data-slot="input-group">
+      <code className="flex h-[30px] min-w-0 flex-1 items-center overflow-x-auto px-3 text-xs whitespace-nowrap">
         {value}
       </code>
       <Button

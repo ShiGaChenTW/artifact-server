@@ -56,7 +56,7 @@ export function StatePanel({
   readonly title: string;
 }) {
   return (
-    <section className="flex min-h-44 flex-col items-start justify-center rounded-[var(--radius-card)] border bg-card p-6">
+    <section data-slot="empty-state" className="flex min-h-44 flex-col items-start justify-center rounded-[var(--radius-card)] border bg-card p-6">
       <h2 className="font-heading text-base font-semibold">{title}</h2>
       <p className="mt-1.5 max-w-2xl text-sm text-muted-foreground">
         {description}
@@ -110,7 +110,8 @@ export function StatusBadge({
   return (
     <Badge
       className={cn(
-        "border px-1.5 py-0.5",
+        // A chip from the component standard (ARTSV-32): 20px, 4px corners, 12px/500.
+        "h-5 border px-1.5 py-0 leading-none",
         tone === "neutral" && "border-border bg-[var(--color-paper-3)] text-[var(--color-ink-2)]",
         tone === "primary" && "border-[color-mix(in_oklab,var(--color-cool)_40%,transparent)] bg-[var(--color-cool-soft)] text-[var(--color-cool)]",
         tone === "danger" && "border-[color-mix(in_oklab,var(--color-bad)_40%,transparent)] bg-[var(--color-bad-soft)] text-[var(--color-bad)]",

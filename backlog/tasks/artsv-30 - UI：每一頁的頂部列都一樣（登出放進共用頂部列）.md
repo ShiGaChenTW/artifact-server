@@ -1,10 +1,10 @@
 ---
 id: ARTSV-30
 title: UI：每一頁的頂部列都一樣（登出放進共用頂部列）
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-02T20:30:03Z'
-updated_date: '2026-12-02T20:49:18Z'
+updated_date: '2026-12-02T21:05:25Z'
 labels:
   - ui
 dependencies: []
@@ -19,6 +19,6 @@ Scott (2026-12-03) asked for every page's top bar to match the Projects page's v
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Normal: Review, Files, Home and the settings pages all end the top bar with Settings then Sign out, and Sign out from Home ends the session and returns to sign-in
-- [ ] #2 Hostile: at 390 pixels the top bar still fits with Sign out on Review and Home, without sideways scrolling
+- [x] #1 Normal: Review, Files, Home and the settings pages all end the top bar with Settings then Sign out, and Sign out from Home ends the session and returns to sign-in
+- [x] #2 Hostile: at 390 pixels the top bar still fits with Sign out on Review and Home, without sideways scrolling
 <!-- AC:END -->

@@ -203,11 +203,16 @@
   font-weight: 600;
 }
 
+/* Review's project picker reads exactly like the other pages' project select (ARTSV-30). */
 :root.theme-reader .as-topbar .as-project-trigger {
-  background: var(--color-paper-2);
-  border-color: var(--color-rule);
+  background: transparent;
+  border-color: var(--color-muted);
   border-radius: 6px;
   color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 400;
+  height: 28px;
+  padding: 0 10px;
 }
 
 /* Page titles and section headings: only the page title takes the serif

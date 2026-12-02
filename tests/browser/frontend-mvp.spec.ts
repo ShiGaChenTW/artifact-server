@@ -1591,7 +1591,7 @@ test.describe("Artifact Server frontend MVP", () => {
 
       await fixture.page.goto(`${fixture.server.baseUrl}/projects`);
       await expect(fixture.page).toHaveURL(/\/review\/settings\/projects$/u);
-      await expect(fixture.page.getByRole("heading", {name: "Projects"})).toBeVisible();
+      await expect(fixture.page.getByRole("heading", {level: 1, name: "Projects"})).toBeVisible();
       const defaultProjectRow = fixture.page.getByRole("row").filter({hasText: "Default"});
       await defaultProjectRow.getByRole("link", {name: "Settings"}).click();
       await expect(fixture.page.getByRole("heading", {name: "Project identity"})).toBeVisible();

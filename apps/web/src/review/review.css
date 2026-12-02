@@ -3674,52 +3674,22 @@ body:has(.as-settings),
   z-index: 20;
 }
 
-/* One column under a tab row: six destinations do not earn a sidebar. */
+/* Settings sits in the same frame as Home and Files (ARTSV-31): the page
+   head with the area title and its tabs, then the content, on one 24px gutter. */
 .as-settings__layout {
   display: grid;
-  gap: var(--space-lg);
+  gap: 20px;
   grid-template-columns: minmax(0, 1fr);
   margin: 0 auto;
-  max-width: 72rem;
+  max-width: 1440px;
   min-width: 0;
-  padding: var(--space-lg) var(--space-lg) var(--space-3xl);
+  padding: 0 24px 40px;
 }
 
+/* Six destinations: the tab row scrolls when it does not fit, and its edge fades to say so. */
 .as-settings__nav {
-  border-bottom: 1px solid var(--color-rule);
-  display: flex;
-  gap: var(--space-2xs);
-  overflow-x: auto;
-  scrollbar-width: none;
-  /* The row scrolls when its tabs do not fit; the fading edge says so. */
   mask-image: linear-gradient(to right, var(--color-ink) calc(100% - 1.5rem), transparent);
   padding-right: 1.5rem;
-}
-
-.as-settings__nav > p {
-  display: none;
-}
-
-.as-settings__nav > a {
-  border-bottom: 2px solid transparent;
-  color: var(--color-muted);
-  flex: 0 0 auto;
-  font-size: var(--text-sm);
-  font-weight: 500;
-  margin-bottom: -1px;
-  padding: var(--space-xs) var(--space-sm);
-  text-decoration: none;
-  transition: color var(--dur-micro) var(--ease-out);
-  white-space: nowrap;
-}
-
-.as-settings__nav > a:hover {
-  color: var(--color-ink);
-}
-
-.as-settings__nav > a[data-active="true"] {
-  border-bottom-color: var(--color-accent);
-  color: var(--color-ink);
 }
 
 .as-settings__content {
@@ -3954,9 +3924,6 @@ body:has(.as-settings),
 }
 
 @media (max-width: 720px) {
-  .as-settings__layout {
-    padding: var(--space-md) var(--space-md) var(--space-2xl);
-  }
 
 
   .as-button {
@@ -4603,20 +4570,32 @@ body:has(.as-settings),
   min-width: 0;
 }
 
-/* Title bar: the artifact's name, its version, then the actions. */
+/* Title bar: the artifact's name, its version, then the actions. It is
+   Review's page head (ARTSV-31): the same height, gutter, title and inset
+   rule as Home, Files and Settings, holding Review's controls instead of tabs. */
 .as-titlebar {
   align-items: center;
-  background: var(--color-paper);
-  border-bottom: 1px solid var(--color-rule);
+  background:
+    linear-gradient(var(--color-rule), var(--color-rule)) center bottom / calc(100% - 48px) 1px no-repeat,
+    var(--color-paper);
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+  min-height: 57px;
   min-width: 0;
-  padding: 8px 12px 8px 16px;
+  padding: 12px 24px 11px;
+}
+
+.as-titlebar .as-bar-button {
+  height: 32px;
+}
+
+.as-titlebar .as-segmented .as-bar-button {
+  height: 26px;
 }
 
 .as-titlebar h1 {
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 600;
   letter-spacing: 0;
   line-height: 1.4;
@@ -5118,7 +5097,9 @@ body:has(.as-settings),
   }
 
   .as-titlebar {
+    background-size: calc(100% - 24px) 1px, auto;
     gap: 8px;
+    min-height: 0;
     padding: 8px 12px;
   }
 
@@ -5164,7 +5145,8 @@ body:has(.as-settings),
     padding: 6px;
   }
 
-  .as-page__wrap {
+  .as-page__wrap,
+  .as-settings__layout {
     padding: 0 12px 32px;
   }
 }

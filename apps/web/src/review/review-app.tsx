@@ -75,6 +75,7 @@ import {ComparisonPreview} from "./comparison-preview.tsx";
 import {useCatalogOpenCounts} from "./use-catalog-open-counts.ts";
 import {reviewAppText} from "@/i18n/messages/review-app";
 import {readerText} from "@/i18n/messages/reader";
+import {descriptionText} from "@/i18n/messages/descriptions";
 import {AppTopBar, settingsLandingPath} from "./app-shell.tsx";
 import artifactServerAnimationUrl from "./assets/artifact-server.svg";
 import {
@@ -87,6 +88,7 @@ import type {ReviewOutlineEntry, ReviewAnchorRect} from "@/review-frame/protocol
 import {ReviewBoard, useReviewMode} from "./review-board.tsx";
 import {resizeText, useStoredWidth, WidthHandle, type WidthBounds} from "./resizable-width.tsx";
 import { ReviewPreview } from "./review-preview.tsx";
+import {ReviewInfoPanel} from "./review-info-panel.tsx";
 import {readReviewTheme, type ReviewTheme} from "./review-theme.ts";
 import {ReviewProjectPicker} from "./review-project-picker.tsx";
 import {
@@ -111,7 +113,7 @@ const DashboardPage = lazy(async () => ({
 type InspectorTab = "activity" | "compare" | "details" | "files" | "versions";
 /** A cleared comparison takes its tab with it; the Versions tab is where a new one starts. */
 const leaveClearedComparison = (tab: InspectorTab): InspectorTab => tab === "compare" ? "versions" : tab;
-type RightDrawer = "comments" | "version";
+type RightDrawer = "comments" | "info" | "version";
 type DrawerName = "catalog" | RightDrawer;
 type ArtifactListLoadResult = "failed" | "loaded" | "skipped";
 type CatalogCommentFilter = "all" | "with" | "without";
@@ -678,11 +680,13 @@ function ArtifactReview({
   const drawerTriggerRefs = {
     catalog: useRef<HTMLButtonElement>(null),
     comments: useRef<HTMLButtonElement>(null),
+    info: useRef<HTMLButtonElement>(null),
     version: useRef<HTMLButtonElement>(null),
   };
   const drawerHeadingRefs = {
     catalog: useRef<HTMLHeadingElement>(null),
     comments: useRef<HTMLHeadingElement>(null),
+    info: useRef<HTMLHeadingElement>(null),
     version: useRef<HTMLHeadingElement>(null),
   };
   // The desktop board shows comments beside the document until the reader
@@ -702,7 +706,8 @@ function ArtifactReview({
   const [opening, setOpening] = useState(false);
   const [focusMode, setFocusMode] = useState(initialLocation.view === "focus");
   const [focusCommentsOpen, setFocusCommentsOpen] = useState(false);
-  const boardCommentsVisible = reviewMode.annotate && boardWide && !focusMode && rightDrawer !== "version" && !boardCommentsDismissed;
+  const boardCommentsVisible = reviewMode.annotate && boardWide && !focusMode
+    && rightDrawer !== "version" && rightDrawer !== "info" && !boardCommentsDismissed;
   const commentsDrawerShown = rightDrawer === "comments" || boardCommentsVisible;
   const [focusControlsCollapsed, setFocusControlsCollapsed] = useState(true);
   const [initialFocusCollapse, setInitialFocusCollapse] = useState(true);
@@ -1233,6 +1238,16 @@ function ArtifactReview({
       ? {...item, artifact}
       : item));
   };
+  // The information panel polls while an agent request stands, so it needs a
+  // stable writer; this one only touches the records that carry the artifact.
+  const updateArtifactRecord = useCallback((artifact: ArtifactDetails["artifact"]): void => {
+    setDetails((current) => current?.artifact.id === artifact.id
+      ? {...current, artifact}
+      : current);
+    setItems((current) => current.map((item) => item.artifact.id === artifact.id
+      ? {...item, artifact}
+      : item));
+  }, []);
   const makeVersionCurrent = async (
     versionId: string,
     expectedCurrentVersionId: string,
@@ -1462,6 +1477,12 @@ function ArtifactReview({
         setDrawer("version", rightDrawer !== "version", true);
         return;
       }
+      // I opens the information panel with the file's descriptions (DSC-003).
+      if (key === "i" && !focusMode && foldersAvailable) {
+        event.preventDefault();
+        setDrawer("info", rightDrawer !== "info", true);
+        return;
+      }
 
       const direction = key === "j" || key === "arrowdown" || key === "arrowright"
         ? 1
@@ -1483,6 +1504,7 @@ function ArtifactReview({
     exitFocusMode,
     focusCommentsOpen,
     focusMode,
+    foldersAvailable,
     homeOpen,
     keyboardDialog,
     openKeyboardDialog,
@@ -1759,6 +1781,20 @@ function ArtifactReview({
               <kbd aria-hidden="true">V</kbd>
             </button>
           )}
+          {foldersAvailable ? (
+            <button
+              aria-controls="review-info-drawer"
+              aria-expanded={rightDrawer === "info"}
+              aria-keyshortcuts="I"
+              className="as-bar-button as-bar-button--line as-info-trigger"
+              onClick={() => toggleDrawer("info")}
+              ref={drawerTriggerRefs.info}
+              type="button"
+            >
+              {descriptionText.trigger}
+              <kbd aria-hidden="true">I</kbd>
+            </button>
+          ) : null}
           <span className="as-titlebar__grow" />
           <div aria-label={reviewAppText.focus.modeGroup} className="as-segmented" role="group">
             <button
@@ -2436,6 +2472,45 @@ function ArtifactReview({
                   )}
                 </div>
               </>
+            ) : null}
+          </aside>
+        )}
+        {focusMode || !foldersAvailable ? null : (
+          <aside
+            aria-labelledby="review-info-drawer-title"
+            className="as-drawer as-drawer--right as-inspector"
+            hidden={rightDrawer !== "info"}
+            id="review-info-drawer"
+          >
+            <header className="as-drawer__head">
+              <h2 id="review-info-drawer-title" ref={drawerHeadingRefs.info} tabIndex={-1}>
+                {descriptionText.panel.title}
+              </h2>
+              <IconButton
+                keyShortcuts="I"
+                label={descriptionText.panel.close}
+                onClick={() => setDrawer("info", false, true)}
+              >
+                <HugeiconsIcon icon={Cancel01Icon} strokeWidth={1.6} />
+              </IconButton>
+            </header>
+            {rightDrawer === "info" ? (
+              <div className="as-drawer__body as-inspector__body">
+                {details === null ? (
+                  <InlineState description={reviewAppText.inspector.nothingDescription} title={reviewAppText.inspector.nothingTitle} />
+                ) : (
+                  <ReviewInfoPanel
+                    artifact={details.artifact}
+                    canManage={canManageArtifacts}
+                    currentVersionNumber={details.current.version.number}
+                    key={details.artifact.id}
+                    onArtifactChanged={updateArtifactRecord}
+                    principal={session.principal}
+                    versionNumber={(versionId) =>
+                      versions.find((item) => item.version.id === versionId)?.version.number ?? null}
+                  />
+                )}
+              </div>
             ) : null}
           </aside>
         )}

@@ -2531,6 +2531,134 @@ body {
   gap: 0.4rem;
 }
 
+/* The information panel (DSC-003): the file's descriptions, their anchor
+ * version and author, the stale notice, the editor and the agent request.
+ * Fields reuse the tag editor's look. */
+.as-info-panel__field {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0 0 0.75rem;
+}
+
+.as-info-panel__field dt {
+  color: var(--as-muted);
+  font-size: var(--text-xs);
+}
+
+.as-info-panel__field dd {
+  color: var(--as-text);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.as-info-panel__name,
+.as-info-panel__short {
+  font-weight: 600;
+}
+
+.as-info-panel__long {
+  white-space: pre-wrap;
+}
+
+.as-info-panel__meta,
+.as-info-panel__hint,
+.as-info-panel__requested {
+  color: var(--as-muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  margin: 0;
+}
+
+.as-info-panel__requested {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0 1rem 1rem;
+}
+
+.as-info-panel__stale {
+  border: 1px solid var(--color-rule-2);
+  border-radius: var(--as-radius);
+  display: grid;
+  font-size: var(--text-xs);
+  gap: 0.5rem;
+  line-height: 1.45;
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.7rem;
+}
+
+.as-info-panel__stale p {
+  margin: 0;
+}
+
+.as-info-panel__actions,
+.as-info-panel__request {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+}
+
+.as-info-panel__request {
+  margin-top: 0;
+}
+
+.as-info-panel__notice {
+  color: var(--as-love);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  margin: 0;
+  padding: 0 1rem;
+}
+
+.as-info-panel__editor {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0 1rem 1rem;
+}
+
+.as-info-panel__editor label {
+  color: var(--as-muted);
+  font-size: var(--text-xs);
+  margin-top: 0.4rem;
+}
+
+.as-info-panel__editor input,
+.as-info-panel__editor textarea {
+  background: var(--as-canvas);
+  border: 1px solid var(--color-muted);
+  border-radius: var(--as-radius);
+  color: var(--as-text);
+  font: 0.875rem/1.45 var(--font-body);
+  outline: 2px solid transparent;
+  outline-offset: -3px;
+  padding: 0.4rem 0.55rem;
+  resize: vertical;
+  width: 100%;
+}
+
+.as-info-panel__editor input:focus-visible,
+.as-info-panel__editor textarea:focus-visible {
+  outline-color: var(--color-focus);
+}
+
+.as-info-panel__count {
+  color: var(--as-muted);
+  display: flex;
+  font-size: var(--text-xs);
+  gap: 0.5rem;
+  justify-content: space-between;
+  margin: 0;
+}
+
+.as-info-panel__count[data-over="true"] {
+  color: var(--as-love);
+}
+
 .as-comments {
   --as-comments-control-font-size: var(--text-xs);
   --as-comments-control-height: 1.75rem;
@@ -5357,6 +5485,37 @@ body:has(.as-settings),
   font-family: var(--font-outlier);
   font-size: var(--text-xs);
   margin-left: 8px;
+}
+
+/* The short description: a muted second line under the file name, one line
+ * cut with an ellipsis, with a small mark when it may be outdated (DSC-003). */
+.as-file-description {
+  align-items: baseline;
+  color: var(--color-muted);
+  display: flex;
+  font-size: var(--text-xs);
+  font-weight: 400;
+  gap: 6px;
+  margin-top: 2px;
+  max-width: 28rem;
+  min-width: 0;
+}
+
+.as-file-description__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-file-description__stale {
+  border: 1px solid var(--color-rule-2);
+  border-radius: var(--radius-pill);
+  flex-shrink: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  padding: 0 6px;
+  white-space: nowrap;
 }
 
 .as-files-version {

@@ -8,6 +8,7 @@ import {filesText} from "@/i18n/messages/files";
 import {folderText} from "@/i18n/messages/folders";
 import {formatBytes, formatRelativeTime, formatTimestamp} from "@/lib/presentation";
 import {homeTabHref, type HomeScope} from "../home/home-head.tsx";
+import {FileDescriptionLine} from "../review/file-description.tsx";
 import {visibleArtifactName} from "../review/review-folders.tsx";
 import {filesPath} from "../review/review-routes.ts";
 import {artifactReviewHref} from "./dashboard-format.ts";
@@ -96,6 +97,7 @@ export function ProjectFilesSection({
                     <a href={artifactReviewHref(item.projectId, item.id)} title={filesText.openInReview}>
                       {visibleArtifactName(item.name)}
                     </a>
+                    <FileDescriptionLine description={item.description} />
                   </TableCell>
                   {allProjects ? <TableCell>{projectName(item.projectId, item.projectName)}</TableCell> : null}
                   <TableCell><span className="as-files-version">v{item.currentVersionNumber}</span></TableCell>

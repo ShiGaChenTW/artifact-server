@@ -26,6 +26,7 @@ import {reviewAppText} from "@/i18n/messages/review-app";
 import {errorMessage, formatBytes, formatTimestamp, sourceFreshnessLabel} from "@/lib/presentation";
 import {HomeHead, readHomeScope, setHomeScopeQuery, writeHomeScope} from "../home/home-head.tsx";
 import {AppTopBar, TopBarProjectSelect} from "./app-shell.tsx";
+import {FileDescriptionLine} from "./file-description.tsx";
 import {FolderDestinationPicker, visibleArtifactName} from "./review-folders.tsx";
 import {filesPath, linkedFoldersPath} from "./review-routes.ts";
 
@@ -639,6 +640,7 @@ function FileTable({
                 {item.folderPath.length === 0 ? null : (
                   <span className="as-files-name__folder">{item.folderPath.map(({name}) => name).join("/")}</span>
                 )}
+                <FileDescriptionLine description={item.description} />
               </TableCell>
               {showProject
                 ? <TableCell className="as-files-col-project">{projectNames.get(item.projectId) ?? item.projectName}</TableCell>

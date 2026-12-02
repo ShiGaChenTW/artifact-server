@@ -10,8 +10,8 @@ instructions.
 
 ## Route the request
 
-- For publishing, updating, opening, sharing, commenting, tagging, comparing,
-  restoring an artifact version, or managing projects, read
+- For publishing, updating, opening, sharing, commenting, tagging, describing,
+  comparing, restoring an artifact version, or managing projects, read
   [artifact operations](references/artifact-operations.md). Read
   [target selection](references/target-selection.md) when the server or project
   is not already exact.
@@ -37,6 +37,16 @@ steps separate and state which installation is affected before changing it.
 - Keep public sharing off unless the user explicitly requests it.
 - Verify success from structured CLI, MCP, HTTP, or deployment health results.
   Never infer success from a command that merely started.
+
+## Describe what you publish
+
+When you publish a new file, give it a short description (what the file is,
+at most 30 characters, one line) and a long description (why it exists and what
+to look at, at most 200 characters), written in the language the user works in.
+When you publish a new version and the description no longer fits, update it.
+When a comment thread asks you to write a file's descriptions, write both, reply,
+and resolve the thread. Details are in
+[artifact operations](references/artifact-operations.md#descriptions).
 
 ## Report the result
 

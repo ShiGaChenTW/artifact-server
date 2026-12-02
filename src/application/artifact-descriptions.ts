@@ -1,17 +1,20 @@
 import {createHash} from "node:crypto";
-import {Context, DateTime, Effect, Layer} from "effect";
+import {Context, DateTime, Effect, Layer, Result} from "effect";
 
 import {
-  type ArtifactDescriptionChange, type ArtifactDescriptionView, maximumLongDescriptionLength,
+  type ArtifactDescriptionChange, type ArtifactDescriptionResult, type ArtifactDescriptionView,
+  maximumLongDescriptionLength,
   maximumShortDescriptionLength, type ShortDescription, viewArtifactDescription,
 } from "../core/descriptions.js";
 import {ArtifactRepositoryFailure, DescriptionFailure, isArtifactServerFailure} from "../core/errors.js";
 import type {Principal} from "../core/identity.js";
+import type {PublishedVersion} from "../core/model.js";
 import type {ArtifactDescriptionRepository, Clock} from "../core/ports.js";
 import {normalizeArtifactSearchText} from "./artifact-tags.js";
 import {AuthorizationService} from "./authorization.js";
 import {parseIdempotencyKey} from "./idempotency-key.js";
 import {ProjectManagementService} from "./project-management.js";
+import {type CommitStagedUploadCommand, StagedUploadService} from "./staged-upload.js";
 
 interface DescriptionWriteCommand {
   readonly principal: Principal;
@@ -140,6 +143,15 @@ function descriptionOperations(
     return yield* write(command, parseDescriptionChange(input));
   });
 
+  /**
+   * Refuse a description that could never be written, before a publication
+   * commits: description-unavailable without a store, invalid-description otherwise.
+   */
+  const validate = Effect.fn("ArtifactDescriptionService.validate")(function*(input: DescriptionTextInput) {
+    if (repository === undefined) return yield* unavailable();
+    return yield* parseDescriptionChange(input);
+  });
+
   /** Keep the text and move its anchor to the current version. */
   const confirm = Effect.fn("ArtifactDescriptionService.confirm")(function*(command: DescriptionWriteCommand) {
     return yield* write(command, Effect.succeed({kind: "confirm"}));
@@ -167,7 +179,55 @@ function descriptionOperations(
     return views;
   });
 
-  return {set, confirm, read};
+  return {set, confirm, read, validate};
+}
+
+/** A publication and, when one was supplied, the outcome of writing its description. */
+export interface DescribedPublication {
+  readonly published: PublishedVersion;
+  readonly description:
+    | {readonly kind: "none"}
+    | {readonly kind: "written"; readonly result: ArtifactDescriptionResult}
+    | {readonly kind: "failed"; readonly failure: Error};
+}
+
+/**
+ * Commit a staged upload with an optional description (file-descriptions-spec.md section 3).
+ * The description is validated before anything is committed, then written anchored
+ * to the new version. A write that fails after the commit leaves the version
+ * published and is reported beside it. A replayed commit replays the description
+ * write too, because its key is derived from the commit's key.
+ */
+export const commitUploadWithDescription = Effect.fn("commitUploadWithDescription")(function*(
+  command: CommitStagedUploadCommand,
+  description: DescriptionTextInput | undefined,
+) {
+  const uploads = yield* StagedUploadService;
+  if (description === undefined) {
+    const published = yield* uploads.commitUpload(command);
+    return {published, description: {kind: "none"}} satisfies DescribedPublication;
+  }
+  const descriptions = yield* ArtifactDescriptionService;
+  yield* descriptions.validate(description);
+  const published = yield* uploads.commitUpload(command);
+  const outcome = yield* Effect.result(descriptions.set({
+    principal: command.principal,
+    projectId: published.version.projectId,
+    artifactId: published.artifact.id,
+    expectedCurrentVersionId: published.version.id,
+    idempotencyKey: publicationDescriptionKey(command.idempotencyKey),
+  }, description));
+  return {
+    published,
+    description: Result.isSuccess(outcome)
+      ? {kind: "written", result: outcome.success}
+      : {kind: "failed", failure: outcome.failure},
+  } satisfies DescribedPublication;
+});
+
+/** A description key that cannot collide with a key a caller chose for another write. */
+function publicationDescriptionKey(commitKey: string): string {
+  return `publish-description:${createHash("sha256").update(commitKey).digest("hex")}`;
 }
 
 function unavailable(): DescriptionFailure {

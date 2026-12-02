@@ -130,6 +130,14 @@ const versionSchema = Schema.Struct({
   projectId: Schema.String,
   routingMode: Schema.Literals(["static", "spa"]),
 });
+const descriptionSchema = Schema.Struct({
+  short: Schema.NullOr(Schema.String),
+  long: Schema.NullOr(Schema.String),
+  versionId: Schema.String,
+  authorPrincipalId: Schema.String,
+  updatedAt: Schema.String,
+  stale: Schema.Boolean,
+});
 const publishResponseSchema = Schema.Struct({
   artifact: artifactSchema,
   links: Schema.Struct({
@@ -139,6 +147,8 @@ const publishResponseSchema = Schema.Struct({
   }),
   replayed: Schema.Boolean,
   version: versionSchema,
+  description: Schema.optionalKey(Schema.NullOr(descriptionSchema)),
+  descriptionError: Schema.optionalKey(Schema.Struct({code: Schema.String, message: Schema.String})),
 });
 const createUploadResponseSchema = Schema.Struct({
   commitUrl: Schema.URLFromString,
@@ -233,8 +243,15 @@ export type FilePublicationTarget =
     readonly kind: "new_version";
   };
 
+/** Descriptions written with a publication; an omitted field keeps the stored text. */
+export interface FilePublicationDescription {
+  readonly short?: string;
+  readonly long?: string;
+}
+
 /** One user-facing file or directory publication request. */
 export interface FilePublicationCommand {
+  readonly description?: FilePublicationDescription;
   readonly entryPath?: string;
   readonly idempotencyKey: string;
   readonly inputPath: string;
@@ -275,11 +292,27 @@ interface PreparedPublication {
  * the identity of a retry without retaining local paths or file bytes.
  */
 export interface PreparedFilePublication {
+  readonly description?: FilePublicationDescription;
   readonly operationDigest: string;
   readonly operationScopeDigest: string;
   readonly publication: PreparedPublication;
   readonly projectId?: string;
   readonly target: CommitPublicationTarget;
+}
+
+/** Everything that makes two publication attempts the same operation. */
+interface PublicationOperationIdentity {
+  readonly entryPath: string;
+  readonly files: readonly {
+    readonly mediaType: string;
+    readonly path: string;
+    readonly sha256: string;
+    readonly size: number;
+  }[];
+  readonly projectId: string | null;
+  readonly routingMode: "spa" | "static";
+  readonly target: CommitPublicationTarget;
+  description?: FilePublicationDescription;
 }
 
 interface CreateUploadRequestBody {
@@ -308,6 +341,7 @@ type CommitPublicationTarget =
   };
 
 interface CommitUploadRequestBody {
+  readonly description?: FilePublicationDescription;
   readonly target: CommitPublicationTarget;
 }
 
@@ -355,7 +389,7 @@ export const prepareFilePublication = Effect.fn(
     routingMode: publication.routingMode,
     target,
   })).digest("hex");
-  const operationDigest = createHash("sha256").update(JSON.stringify({
+  const operationIdentity: PublicationOperationIdentity = {
     entryPath: publication.entryPath,
     files: publication.files.map((file) => ({
       mediaType: file.mediaType,
@@ -366,8 +400,11 @@ export const prepareFilePublication = Effect.fn(
     projectId: command.projectId ?? null,
     routingMode: publication.routingMode,
     target,
-  })).digest("hex");
-  return command.projectId === undefined
+  };
+  // Added only when present, so a publication without a description keeps its digest.
+  if (command.description !== undefined) operationIdentity.description = command.description;
+  const operationDigest = createHash("sha256").update(JSON.stringify(operationIdentity)).digest("hex");
+  const prepared: PreparedFilePublication = command.projectId === undefined
     ? {operationDigest, operationScopeDigest, publication, target}
     : {
       operationDigest,
@@ -376,6 +413,7 @@ export const prepareFilePublication = Effect.fn(
       publication,
       target,
     };
+  return command.description === undefined ? prepared : {...prepared, description: command.description};
 });
 
 /** Publish one previously validated local snapshot with a durable operation key. */
@@ -412,7 +450,9 @@ export const publishPreparedPath = Effect.fn(
     return yield* commitUpload(
       config.apiToken,
       idempotencyKey,
-      prepared.target,
+      prepared.description === undefined
+        ? {target: prepared.target}
+        : {description: prepared.description, target: prepared.target},
       upload.commitUrl,
     );
 });
@@ -861,7 +901,7 @@ const commitUpload = Effect.fn("FilePublicationClient.commitUpload")(
   function*(
     apiToken: Redacted.Redacted,
     idempotencyKey: string,
-    target: CommitPublicationTarget,
+    body: CommitUploadRequestBody,
     commitUrl: URL,
   ): Effect.fn.Return<
     FilePublicationResult,
@@ -873,7 +913,7 @@ const commitUpload = Effect.fn("FilePublicationClient.commitUpload")(
         HttpClientRequest.setHeader("Idempotency-Key", idempotencyKey),
       ),
       apiToken,
-      {target},
+      body,
       "commit_upload",
     );
     return yield* executeJson(request, publishResponseSchema, "commit_upload");

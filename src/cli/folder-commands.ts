@@ -20,6 +20,27 @@ interface PlacementOptions extends FolderOptions {
   readonly expectedCurrentVersion?: string;
 }
 
+interface DescribeOptions extends FolderOptions {
+  readonly expectedCurrentVersion?: string;
+  readonly short?: string;
+  readonly long?: string;
+  readonly clearShort?: boolean;
+  readonly clearLong?: boolean;
+  readonly confirm?: boolean;
+}
+
+/** Texts a describe sends: an omitted field keeps the stored text, null clears it. */
+interface DescriptionTexts {
+  short?: string | null;
+  long?: string | null;
+}
+
+/** The `PUT .../description` and `POST .../description/confirm` bodies. */
+interface DescriptionRequest extends DescriptionTexts {
+  readonly expectedCurrentVersionId: string;
+  readonly idempotencyKey: string;
+}
+
 const projectsSchema = z.object({
   projects: z.array(z.object({id: z.string(), archivedAt: z.string().nullable()})),
 });
@@ -28,6 +49,7 @@ const folderLookupPage = z.object({
   nextCursor: z.string().nullable(),
 });
 const failureSchema = z.object({error: z.object({code: z.string(), message: z.string()})});
+const artifactCurrentVersion = z.object({artifact: z.object({currentVersionId: z.string()})});
 
 export function configureFolderCommands(program: Command, profileDirectory: string): void {
   const configure = (name: string, description: string) => program.command(name)
@@ -102,6 +124,40 @@ export function configureFolderCommands(program: Command, profileDirectory: stri
       }
     });
 
+  configure("describe", "Write, clear, or confirm an artifact's short and long descriptions. No version is created.")
+    .argument("<artifact-id>")
+    .option("--short <text>", "what the file is: 1-30 characters on one line, shown in file lists")
+    .option("--long <text>", "why it exists and what to look at: 1-200 characters, shown in Review")
+    .option("--clear-short", "remove the short description")
+    .option("--clear-long", "remove the long description")
+    .option("--confirm", "keep the text and mark it as still fitting the current version")
+    .option("--expected-current-version <id>", "version the text describes; defaults to the artifact's current version")
+    .option("--idempotency-key <key>", "reuse this key when retrying")
+    .addHelpText("after", [
+      "",
+      "Omitted texts stay as they are. Over-limit text is refused, never truncated.",
+      "Examples:",
+      "  artifactserver describe art_123 --short \"Q3 revenue summary\" --long \"Board deck source; check slide 4.\"",
+      "  artifactserver describe art_123 --clear-long",
+      "  artifactserver describe art_123 --confirm",
+    ].join("\n"))
+    .action(async (id: string, options: DescribeOptions) => {
+      const change = describeChange(options);
+      const {connection, projectId} = await folderConnection(options);
+      const route = `/api/v1/artifacts/${encodeURIComponent(id)}`;
+      const query = new URLSearchParams({projectId});
+      const expectedCurrentVersionId = options.expectedCurrentVersion
+        ?? artifactCurrentVersion.parse(await request(connection, `${route}?${query}`)).artifact.currentVersionId;
+      const body: DescriptionRequest = {
+        ...change, expectedCurrentVersionId, idempotencyKey: options.idempotencyKey ?? randomUUID(),
+      };
+      await printRequest(connection, `${route}/description${change === null ? "/confirm" : ""}?${query}`, {
+        method: change === null ? "POST" : "PUT",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(body),
+      });
+    });
+
   configure("rmdir", "Move a folder and its contents to the trash.")
     .argument("<folder-id>")
     .requiredOption("--expected-revision <number>", "revision returned by ls")
@@ -167,6 +223,25 @@ export function configureFolderCommands(program: Command, profileDirectory: stri
       const {connection, projectId} = await folderConnection(options);
       await printRequest(connection, trashPath(projectId, id, "purge"), mutation(options, "POST", {confirm: options.confirm}));
     });
+}
+
+/** The texts a describe sets or clears, or null for a confirm. */
+function describeChange(options: DescribeOptions): DescriptionTexts | null {
+  const short = options.clearShort === true ? null : options.short;
+  const long = options.clearLong === true ? null : options.long;
+  if (options.clearShort === true && options.short !== undefined) throw new Error("Pass --short or --clear-short, not both.");
+  if (options.clearLong === true && options.long !== undefined) throw new Error("Pass --long or --clear-long, not both.");
+  if (options.confirm === true) {
+    if (short !== undefined || long !== undefined) throw new Error("--confirm keeps the text; do not combine it with --short, --long, or --clear-*.");
+    return null;
+  }
+  if (short === undefined && long === undefined) {
+    throw new Error("Pass --short, --long, --clear-short, --clear-long, or --confirm.");
+  }
+  const change: DescriptionTexts = {};
+  if (short !== undefined) change.short = short;
+  if (long !== undefined) change.long = long;
+  return change;
 }
 
 function trashPath(projectId: string, id: string, operation: "recover" | "purge"): string {

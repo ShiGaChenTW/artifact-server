@@ -1,4 +1,11 @@
 import {ArtifactPlacementService, FolderService} from "../application/folders.js";
+import {
+  ArtifactDescriptionService, commitUploadWithDescription, type DescribedArtifact,
+} from "../application/artifact-descriptions.js";
+import {maximumLongDescriptionLength, maximumShortDescriptionLength} from "../core/descriptions.js";
+import {
+  descriptionResponse, publicationDescriptionFields, withDescription, withNestedDescriptions,
+} from "../http/description-protocol.js";
 import type {ArtifactLocation} from "../core/folders.js";
 import {TrashService} from "../application/trash.js";
 import {FileCatalogService} from "../application/file-catalog.js";
@@ -145,6 +152,23 @@ const versionIdSchema = z.string().min(1).max(200);
 const idempotencyKeySchema = z.string().min(16).max(200);
 const expectedVersionSchema = z.string().min(1).max(200);
 const tagSchema = z.string().min(1).max(200);
+/** A description as every artifact read returns it (file-descriptions-spec.md section 2). */
+const descriptionViewSchema = z.object({
+  short: z.string().nullable(),
+  long: z.string().nullable(),
+  versionId: z.string(),
+  authorPrincipalId: z.string(),
+  updatedAt: z.string(),
+  stale: z.boolean(),
+}).strict();
+/** Present only where descriptions are stored; null when the artifact has none. */
+const artifactDescriptionField = descriptionViewSchema.nullable().optional();
+/** Raw text bounded for transport; the description service counts graphemes and names the real limit. */
+const descriptionTextSchema = z.string().max(4_000).nullable().optional();
+const publicationDescriptionSchema = z.object({
+  short: descriptionTextSchema,
+  long: descriptionTextSchema,
+}).strict();
 const declaredFileSchema = z.object({
   mediaType: z.string().trim().min(1).max(200),
   path: z.string().min(1).max(1_024),
@@ -163,6 +187,7 @@ const artifactRecordSchema = z.object({
   name: z.string(),
   projectId: z.string(),
   tags: z.array(z.string()),
+  description: artifactDescriptionField,
 }).strict();
 const folderRecordSchema = z.object({
   id: folderIdSchema,
@@ -242,6 +267,10 @@ const artifactStateSchema = z.object({
 }).strict();
 const publishedVersionSchema = artifactStateSchema.extend({
   links: z.object({artifact: z.url(), review: z.url(), version: z.url()}).strict(),
+}).strict();
+const describedPublicationSchema = publishedVersionSchema.extend({
+  description: descriptionViewSchema.nullable().optional(),
+  descriptionError: z.object({code: z.string(), message: z.string()}).strict().optional(),
 }).strict();
 const linkPathSchema = z.string().min(1).max(4_096);
 const sha256Schema = z.string().regex(/^[a-f0-9]{64}$/u);
@@ -431,6 +460,8 @@ export interface ArtifactMcpServerDependencies {
   /** Advertises and enables the local linked-folder tools. */
   readonly linkedFolders?: boolean;
   readonly folders?: boolean;
+  /** Advertises and enables the description tools; true only where the description store is wired. */
+  readonly descriptions?: boolean;
   readonly trash?: boolean;
   readonly mode: "local" | "remote";
   readonly requestId: string;
@@ -658,6 +689,11 @@ export function createArtifactMcpServer(
         linkedArtifacts: z.object({available: z.boolean()}),
         linkedFolders: z.object({available: z.boolean()}),
         folders: z.object({available: z.boolean()}),
+        descriptions: z.object({
+          available: z.boolean(),
+          maximumShortCharacters: z.number().int(),
+          maximumLongCharacters: z.number().int(),
+        }),
         crossProjectMove: z.object({available: z.boolean()}),
         trash: z.object({available: z.boolean(), purge: z.literal("human-only")}),
         fileOverview: z.object({available: z.boolean(), maximumPageSize: z.number().int()}),
@@ -682,6 +718,7 @@ export function createArtifactMcpServer(
           dependencies.gitHistory,
           dependencies.folders === true,
           dependencies.trash === true,
+          dependencies.descriptions === true,
         ),
         linkedFolders: {available: linkedFoldersAvailable},
       },
@@ -915,6 +952,12 @@ export function createArtifactMcpServer(
     ),
   );
 
+  /** Descriptions of the artifacts a read shows; null where the deployment stores none, so the field is left out. */
+  const readDescriptions = (artifacts: readonly DescribedArtifact[]) => runMcpApplicationEffect(
+    dependencies,
+    ArtifactDescriptionService.use((service) => service.read({principal: identity.principal, artifacts})),
+  );
+
   const folderWriteFields = {projectId: optionalProjectIdSchema, idempotencyKey: idempotencyKeySchema};
   const artifactPlacementFields = {...folderWriteFields, artifactId: artifactIdSchema};
 
@@ -948,7 +991,9 @@ export function createArtifactMcpServer(
     const page = await runMcpApplicationEffect(dependencies, FolderService.use(
       (service) => service.list({...input, principal: identity.principal, cursor: decodeFolderCursor(cursor)}),
     ));
-    return folderContentsResponse(applicationUrl, page);
+    const response = folderContentsResponse(applicationUrl, page);
+    const descriptions = await readDescriptions(page.artifacts);
+    return {...response, artifacts: withNestedDescriptions(response.artifacts, descriptions)};
   }));
 
   registerNudgedTool("folder_create", {
@@ -1128,6 +1173,7 @@ export function createArtifactMcpServer(
     linked: z.enum(["in-sync", "modified", "missing", "unreadable"]).nullable(),
     createdAt: z.string(),
     updatedAt: z.string(),
+    description: artifactDescriptionField,
   });
   const countSchema = z.number().int().nonnegative();
 
@@ -1153,10 +1199,11 @@ export function createArtifactMcpServer(
     const page = filePageResponse(await runMcpApplicationEffect(dependencies, FileCatalogService.use(
       (service) => service.list(command),
     )));
+    const descriptions = await readDescriptions(page.items);
     const facets = includeFacets
       ? await runMcpApplicationEffect(dependencies, FileCatalogService.use((service) => service.facets(command)))
       : null;
-    return {...page, facets};
+    return {...page, items: page.items.map((item) => withDescription(item, descriptions)), facets};
   }));
 
   registerNudgedTool("batch_apply", {
@@ -1214,6 +1261,7 @@ export function createArtifactMcpServer(
           projectId: z.string(),
           tags: z.array(z.string()),
           versionCount: z.number().int().positive(),
+          description: artifactDescriptionField,
         })),
         nextCursor: z.string().nullable(),
       }),
@@ -1233,8 +1281,9 @@ export function createArtifactMcpServer(
           })
         ),
       );
+      const descriptions = await readDescriptions(page.items);
       return {
-        artifacts: page.items.map((artifact) => ({
+        artifacts: page.items.map((artifact) => withDescription({
           accessSetting: artifact.accessSetting,
           browserUrl: artifactBrowserUrl(applicationUrl, artifact.id),
           createdAt: artifact.createdAt,
@@ -1244,7 +1293,7 @@ export function createArtifactMcpServer(
           projectId: artifact.projectId,
           tags: [...artifact.tags],
           versionCount: artifact.versionCount,
-        })),
+        }, descriptions)),
         nextCursor: encodePageCursor(page.nextCursor),
       };
     }),
@@ -1294,8 +1343,9 @@ export function createArtifactMcpServer(
           })
         ),
       );
+      const descriptions = await readDescriptions([details.artifact]);
       return {
-        artifact: details.artifact,
+        artifact: withDescription(details.artifact, descriptions),
         current: versionProjection(
           applicationUrl,
           dependencies.contentDomain,
@@ -1592,7 +1642,9 @@ export function createArtifactMcpServer(
     {
       title: "Commit an uploaded version",
       description:
-        "After every upload-plan URL has received its exact file bytes, commit the upload as a new artifact or an optimistic new version. Returns a durable review URL for the exact version; give that URL to the user first. Retrying the same idempotency key and input returns the original result.",
+        "After every upload-plan URL has received its exact file bytes, commit the upload as a new artifact or an optimistic new version. Returns a durable review URL for the exact version; give that URL to the user first. Retrying the same idempotency key and input returns the original result. " +
+        `Where artifact_capabilities reports descriptions available, pass description {short, long}: short says what the file is (1–${maximumShortDescriptionLength} characters, one line), long says why it exists and what to look at (1–${maximumLongDescriptionLength} characters), in the user's language. ` +
+        "An invalid description refuses the publication before anything is committed; if saving it fails after the commit, the version stays published and descriptionError says why.",
       inputSchema: z.object({
         idempotencyKey: idempotencyKeySchema,
         projectId: optionalProjectIdSchema,
@@ -1612,29 +1664,31 @@ export function createArtifactMcpServer(
           }).strict(),
         ]),
         uploadId: z.string().min(1).max(200),
+        description: publicationDescriptionSchema.optional(),
       }).strict(),
-      outputSchema: publishedVersionSchema,
+      outputSchema: describedPublicationSchema,
       annotations: idempotentWriteAnnotations,
     },
-    async ({idempotencyKey, projectId, target, uploadId}) => toolResult(async () => {
-      const published = await runMcpApplicationEffect(
+    async ({description, idempotencyKey, projectId, target, uploadId}) => toolResult(async () => {
+      const {published, description: outcome} = await runMcpApplicationEffect(
         dependencies,
-        StagedUploadService.use((uploads) =>
-          uploads.commitUpload({
-            idempotencyKey,
-            principal: identity.principal,
-            projectId,
-            target,
-            uploadId,
-          })
+        commitUploadWithDescription({
+          idempotencyKey,
+          principal: identity.principal,
+          projectId,
+          target,
+          uploadId,
+        }, description),
+      );
+      return {
+        ...publishedVersionProjection(
+          applicationUrl,
+          dependencies.contentDomain,
+          published,
         ),
-      );
-      return publishedVersionProjection(
-        applicationUrl,
-        dependencies.contentDomain,
-        published,
-      );
-    }, publicationSummary),
+        ...publicationDescriptionFields(outcome),
+      };
+    }, describedPublicationSummary),
   );
 
   registerNudgedTool(
@@ -1712,6 +1766,64 @@ export function createArtifactMcpServer(
       };
     }),
   );
+
+  if (dependencies.descriptions === true) {
+    const descriptionWriteFields = {
+      artifactId: artifactIdSchema,
+      expectedCurrentVersionId: expectedVersionSchema,
+      idempotencyKey: idempotencyKeySchema,
+      projectId: optionalProjectIdSchema,
+    };
+    const descriptionWriteResult = z.object({
+      artifactId: z.string(),
+      description: descriptionViewSchema.nullable(),
+    }).strict();
+
+    registerNudgedTool(
+      "artifact_set_description",
+      {
+        title: "Write an artifact's descriptions",
+        description:
+          `Write what a file is for. short says what the file is (1–${maximumShortDescriptionLength} characters, one line) and appears under its name in file lists; ` +
+          `long says why it exists and what to look at (1–${maximumLongDescriptionLength} characters, line breaks allowed) and appears in Review's information panel. ` +
+          "Write both in the language the user works in. Omit a field to keep it, pass null to clear it. " +
+          "Pass the artifact's current version ID as expectedCurrentVersionId; the text is anchored to that version. Over-limit text is refused, never truncated. No version is created.",
+        inputSchema: z.object({
+          ...descriptionWriteFields,
+          short: descriptionTextSchema,
+          long: descriptionTextSchema,
+        }).strict(),
+        outputSchema: descriptionWriteResult,
+        annotations: idempotentWriteAnnotations,
+      },
+      async ({short, long, ...command}) => toolResult(async () => {
+        const result = await runMcpApplicationEffect(dependencies, ArtifactDescriptionService.use(
+          (service) => service.set({...command, principal: identity.principal}, {short, long}),
+        ));
+        return {artifactId: result.artifactId, description: descriptionResponse(result.description)};
+      }),
+    );
+
+    registerNudgedTool(
+      "artifact_confirm_description",
+      {
+        title: "Confirm an artifact's descriptions still fit",
+        description:
+          "Keep an out-of-date (stale) description and anchor it to the artifact's current version. " +
+          "Use it only when the text still describes the current version; otherwise call artifact_set_description. " +
+          "Refused with DESCRIPTION_MISSING when the artifact has no description.",
+        inputSchema: z.object(descriptionWriteFields).strict(),
+        outputSchema: descriptionWriteResult,
+        annotations: idempotentWriteAnnotations,
+      },
+      async (command) => toolResult(async () => {
+        const result = await runMcpApplicationEffect(dependencies, ArtifactDescriptionService.use(
+          (service) => service.confirm({...command, principal: identity.principal}),
+        ));
+        return {artifactId: result.artifactId, description: descriptionResponse(result.description)};
+      }),
+    );
+  }
 
   registerNudgedTool(
     "artifact_restore_version",
@@ -2808,11 +2920,17 @@ function capabilities(
   gitHistory: GitHistoryCapability,
   folders: boolean,
   trash: boolean,
+  descriptions: boolean,
 ) {
   return {
     gitHistory,
     linkedArtifacts: {available: linkedArtifacts},
     folders: {available: folders},
+    descriptions: {
+      available: descriptions,
+      maximumShortCharacters: maximumShortDescriptionLength,
+      maximumLongCharacters: maximumLongDescriptionLength,
+    },
     crossProjectMove: {available: folders},
     trash: {available: trash, purge: "human-only" as const},
     fileOverview: {available: folders, maximumPageSize: maximumFilePageSize},
@@ -3184,6 +3302,16 @@ function successResult<Value extends object>(value: Value, summary?: string) {
     }],
     structuredContent: value,
   };
+}
+
+/** The publication summary, plus why a supplied description was not saved. */
+function describedPublicationSummary(published: Parameters<typeof publicationSummary>[0] & {
+  readonly descriptionError?: {readonly code: string; readonly message: string};
+}): string {
+  const summary = publicationSummary(published);
+  return published.descriptionError === undefined
+    ? summary
+    : `${summary}\nThe version is published, but its description was not saved (${published.descriptionError.code}): ${published.descriptionError.message}`;
 }
 
 function publicationSummary(published: {

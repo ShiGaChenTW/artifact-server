@@ -132,11 +132,14 @@ opens its raw immutable content. Agents give people the Review URL.
 | Artifacts | `artifact_list`, `artifact_get`, `artifact_open`, `artifact_version_list`, `artifact_diff` |
 | Publication | `artifact_create_upload`, `artifact_commit_upload` |
 | Management | `artifact_set_visibility`, `artifact_set_tags`, `artifact_restore_version`, `artifact_delete` |
+| Descriptions | `artifact_set_description`, `artifact_confirm_description` |
 | Comments | `comment_list`, `comment_get`, `comment_create`, `comment_reply`, `comment_update`, `comment_resolve`, `comment_delete` |
 | Review dispatch | `dispatch_inbox`: claim review bundles sent to this agent from the review UI |
 | Git history planning | `project_git_history_status`, `project_git_history_estimate` |
 
 Linked-artifact tools remain in the tool list on every deployment. They return `CAPABILITY_UNAVAILABLE` when the deployment does not enable linked artifacts.
+
+Description tools appear only where the deployment stores file descriptions, and `artifact_capabilities` then reports `descriptions.available` with the limits: a short description of up to 30 characters on one line and a long description of up to 200. `artifact_commit_upload` also accepts an optional `description: {short, long}`, checked before the version commits.
 
 `project_set_git_history` enables one project after an authorized caller approves a fresh estimate. Provider settings alone copy nothing.
 

@@ -381,6 +381,7 @@ export async function createLocalRuntime(
       linkedArtifacts: linkedFilesEnabled,
       linkedFolders: linkedFoldersEnabled,
       folders: foldersAvailable,
+      descriptions: applicationAdapters.descriptions !== undefined,
       trash: foldersAvailable,
       trustedApplicationOrigin: config.applicationOrigin ?? null,
       webAssets: createNodeWebAssetStore(config.webAssetsRoot),

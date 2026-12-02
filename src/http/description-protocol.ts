@@ -1,6 +1,9 @@
 import {z} from "zod";
 
+import type {DescribedPublication} from "../application/artifact-descriptions.js";
 import type {ArtifactDescriptionView} from "../core/descriptions.js";
+import {isArtifactServerFailure} from "../core/errors.js";
+import {artifactServerFailureResponse} from "./artifact-http-failure.js";
 
 const writeFields = {
   projectId: z.string().trim().min(1).max(200).optional(),
@@ -17,6 +20,9 @@ export const setDescriptionSchema = z.object({
   short: descriptionText,
   long: descriptionText,
 }).strict();
+
+/** The optional `description` of a publication commit; omitted fields stay as they are. */
+export const publishDescriptionSchema = z.object({short: descriptionText, long: descriptionText}).strict();
 
 /** `POST /api/v1/artifacts/:artifactId/description/confirm`. */
 export const confirmDescriptionSchema = z.object(writeFields).strict();
@@ -49,4 +55,18 @@ export function withNestedDescriptions<Item extends {readonly artifact: {readonl
   descriptions: Descriptions,
 ) {
   return items.map((item) => ({...item, artifact: withDescription(item.artifact, descriptions)}));
+}
+
+/**
+ * The description fields a publication response adds: `description` once it was
+ * written, `descriptionError` when the write failed after the version committed,
+ * and nothing when the publication supplied none.
+ */
+export function publicationDescriptionFields(outcome: DescribedPublication["description"]) {
+  if (outcome.kind === "none") return {};
+  if (outcome.kind === "written") return {description: descriptionResponse(outcome.result.description)};
+  const projection = isArtifactServerFailure(outcome.failure)
+    ? artifactServerFailureResponse(outcome.failure)
+    : {code: "INTERNAL_ERROR", message: "The description could not be saved."};
+  return {descriptionError: {code: projection.code, message: projection.message}};
 }

@@ -1,4 +1,5 @@
 import {randomUUID} from "node:crypto";
+import {writeFile} from "node:fs/promises";
 import path from "node:path";
 import {DatabaseSync} from "node:sqlite";
 
@@ -8,6 +9,7 @@ import {z} from "zod";
 
 import {parseLongDescription, parseShortDescription} from "../../src/application/artifact-descriptions.js";
 import {issueApiKey, signInAdministrator} from "../support/agent-dispatch.js";
+import {callTool, runCli, runCliFailure} from "../support/description-surfaces.js";
 import {publishNew, publishVersion, type PublishResponse} from "../support/publishing.js";
 import {
   apiHeaders, createTestInstallation, fetchVersion, removeTestInstallation, startTestServer,
@@ -110,6 +112,42 @@ describe("file descriptions", () => {
     expect(await detailDescription(artifact)).toBeNull();
     expect(dbSnapshot(["artifact_descriptions"])).toEqual({artifact_descriptions: []});
 
+    // MCP writes the record HTTP reads, and every MCP artifact read returns the same field.
+    const artifactId = artifact.artifact.id;
+    const viaMcp = await callTool(running(), installation.apiToken, "artifact_set_description", {
+      artifactId, expectedCurrentVersionId: artifact.version.id, idempotencyKey: randomUUID(),
+      short: "MCP short", long: "MCP long\nsecond line",
+    });
+    expect(viaMcp.isError).not.toBe(true);
+    const mcpDescription = writeResult.parse(viaMcp.structuredContent).description;
+    expect(mcpDescription).toMatchObject({short: "MCP short", long: "MCP long\nsecond line", versionId: artifact.version.id, stale: false});
+    expect(await detailDescription(artifact)).toEqual(mcpDescription);
+    const shown = {[artifactId]: mcpDescription, [neighbour.artifact.id]: null};
+    const mcpGet = detailResult.parse((await callTool(running(), installation.apiToken, "artifact_get", {artifactId})).structuredContent);
+    expect(mcpGet.artifact.description).toEqual(mcpDescription);
+    const mcpList = z.object({artifacts: z.array(describedSchema)}).loose()
+      .parse((await callTool(running(), installation.apiToken, "artifact_list", {})).structuredContent);
+    expect(Object.fromEntries(mcpList.artifacts.map(({id, description}) => [id, description]))).toEqual(shown);
+    const mcpFolder = nestedPage.parse((await callTool(running(), installation.apiToken, "folder_list", {})).structuredContent);
+    expect(Object.fromEntries(mcpFolder.artifacts.map(({artifact: item}) => [item.id, item.description]))).toEqual(shown);
+    const mcpFiles = filePage.parse((await callTool(running(), installation.apiToken, "file_search", {includeFacets: false})).structuredContent);
+    expect(Object.fromEntries(mcpFiles.items.map((item) => [item.id, item.description]))).toEqual(shown);
+    expect(await fileDescriptions("/api/v1/files")).toEqual(shown);
+
+    // The CLI changes one text, clears the other, and clears the record.
+    const tokenFile = path.join(installation.dataDirectory, "fixture.key");
+    await writeFile(tokenFile, installation.apiToken, {mode: 0o600});
+    const clearedLong = writeResult.parse(await runCli(running(), tokenFile, ["describe", artifactId, "--clear-long"]));
+    expect(clearedLong.description).toMatchObject({short: "MCP short", long: null, stale: false});
+    const viaCli = writeResult.parse(await runCli(running(), tokenFile, [
+      "describe", artifactId, "--short", "CLI short", "--long", "CLI long", "--expected-current-version", artifact.version.id,
+    ]));
+    expect(viaCli.description).toMatchObject({short: "CLI short", long: "CLI long", versionId: artifact.version.id, stale: false});
+    expect(await detailDescription(artifact)).toEqual(viaCli.description);
+    const clearedAll = writeResult.parse(await runCli(running(), tokenFile, ["describe", artifactId, "--clear-short", "--clear-long"]));
+    expect(clearedAll).toEqual({artifactId, description: null});
+    expect(dbSnapshot(["artifact_descriptions"])).toEqual({artifact_descriptions: []});
+
     expect(await (await request(`${route}/versions?projectId=${defaultProject}`)).json()).toEqual(versions);
     expect(dbSnapshot(["versions", "manifest_entries", "comment_threads", "artifact_tags", "actions"])).toEqual(unchanged);
     expect(await (await fetchVersion(running(), artifact.links.version)).text()).toBe(content);
@@ -178,6 +216,32 @@ describe("file descriptions", () => {
     await expect(reused.json()).resolves.toMatchObject({error: {code: "IDEMPOTENCY_CONFLICT"}});
     const reusedAsConfirm = await request(`${route}/description/confirm`, "POST", {...current, idempotencyKey: key});
     expect(reusedAsConfirm.status).toBe(409);
+
+    // MCP and the CLI refuse the same input and the same principal without a change.
+    const mcpRefusals = [
+      [installation.apiToken, {short: "a".repeat(31)}, "INVALID_DESCRIPTION"],
+      [installation.apiToken, {long: "bell\u0007character"}, "INVALID_DESCRIPTION"],
+      [reader, {short: "Reader"}, "AUTHORIZATION_DENIED"],
+    ] as const;
+    for (const [token, text, code] of mcpRefusals) {
+      // eslint-disable-next-line no-await-in-loop
+      const refusal = await callTool(running(), token, "artifact_set_description", {
+        artifactId: artifact.artifact.id, ...current, idempotencyKey: randomUUID(), ...text,
+      });
+      expect(refusal.isError).toBe(true);
+      expect(errorResult.parse(refusal.structuredContent).error.code).toBe(code);
+    }
+    const staleMcp = await callTool(running(), installation.apiToken, "artifact_set_description", {
+      artifactId: artifact.artifact.id, ...guard, idempotencyKey: randomUUID(), short: "Stale",
+    });
+    expect(errorResult.parse(staleMcp.structuredContent).error.code).toBe("PUBLISH_CONFLICT");
+    const tokenFile = path.join(installation.dataDirectory, "fixture.key");
+    await writeFile(tokenFile, installation.apiToken, {mode: 0o600});
+    expect(await runCliFailure(running(), tokenFile, ["describe", artifact.artifact.id, "--short", "two\nlines"]))
+      .toContain("INVALID_DESCRIPTION");
+    expect(await runCliFailure(running(), tokenFile, [
+      "describe", artifact.artifact.id, "--short", "Stale", "--expected-current-version", artifact.version.id,
+    ])).toContain("PUBLISH_CONFLICT");
     expect(dbSnapshot(["artifact_descriptions", "artifact_description_actions"])).toEqual(afterKey);
     expect(afterPublish).toEqual({
       artifact_descriptions: before["artifact_descriptions"],

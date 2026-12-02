@@ -1,7 +1,10 @@
 import {ArtifactPlacementService, FolderService} from "../application/folders.js";
-import {ArtifactDescriptionService, type DescribedArtifact} from "../application/artifact-descriptions.js";
 import {
-  confirmDescriptionSchema, descriptionResponse, setDescriptionSchema, withDescription, withNestedDescriptions,
+  ArtifactDescriptionService, commitUploadWithDescription, type DescribedArtifact,
+} from "../application/artifact-descriptions.js";
+import {
+  confirmDescriptionSchema, descriptionResponse, publicationDescriptionFields, publishDescriptionSchema,
+  setDescriptionSchema, withDescription, withNestedDescriptions,
 } from "./description-protocol.js";
 import {TrashService} from "../application/trash.js";
 import {FileCatalogService} from "../application/file-catalog.js";
@@ -223,6 +226,7 @@ const commitUploadSchema = z.object({
       kind: z.literal("new_version"),
     }).strict(),
   ]),
+  description: publishDescriptionSchema.optional(),
 }).strict();
 const contentTokenSchema = z
   .string()
@@ -524,6 +528,8 @@ export interface HttpAppDependencies {
   readonly linkedArtifacts?: boolean;
   readonly linkedFolders?: boolean;
   readonly folders?: boolean;
+  /** Advertises file descriptions (DSC-001); present only where the description store is wired. */
+  readonly descriptions?: boolean;
   /** Advertises recoverable trash, recover, and purge (ADR 0030). */
   readonly trash?: boolean;
   readonly mcpOAuthResource?: McpOAuthResourceConfiguration;
@@ -597,6 +603,7 @@ export function createHttpApp(
     linkedArtifacts: dependencies.linkedArtifacts === true,
     linkedFolders: dependencies.linkedFolders === true,
     folders: dependencies.folders === true,
+    descriptions: dependencies.descriptions === true,
     trash: dependencies.trash === true,
     mode: dependencies.trustedApplicationOrigin === null ? "local" : "remote",
     oauthResource: dependencies.mcpOAuthResource?.resource ?? null,
@@ -2546,28 +2553,29 @@ export function createHttpApp(
     boundedJsonBody,
     async (context) => {
       const body = commitUploadSchema.parse(await context.req.json());
-      const result = await runHttpApplicationEffect(
+      const {published, description} = await runHttpApplicationEffect(
         context,
         dependencies,
-        StagedUploadService.use((stagedUploads) =>
-          stagedUploads.commitUpload({
-            idempotencyKey: requiredIdempotencyKey(
-              context.req.header("idempotency-key"),
-            ),
-            principal: context.get("principal"),
-            projectId: requestedProjectId(context),
-            target: body.target,
-            uploadId: context.req.param("uploadId"),
-          })
-        ),
+        commitUploadWithDescription({
+          idempotencyKey: requiredIdempotencyKey(
+            context.req.header("idempotency-key"),
+          ),
+          principal: context.get("principal"),
+          projectId: requestedProjectId(context),
+          target: body.target,
+          uploadId: context.req.param("uploadId"),
+        }, body.description),
       );
       return context.json(
-        publishResponse(
-          responseApplicationUrl(context, dependencies),
-          dependencies.contentDomain,
-          result,
-        ),
-        result.replayed ? 200 : 201,
+        {
+          ...publishResponse(
+            responseApplicationUrl(context, dependencies),
+            dependencies.contentDomain,
+            published,
+          ),
+          ...publicationDescriptionFields(description),
+        },
+        published.replayed ? 200 : 201,
       );
     },
   );

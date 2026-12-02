@@ -418,3 +418,36 @@ Added December 3, 2026 (Backlog ARTSV-31). After the top bar was made identical 
     depends_on: [UXR-019, UXR-022, UXR-027]
 ```
 
+
+## 14. Component standard
+
+<a id="component-standard"></a>
+
+Added December 3, 2026 (Backlog ARTSV-32). With the top bar (ARTSV-30) and the page head (ARTSV-31) shared, the owner asked for every page's components to follow one standard too. An audit of 13 pages at 1440 pixels found 11 button variants (heights 24 to 40 pixels, pill and square corners), toggle segments at 24 and 26 pixels, checkboxes at 13 and 15 pixels, chips at 20 and 23 pixels, table headers at 37, 39 and 44 pixels in two weights, cards with translucent and solid fills, and section titles at four sizes. Two component families drew them: the as-* controls of Home, Files and Review, and the components/ui primitives of Settings.
+
+One measured standard now applies to both families on every page, in both themes and at every width. The top bar keeps its own compact controls (section 6) and the page head its title face (section 13).
+
+| Component | Standard |
+|---|---|
+| Button | 32 pixels tall, or 28 pixels in a dense row (the reading bar, the preview footer, a row action); 6-pixel corners; 13 pixels at weight 500; text and icon 6 pixels apart. Four looks: ghost, line (transparent with the strong rule), accent fill, and danger. An icon button is square at the same height. |
+| Field | Inputs, selects and text areas are 32 pixels tall with 6-pixel corners and 13-pixel text at every width. A copy field is one 32-pixel group with its button inside. |
+| Segmented control | A 32-pixel track with the strong rule; each segment is 26 pixels with 4-pixel corners. |
+| Checkbox | 16 pixels in the accent colour. |
+| Chip | Status chips, kind tags and the version tag are 20 pixels with 4-pixel corners, 12 pixels at weight 500. |
+| Table header | 36 pixels, 13 pixels at weight 400 in the muted ink, over one ink rule. |
+| Card | The paper-2 fill, a 1-pixel rule and 6-pixel corners, with a faint drop shadow in the light theme and none in the dark. A danger card keeps its red rule. Empty states are cards. |
+| Heading | Under the page head, a section title is 15.5 pixels and a card or empty-state title 14.5 pixels, both in the text face at weight 600. |
+
+```yaml
+  - id: UXR-029
+    kind: behavior
+    behavior: Every page draws each component kind in one standard size and shape whichever component family renders it — buttons at 32 or 28 pixels with 6-pixel corners and 13/500 text, 32-pixel fields, 26-pixel segments, 16-pixel checkboxes, 20-pixel chips, 36-pixel table headers, 6-pixel ruled cards and 15.5 or 14.5-pixel headings — in both themes and at every width.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: component-standard}
+    acceptance:
+      behavior: {id: UXR-029-B, description: "At 1440 pixels in the light theme Review, Home, its overview and storage views, Files, Trash and every settings screen show buttons, fields, segments, checkboxes, chips, table headers, cards and headings only in the standard sizes, corners and type, and every one of those kinds appears."}
+      failure: {id: UXR-029-F, description: "At 390 pixels in the dark theme the same pages keep every component in the same standard; no field, button or heading changes size with the theme or the narrow screen."}
+    deployments: [local]
+    status: implementing
+    depends_on: [UXR-022, UXR-027, UXR-028]
+```

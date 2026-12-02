@@ -17,6 +17,9 @@ async function width(locator: Locator): Promise<number> {
 }
 
 async function dragBy(page: Page, handle: Locator, dx: number): Promise<void> {
+  // Hovering waits until the handle rests and is the element under the pointer,
+  // so the press cannot land on a drawer that is still opening.
+  await handle.hover();
   const box = await handle.boundingBox();
   if (box === null) throw new Error("The resize handle is not rendered.");
   const x = box.x + box.width / 2;

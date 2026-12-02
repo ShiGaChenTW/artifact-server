@@ -393,3 +393,28 @@ Added December 2, 2026 (Backlog ARTSV-27 and ARTSV-28). After the Reader palette
     status: verified
     depends_on: [UXR-001, DSH-001, FOV-004]
 ```
+
+## 13. One page head
+
+<a id="page-head"></a>
+
+Added December 3, 2026 (Backlog ARTSV-31). After the top bar was made identical on every page (ARTSV-30), the owner pointed out that the row under it still differed: Home and Files had a title-and-tabs head on a 24-pixel gutter, Settings centred its content with the tabs on one row and a large title block below, and Review had a compact 16-pixel tool bar. The owner asked for every page to use one head design unless a page's function differs.
+
+- **One head (UXR-028).** Under the top bar every page has one page head: the same height (57 pixels in the Reader palette), the same 24-pixel gutter (12 pixels below 760 pixels), one rule inset to that gutter, and the page's only h1 in the page-title face (section 11). The head holds, left to right, the title, the page's navigation, then its controls on the right.
+- **What each page puts in it.** Home and Files: the area title, their link tabs, then the time window or the search and sort (section 12). Settings: Projects on the projects list (it is the Projects area, section 6) and Settings elsewhere, then the settings tabs (Projects, MCP, WebMCP, Members, API keys, Public links). Each settings screen's own title becomes a section heading (h2) with its description and actions under the head; the projects list's section is All projects (所有專案), so the page does not repeat Projects. Review: the catalog trigger, the artifact name as the title, the version and description triggers, then Reading/Annotate, share, comments, send to agent and more. Review has no tabs because it has no sub-views; that is its functional difference.
+- **Settings frame.** Settings content no longer sits in a centred 72rem column; it shares Home and Files' frame (a 1440-pixel maximum on the same gutter), so the head and the content line up with every other page.
+
+```yaml
+  - id: UXR-028
+    kind: behavior
+    behavior: Every page's second row is one page head under the top bar, with the same height, 24-pixel gutter, inset rule and title face, holding the page's only h1; Home and Files put their area tabs and controls in it, Settings its section tabs, and Review its catalog, version and review actions.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: page-head}
+    acceptance:
+      behavior: {id: UXR-028-B, description: "At 1440 pixels Review, Home, Files, the settings projects list and the MCP settings page each show one page head starting at the top bar's bottom edge, its first item 24 pixels from the left, at Home's head height, with the page's only h1 in Home's title face; the settings tabs sit in that head with the current one marked, and each settings screen's own title is an h2 under it (All projects on the projects list)."}
+      failure: {id: UXR-028-F, description: "At 390 pixels Review, Home, Files, the projects list and a settings page keep the head right under the top bar with its one h1 in view, and the page never scrolls sideways."}
+    deployments: [local]
+    status: implementing
+    depends_on: [UXR-019, UXR-022, UXR-027]
+```
+

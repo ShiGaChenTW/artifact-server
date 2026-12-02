@@ -7,7 +7,10 @@ import { cn } from "@/lib/utils";
 import { errorMessage } from "@/lib/presentation";
 import { settingsText } from "@/i18n/messages/settings";
 
-/** Primary heading and actions for a management screen. */
+/**
+ * A management screen's section heading and actions, under the shared page
+ * head that holds the page's one h1 (ARTSV-31).
+ */
 export function PageHeader({
   actions,
   description,
@@ -20,11 +23,11 @@ export function PageHeader({
   readonly title: string;
 }) {
   return (
-    <header className="flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-end sm:justify-between">
+    <header className="as-section-head flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <h1 className="font-heading text-xl leading-tight font-semibold text-balance">
+        <h2 className="font-heading text-base leading-tight font-semibold text-balance">
           {title}
-        </h1>
+        </h2>
         {/* The group a screen belongs to follows its title, never above it. */}
         {eyebrow === undefined ? null : (
           <p className="mt-1 text-sm text-muted-foreground">{eyebrow}</p>

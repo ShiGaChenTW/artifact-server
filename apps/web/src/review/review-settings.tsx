@@ -68,27 +68,30 @@ export function ReviewSettings({
         />
       </div>
       <div className="as-settings__layout">
-        <nav aria-label={settingsText.shell.navLabel} className="as-settings__nav">
-          <p>{settingsText.shell.navHeading}</p>
-          {canManageProjects ? (
-            <SettingsLink active={route.kind === "projects" || route.kind === "project"} href="/review/settings/projects">
-              {settingsText.shell.navProjects}
+        {/* The same page head as Home and Files (ARTSV-31): the area title, its tabs, one rule. */}
+        <div className="as-page-head as-settings__head">
+          <h1>{area === "projects" ? settingsText.shell.navProjects : settingsText.shell.navHeading}</h1>
+          <nav aria-label={settingsText.shell.navLabel} className="as-page-tabs as-settings__nav">
+            {canManageProjects ? (
+              <SettingsLink active={route.kind === "projects" || route.kind === "project"} href="/review/settings/projects">
+                {settingsText.shell.navProjects}
+              </SettingsLink>
+            ) : null}
+            <SettingsLink active={route.kind === "mcp"} href="/review/settings/mcp">
+              MCP
             </SettingsLink>
-          ) : null}
-          <SettingsLink active={route.kind === "mcp"} href="/review/settings/mcp">
-            MCP
-          </SettingsLink>
-          <SettingsLink active={route.kind === "webmcp"} href="/review/settings/webmcp">
-            WebMCP
-          </SettingsLink>
-          {administrator ? (
-            <>
-              <SettingsLink active={route.kind === "members"} href="/review/settings/members">{settingsText.shell.navMembers}</SettingsLink>
-              <SettingsLink active={route.kind === "apiKeys"} href="/review/settings/api-keys">{settingsText.shell.navApiKeys}</SettingsLink>
-              <SettingsLink active={route.kind === "publicLinks"} href="/review/settings/public-links">{settingsText.shell.navPublicLinks}</SettingsLink>
-            </>
-          ) : null}
-        </nav>
+            <SettingsLink active={route.kind === "webmcp"} href="/review/settings/webmcp">
+              WebMCP
+            </SettingsLink>
+            {administrator ? (
+              <>
+                <SettingsLink active={route.kind === "members"} href="/review/settings/members">{settingsText.shell.navMembers}</SettingsLink>
+                <SettingsLink active={route.kind === "apiKeys"} href="/review/settings/api-keys">{settingsText.shell.navApiKeys}</SettingsLink>
+                <SettingsLink active={route.kind === "publicLinks"} href="/review/settings/public-links">{settingsText.shell.navPublicLinks}</SettingsLink>
+              </>
+            ) : null}
+          </nav>
+        </div>
         <main className="as-settings__content" id="main-content">
           <SettingsContent
             administrator={administrator}
@@ -178,7 +181,7 @@ function SettingsLink({
   readonly href: string;
 }) {
   return (
-    <a aria-current={active ? "page" : undefined} data-active={active} href={href}>
+    <a aria-current={active ? "page" : undefined} className="as-page-tab" data-active={active} href={href}>
       {children}
     </a>
   );

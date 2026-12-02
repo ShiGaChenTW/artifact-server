@@ -1,10 +1,10 @@
 ---
 id: ARTSV-31
 title: UI：每一頁的頁首都用同一種設計
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-02T21:17:09Z'
-updated_date: '2026-12-02T21:37:34Z'
+updated_date: '2026-12-02T22:54:26Z'
 labels:
   - ui
 dependencies: []
@@ -19,6 +19,6 @@ Scott (2026-12-03): after ARTSV-30 the row under the top bar still differed. Hom
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Normal: Review, Home, Files, Projects and a settings page share one page head under the top bar: same top, 24px gutter, height and title face, one h1; settings tabs in the head
-- [ ] #2 Hostile: at 390 pixels each of those heads stays under the top bar with its title in view and no sideways scrolling
+- [x] #1 Normal: Review, Home, Files, Projects and a settings page share one page head under the top bar: same top, 24px gutter, height and title face, one h1; settings tabs in the head
+- [x] #2 Hostile: at 390 pixels each of those heads stays under the top bar with its title in view and no sideways scrolling
 <!-- AC:END -->

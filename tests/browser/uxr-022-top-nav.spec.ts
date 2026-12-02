@@ -31,6 +31,14 @@ async function expectSelectorBeforeAreas(page: Page, selector: string): Promise<
   }, selector)).toBe(true);
 }
 
+/** Every page's top bar ends with the same controls: Settings, then Sign out (ARTSV-30). */
+async function expectSameTrailingControls(page: Page, signOut = "Sign out", settings = "Settings"): Promise<void> {
+  const last = page.locator(".as-topbar > :is(a, button)").last();
+  await expect(last).toHaveText(signOut);
+  await expect(last).toHaveRole("button");
+  await expect(page.locator(".as-topbar > :is(a, button)").nth(-2)).toHaveText(settings);
+}
+
 test.describe("UXR-022 Top bar", () => {
   let fixture: BrowserFixture;
   let alpha: string;
@@ -65,6 +73,7 @@ test.describe("UXR-022 Top bar", () => {
     await expect(primary(page).getByRole("link")).toHaveText([...areas]);
     await expect(primary(page).getByRole("link", {name: "Review"})).toHaveAttribute("aria-current", "page");
     await expectSelectorBeforeAreas(page, ".as-project-trigger");
+    await expectSameTrailingControls(page);
 
     // Files: no in-page project choice; the top bar's choice filters the list and lands in the URL.
     await primary(page).getByRole("link", {name: "Files"}).click();
@@ -72,6 +81,7 @@ test.describe("UXR-022 Top bar", () => {
     await expect(primary(page).getByRole("link")).toHaveText([...areas]);
     await expect(primary(page).getByRole("link", {name: "Files"})).toHaveAttribute("aria-current", "page");
     await expectSelectorBeforeAreas(page, ".as-topbar__project");
+    await expectSameTrailingControls(page);
     await expect(page.getByRole("main").getByRole("combobox", {name: "Project"})).toHaveCount(0);
     await topBarProject(page).selectOption({label: "Alpha"});
     await expect(page).toHaveURL(new RegExp(`project=${alpha}`, "u"));
@@ -95,6 +105,7 @@ test.describe("UXR-022 Top bar", () => {
     await expect(page).toHaveURL(new RegExp(`/review/dashboard\\?project=${beta}`, "u"));
     await expect(primary(page).getByRole("link")).toHaveText([...areas]);
     await expect(primary(page).getByRole("link", {name: "Home"})).toHaveAttribute("aria-current", "page");
+    await expectSameTrailingControls(page);
     await expect(page.getByRole("main").getByRole("combobox", {name: "Project"})).toHaveCount(0);
     await expect(topBarProject(page)).toHaveValue(beta);
     await expect(summaryValue(page, "Artifacts")).toHaveText("1");
@@ -125,6 +136,7 @@ test.describe("UXR-022 Top bar", () => {
     await expect(primary(page).getByRole("link", {name: "Projects"})).toHaveAttribute("aria-current", "page");
     await expect(page.locator(".as-topbar").getByRole("link", {name: "Settings", exact: true})).toHaveAttribute("aria-current", "true");
     await expectSelectorBeforeAreas(page, ".as-topbar__project");
+    await expectSameTrailingControls(page);
 
     // Settings does not reopen the projects list Projects already shows; it opens the next settings page.
     await page.locator(".as-topbar").getByRole("link", {name: "Settings", exact: true}).click();
@@ -136,6 +148,16 @@ test.describe("UXR-022 Top bar", () => {
     await expect(page.locator(".as-topbar").getByRole("link", {name: "Settings", exact: true})).toHaveAttribute("aria-current", "page");
     await expect(primary(page).getByRole("link", {name: "Projects"})).not.toHaveAttribute("aria-current", /.+/u);
     expect((await new AxeBuilder({page}).include(".as-topbar").withTags(["wcag2a", "wcag2aa"]).analyze()).violations).toEqual([]);
+
+    // Sign out works from any page, not only settings: from Home it ends the
+    // session and returns to Review (local mode then signs the browser in again).
+    await primary(page).getByRole("link", {name: "Home"}).click();
+    await expectSameTrailingControls(page);
+    const loggedOut = page.waitForResponse((response) =>
+      response.url().endsWith("/api/v1/session/logout") && response.request().method() === "POST");
+    await page.locator(".as-topbar").getByRole("button", {name: "Sign out"}).click();
+    expect((await loggedOut).ok()).toBe(true);
+    await expect(page).toHaveURL(/\/review(\?|$)/u);
   });
 
   test("UXR-022-F: a deep link to an unknown project shows not found, never another project's data, and the top bar recovers", async ({browser}) => {
@@ -157,6 +179,17 @@ test.describe("UXR-022 Top bar", () => {
       await expect(narrow.getByRole("navigation", {name: "主要"}).getByRole("link")).toHaveText(["首頁", "檔案", "審閱", "專案"]);
       await expect(narrow.locator(".as-topbar").getByRole("combobox", {name: "專案"})).toBeVisible();
       expect(await narrow.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      // Sign out now sits on every page's top bar (ARTSV-30); Review and Home still fit.
+      for (const path of ["/review", "/review/dashboard"]) {
+        // eslint-disable-next-line no-await-in-loop
+        await narrow.goto(`${server.baseUrl}${path}`);
+        // eslint-disable-next-line no-await-in-loop
+        await expectSameTrailingControls(narrow, "登出", "設定");
+        // eslint-disable-next-line no-await-in-loop
+        await expect(narrow.locator(".as-topbar").getByRole("button", {name: "登出"})).toBeInViewport();
+        // eslint-disable-next-line no-await-in-loop
+        expect(await narrow.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      }
     } finally {
       await phone.close();
     }

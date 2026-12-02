@@ -1,4 +1,4 @@
-import {api, type Project, type Session} from "@/api/client";
+import type {Project, Session} from "@/api/client";
 import {StatePanel} from "@/components/product";
 import {ButtonLink} from "@/components/ui/button";
 import {settingsText} from "@/i18n/messages/settings";
@@ -65,15 +65,6 @@ export function ReviewSettings({
           projectId={projectId}
           reviewHref={projectId === reviewProjectId(reviewHref) ? reviewHref : `/review?${new URLSearchParams({project: projectId ?? ""})}`}
           theme={theme}
-          trailing={(
-            <button
-              className="as-bar-button"
-              onClick={() => void api.logout().finally(() => window.location.assign("/review"))}
-              type="button"
-            >
-              {settingsText.shell.signOut}
-            </button>
-          )}
         />
       </div>
       <div className="as-settings__layout">

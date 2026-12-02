@@ -2,13 +2,14 @@ import {GlobeIcon, Moon02Icon, Settings02Icon, Sun03Icon} from "@hugeicons/core-
 import {HugeiconsIcon} from "@hugeicons/react";
 import type {MouseEvent as ReactMouseEvent, ReactNode} from "react";
 
-import type {Project, Session} from "@/api/client";
+import {api, type Project, type Session} from "@/api/client";
 import {NativeSelect} from "@/components/ui/native-select";
 import {locale, setLocale} from "@/i18n/locale";
 import {commonText} from "@/i18n/messages/common";
 import {dashboardText} from "@/i18n/messages/dashboard";
 import {readerText} from "@/i18n/messages/reader";
 import {reviewAppText} from "@/i18n/messages/review-app";
+import {settingsText} from "@/i18n/messages/settings";
 import {PaletteSelect} from "./palette-select.tsx";
 import {ArtifactMark} from "./artifact-mark.tsx";
 import {dashboardPath, filesPath} from "./review-routes.ts";
@@ -45,8 +46,6 @@ interface AppTopBarProps {
   /** Quiet status text before the language switch, such as agents online. */
   readonly status?: ReactNode;
   readonly theme: "dawn" | "moon";
-  /** Page-specific actions after Settings, such as signing out. */
-  readonly trailing?: ReactNode;
 }
 
 function withProject(path: string, projectId: string | null | undefined): string {
@@ -58,11 +57,12 @@ function withProject(path: string, projectId: string | null | undefined): string
 /**
  * The one top bar shared by Review, Home, Files and settings (UXR-022): brand,
  * the project selector, the four areas — Home, Files, Review, Projects — then
- * the page's own controls, language, theme and settings. Every control carries
+ * the page's own controls, language, palette, theme, settings and sign out
+ * (ARTSV-30: the same on every page). Every control carries
  * a visible text label except the theme switch, whose name is its action.
  */
 export function AppTopBar({
-  area, capabilities, leading, onBrandClick, onThemeChange, projectControl, projectId, reviewHref, settingsHref, status, theme, trailing,
+  area, capabilities, leading, onBrandClick, onThemeChange, projectControl, projectId, reviewHref, settingsHref, status, theme,
 }: AppTopBarProps) {
   const themeLabel = theme === "moon" ? reviewAppText.catalog.useLightTheme : reviewAppText.catalog.useDarkTheme;
   const reviewLink = reviewHref ?? withProject("/review", projectId);
@@ -110,7 +110,13 @@ export function AppTopBar({
         <HugeiconsIcon aria-hidden="true" icon={Settings02Icon} strokeWidth={1.6} />
         <span className="as-topbar__optional-label">{readerText.nav.settings}</span>
       </a>
-      {trailing}
+      <button
+        className="as-bar-button"
+        onClick={() => void api.logout().finally(() => window.location.assign("/review"))}
+        type="button"
+      >
+        {settingsText.shell.signOut}
+      </button>
     </header>
   );
 }

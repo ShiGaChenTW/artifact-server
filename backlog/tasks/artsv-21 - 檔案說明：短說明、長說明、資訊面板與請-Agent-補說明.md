@@ -4,7 +4,7 @@ title: 檔案說明：短說明、長說明、資訊面板與請 Agent 補說明
 status: In Progress
 assignee: []
 created_date: '2026-12-01T08:47:05Z'
-updated_date: '2026-12-02T12:15:07Z'
+updated_date: '2026-12-02T13:02:23Z'
 labels:
   - artifacts
 dependencies: []
@@ -23,14 +23,16 @@ Scott 2026-12-01。檔案加兩個說明欄位：短說明（≤30 字，列表�
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 規格與 ledger 條目定義欄位、長度上限、版本關聯與權限
-- [ ] #2 上傳與編輯說明經 HTTP、MCP、CLI 一致；超過字數被拒
-- [ ] #3 列表顯示短說明、資訊面板顯示長說明與過時提示；請 Agent 補說明建立派工並回填
-- [ ] #4 正常與失敗測試通過，verify:iteration 通過
+- [x] #1 規格與 ledger 條目定義欄位、長度上限、版本關聯與權限
+- [x] #2 上傳與編輯說明經 HTTP、MCP、CLI 一致；超過字數被拒
+- [x] #3 列表顯示短說明、資訊面板顯示長說明與過時提示；請 Agent 補說明建立派工並回填
+- [x] #4 正常與失敗測試通過，verify:iteration 通過
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-02 規格：project/spec/file-descriptions-spec.md，ledger DSC-001~004（local）。照資料夾的做法只做 SQLite 本機 port；請 Agent 補說明走 DSP 派工，伺服器不接模型。分三段實作：伺服器（模型、SQLite、HTTP）→ MCP/CLI/發布/skill → 網頁。
+
+2026-12-02 實作完成：伺服器（829e858）、網頁（89caf0d）、MCP/CLI/發布/skill（983de60）。verify:iteration exit 0（local-foundation 419/419、browser 127/127），DSC-001~004 verified。未做：快捷鍵說明與指令選單沒列 I；審閱目錄沒顯示短說明；中文字樣沒有測試；/api/v1/session 沒有獨立的 descriptions 旗標（網頁用 capabilities.folders 判斷）；只有發布權、沒有管理權的金鑰發布時說明會被拒，回 descriptionError。
 <!-- SECTION:NOTES:END -->

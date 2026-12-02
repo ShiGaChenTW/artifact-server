@@ -1,6 +1,6 @@
 # File descriptions
 
-**Status:** Specified (ARTSV-21)
+**Status:** Implemented (ARTSV-21); DSC-001 through DSC-004 verified on the local deployment, December 2, 2026
 **Date:** December 2, 2026
 **Owner:** Artifact Server product engineering
 **Companion documents:** [File management](./file-management-spec.md), [Agent dispatch](./agent-dispatch-spec.md), [Review refinements](./review-refinements-spec.md), [Conformance ledger](./conformance.yml), prototype `project/prototypes/artifact-server-ui-flow.fig` (screens 1, 10, 13, 14)

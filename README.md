@@ -4,6 +4,15 @@
 
 **The open-source, self-hostable alternative to Claude Code artifacts.**
 
+> **About this fork.** This repository is a modified fork of
+> [plannotator/artifact-server](https://github.com/plannotator/artifact-server),
+> © 2026 backnotprop, used under the MIT License and the Apache License 2.0.
+> Changes since upstream release v0.1.2 (September 24, 2026) are by
+> [ShiGaChenTW](https://github.com/ShiGaChenTW). See [License](#license).
+>
+> 本專案修改自 plannotator/artifact-server（© 2026 backnotprop，MIT 或 Apache-2.0 授權）。
+> 自上游 v0.1.2（2026-09-24）之後的修改由 ShiGaChenTW 進行。
+
 Artifact Server gives people and agents one place to publish, review, comment on, version, and share the artifacts they create while building products. Its built-in MCP server gives agents direct access to the same work.
 
 Run it on a laptop for one developer. Deploy it for a private team on Cloudflare, one server, Kubernetes, AWS, or Google Cloud.
@@ -192,6 +201,25 @@ Unless you explicitly state otherwise, any contribution intentionally
 submitted for inclusion in this project by you, as defined in the Apache-2.0
 license, shall be dual licensed as above, without any additional terms or
 conditions.
+
+### Fork attribution
+
+This fork is based on
+[plannotator/artifact-server](https://github.com/plannotator/artifact-server)
+at upstream release v0.1.2 (commit `5af28ac`, September 24, 2026).
+
+- The original work is © 2026 backnotprop. Its copyright notices and both
+  license texts ([LICENSE-MIT](./LICENSE-MIT),
+  [LICENSE-APACHE](./LICENSE-APACHE)) are kept unchanged.
+- Modifications made in this fork after that release are © 2026 ShiGaChenTW
+  and are offered under the same MIT OR Apache-2.0 terms. The full list of
+  changed files is the Git history after commit `5af28ac`.
+- Neither license grants rights to trademarks. "Plannotator" and the original
+  project's name and logos belong to their owners. The agent icons in
+  `apps/web/src/review/assets/agents/` are trademarks of their respective
+  companies and appear only to identify those agents.
+- The bundled fonts (Source Sans 3, Noto Sans TC, Noto Serif TC, Noticia Text)
+  are distributed under the SIL Open Font License 1.1 through Fontsource.
 
 ---
 

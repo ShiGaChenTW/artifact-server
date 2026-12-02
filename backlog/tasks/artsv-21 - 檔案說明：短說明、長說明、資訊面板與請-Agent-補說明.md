@@ -1,10 +1,10 @@
 ---
 id: ARTSV-21
 title: 檔案說明：短說明、長說明、資訊面板與請 Agent 補說明
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-01T08:47:05Z'
-updated_date: '2026-12-02T13:02:23Z'
+updated_date: '2026-12-02T14:22:44Z'
 labels:
   - artifacts
 dependencies: []
@@ -35,4 +35,6 @@ Scott 2026-12-01。檔案加兩個說明欄位：短說明（≤30 字，列表�
 2026-12-02 規格：project/spec/file-descriptions-spec.md，ledger DSC-001~004（local）。照資料夾的做法只做 SQLite 本機 port；請 Agent 補說明走 DSP 派工，伺服器不接模型。分三段實作：伺服器（模型、SQLite、HTTP）→ MCP/CLI/發布/skill → 網頁。
 
 2026-12-02 實作完成：伺服器（829e858）、網頁（89caf0d）、MCP/CLI/發布/skill（983de60）。verify:iteration exit 0（local-foundation 419/419、browser 127/127），DSC-001~004 verified。未做：快捷鍵說明與指令選單沒列 I；審閱目錄沒顯示短說明；中文字樣沒有測試；/api/v1/session 沒有獨立的 descriptions 旗標（網頁用 capabilities.folders 判斷）；只有發布權、沒有管理權的金鑰發布時說明會被拒，回 descriptionError。
+
+2026-12-02 PR #25 合併（17195fd）。CI 的 Linux 檢查都通過，macOS portability 排不到機器，依 Scott 12-01 規則合併。
 <!-- SECTION:NOTES:END -->

@@ -1,4 +1,5 @@
 import type {ArtifactPlacementService, FolderService} from "./folders.js";
+import type {ArtifactDescriptionService} from "./artifact-descriptions.js";
 import type {TrashService} from "./trash.js";
 import type {FileCatalogService} from "./file-catalog.js";
 import type {BatchService} from "./batch.js";
@@ -32,6 +33,7 @@ export type ApplicationServices =
   | ArtifactInsightsService
   | ArtifactManagementService
   | ArtifactPlacementService
+  | ArtifactDescriptionService
   | FolderService
   | TrashService
   | FileCatalogService

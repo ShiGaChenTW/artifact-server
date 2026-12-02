@@ -6,6 +6,8 @@ import {SqliteFolders} from "./sqlite-folders.js";
 import {SqliteTrash} from "./sqlite-trash.js";
 import {SqliteFileCatalog} from "./sqlite-file-catalog.js";
 import {fileCatalogSqliteSchemaVersion, migrateSqliteFileCatalog} from "./sqlite-file-catalog-schema.js";
+import {descriptionSqliteSchemaVersion, migrateSqliteDescriptions} from "./sqlite-description-schema.js";
+import {SqliteDescriptions} from "./sqlite-descriptions.js";
 
 import { DatabaseSync } from "node:sqlite";
 
@@ -572,6 +574,7 @@ export class SqliteArtifactRepository implements
   readonly trash: SqliteTrash;
   readonly folderLinks: SqliteFolderLinks;
   readonly fileCatalog: SqliteFileCatalog;
+  readonly descriptions: SqliteDescriptions;
 
   constructor(databasePath: string, installationId = "local", writeScanPage?: SqliteFolderLinks["applyScanPage"]) {
     this.#installationId = installationId;
@@ -607,6 +610,7 @@ export class SqliteArtifactRepository implements
       writeScanPage,
     );
     this.fileCatalog = new SqliteFileCatalog(this.#database);
+    this.descriptions = new SqliteDescriptions(this.#database, (operation) => this.#transaction(operation));
   }
 
   createProject(command: ProjectRecord): Promise<ProjectRecord> {
@@ -1951,6 +1955,11 @@ export class SqliteArtifactRepository implements
                 WHERE searched_tags.artifact_id = artifacts.id
                   AND searched_tags.tag = ?
               )
+              OR EXISTS (
+                SELECT 1 FROM artifact_descriptions searched_description
+                WHERE searched_description.artifact_id = artifacts.id
+                  AND instr(searched_description.short_search_key, ?) > 0
+              )
             )
             AND (
               ? IS NULL
@@ -1968,6 +1977,7 @@ export class SqliteArtifactRepository implements
       .all(
         command.projectId,
         ...(folderId === undefined ? [] : [folderId]),
+        command.search ?? null,
         command.search ?? null,
         command.search ?? null,
         command.search ?? null,
@@ -5015,6 +5025,7 @@ export class SqliteArtifactRepository implements
       if (version < trashSqliteSchemaVersion) migrateSqliteTrash(this.#database);
       if (version < folderLinkSchemaVersion) migrateSqliteFolderLinks(this.#database);
       if (version < fileCatalogSqliteSchemaVersion) migrateSqliteFileCatalog(this.#database);
+      if (version < descriptionSqliteSchemaVersion) migrateSqliteDescriptions(this.#database);
     });
   }
 

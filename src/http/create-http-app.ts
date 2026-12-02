@@ -1,4 +1,8 @@
 import {ArtifactPlacementService, FolderService} from "../application/folders.js";
+import {ArtifactDescriptionService, type DescribedArtifact} from "../application/artifact-descriptions.js";
+import {
+  confirmDescriptionSchema, descriptionResponse, setDescriptionSchema, withDescription, withNestedDescriptions,
+} from "./description-protocol.js";
 import {TrashService} from "../application/trash.js";
 import {FileCatalogService} from "../application/file-catalog.js";
 import {BatchService} from "../application/batch.js";
@@ -1674,8 +1678,8 @@ export function createHttpApp(
       ...context.req.query(),
       tags: context.req.queries("tag") ?? [],
     });
-    const page = await runHttpApplicationEffect(context, dependencies, FolderService.use(
-      (service) => service.list({
+    const {page, descriptions} = await runHttpApplicationEffect(context, dependencies, Effect.gen(function*() {
+      const contents = yield* FolderService.use((service) => service.list({
         comments: query.comments,
         cursor: decodeFolderCursor(query.cursor ?? null),
         folderId: folderLocationSchema.parse(context.req.param("folderId")),
@@ -1686,9 +1690,11 @@ export function createHttpApp(
         search: query.search ?? null,
         sort: query.sort,
         tags: query.tags,
-      }),
-    ));
-    return context.json(folderContentsResponse(responseApplicationUrl(context, dependencies), page));
+      }));
+      return {page: contents, descriptions: yield* readDescriptions(context, contents.artifacts)};
+    }));
+    const response = folderContentsResponse(responseApplicationUrl(context, dependencies), page);
+    return context.json({...response, artifacts: withNestedDescriptions(response.artifacts, descriptions)});
   });
 
   app.post(folderCollection, placementUnavailable, boundedJsonBody, async (context) => {
@@ -1790,10 +1796,12 @@ export function createHttpApp(
     }, 501);
 
   app.get("/api/v1/files", fileOverviewUnavailable, async (context) => {
-    const page = await runHttpApplicationEffect(context, dependencies, FileCatalogService.use(
-      (service) => service.list(fileQueryCommand(context)),
-    ));
-    return context.json(filePageResponse(page));
+    const {page, descriptions} = await runHttpApplicationEffect(context, dependencies, Effect.gen(function*() {
+      const files = yield* FileCatalogService.use((service) => service.list(fileQueryCommand(context)));
+      return {page: files, descriptions: yield* readDescriptions(context, files.items)};
+    }));
+    const response = filePageResponse(page);
+    return context.json({...response, items: response.items.map((item) => withDescription(item, descriptions))});
   });
 
   app.get("/api/v1/files/facets", fileOverviewUnavailable, async (context) => {
@@ -1828,6 +1836,22 @@ export function createHttpApp(
       }, {kind: "rename", name: body.name}),
     ));
     return context.json({artifact});
+  });
+
+  app.put("/api/v1/artifacts/:artifactId/description", boundedJsonBody, async (context) => {
+    const {short, long, ...body} = setDescriptionSchema.parse(await context.req.json());
+    const result = await runHttpApplicationEffect(context, dependencies, ArtifactDescriptionService.use(
+      (service) => service.set(descriptionWriteCommand(context, body), {short, long}),
+    ));
+    return context.json({artifactId: result.artifactId, description: descriptionResponse(result.description)});
+  });
+
+  app.post("/api/v1/artifacts/:artifactId/description/confirm", boundedJsonBody, async (context) => {
+    const body = confirmDescriptionSchema.parse(await context.req.json());
+    const result = await runHttpApplicationEffect(context, dependencies, ArtifactDescriptionService.use(
+      (service) => service.confirm(descriptionWriteCommand(context, body)),
+    ));
+    return context.json({artifactId: result.artifactId, description: descriptionResponse(result.description)});
   });
 
   app.post("/api/v1/artifacts/:artifactId/move", placementUnavailable, boundedJsonBody, async (context) => {
@@ -1874,26 +1898,27 @@ export function createHttpApp(
       ...context.req.query(),
       tags: context.req.queries("tag") ?? [],
     });
-    const page = await runHttpApplicationEffect(
+    const {page, descriptions} = await runHttpApplicationEffect(
       context,
       dependencies,
-      ArtifactManagementService.use((management) =>
-        management.listArtifacts({
-          comments: query.comments,
-          cursor: decodePageCursor(query.cursor),
-          limit: query.limit,
-          principal: context.get("principal"),
-          projectId: requestedProjectId(context),
-          search: query.search ?? null,
-          sort: query.sort,
-          tags: query.tags,
-        })
-      ),
+      Effect.gen(function*() {
+        const artifacts = yield* ArtifactManagementService.use((management) =>
+          management.listArtifacts({
+            comments: query.comments,
+            cursor: decodePageCursor(query.cursor),
+            limit: query.limit,
+            principal: context.get("principal"),
+            projectId: requestedProjectId(context),
+            search: query.search ?? null,
+            sort: query.sort,
+            tags: query.tags,
+          })
+        );
+        return {page: artifacts, descriptions: yield* readDescriptions(context, artifacts.items)};
+      }),
     );
-    return context.json(artifactPageResponse(
-      responseApplicationUrl(context, dependencies),
-      page,
-    ));
+    const response = artifactPageResponse(responseApplicationUrl(context, dependencies), page);
+    return context.json({...response, artifacts: withNestedDescriptions(response.artifacts, descriptions)});
   });
 
   app.get("/api/v1/artifacts/:artifactId", async (context) => {
@@ -1918,15 +1943,17 @@ export function createHttpApp(
             projectId: details.artifact.projectId,
           })
           : null;
-        return {binding, details};
+        const descriptions = yield* readDescriptions(context, [details.artifact]);
+        return {binding, details, descriptions};
       }),
     );
     const requestUrl = responseApplicationUrl(context, dependencies);
-    const response = artifactDetailsResponse(
+    const details = artifactDetailsResponse(
       requestUrl,
       dependencies.contentDomain,
       read.details,
     );
+    const response = {...details, artifact: withDescription(details.artifact, read.descriptions)};
     if (read.binding === null) return context.json(response);
     const live = liveLink(requestUrl, dependencies, read.details.artifact.id);
     return context.json({
@@ -3028,6 +3055,24 @@ function requireLocalOwnerExchangeBoundary(
 
 function isUnsafeMethod(method: string): boolean {
   return method !== "GET" && method !== "HEAD" && method !== "OPTIONS";
+}
+
+/** Descriptions of the artifacts a read shows; null where the deployment stores none. */
+function readDescriptions(context: Context<HttpEnvironment>, artifacts: readonly DescribedArtifact[]) {
+  return ArtifactDescriptionService.use((service) => service.read({principal: context.get("principal"), artifacts}));
+}
+
+function descriptionWriteCommand(
+  context: Context<HttpEnvironment>,
+  body: {readonly projectId?: string | undefined; readonly expectedCurrentVersionId: string; readonly idempotencyKey: string},
+) {
+  return {
+    artifactId: z.string().min(1).parse(context.req.param("artifactId")),
+    projectId: body.projectId ?? requestedProjectId(context),
+    principal: context.get("principal"),
+    expectedCurrentVersionId: body.expectedCurrentVersionId,
+    idempotencyKey: body.idempotencyKey,
+  };
 }
 
 function requestedProjectId(context: Context<HttpEnvironment>): string | null {

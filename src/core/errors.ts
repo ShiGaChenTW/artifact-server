@@ -11,6 +11,9 @@ export const errorCodes = {
   folderRevisionConflict: "FOLDER_REVISION_CONFLICT",
   nameConflict: "NAME_CONFLICT",
   dispatchHeld: "DISPATCH_HELD",
+  invalidDescription: "INVALID_DESCRIPTION",
+  descriptionMissing: "DESCRIPTION_MISSING",
+  descriptionUnavailable: "DESCRIPTION_UNAVAILABLE",
   gitHistoryEnabled: "GIT_HISTORY_ENABLED",
   moveTooLarge: "MOVE_TOO_LARGE",
   notInTrash: "NOT_IN_TRASH",
@@ -94,6 +97,12 @@ export class FolderFailure extends Schema.TaggedError<FolderFailure>()(
       updatedAt: Schema.String,
     }) satisfies Schema.Schema<FolderRecord>),
   },
+) {}
+
+/** A description command was refused without writing any metadata. */
+export class DescriptionFailure extends Schema.TaggedError<DescriptionFailure>()(
+  "DescriptionFailure",
+  {...messageField, reason: Schema.Literals(["invalid-description", "description-missing", "description-unavailable"])},
 ) {}
 
 /** A cross-project move was refused before any record changed scope. */
@@ -491,6 +500,8 @@ export class ArtifactRepositoryFailure extends Schema.TaggedError<ArtifactReposi
       "listFolder",
       "writeFolder",
       "writeArtifactPlacement",
+      "writeArtifactDescription",
+      "readArtifactDescriptions",
       "moveArtifactToProject",
       "moveFolderToProject",
       "locateArtifact",
@@ -580,6 +591,7 @@ export class StagingStorageFailure extends Schema.TaggedError<StagingStorageFail
 
 const artifactServerFailureSchema = Schema.Union([
   FolderFailure,
+  DescriptionFailure,
   ProjectMoveRefused,
   TrashFailure,
   AgentDispatchNotFound,

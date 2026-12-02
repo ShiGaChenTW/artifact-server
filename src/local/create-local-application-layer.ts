@@ -1,7 +1,9 @@
 import {type ArtifactPlacementService, type FolderService, folderPlacementLayer} from "../application/folders.js";
 import type {
-  ArtifactPlacementRepository, FileCatalogRepository, FolderLinkRepository, FolderRepository, TrashRepository,
+  ArtifactDescriptionRepository, ArtifactPlacementRepository, FileCatalogRepository, FolderLinkRepository,
+  FolderRepository, TrashRepository,
 } from "../core/ports.js";
+import {type ArtifactDescriptionService, artifactDescriptionLayer} from "../application/artifact-descriptions.js";
 import {type TrashService, trashLayer} from "../application/trash.js";
 import {type FileCatalogService, fileCatalogLayer} from "../application/file-catalog.js";
 import {type BatchService, batchLayer} from "../application/batch.js";
@@ -173,6 +175,8 @@ export interface ApplicationAdapters {
   readonly trash?: TrashRepository;
   /** Present only where the cross-project file overview is offered (FOV-001). */
   readonly fileCatalog?: FileCatalogRepository;
+  /** Present only where file descriptions are stored (DSC-001); absent, writes answer description-unavailable. */
+  readonly descriptions?: ArtifactDescriptionRepository;
   readonly externalApiBearerVerifier: BearerCredentialVerifier | null;
   readonly externalMcpBearerVerifier: BearerCredentialVerifier | null;
   readonly externalMcpOAuthVerifier: ExternalMcpBearerVerifier | null;
@@ -264,6 +268,7 @@ export function createApplicationLayer(
   | ArtifactCommentService
   | ArtifactManagementService
   | ArtifactPlacementService
+  | ArtifactDescriptionService
   | FolderService
   | TrashService
   | FileCatalogService
@@ -1232,6 +1237,9 @@ export function createApplicationLayer(
   const fileCatalogServiceLayer = fileCatalogLayer(adapters.fileCatalog).pipe(
     Layer.provideMerge(Layer.mergeAll(authorizationLayer, projectLayer)),
   );
+  const descriptionServiceLayer = artifactDescriptionLayer(adapters.descriptions, adapters.clock).pipe(
+    Layer.provideMerge(Layer.mergeAll(authorizationLayer, projectLayer)),
+  );
   const batchServiceLayer = batchLayer.pipe(
     Layer.provideMerge(Layer.mergeAll(foldersLayer, trashServiceLayer, managementLayer, linkedLayer)),
   );
@@ -1241,6 +1249,7 @@ export function createApplicationLayer(
     trashServiceLayer,
     linkedFolderLayer,
     fileCatalogServiceLayer,
+    descriptionServiceLayer,
     batchServiceLayer,
     commentLayer,
     dispatchLayer,

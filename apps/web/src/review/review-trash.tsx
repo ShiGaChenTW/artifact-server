@@ -12,7 +12,7 @@ import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "@/c
 import {folderText} from "@/i18n/messages/folders";
 import {trashText} from "@/i18n/messages/trash";
 import {errorMessage, formatTimestamp} from "@/lib/presentation";
-import {HomeHead, useHomeScope, useInsights} from "../home/home-head.tsx";
+import {HomeHead, useHomeScope} from "../home/home-head.tsx";
 import {AppTopBar, TopBarProjectSelect} from "./app-shell.tsx";
 
 type Dialogs =
@@ -26,17 +26,15 @@ type Loaded =
 
 /** Trashed artifacts and folder groups across projects, with Recover and Purge. */
 export function TrashPage({
-  capabilities, onThemeChange, principalId, projects, theme,
+  capabilities, onThemeChange, projects, theme,
 }: {
   readonly capabilities: Session["capabilities"];
   readonly onThemeChange: () => void;
-  readonly principalId: string;
   readonly projects: readonly Project[];
   readonly theme: "dawn" | "moon";
 }) {
   const [loaded, setLoaded] = useState<Loaded>({status: "loading"});
   const [scope, setScope] = useHomeScope();
-  const insights = useInsights(scope);
   const [attempt, setAttempt] = useState(0);
   const [pending, setPending] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -127,10 +125,7 @@ export function TrashPage({
           capabilities={capabilities}
           counts={loaded.status === "ready" ? {trash: loaded.items.length} : {}}
           current="trash"
-          insights={insights}
           onScopeChange={setScope}
-          principalId={principalId}
-          projects={projects}
           scope={scope}
         />
         <p className="as-page-description">{trashText.description}</p>

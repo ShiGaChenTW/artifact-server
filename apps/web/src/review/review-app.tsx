@@ -541,7 +541,6 @@ export function ReviewApp() {
       <TrashPage
         capabilities={session.capabilities}
         onThemeChange={() => setTheme((current) => current === "moon" ? "dawn" : "moon")}
-        principalId={session.principal.id}
         projects={projects}
         theme={theme}
       />
@@ -554,7 +553,6 @@ export function ReviewApp() {
         <LinkedFoldersPage
           capabilities={session.capabilities}
           onThemeChange={() => setTheme((current) => current === "moon" ? "dawn" : "moon")}
-          principalId={session.principal.id}
           projects={projects}
           theme={theme}
         />

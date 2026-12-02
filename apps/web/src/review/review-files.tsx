@@ -19,11 +19,12 @@ import {NativeSelect, NativeSelectOption} from "@/components/ui/native-select";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "@/components/ui/table";
 import {locale} from "@/i18n/locale";
 import {serverErrorMessage} from "@/i18n/messages/common";
+import {dashboardText} from "@/i18n/messages/dashboard";
 import {filesText} from "@/i18n/messages/files";
 import {folderText} from "@/i18n/messages/folders";
 import {reviewAppText} from "@/i18n/messages/review-app";
 import {errorMessage, formatBytes, formatTimestamp, sourceFreshnessLabel} from "@/lib/presentation";
-import {HomeHead, readHomeScope, setHomeScopeQuery, useInsights, writeHomeScope} from "../home/home-head.tsx";
+import {HomeHead, readHomeScope, setHomeScopeQuery, writeHomeScope} from "../home/home-head.tsx";
 import {AppTopBar, TopBarProjectSelect} from "./app-shell.tsx";
 import {FolderDestinationPicker, visibleArtifactName} from "./review-folders.tsx";
 import {filesPath, linkedFoldersPath} from "./review-routes.ts";
@@ -52,6 +53,8 @@ const emptyFilters: FileFilters = {
   project: "", folder: "", kind: "", tag: "", linked: "any", updatedAfter: "", updatedBefore: "",
   search: "", sort: "updated", direction: "desc",
 };
+
+const projectFilesText = dashboardText.projectFiles;
 
 function readFilters(search: string): FileFilters {
   const query = new URLSearchParams(search);
@@ -149,9 +152,10 @@ export function FilesPage({
   readonly theme: "dawn" | "moon";
 }) {
   const [filters, setFilters] = useState(() => readFilters(window.location.search));
-  const [insightWindow, setInsightWindow] = useState(() => readHomeScope().window);
+  // Files has no time window of its own (ARTSV-28); a window chosen on Home
+  // rides along in the URL so the tab links keep it.
+  const [insightWindow] = useState(() => readHomeScope().window);
   const scope = useMemo(() => ({projectId: filters.project === "" ? null : filters.project, window: insightWindow}), [filters.project, insightWindow]);
-  const insights = useInsights(scope);
   useEffect(() => writeHomeScope(scope), [scope]);
   const [searchDraft, setSearchDraft] = useState(filters.search);
   const [loaded, setLoaded] = useState<Loaded>({status: "loading"});
@@ -316,13 +320,39 @@ export function FilesPage({
       <div className="as-page__scroll">
       <main className="as-page__wrap as-files" id="main-content">
         <HomeHead
+          actions={(
+            <>
+              <label className="as-files-search">
+                <span className="as-visually-hidden">{filesText.search}</span>
+                <HugeiconsIcon aria-hidden="true" icon={Search01Icon} strokeWidth={1.6} />
+                <Input onChange={(event) => setSearchDraft(event.currentTarget.value)} placeholder={filesText.search} type="search" value={searchDraft} />
+              </label>
+              <label className="as-files-sort">
+                <span className="as-visually-hidden">{filesText.sort}</span>
+                <NativeSelect
+                  onChange={(event) => {
+                    const sort = sorts.find((value) => value === event.currentTarget.value) ?? "updated";
+                    change({sort, direction: sort === "name" ? "asc" : "desc"});
+                  }}
+                  value={filters.sort}
+                >
+                  {sorts.map((sort) => <NativeSelectOption key={sort} value={sort}>{filesText.sorts[sort]}</NativeSelectOption>)}
+                </NativeSelect>
+              </label>
+              <button
+                aria-pressed={filters.direction === "asc"}
+                className="as-bar-button as-bar-button--line"
+                onClick={() => change({direction: filters.direction === "asc" ? "desc" : "asc"})}
+                type="button"
+              >
+                {filters.direction === "asc" ? filesText.ascending : filesText.descending}
+              </button>
+            </>
+          )}
           capabilities={session.capabilities}
           counts={{files: total, linkedPending: linkedPending?.entries ?? 0}}
           current="files"
-          insights={insights}
-          onScopeChange={(next) => setInsightWindow(next.window)}
-          principalId={session.principal.id}
-          projects={projects}
+          onScopeChange={() => undefined}
           scope={scope}
         />
         <section aria-label={filesText.filters} className="as-files-toolbar">
@@ -337,11 +367,6 @@ export function FilesPage({
             <HugeiconsIcon aria-hidden="true" icon={Folder01Icon} strokeWidth={1.6} />
             {filesText.folderPicker}
           </button>
-          <label className="as-files-search">
-            <span className="as-visually-hidden">{filesText.search}</span>
-            <HugeiconsIcon aria-hidden="true" icon={Search01Icon} strokeWidth={1.6} />
-            <Input onChange={(event) => setSearchDraft(event.currentTarget.value)} placeholder={filesText.search} type="search" value={searchDraft} />
-          </label>
           <label>
             <span className="as-visually-hidden">{filesText.kind}</span>
             <NativeSelect onChange={(event) => change({kind: event.currentTarget.value})} value={filters.kind}>
@@ -374,28 +399,8 @@ export function FilesPage({
             <span>{filesText.updatedBefore}</span>
             <Input className="w-36" onChange={(event) => change({updatedBefore: event.currentTarget.value})} type="date" value={filters.updatedBefore} />
           </label>
-          <label>
-            <span className="as-visually-hidden">{filesText.sort}</span>
-            <NativeSelect
-              onChange={(event) => {
-                const sort = sorts.find((value) => value === event.currentTarget.value) ?? "updated";
-                change({sort, direction: sort === "name" ? "asc" : "desc"});
-              }}
-              value={filters.sort}
-            >
-              {sorts.map((sort) => <NativeSelectOption key={sort} value={sort}>{filesText.sorts[sort]}</NativeSelectOption>)}
-            </NativeSelect>
-          </label>
-          <button
-            aria-pressed={filters.direction === "asc"}
-            className="as-bar-button as-bar-button--line"
-            onClick={() => change({direction: filters.direction === "asc" ? "desc" : "asc"})}
-            type="button"
-          >
-            {filters.direction === "asc" ? filesText.ascending : filesText.descending}
-          </button>
           {filtered ? (
-            <button className="as-bar-button" onClick={() => { setSearchDraft(""); setFilters({...emptyFilters, sort: filters.sort, direction: filters.direction}); }} type="button">
+            <button className="as-files-clear" onClick={() => { setSearchDraft(""); setFilters({...emptyFilters, sort: filters.sort, direction: filters.direction}); }} type="button">
               {filesText.clear}
             </button>
           ) : null}
@@ -476,6 +481,9 @@ export function FilesPage({
                   onToggle={toggle}
                   projectNames={projectNames}
                   selected={selected}
+                  showProject={selectedProject === null}
+                  sortLabel={filesText.sorts[filters.sort]}
+                  title={selectedProject === null ? projectFilesText.allProjectsTitle : projectFilesText.title(selectedProject.name)}
                   total={total}
                 />
               )}
@@ -559,7 +567,7 @@ function reviewHref(file: FileItem): string {
 }
 
 function FileTable({
-  canSelect, items, nextCursor, onKeyDown, onLoadMore, onSelectAll, onToggle, projectNames, selected, total,
+  canSelect, items, nextCursor, onKeyDown, onLoadMore, onSelectAll, onToggle, projectNames, selected, showProject, sortLabel, title, total,
 }: {
   readonly canSelect: boolean;
   readonly items: readonly FileItem[];
@@ -570,12 +578,20 @@ function FileTable({
   readonly onToggle: (index: number, event: MouseEvent<HTMLInputElement>) => void;
   readonly projectNames: ReadonlyMap<string, string>;
   readonly selected: ReadonlySet<string>;
+  /** The project column shows only when the list spans every project (ARTSV-28). */
+  readonly showProject: boolean;
+  readonly sortLabel: string;
+  readonly title: string;
   readonly total: number;
 }) {
   const [loadingMore, setLoadingMore] = useState(false);
   const allSelected = items.length > 0 && items.every(({id}) => selected.has(id));
   return (
-    <section className="as-files-table" onKeyDown={onKeyDown}>
+    <section aria-labelledby="files-table-title" className="as-files-table" onKeyDown={onKeyDown}>
+      <div className="as-files-table__head">
+        <h2 id="files-table-title">{title}</h2>
+        <span>{filesText.tableMeta(total, sortLabel)}</span>
+      </div>
       <Table>
         <TableHeader>
           <TableRow>
@@ -591,7 +607,7 @@ function FileTable({
               </TableHead>
             ) : null}
             <TableHead>{filesText.columns.name}</TableHead>
-            <TableHead className="as-files-col-project">{filesText.project}</TableHead>
+            {showProject ? <TableHead className="as-files-col-project">{filesText.project}</TableHead> : null}
             <TableHead>{reviewAppText.inspector.versionsTab}</TableHead>
             <TableHead className="as-files-col-optional">{filesText.columns.kind}</TableHead>
             <TableHead className="as-files-col-optional">{filesText.columns.tags}</TableHead>
@@ -624,11 +640,17 @@ function FileTable({
                   <span className="as-files-name__folder">{item.folderPath.map(({name}) => name).join("/")}</span>
                 )}
               </TableCell>
-              <TableCell className="as-files-col-project">{projectNames.get(item.projectId) ?? item.projectName}</TableCell>
+              {showProject
+                ? <TableCell className="as-files-col-project">{projectNames.get(item.projectId) ?? item.projectName}</TableCell>
+                : null}
               <TableCell><span className="as-files-version">v{item.currentVersionNumber}</span></TableCell>
               <TableCell className="as-files-col-optional">{folderText.kinds[item.fileKind]}</TableCell>
-              <TableCell className="as-files-col-optional max-w-[12rem] truncate">{item.tags.join(", ")}</TableCell>
-              <TableCell className="as-files-col-optional as-files-num">{item.commentCount}</TableCell>
+              <TableCell className="as-files-col-optional max-w-[14rem] truncate">
+                {item.tags.map((tag) => <span className="as-files-tag" key={tag}>{tag}</span>)}
+              </TableCell>
+              <TableCell className="as-files-col-optional as-files-num" data-open={item.commentCount > 0 ? "true" : undefined}>
+                {item.commentCount}
+              </TableCell>
               <TableCell className="as-files-source as-files-col-source" data-source={item.linked ?? "not-linked"}>
                 {item.linked === null ? filesText.linkedStates["not-linked"] : sourceFreshnessLabel(item.linked)}
               </TableCell>

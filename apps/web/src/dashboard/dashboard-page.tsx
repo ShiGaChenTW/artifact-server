@@ -11,7 +11,8 @@ import {dashboardTabFor} from "../review/review-routes.ts";
 import {ActivitySection} from "./dashboard-activity.tsx";
 import {dashboardWindows} from "./dashboard-format.ts";
 import {ProjectFilesSection} from "./dashboard-project-files.tsx";
-import {DashboardHeadline, OverviewSection, ReviewSection, StorageSection} from "./dashboard-sections.tsx";
+import {AttentionList, ReadingsCard, RecentArtifacts} from "./dashboard-home.tsx";
+import {MostOpenThreadsSection, OverviewSection, ReviewSection, StorageSection} from "./dashboard-sections.tsx";
 
 const text = dashboardText.page;
 
@@ -62,16 +63,14 @@ export function DashboardPage({
         <HomeHead
           capabilities={filesCapabilities}
           current={tab}
-          insights={state}
           onScopeChange={setScope}
-          principalId={principalId}
-          projects={projects}
           scope={scope}
         />
         {tab === "activity" ? (
           <div className="as-dashboard__panel">
-            <div className="as-dashboard__grid">
+            <div className="as-dashboard__grid as-home-grid">
               <div className="as-dashboard__main">
+                <AttentionList principalId={principalId} projectId={scope.projectId} projects={projects} />
                 <ActivitySection
                   now={now}
                   projectId={scope.projectId}
@@ -80,10 +79,14 @@ export function DashboardPage({
                   windowLabel={windowLabel}
                 />
               </div>
-              <aside className="as-dashboard__side">
-                {state.status === "ready"
-                  ? <ReviewSection insights={state.insights} now={now} windowLabel={windowLabel} />
-                  : null}
+              <aside aria-label={text.railLabel} className="as-dashboard__side as-home-rail">
+                <ReadingsCard insights={state} />
+                {state.status === "ready" ? (
+                  <>
+                    <ReviewSection insights={state.insights} now={now} windowLabel={windowLabel} />
+                    <RecentArtifacts insights={state.insights} now={now} projectNames={projectNames} scope={scope} />
+                  </>
+                ) : null}
               </aside>
             </div>
           </div>
@@ -94,12 +97,16 @@ export function DashboardPage({
           : null}
         {tab === "overview" && state.status === "ready" ? (
           <div className="as-dashboard__panel">
-            <div className="as-dashboard__stack">
-              <DashboardHeadline insights={state.insights} />
-              <OverviewSection insights={state.insights} />
-              {filesCapabilities.fileOverview
-                ? <ProjectFilesSection now={now} projects={projects} scope={scope} />
-                : null}
+            <div className="as-dashboard__grid as-overview-grid">
+              <div className="as-dashboard__main">
+                {filesCapabilities.fileOverview
+                  ? <ProjectFilesSection now={now} projects={projects} scope={scope} />
+                  : null}
+                <MostOpenThreadsSection insights={state.insights} />
+              </div>
+              <div className="as-dashboard__side">
+                <OverviewSection insights={state.insights} />
+              </div>
             </div>
           </div>
         ) : null}

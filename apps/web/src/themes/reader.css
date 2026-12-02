@@ -378,8 +378,13 @@
 }
 
 /* Readings: figures in the serif display face, tabular. */
-:root.theme-reader .as-home-summary__cell dd {
+:root.theme-reader .as-readings__value {
   font: 700 20px/1.15 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+:root.theme-reader .as-storage__value {
+  font: 700 24px/1.2 var(--font-display);
   font-variant-numeric: tabular-nums;
 }
 

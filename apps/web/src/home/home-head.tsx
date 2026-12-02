@@ -1,11 +1,8 @@
-import {useEffect, useMemo, useState} from "react";
+import {useEffect, useState, type ReactNode} from "react";
 
-import {api, type Insights, type InsightWindow, type Project, type Session} from "@/api/client";
+import {api, type Insights, type InsightWindow, type Session} from "@/api/client";
 import {dashboardText} from "@/i18n/messages/dashboard";
 import {readerText} from "@/i18n/messages/reader";
-import {refinementText} from "@/i18n/messages/review-refinements";
-import {formatBytes} from "@/lib/presentation";
-import {attentionGroups, type AttentionKind, useAttention} from "../dashboard/dashboard-attention.tsx";
 import {dashboardWindows, defaultDashboardWindow} from "../dashboard/dashboard-format.ts";
 import {
   dashboardOverviewPath, dashboardPath, dashboardStoragePath, filesPath, linkedFoldersPath, trashPath,
@@ -13,8 +10,6 @@ import {
 
 const text = readerText.home;
 const pageText = dashboardText.page;
-const readingsText = dashboardText.readings;
-const attentionText = refinementText.attention;
 
 /**
  * The tabs under the top bar's Home and Files areas (ARTSV-12, ARTSV-17):
@@ -111,6 +106,8 @@ export function useHomeScope(): readonly [HomeScope, (scope: HomeScope) => void]
 }
 
 interface HomeHeadProps {
+  /** Files puts its search and sort here instead of the time window (ARTSV-28). */
+  readonly actions?: ReactNode;
   readonly capabilities: Capabilities;
   /** Known counts only; a tab whose count this page does not hold shows none. */
   readonly counts?: {
@@ -119,21 +116,19 @@ interface HomeHeadProps {
     readonly trash?: number;
   };
   readonly current: HomeTab;
-  readonly insights: InsightsState;
   readonly onScopeChange: (scope: HomeScope) => void;
-  readonly principalId: string;
-  readonly projects: readonly Project[];
   readonly scope: HomeScope;
 }
 
 /**
  * The one head of every Home and Files tab: the area title, one link tab per
- * view of that area only, the window shared by all tabs, then the summary row. The project is chosen only
+ * view of that area only, then Home's time window or the Files search and sort.
+ * The readings moved into the Home tabs themselves (ARTSV-27). The project is chosen only
  * in the top bar (UXR-022). Each tab is its own refresh-safe URL, so the tabs
  * are links marked with aria-current.
  */
 export function HomeHead({
-  capabilities, counts, current, insights, onScopeChange, principalId, projects, scope,
+  actions, capabilities, counts, current, onScopeChange, scope,
 }: HomeHeadProps) {
   // Trash and linked folders live under Files. Without the file overview the
   // top bar has no Files area, so they stay reachable from Home's tab row.
@@ -160,8 +155,7 @@ export function HomeHead({
     ];
 
   return (
-    <>
-      <div className="as-page-head">
+    <div className="as-page-head">
         <h1>{files ? text.filesTitle : text.title}</h1>
         <nav aria-label={files ? text.filesSections : text.sections} className="as-page-tabs">
           {tabs.map((tab) => (
@@ -172,94 +166,22 @@ export function HomeHead({
           ))}
         </nav>
         <div className="as-page-head__actions">
-          <div aria-label={pageText.timeWindow} className="as-segmented" role="group">
-            {dashboardWindows.map((option) => (
-              <button
-                aria-pressed={scope.window === option.value}
-                className="as-bar-button"
-                key={option.value}
-                onClick={() => onScopeChange({...scope, window: option.value})}
-                type="button"
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-      <HomeSummary insights={insights} principalId={principalId} projects={projects} scope={scope} />
-    </>
-  );
-}
-
-/** The summary row: what needs the reader, then the four readings. */
-function HomeSummary({
-  insights, principalId, projects, scope,
-}: {
-  readonly insights: InsightsState;
-  readonly principalId: string;
-  readonly projects: readonly Project[];
-  readonly scope: HomeScope;
-}) {
-  const projectIds = useMemo(() => projects.map((project) => project.id), [projects]);
-  const {attention, loading} = useAttention(principalId, scope.projectId, projectIds);
-  const [open, setOpen] = useState<AttentionKind | null>(null);
-  const openItems = open === null ? null : attention?.[open] ?? null;
-  const reading = (value: (ready: Insights) => string): string =>
-    insights.status === "ready" ? value(insights.insights) : insights.status === "loading" ? "…" : text.unavailable;
-
-  return (
-    <section aria-busy={loading || insights.status === "loading"} aria-label={text.summary} className="as-home-summary">
-      <dl className="as-home-summary__cells">
-        {attentionGroups.map(({kind, label}) => {
-          const items = attention?.[kind];
-          return (
-            <div className="as-home-summary__cell" data-kind={kind} key={kind}>
-              <dt>{label}</dt>
-              <dd>
-                {loading ? "…" : items === null || items === undefined ? attentionText.unknown : items.length === 0 ? "0" : (
-                  <button
-                    aria-controls="home-summary-items"
-                    aria-expanded={open === kind}
-                    aria-label={`${label}, ${items.length}`}
-                    className="as-home-summary__toggle"
-                    onClick={() => setOpen((current) => current === kind ? null : kind)}
-                    type="button"
-                  >
-                    {items.length}
-                  </button>
-                )}
-              </dd>
+          {files ? actions : (
+            <div aria-label={pageText.timeWindow} className="as-segmented" role="group">
+              {dashboardWindows.map((option) => (
+                <button
+                  aria-pressed={scope.window === option.value}
+                  className="as-bar-button"
+                  key={option.value}
+                  onClick={() => onScopeChange({...scope, window: option.value})}
+                  type="button"
+                >
+                  {option.label}
+                </button>
+              ))}
             </div>
-          );
-        })}
-        <div className="as-home-summary__cell as-home-summary__cell--first-reading">
-          <dt>{readingsText.artifacts}</dt>
-          <dd>{reading(({overview}) => String(overview.artifactCount))}</dd>
+          )}
         </div>
-        <div className="as-home-summary__cell">
-          <dt>{readingsText.openThreads}</dt>
-          <dd>{reading(({review}) => String(review.openThreads))}</dd>
-        </div>
-        <div className="as-home-summary__cell">
-          <dt>{readingsText.dispatches}</dt>
-          <dd>{reading(({review}) => String(review.dispatchesInWindow))}</dd>
-        </div>
-        <div className="as-home-summary__cell">
-          <dt>{readingsText.stored}</dt>
-          <dd>{reading(({storage}) => formatBytes(storage.storedBytes))}</dd>
-        </div>
-      </dl>
-      {openItems === null || openItems.length === 0 ? null : (
-        <ul className="as-home-summary__items" id="home-summary-items">
-          {openItems.map((item) => (
-            <li key={item.id}>
-              <a className="as-dashboard-link" href={item.href}>{item.label}</a>
-              {item.version === undefined ? null : <span className="as-version-number">v{item.version}</span>}
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+    </div>
   );
 }

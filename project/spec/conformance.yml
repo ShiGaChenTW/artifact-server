@@ -6110,7 +6110,7 @@ requirements:
         tests: [DSC-001-B, DSC-001-F]
         result: pass
         run: project/evidence/local-foundation.json
-        recorded_at: "2026-12-02T12:46:35.364Z"
+        recorded_at: "2026-12-02T13:50:04.458Z"
     depends_on: [FLD-003]
   - id: DSC-002
     kind: behavior
@@ -6127,7 +6127,7 @@ requirements:
         tests: [DSC-002-B, DSC-002-F]
         result: pass
         run: project/evidence/local-foundation.json
-        recorded_at: "2026-12-02T12:46:35.364Z"
+        recorded_at: "2026-12-02T13:50:04.458Z"
     depends_on: [DSC-001]
   - id: DSC-003
     kind: behavior

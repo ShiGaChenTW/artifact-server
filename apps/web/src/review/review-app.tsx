@@ -88,6 +88,7 @@ import type {ReviewOutlineEntry, ReviewAnchorRect} from "@/review-frame/protocol
 import {ReviewBoard, useReviewMode} from "./review-board.tsx";
 import {resizeText, useStoredWidth, WidthHandle, type WidthBounds} from "./resizable-width.tsx";
 import { ReviewPreview } from "./review-preview.tsx";
+import {FileDescriptionLine} from "./file-description.tsx";
 import {ReviewInfoPanel} from "./review-info-panel.tsx";
 import {readReviewTheme, type ReviewTheme} from "./review-theme.ts";
 import {ReviewProjectPicker} from "./review-project-picker.tsx";
@@ -327,7 +328,7 @@ function CatalogFilters({
   );
 }
 
-function ReviewKeyboardShortcuts() {
+function ReviewKeyboardShortcuts({info}: {readonly info: boolean}) {
   return (
     <div className="as-keyboard-shortcuts">
       <section aria-labelledby="review-shortcuts-navigation">
@@ -358,6 +359,12 @@ function ReviewKeyboardShortcuts() {
             <dt>{readerText.shortcuts.version}</dt>
             <dd><kbd>V</kbd></dd>
           </div>
+          {info ? (
+            <div>
+              <dt>{descriptionText.panel.title}</dt>
+              <dd><kbd>I</kbd></dd>
+            </div>
+          ) : null}
           <div>
             <dt>{reviewAppText.shortcuts.fullScreen}</dt>
             <dd><kbd>F</kbd></dd>
@@ -2025,6 +2032,7 @@ function ArtifactReview({
                           <span className="as-artifact-card__name">{visibleArtifactName(artifact.name)}</span>
                           {artifact.accessSetting === "account_required" ? null : <AccessPill access={artifact.accessSetting} />}
                         </span>
+                        <FileDescriptionLine description={artifact.description} />
                         <span className="as-artifact-card__meta">
                           <span className="as-artifact-card__history">
                             <span>{reviewAppText.catalog.versionCount(versionCount)}</span>
@@ -2520,7 +2528,7 @@ function ArtifactReview({
             restoreFocus={keyboardReturnFocus.current}
             title={keyboardDialog === "palette" ? refinementText.palette.title : reviewAppText.shortcuts.title}
           >
-            {keyboardDialog === "shortcuts" ? <ReviewKeyboardShortcuts /> : (
+            {keyboardDialog === "shortcuts" ? <ReviewKeyboardShortcuts info={foldersAvailable} /> : (
               <ReviewCommandPalette
                 commands={[
                   {label: refinementText.palette.switchVersion, run: () => {
@@ -2536,6 +2544,10 @@ function ArtifactReview({
                     setInspectorTab(comparison === null ? "versions" : "compare");
                   }},
                   {label: refinementText.palette.theme, run: onThemeChange},
+                  ...(foldersAvailable ? [{label: descriptionText.openPanel, run: () => {
+                    exitFocusMode();
+                    openDrawer("info");
+                  }}] : []),
                 ]}
                 onClose={() => setKeyboardDialog(null)}
                 onSelect={(artifactId, versionId) => {

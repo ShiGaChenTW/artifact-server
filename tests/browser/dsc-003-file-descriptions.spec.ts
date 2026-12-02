@@ -191,4 +191,74 @@ test.describe("DSC-003 file descriptions in the web application", () => {
       await expect(panel.getByRole("button", {name})).toHaveCount(0);
     }
   });
+
+  test("Traditional Chinese: the information panel copy, the short description in the Review catalog, I in the shortcut sheet and the palette command", async () => {
+    const {page} = fixture;
+    const bare = await publishPage(fixture, {heading: "Bare report", key: "browser-dsc-003-zh-bare", name: "Bare report"});
+    const stale = await publishPage(fixture, {heading: "Stale report v1", key: "browser-dsc-003-zh-stale", name: "Stale report"});
+    await setDescriptionOverApi(fixture, {
+      artifactId: stale.artifact.id, expectedCurrentVersionId: stale.version.id, key: "browser-dsc-003-zh-stale-describe",
+      short: "Launch checklist", long: "The steps before launch.",
+    });
+    await publishNextPage(fixture, {
+      artifactId: stale.artifact.id, expectedCurrentVersionId: stale.version.id, heading: "Stale report v2", key: "browser-dsc-003-zh-stale-v2",
+    });
+
+    // Runs after the fixture's English script, so every later document stores Traditional Chinese.
+    await fixture.context.addInitScript(() => {
+      if (window.top !== window) return;
+      try {
+        window.localStorage.setItem("artifact-review-locale", "zh-TW");
+      } catch {
+        // A document without storage keeps the default language, which is Traditional Chinese.
+      }
+    });
+
+    // Empty state.
+    await openReviewOn(page, bare, "Bare report");
+    await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hant-TW");
+    const trigger = infoTrigger(page);
+    const panel = infoPanel(page);
+    await expect(trigger).toContainText("資訊");
+    await page.keyboard.press("i");
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await expect(panel.getByText("還沒有說明", {exact: true})).toBeVisible();
+    await expect(panel.getByRole("button", {name: "請 Agent 補說明", exact: true})).toBeVisible();
+    await expect(panel.getByRole("button", {name: "自己寫", exact: true})).toBeVisible();
+
+    // The Review catalog: the short description under the name with the stale mark; nothing for a file without one.
+    await page.keyboard.press("t");
+    const catalog = page.locator("#review-catalog-drawer");
+    const card = (name: string) => catalog.locator(".as-artifact-card").filter({hasText: name});
+    await expect(card("Stale report").locator(".as-file-description__text")).toHaveText("Launch checklist");
+    await expect(card("Stale report").locator(".as-file-description__stale")).toHaveText("可能過時");
+    await expect(card("Bare report")).toBeVisible();
+    await expect(card("Bare report").locator(".as-file-description")).toHaveCount(0);
+
+    // The stale notice and its confirm button.
+    await openReviewOn(page, stale, "Stale report v2");
+    await page.keyboard.press("i");
+    await expect(panel.locator(".as-info-panel__stale")).toContainText("這段說明寫於 v1，目前是 v2，可能已過時");
+    await expect(panel.getByRole("button", {name: "仍然適用", exact: true})).toBeVisible();
+    await page.keyboard.press("i");
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+
+    // The shortcut sheet lists I for the panel.
+    await page.keyboard.press("?");
+    const sheet = page.getByRole("dialog", {name: "鍵盤快捷鍵"});
+    await expect(sheet).toBeVisible();
+    const infoRow = sheet.locator("dl > div").filter({has: page.locator("dt", {hasText: /^資訊$/u})});
+    await expect(infoRow.locator("kbd")).toHaveText("I");
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+
+    // The command palette opens the panel.
+    await page.keyboard.press("Control+k");
+    const palette = page.getByRole("dialog", {name: "指令列"});
+    const search = palette.getByRole("searchbox");
+    await search.fill("開啟資訊面板");
+    await search.press("Enter");
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await expect(panel.locator(".as-info-panel__stale")).toContainText("這段說明寫於 v1，目前是 v2，可能已過時");
+  });
 });

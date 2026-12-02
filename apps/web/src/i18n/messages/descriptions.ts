@@ -9,6 +9,7 @@ export const descriptionText = defineMessages({
   en: {
     stale: "May be outdated",
     trigger: "Info",
+    openPanel: "Open info panel",
     panel: {
       title: "Info",
       close: "Close info",
@@ -46,6 +47,7 @@ export const descriptionText = defineMessages({
   "zh-TW": {
     stale: "可能過時",
     trigger: "資訊",
+    openPanel: "開啟資訊面板",
     panel: {
       title: "資訊",
       close: "關閉資訊",

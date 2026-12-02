@@ -1,9 +1,10 @@
 ---
 id: ARTSV-27
 title: 首頁：照原稿改版（待處理清單、右欄讀數卡、概況與儲存空間版面）
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-02T11:15:53Z'
+updated_date: '2026-12-02T11:49:14Z'
 labels: []
 dependencies: []
 priority: high
@@ -18,6 +19,6 @@ ordinal: 63000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 首頁三個分頁照原稿版面，摘要列移除
-- [ ] #2 UXR-001、UXR-019 瀏覽器測試與 pnpm verify:iteration 通過
+- [x] #1 首頁三個分頁照原稿版面，摘要列移除
+- [x] #2 UXR-001、UXR-019 瀏覽器測試與 pnpm verify:iteration 通過
 <!-- AC:END -->

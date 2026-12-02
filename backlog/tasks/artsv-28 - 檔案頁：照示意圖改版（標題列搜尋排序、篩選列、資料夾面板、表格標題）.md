@@ -1,9 +1,10 @@
 ---
 id: ARTSV-28
 title: 檔案頁：照示意圖改版（標題列搜尋排序、篩選列、資料夾面板、表格標題）
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-02T11:15:54Z'
+updated_date: '2026-12-02T11:49:14Z'
 labels: []
 dependencies: []
 priority: high
@@ -18,6 +19,6 @@ ordinal: 64000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 檔案頁照示意圖版面
-- [ ] #2 files、uxr-024、home 瀏覽器測試與 pnpm verify:iteration 通過
+- [x] #1 檔案頁照示意圖版面
+- [x] #2 files、uxr-024、home 瀏覽器測試與 pnpm verify:iteration 通過
 <!-- AC:END -->

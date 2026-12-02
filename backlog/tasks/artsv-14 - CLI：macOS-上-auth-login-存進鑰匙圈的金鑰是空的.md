@@ -1,10 +1,10 @@
 ---
 id: ARTSV-14
 title: CLI：macOS 上 auth login 存進鑰匙圈的金鑰是空的
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-01T05:42:14Z'
-updated_date: '2026-12-01T05:42:18Z'
+updated_date: '2026-12-02T20:15:18Z'
 labels:
   - bug
 dependencies: []
@@ -19,6 +19,12 @@ On macOS, `artifactserver auth login --api-key-stdin` reports status authenticat
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Normal: auth login --api-key-stdin on macOS without a tty, then auth status reports authenticated
-- [ ] #2 Hostile: if the stored secret cannot be read back, login fails instead of reporting authenticated
+- [x] #1 Normal: auth login --api-key-stdin on macOS without a tty, then auth status reports authenticated
+- [x] #2 Hostile: if the stored secret cannot be read back, login fails instead of reporting authenticated
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+PR #26: macOS write via security -i with -X hex on stdin; login reads the credential back before saving the profile. verify:iteration EXIT=0.
+<!-- SECTION:NOTES:END -->

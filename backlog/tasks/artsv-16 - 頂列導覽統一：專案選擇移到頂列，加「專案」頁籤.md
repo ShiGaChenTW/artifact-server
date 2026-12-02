@@ -1,10 +1,10 @@
 ---
 id: ARTSV-16
 title: 頂列導覽統一：專案選擇移到頂列，加「專案」頁籤
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-01T08:47:01Z'
-updated_date: '2026-12-01T09:49:21Z'
+updated_date: '2026-12-02T12:12:09Z'
 labels:
   - navigation
 dependencies: []

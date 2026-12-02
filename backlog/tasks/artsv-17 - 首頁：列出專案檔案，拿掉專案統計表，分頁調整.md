@@ -1,10 +1,10 @@
 ---
 id: ARTSV-17
 title: 首頁：列出專案檔案，拿掉專案統計表，分頁調整
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-01T08:47:02Z'
-updated_date: '2026-12-01T11:55:40Z'
+updated_date: '2026-12-02T12:12:09Z'
 labels:
   - home
 dependencies:

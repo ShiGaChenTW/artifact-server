@@ -1,10 +1,10 @@
 ---
 id: ARTSV-19
 title: 審閱動作列：目錄鈕移到第二行，「設為目前版本」改底線文字
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-01T08:47:03Z'
-updated_date: '2026-12-01T12:23:16Z'
+updated_date: '2026-12-02T12:12:09Z'
 labels:
   - review
 dependencies: []

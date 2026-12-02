@@ -1,10 +1,10 @@
 ---
 id: ARTSV-20
 title: 審閱：合併成「閱讀／標註」一組切換
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-01T08:47:04Z'
-updated_date: '2026-12-01T11:31:24Z'
+updated_date: '2026-12-02T12:12:09Z'
 labels:
   - review
 dependencies: []

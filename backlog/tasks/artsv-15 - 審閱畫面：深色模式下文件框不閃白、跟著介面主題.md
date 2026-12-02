@@ -1,10 +1,10 @@
 ---
 id: ARTSV-15
 title: 審閱畫面：深色模式下文件框不閃白、跟著介面主題
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-01T08:46:41Z'
-updated_date: '2026-12-01T09:21:11Z'
+updated_date: '2026-12-02T12:12:09Z'
 labels:
   - review
 dependencies: []

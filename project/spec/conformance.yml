@@ -5369,6 +5369,163 @@ requirements:
         recorded_at: "2026-12-01T17:56:10.390Z"
     depends_on: [FLD-007, TRS-005, FOV-004, LFD-001]
 
+  # Fork-local file and folder archive, and project status (ARTSV-18); not upstream.
+  - id: ARV-001
+    kind: behavior
+    behavior: Archiving an artifact is a reversible mark that keeps its stable URL, exact-version routes, content origins, public link, versions, comments, tags and IDs unchanged, hides it from default lists, and shows it again through the archived filter; unarchive clears the mark with the same IDs.
+    owner: artifact-core
+    source: {file: archive-spec.md, anchor: 42-transitions}
+    acceptance:
+      behavior: {id: ARV-001-B, description: "Archive an artifact with versions, comments, tags and a public link; observe its stable URL, every exact-version route, its content origin, its public link and artifact_get still answering with identical bytes and IDs and an archived mark; observe it absent from the file overview, facets, the project artifact list, project search, folder children and the dashboard's recent list, present with archived=include and only, and counted unchanged in artifact, version and byte figures; unarchive it and observe it back in every default list with one archive and one unarchive action and no new version."}
+      failure: {id: ARV-001-F, description: "A stale expectedCurrentVersionId answers PUBLISH_CONFLICT with the actual current version, a reused idempotency key with different input answers IDEMPOTENCY_CONFLICT, a trashed or another project's artifact answers not-found without disclosure, and an artifact in an archived project answers PROJECT_ARCHIVED, each with no mark or action written; archiving an archived artifact answers changed false and writes nothing; a public share link and raw content never expose the archive mark."}
+    deployments: [local]
+    status: specified
+    depends_on: [FLD-003, TRS-001, FOV-001]
+    evidence: []
+
+  - id: ARV-002
+    kind: behavior
+    behavior: An archived artifact refuses every content, placement, metadata and comment write with ARTIFACT_ARCHIVED, and an archived folder refuses rename, move, new children, incoming moves, publication into it and folder linking with FOLDER_ARCHIVED, while unarchive, trash, turning a public link off and recording a version view still work.
+    owner: artifact-core
+    source: {file: archive-spec.md, anchor: 43-writes-an-archived-item-refuses}
+    acceptance:
+      behavior: {id: ARV-002-B, description: "On an archived artifact, turn its public link off, record a version view, move it to trash and recover it, and unarchive it, each succeeding; rename and move its active parent folder within the project and observe the archived artifact's new path with its own record unchanged."}
+      failure: {id: ARV-002-F, description: "On an archived artifact, a new upload or commit, restore, rename, move, tag change, turning a public link on, description set or confirm, capture, relink, comment create, reply, update, resolve, reopen, delete and clear, and a dispatch send each answer ARTIFACT_ARCHIVED with HTTP 409, archivedAt and, for a folder group, archivedFolderId; on an archived folder, rename, move, child-folder creation, moving an artifact or folder into it, publishing into it and folder_link each answer FOLDER_ARCHIVED; after every refusal the artifact, its versions, content tokens, comments, actions and folder records are byte-identical; in a batch the archived item fails with its code and the other items succeed."}
+    deployments: [local]
+    status: specified
+    depends_on: [ARV-001, FLD-002, FLD-005, CMT-001]
+    evidence: []
+
+  - id: ARV-003
+    kind: behavior
+    behavior: Archiving a folder marks the folder and its whole live, not-yet-archived subtree as one archive group; unarchiving the folder clears exactly that group, items archived separately stay archived, and no live item below an archived folder is ever active.
+    owner: artifact-core
+    source: {file: archive-spec.md, anchor: 42-transitions}
+    acceptance:
+      behavior: {id: ARV-003-B, description: "Archive one artifact, then archive its nested ancestor folder; observe every live folder and artifact in the subtree archived under one new group with one folder action and one artifact action per newly archived artifact; unarchive the folder and observe the group cleared while the separately archived artifact stays archived."}
+      failure: {id: ARV-003-F, description: "Unarchiving an artifact or folder below an archived folder answers FOLDER_ARCHIVED naming the nearest archived ancestor, a subtree above 10,000 artifacts answers ARCHIVE_TOO_LARGE, and a stale expectedRevision answers FOLDER_REVISION_CONFLICT with the current folder, each with no mark or action written."}
+    deployments: [local]
+    status: specified
+    depends_on: [ARV-001, FLD-001, TRS-001]
+    evidence: []
+
+  - id: ARV-004
+    kind: behavior
+    behavior: Archive keeps its mark through trash and recover, joins items recovered into an archived folder, blocks cross-project moves of or into archived items, is refused while a dispatch holds a thread, pauses an archived linked folder, and leaves Git history untouched.
+    owner: artifact-core
+    source: {file: archive-spec.md, anchor: 6-interactions}
+    acceptance:
+      behavior: {id: ARV-004-B, description: "Trash and recover an archived artifact and an archived folder group and observe them still archived; recover a trashed active artifact into a folder archived meanwhile and observe it archived in that folder's group, reported in the response; archive a linked folder and observe the link paused with archived true and inventory still readable, then unarchive it and observe a fresh scan unless the owner had paused it; issue a clone token for an archived artifact on a Git-enabled fixture and observe no commit and an unchanged mirror."}
+      failure: {id: ARV-004-F, description: "Archiving an artifact or a folder whose subtree has a thread held by a queued, claimed or delivered dispatch answers DISPATCH_HELD; moving an archived artifact or folder across projects, moving anything into an archived folder, and moving an active folder holding archived artifacts across projects answer ARTIFACT_ARCHIVED or FOLDER_ARCHIVED; on an archived linked folder resume, scan, capture, relink and live preview answer FOLDER_ARCHIVED; an agent replying on a held thread of an archived artifact receives ARTIFACT_ARCHIVED and can report the dispatch failed; nothing changes in any refused case."}
+    deployments: [local]
+    status: specified
+    depends_on: [ARV-002, ARV-003, TRS-002, FLD-004, DSP-003, LFD-001]
+    evidence: []
+
+  - id: ARV-005
+    kind: security
+    behavior: Archive and unarchive require artifact management, the archived filter requires the listing authority of the list it narrows, and archived items of another installation or unreadable project are never disclosed.
+    owner: authorization
+    source: {file: archive-spec.md, anchor: 7-permissions}
+    acceptance:
+      behavior: {id: ARV-005-B, description: "A direct human member and a service key holding the manage-any-artifact capability each archive and unarchive an artifact and a folder; a key with artifact read lists archived items with archived=only."}
+      failure: {id: ARV-005-F, description: "A key with read only, a principal acting for another without management, and an anonymous caller on a private-team server are refused with no mark written; archiving or filtering another installation's item answers not-found exactly as for an unknown ID."}
+    deployments: [local]
+    status: specified
+    depends_on: [ARV-001, AUTH-001, FOV-005]
+    evidence: []
+
+  - id: ARV-006
+    kind: behavior
+    behavior: HTTP, MCP, CLI and batch offer the same archive, unarchive and archived-filter operations with identical records, error codes and action history, and the archive capability is advertised only where it is implemented.
+    owner: http-api
+    source: {file: archive-spec.md, anchor: 9-surfaces}
+    acceptance:
+      behavior: {id: ARV-006-B, description: "Archive and unarchive an artifact and a folder through HTTP, MCP artifact_archive, artifact_unarchive, folder_archive and folder_unarchive, the CLI archive and unarchive commands, and a batch of each; list archived items through each surface's archived option; observe identical records and action history, and a replayed batch returning the same per-item results."}
+      failure: {id: ARV-006-F, description: "The same refused write answers the same code (ARTIFACT_ARCHIVED, FOLDER_ARCHIVED, ARCHIVE_TOO_LARGE, DISPATCH_HELD, PROJECT_ARCHIVED) on HTTP, MCP and the CLI with a non-zero exit; where the capability is absent the routes answer 501 CAPABILITY_UNAVAILABLE, the tools return the same code, artifact_capabilities omits archive, and the web application shows no archive affordance."}
+    deployments: [local]
+    status: specified
+    depends_on: [ARV-001, ARV-003, FLD-007]
+    evidence: []
+
+  - id: ARV-007
+    kind: behavior
+    behavior: Backup, restore and migration preserve archive marks, archive groups and version views, and the integrity check reports any live item below an archived folder, any mixed-project archive group and any stray version view.
+    owner: database-adapters
+    source: {file: archive-spec.md, anchor: 11-backup-restore-migration-and-integrity}
+    acceptance:
+      behavior: {id: ARV-007-B, description: "Migrate a populated database and observe every item active with no views and byte-identical artifact, version, folder and action sets; back up a stopped data directory with an archived artifact, an archived folder group, an archived trashed item and version views, restore it, and observe identical marks, groups and view rows with integrity passing."}
+      failure: {id: ARV-007-F, description: "An interrupted migration leaves the previous schema usable and a rerun completes it; seeded corruption of each kind (an active artifact or folder below an archived folder, an archive group spanning two projects, a view row naming another artifact's version or a stale project) fails the integrity check with a specific finding."}
+    deployments: [local]
+    status: specified
+    depends_on: [ARV-003, PST-001, FLD-008]
+    evidence: []
+
+  - id: ARV-008
+    kind: behavior
+    behavior: Files and the projects page show archived items only on request and offer archive and unarchive from the selection bar, and Review opens an archived artifact read-only with an unarchive action for members who may manage it.
+    owner: web-application
+    source: {file: archive-spec.md, anchor: 10-web-application}
+    acceptance:
+      behavior: {id: ARV-008-B, description: "In a browser, select two files and archive them; observe them leave the list with an undo toast; turn on 顯示已歸檔 and observe them marked 已歸檔 with the toggle kept across a reload; open one in Review and observe the read-only banner without Annotate, comment, rename, move, tag, description or send actions; unarchive it from the banner and observe it back in the list."}
+      failure: {id: ARV-008-F, description: "A batch with a dispatch-held item and an item below an archived folder lists each failure with a plain-language reason; a reader without management sees no archive or unarchive action; an absent capability renders no archive affordance; at 390 pixels the page does not scroll sideways."}
+    deployments: [local]
+    status: specified
+    depends_on: [ARV-006, FOV-004]
+    evidence: []
+
+  - id: PST-001
+    kind: behavior
+    behavior: The server records, once per version and member, that a direct human member opened that exact version in Review, and records no view for any other caller.
+    owner: artifact-core
+    source: {file: archive-spec.md, anchor: 82-version-views-new-record}
+    acceptance:
+      behavior: {id: PST-001-B, description: "A member's browser session displays a version in Reading and then in Annotate; observe one version view with the first time, unchanged by the second display and by a replay; a view of an archived artifact is recorded; a cross-project move carries the view rows with the artifact."}
+      failure: {id: PST-001-F, description: "A service key, an agent, a principal acting for another and a public-link visitor are refused with AUTHORIZATION_DENIED and record nothing; a trashed artifact answers not-found; Review prefetch, hover and catalog loads record nothing; a view adds no artifact action and no dashboard activity."}
+    deployments: [local]
+    status: specified
+    depends_on: [AUTH-001, FLD-004]
+    evidence: []
+
+  - id: PST-002
+    kind: behavior
+    behavior: A project's status is archived when the project is archived, otherwise needs attention when an active artifact has an open thread, otherwise awaiting review when an active artifact's current version was created in the last 168 hours with no version view and no comment or reply by a direct human member, otherwise normal.
+    owner: project-core
+    source: {file: archive-spec.md, anchor: 81-rules}
+    acceptance:
+      behavior: {id: PST-002-B, description: "With a fixed server clock, seed one project per status and one project matching every rule; observe archived over needs attention over awaiting review over normal, statusReasons with exact counts, a version created 167 hours before the read awaiting review and one created 169 hours before it not, and a member's view or comment on that version returning the project to normal."}
+      failure: {id: PST-002-F, description: "Open threads and recent versions on trashed or archived artifacts, an agent's reply, a view of an older version, a restore of an old version, and a content session issued without a view never change the status, and an archived project with open threads stays archived."}
+    deployments: [local]
+    status: specified
+    depends_on: [PST-001, ARV-001, PRJ-003, CMT-001]
+    evidence: []
+
+  - id: PST-003
+    kind: behavior
+    behavior: Project summaries return every project's status, reasons and the section 8.3 figures in a fixed number of installation-scoped grouped queries, each existing figure equal to its source API read at the same time.
+    owner: http-api
+    source: {file: archive-spec.md, anchor: 83-project-summary-api-new}
+    acceptance:
+      behavior: {id: PST-003-B, description: "With empty, archived, same-name and busy projects, read the summaries and one project's summary; observe artifactCount, versionCount, latestVersionAt, logicalBytes and both dispatch counts equal to the insights row for window all, gitHistory.state equal to the project's Git history status, openThreads plus archivedOpenThreads equal to the insights openThreads, archivedArtifacts and awaitingReviewArtifacts exact, and totals equal to the sum of the rows."}
+      failure: {id: PST-003-F, description: "Anonymous callers and keys without listing or comment-read authority are refused, an unknown or another installation's project answers PROJECT_NOT_FOUND, malformed input answers INVALID_INPUT, a deployment without the capability answers CAPABILITY_UNAVAILABLE, and the query count does not grow with the number of projects."}
+    deployments: [local]
+    status: specified
+    depends_on: [PST-002, DSH-006, DSH-007]
+    evidence: []
+
+  - id: PST-004
+    kind: behavior
+    behavior: The projects page shows each project's status word with its reasons and the selected project's status figures, all equal to the project summaries.
+    owner: web-application
+    source: {file: archive-spec.md, anchor: 10-web-application}
+    acceptance:
+      behavior: {id: PST-004-B, description: "In Traditional Chinese and English, light and dark themes, and at 390 pixels without horizontal page scroll, the list shows 正常, 待審閱, 需處理 and 已歸檔 rows with the reason on hover or focus, and the selected project's panel shows Artifact／版本, 最後發布, 未解決留言串, 已儲存, 進行中派工, 失敗派工, Git 歷史 and 已歸檔檔案 equal to the summary."}
+      failure: {id: PST-004-F, description: "While loading no figures or status are shown, a failed read shows an error with retry, an installation without projects shows its own empty state, and an absent capability shows no status words, never a table of zeros."}
+    deployments: [local]
+    status: specified
+    depends_on: [PST-003, DSH-008]
+    evidence: []
+
   - id: LFD-001
     kind: constraint
     behavior: Linking a folder is local-only behind linked files, protocol-callable, binds one canonical in-root directory to one Artifact Server folder, refuses overlapping links, and creates no artifact or version.

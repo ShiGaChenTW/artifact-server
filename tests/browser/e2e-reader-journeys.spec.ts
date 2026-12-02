@@ -76,10 +76,10 @@ async function openReview(page: Page, published: PublishResponse): Promise<void>
   await expect(artifactFrame(page).getByRole("heading", {level: 1})).toBeVisible();
 }
 
-/** One reading in the Home summary row, which every Home tab shows (ARTSV-12). */
+/** One reading in the readings card on Home's activity rail (ARTSV-27). */
 function metric(page: Page, label: string) {
-  return page.getByRole("region", {name: "Summary"}).locator(".as-home-summary__cell")
-    .filter({has: page.locator("dt").getByText(label, {exact: true})}).locator("dd");
+  return page.getByRole("region", {name: "Readings"}).locator(".as-readings__cell")
+    .filter({has: page.locator("dt").getByText(label, {exact: true})}).locator(".as-readings__value");
 }
 
 interface ReaderLabels {
@@ -264,10 +264,9 @@ function journeys(viewport: Viewport): void {
       await expect(page.getByRole("heading", {level: 1, name: "Home"})).toBeVisible();
       await expect(page.getByRole("navigation", {name: "Home sections"}).getByRole("link", {name: "Activity"})).toHaveAttribute("aria-current", "page");
       await expect(metric(page, "Artifacts")).toHaveText("2");
-      const band = page.getByRole("region", {name: "Summary"});
-      await expect(metric(page, "New versions")).toHaveText("1");
-      await band.getByRole("button", {name: "New versions, 1"}).click();
-      const newVersions = band.getByRole("list");
+      // The new version is listed under its group in the attention list.
+      const newVersions = page.getByRole("region", {name: "Needs you"}).locator('.as-attention__group[data-kind="versions"]');
+      await expect(newVersions.locator(".as-attention__count")).toHaveText("1");
       await expect(newVersions.getByRole("link", {name: "Alpha plan"})).toBeVisible();
       await expect(newVersions.locator(".as-version-number")).toHaveText("v2");
 
@@ -364,9 +363,9 @@ function journeys(viewport: Viewport): void {
       await page.goto(`${fixture.server.baseUrl}/review/dashboard?project=${projectId}`);
       await expect(metric(page, "Open threads")).toHaveText("1");
       await expect(metric(page, "Dispatches")).toHaveText("1");
-      const review = page.getByRole("region", {name: "Review", exact: true});
+      const review = page.getByRole("region", {name: "Review progress and dispatches"});
       await expect(review).toContainText("1 of 2");
-      await expect(review).toContainText("1 open, 1 of them sent to an agent.");
+      await expect(review.locator(".as-review-progress__counts")).toHaveText(/^Open 1\s*Sent to an agent 1$/u);
       await expect(review.locator(".as-dispatch-states > div").filter({has: page.locator("dt", {hasText: "Queued"})}).locator("dd"))
         .toHaveText("1");
     });

@@ -14,7 +14,7 @@ import {Label} from "@/components/ui/label";
 import {ToggleGroup, ToggleGroupItem} from "@/components/ui/toggle-group";
 import {linkedFolderText as text} from "@/i18n/messages/linked-folders";
 import {displayError, formatBytes, formatRelativeTime} from "@/lib/presentation";
-import {HomeHead, readHomeScope, useInsights, writeHomeScope} from "../home/home-head.tsx";
+import {HomeHead, readHomeScope, writeHomeScope} from "../home/home-head.tsx";
 import {AppTopBar, TopBarProjectSelect} from "./app-shell.tsx";
 import {linkedFoldersPath} from "./review-routes.ts";
 
@@ -31,13 +31,11 @@ interface Selection {
 export function LinkedFoldersPage({
   capabilities,
   onThemeChange,
-  principalId,
   projects,
   theme,
 }: {
   readonly capabilities: Session["capabilities"];
   readonly onThemeChange: () => void;
-  readonly principalId: string;
   readonly projects: readonly Project[];
   readonly theme: "dawn" | "moon";
 }) {
@@ -50,7 +48,6 @@ export function LinkedFoldersPage({
   const projectId = selection.projectId ?? activeProjects[0]?.id ?? null;
   const [insightWindow, setInsightWindow] = useState(() => readHomeScope().window);
   const scope = useMemo(() => ({projectId, window: insightWindow}), [projectId, insightWindow]);
-  const insights = useInsights(scope);
 
   const loadLinks = useCallback(async () => {
     if (projectId === null) return;
@@ -100,10 +97,7 @@ export function LinkedFoldersPage({
           capabilities={capabilities}
           counts={{linkedPending: links?.filter((link) => !link.inTrash).reduce((sum, link) => sum + link.pendingCount, 0) ?? 0}}
           current="linked"
-          insights={insights}
           onScopeChange={(next) => setInsightWindow(next.window)}
-          principalId={principalId}
-          projects={projects}
           scope={scope}
         />
         <div className="as-linked-page__intro">

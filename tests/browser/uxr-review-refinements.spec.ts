@@ -142,26 +142,28 @@ test.describe("Review interface refinements", () => {
     await nextVersion(fixture, release, "New release");
     await publish(fixture, "Third publish");
     await page.goto(`${fixture.server.baseUrl}/review/dashboard`);
-    // ARTSV-12: the three attention counts lead the Home summary row on every tab.
-    const band = page.getByRole("region", {name: "Summary"});
-    await expect(band.locator(".as-home-summary__cell[data-kind] dd")).toHaveText(["1", "1", "1"]);
+    // ARTSV-27: the grouped attention list leads Home's activity tab; each
+    // group lists its items under a heading that carries the count.
+    const attention = page.getByRole("region", {name: "Needs you"});
+    await expect(attention.locator(".as-attention__group[data-kind] .as-attention__count")).toHaveText(["1", "1", "1"]);
+    await expect(attention.locator(".as-attention__total")).toHaveText("3 items");
     const group = page.locator("summary").filter({hasText: /3.*publish/iu});
     await expect(group).toHaveCount(1);
     await group.click();
     await expect(group.locator("..").getByRole("link")).toHaveCount(3);
-    const axe = () => new AxeBuilder({page}).include("section.as-home-summary").withTags(["wcag2a", "wcag2aa"]).analyze();
+    const axe = () => new AxeBuilder({page}).include("section.as-attention").include("section.as-readings")
+      .withTags(["wcag2a", "wcag2aa"]).analyze();
     expect((await axe()).violations).toEqual([]);
     await page.getByRole("button", {name: "Use light theme"}).click();
     expect((await axe()).violations).toEqual([]);
-    // Each count opens the list of its items; the lists are read one after another.
+    // Every item is listed under its group and opens in Review.
     const links: (string | null)[] = [];
-    for (const name of ["Awaiting you, 1", "New versions, 1", "Failed dispatches, 1"]) {
+    for (const kind of ["addressed", "versions", "failed"]) {
+      const items = attention.locator(`.as-attention__group[data-kind="${kind}"]`).getByRole("link");
       // eslint-disable-next-line no-await-in-loop
-      await band.getByRole("button", {name}).click();
+      await expect(items).toHaveCount(1);
       // eslint-disable-next-line no-await-in-loop
-      await expect(band.getByRole("list").getByRole("link")).toHaveCount(1);
-      // eslint-disable-next-line no-await-in-loop
-      links.push(await band.getByRole("list").getByRole("link").getAttribute("href"));
+      links.push(await items.getAttribute("href"));
     }
     expect(links).toHaveLength(3);
     await links.reduce<Promise<void>>(async (previous, link, index) => {
@@ -183,8 +185,12 @@ test.describe("Review interface refinements", () => {
       Object.defineProperty(window, "localStorage", {get: () => {throw new Error("Storage blocked");}});
     });
     await page.goto(`${fixture.server.baseUrl}/review/dashboard`);
-    await expect(page.getByRole("region", {name: "摘要"}).locator(".as-home-summary__cell[data-kind] dd"))
-      .toHaveText(["0", "未知", "0"]);
+    // Without remembered visits only new versions are unknown; the empty
+    // groups stay out of the list and the readings still load.
+    const attention = page.getByRole("region", {name: "需要你處理"});
+    await expect(attention.locator(".as-attention__group[data-kind] .as-attention__count")).toHaveText(["未知"]);
+    await expect(attention.locator('.as-attention__group[data-kind="versions"]')).toContainText("記不住你上次造訪的時間");
+    await expect(page.getByRole("region", {name: "讀數"}).locator(".as-readings__value").first()).toHaveText("0");
   });
 
   test("UXR-002-B: catalog rows show non-default access, open counts, and exact relative times", async () => {

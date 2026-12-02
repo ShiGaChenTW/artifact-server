@@ -192,7 +192,7 @@ Added December 1, 2026 (Backlog ARTSV-12). The owner asked for the dashboard and
 
 - **Areas (UXR-019, superseded by UXR-022).** The top bar first named two areas, Review and Home, with Home opening the Files tab. Since ARTSV-16 the top bar names four areas (section 6): Home opens Activity and Files opens the file list.
 - **One head for every tab.** Files (`/review/files`), Activity (`/review/dashboard`), Overview (`/review/dashboard/overview`), Storage (`/review/dashboard/storage`), Linked folders (`/review/linked-folders`, when offered) and Trash (`/review/files/trash`) share one head component: the area's heading, one row of link tabs marked with `aria-current`, and the window control; the project is chosen in the top bar. Since ARTSV-17 the tabs are split by area (section 9, UXR-024): Home (首頁) holds Activity, Overview and Storage, and Files (檔案) holds All, Trash and Linked folders. Each tab keeps its own refresh-safe URL; the project and window ride along as `project` and `window` query parameters, and the default window stays out of the URL. Tab links inside one area keep the window; the top bar's area links carry only the project. Existing URLs keep working and open their tab.
-- **Summary row on every tab.** Three attention counts (UXR-001: awaiting you, new versions, failed dispatches), then four readings: artifacts, open threads, dispatches in the window, and stored bytes. A non-zero attention count is a button that opens the list of its items with links. Readings that cannot be loaded read "Unavailable", never zero. The detailed readings stay at the top of the Overview tab.
+- **Summary row on every tab (superseded by section 12).** Three attention counts (UXR-001: awaiting you, new versions, failed dispatches), then four readings: artifacts, open threads, dispatches in the window, and stored bytes. A non-zero attention count is a button that opens the list of its items with links. Readings that cannot be loaded read "Unavailable", never zero. The detailed readings stay at the top of the Overview tab.
 - **No duplicates.** The file list's own project choice is removed; since ARTSV-16 the head's project choice is removed too, because the top bar holds it (UXR-022); the dashboard's "Recent artifacts" list is removed because the Files tab is the list; since ARTSV-17 Overview's "Recently updated" table gives way to the project's file list (section 9). Linked folders always needs one project, so there the top bar offers no "All projects".
 
 ```yaml
@@ -364,4 +364,32 @@ Added December 2, 2026 (Backlog ARTSV-25). The owner asked for the reader direct
     deployments: [local]
     status: verified
     depends_on: [UXR-018, UXR-022]
+```
+
+## 12. Home and Files layout replica
+
+<a id="home-files-replica"></a>
+
+Added December 2, 2026 (Backlog ARTSV-27 and ARTSV-28). After the Reader palette (section 11), the owner asked for Home and Files to follow the same comp's layout as well. Home follows the comp as drawn ("照原稿"); Files follows a mockup in the comp's language that the owner approved the same day.
+
+- **No summary row.** The seven-figure row under the head (section 5) is removed from every tab. Its attention counts become Home's attention list and its readings move to the activity tab's rail, so nothing is shown twice.
+- **Activity tab.** A main column and a 432-pixel rail. The main column starts with "需要你處理" ("Needs you"): a heading on an ink rule with the total, then one group per kind that has items (Awaiting you, New versions, Failed dispatches), each with a coloured dot, its count, and every item as a row that opens it in Review; the whole row is the link. A group whose count is unknown (no remembered visits) says so; with nothing at all the list says the scope has nothing to do. Activity follows. The rail holds a two-by-two readings card (artifacts with their version count, open threads with those resolved in the window, dispatches in the window with the failed count, stored bytes with the total across versions), then review progress with the six dispatch states as small tiles (failed tinted when non-zero), then the latest artifacts with a link to Overview.
+- **Overview tab.** The project's files (section 9) and the artifacts with the most open threads on the left; the tag distribution as a card on the right. The comp's per-project table stays off Home, as decided in ARTSV-17.
+- **Storage tab.** A strip of four readings (stored, across versions, saved by deduplication with its share, files with their unique contents), then the growth chart in a card beside the largest artifacts and the Git-history budget.
+- **Files.** The head holds the search and the sort instead of the time window, which Files never used. One filter row (kind, linked state, tag, updated from and before) ends in a "Clear filters" link. The folders sit in a quiet panel; selecting files raises a tinted action bar above the table; the table has a title ("<project> 的檔案" or "所有專案的檔案") with its count and sort, tags as small chips, and comment counts in bold when non-zero. The Project column shows only with All projects chosen, because the top bar already names the project otherwise.
+- **Readings in figures.** In the Reader palette the readings are set in the display face (20 pixels on the rail, 24 on the storage strip); other palettes use their own figure face.
+- **Narrow screens.** Below 1,100 pixels the rail and the storage side panels stack under the main column; at 390 pixels nothing scrolls sideways.
+
+```yaml
+  - id: UXR-019
+    kind: behavior
+    behavior: Every Home and Files tab (activity, overview, storage; all files, trash, linked folders) shares one head with its area's link tabs and the project (chosen in the top bar, UXR-022) carried in the URL; Home's tabs also carry the time window, and the Files head holds the search and sort instead.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: home}
+    acceptance:
+      behavior: {id: UXR-019-B, description: "Files opens the file list with no in-page project choice and no window, its head holding the search and sort; a 7-day window chosen on Home stays selected and in the URL across Home's tabs and a refresh; each tab is marked current under its area's heading; and the activity tab's artifact reading agrees with Files' All count."}
+      failure: {id: UXR-019-F, description: "With insights failing, Files still lists files, Home still lists what needs the reader, and the readings say Unavailable instead of zero; at 390 pixels the head and readings fit without sideways scrolling."}
+    deployments: [local]
+    status: verified
+    depends_on: [UXR-001, DSH-001, FOV-004]
 ```

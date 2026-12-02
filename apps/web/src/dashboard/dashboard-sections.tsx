@@ -20,68 +20,10 @@ import {
   percentage,
 } from "./dashboard-format.ts";
 
-const readingsText = dashboardText.readings;
 const overviewText = dashboardText.overview;
 const reviewText = dashboardText.review;
 const storageText = dashboardText.storage;
-
-/** One counted reading: label, figure, then context. */
-function Reading({
-  detail,
-  label,
-  value,
-}: {
-  readonly detail: string;
-  readonly label: string;
-  readonly value: string;
-}) {
-  return (
-    <div className="as-metric">
-      <dt>{label}</dt>
-      <dd>
-        <span className="as-metric__value">{value}</span>
-        <span className="as-metric__detail">{detail}</span>
-      </dd>
-    </div>
-  );
-}
-
-/**
- * The dashboard readings as a two-by-two definition grid divided by rules,
- * never boxed cards.
- */
-export function DashboardHeadline({insights}: {readonly insights: Insights}) {
-  const {overview, review, storage} = insights;
-  const inWindow = insights.window === "all" ? readingsText.inTotal : readingsText.inThisWindow;
-  const inFlight = review.dispatches.queued + review.dispatches.claimed +
-    review.dispatches.delivered;
-  return (
-    <section aria-label={readingsText.label} className="as-dashboard-section">
-      <dl className="as-metrics">
-        <Reading
-          detail={readingsText.versionsDetail(overview.versionCount, overview.versionsInWindow, inWindow)}
-          label={readingsText.artifacts}
-          value={String(overview.artifactCount)}
-        />
-        <Reading
-          detail={readingsText.threadsDetail(review.threadsOpenedInWindow, review.threadsResolvedInWindow, inWindow)}
-          label={readingsText.openThreads}
-          value={String(review.openThreads)}
-        />
-        <Reading
-          detail={readingsText.dispatchesDetail(inFlight, review.dispatches.failed)}
-          label={readingsText.dispatches}
-          value={String(review.dispatchesInWindow)}
-        />
-        <Reading
-          detail={readingsText.acrossEveryVersion(formatBytes(storage.logicalBytes))}
-          label={readingsText.stored}
-          value={formatBytes(storage.storedBytes)}
-        />
-      </dl>
-    </section>
-  );
-}
+const homeText = dashboardText.home;
 
 /** A dashboard section: a heading on a rule, quiet context to its right. */
 export function SectionCard({
@@ -106,44 +48,36 @@ export function SectionCard({
   );
 }
 
-function Subheading({children}: {readonly children: ReactNode}) {
-  return (
-    <h3 className="as-dashboard-subheading">
-      {children}
-    </h3>
-  );
-}
-
 export function Quiet({children}: {readonly children: ReactNode}) {
   return <p className="as-dashboard-quiet">{children}</p>;
 }
 
 /**
- * How the live artifacts are tagged. The recently-updated list moved to the
- * project's file list below it (ARTSV-17, UXR-024).
+ * How the live artifacts are tagged, as a card beside the file list
+ * (ARTSV-27). The recently-updated list is the project's file list
+ * (ARTSV-17, UXR-024).
  */
 export function OverviewSection({insights}: {readonly insights: Insights}) {
   const {overview} = insights;
   return (
-    <SectionCard
-      description={overviewText.description}
-      id="dashboard-overview-title"
-      title={overviewText.title}
-    >
-      <div className="grid min-w-0 grid-cols-1 gap-3">
-        <Subheading>{overviewText.tags}</Subheading>
-        {overview.tags.length === 0
-          ? <Quiet>{overviewText.noTags}</Quiet>
-          : <TagChart tags={overview.tags} />}
-        <Quiet>
-          {overviewText.tagSummary(overview.untaggedArtifactCount, overview.publicLinkCount)}
-        </Quiet>
+    <section aria-labelledby="dashboard-overview-title" className="as-paper-card as-tag-card">
+      <div className="as-rail-panel__head">
+        <h2 id="dashboard-overview-title">{overviewText.title}</h2>
       </div>
-    </SectionCard>
+      {overview.tags.length === 0
+        ? <Quiet>{overviewText.noTags}</Quiet>
+        : <TagChart tags={overview.tags} />}
+      <Quiet>
+        {overviewText.tagSummary(overview.untaggedArtifactCount, overview.publicLinkCount)}
+      </Quiet>
+    </section>
   );
 }
 
-/** What still needs attention and what agents were asked to do. */
+/**
+ * Review progress and the six dispatch states, as a quiet rail panel
+ * (ARTSV-27). The artifacts with the most open threads moved to Overview.
+ */
 export function ReviewSection({
   insights,
   now,
@@ -157,58 +91,75 @@ export function ReviewSection({
   const total = review.openThreads + review.resolvedThreads;
   const resolvedShare = percentage(review.resolvedThreads, total);
   return (
-    <SectionCard description={windowLabel} id="dashboard-review-title" title={reviewText.title}>
-      <div className="as-progress-row">
-        <span>{reviewText.resolved}</span>
-        <span className="as-mono">{reviewText.resolvedOf(review.resolvedThreads, total)}</span>
+    <section aria-labelledby="dashboard-review-title" className="as-rail-panel as-review-progress">
+      <div className="as-rail-panel__head">
+        <h2 id="dashboard-review-title">{homeText.progressTitle}</h2>
+        <span className="as-rail-panel__aside">{windowLabel}</span>
       </div>
-      {resolvedShare === null
-        ? <Quiet>{reviewText.noThreads}</Quiet>
-        : (
-          <div aria-label={reviewText.resolvedThreads} aria-valuemax={100} aria-valuemin={0} aria-valuenow={resolvedShare}
-            className="as-progress" role="progressbar">
-            <span style={{width: `${resolvedShare}%`}} />
-          </div>
-        )}
-      <Quiet>
-        {reviewText.openSummary(review.openThreads, review.openDispatchedThreads)}
+      <div className="as-review-progress__threads">
+        <div className="as-progress-row">
+          <span>{reviewText.resolvedThreads}</span>
+          <span className="as-review-progress__ratio">{reviewText.resolvedOf(review.resolvedThreads, total)}</span>
+        </div>
+        {resolvedShare === null
+          ? <Quiet>{reviewText.noThreads}</Quiet>
+          : (
+            <div aria-label={reviewText.resolvedThreads} aria-valuemax={100} aria-valuemin={0} aria-valuenow={resolvedShare}
+              className="as-progress" role="progressbar">
+              <span style={{width: `${resolvedShare}%`}} />
+            </div>
+          )}
+        <p className="as-review-progress__counts">
+          <span>{homeText.openCount} <strong>{review.openThreads}</strong></span>
+          <span>{homeText.sentCount} <strong>{review.openDispatchedThreads}</strong></span>
+        </p>
         {review.oldestOpenThreadAt === null
           ? null
-          : reviewText.oldestOpened(formatRelativeTime(review.oldestOpenThreadAt, now))}
-      </Quiet>
+          : <Quiet>{reviewText.oldestOpened(formatRelativeTime(review.oldestOpenThreadAt, now)).trim()}</Quiet>}
+      </div>
       <div id="dispatches">
-        <Subheading>{reviewText.dispatches}</Subheading>
+        <h3 className="as-visually-hidden">{reviewText.dispatches}</h3>
         <dl className="as-dispatch-states">
           {dispatchStates.map((entry) => (
-            <div data-tone={review.dispatches[entry.state] > 0 ? entry.tone : "neutral"} key={entry.state}>
-              <dt>{entry.label}</dt>
+            <div data-state={entry.state} data-tone={review.dispatches[entry.state] > 0 ? entry.tone : "neutral"} key={entry.state}>
+              <dt><span aria-hidden="true" className="as-dispatch-states__dot" />{entry.label}</dt>
               <dd>{review.dispatches[entry.state]}</dd>
             </div>
           ))}
         </dl>
       </div>
-      <div>
-        <Subheading>{reviewText.mostOpenThreads}</Subheading>
-        {review.openThreadsByArtifact.length === 0
-          ? <Quiet>{reviewText.nothingWaiting}</Quiet>
-          : (
-            <ul className="as-dashboard-rows">
-              {review.openThreadsByArtifact.map((artifact) => (
-                <li key={artifact.artifactId}>
-                  <a className="as-dashboard-link" href={artifactReviewHref(artifact.projectId, artifact.artifactId)}>
-                    {artifact.name}
-                  </a>
-                  <span className="as-mono">{artifact.openThreads}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-      </div>
+    </section>
+  );
+}
+
+/** The artifacts holding the most open threads, on Overview (ARTSV-27). */
+export function MostOpenThreadsSection({insights}: {readonly insights: Insights}) {
+  const {review} = insights;
+  return (
+    <SectionCard description={reviewText.description} id="dashboard-most-open-title" title={reviewText.mostOpenThreads}>
+      {review.openThreadsByArtifact.length === 0
+        ? <Quiet>{reviewText.nothingWaiting}</Quiet>
+        : (
+          <ul className="as-dashboard-rows">
+            {review.openThreadsByArtifact.map((artifact) => (
+              <li key={artifact.artifactId}>
+                <a className="as-dashboard-link" href={artifactReviewHref(artifact.projectId, artifact.artifactId)}>
+                  {artifact.name}
+                </a>
+                <span className="as-mono">{artifact.openThreads}</span>
+              </li>
+            ))}
+          </ul>
+        )}
     </SectionCard>
   );
 }
 
-/** How many bytes the catalog holds, how fast it grows, and Git-history use. */
+/**
+ * How many bytes the catalog holds, how fast it grows, and Git-history use
+ * (ARTSV-27): a strip of four readings, the growth chart, then the largest
+ * artifacts and the Git-history budget beside it.
+ */
 export function StorageSection({
   insights,
   projectNames,
@@ -216,124 +167,152 @@ export function StorageSection({
   readonly insights: Insights;
   readonly projectNames: ReadonlyMap<string, string>;
 }) {
-  const {storage} = insights;
+  const {overview, storage} = insights;
   const saved = storage.logicalBytes - storage.storedBytes;
+  const savedShare = storage.logicalBytes === 0 ? 0 : (saved / storage.logicalBytes) * 100;
   const firstDay = storage.growth.at(0)?.day;
   const enabledProjects = storage.gitHistory.projects.filter((project) => project.enabled);
   return (
-    <SectionCard
-      description={storageText.description}
-      id="dashboard-storage-title"
-      title={storageText.title}
-    >
-      <dl className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-4 sm:grid-cols-[repeat(4,minmax(0,1fr))]">
-        <Figure label={storageText.stored} value={formatBytes(storage.storedBytes)} />
-        <Figure label={storageText.acrossVersions} value={formatBytes(storage.logicalBytes)} />
-        <Figure label={storageText.savedByDeduplication} value={formatBytes(saved)} />
-        <Figure label={storageText.files(storage.distinctBlobCount)} value={String(storage.fileCount)} />
-      </dl>
-      <div className="grid min-w-0 grid-cols-1 gap-3">
-        <Subheading>
-          {storageText.publishedBytes(firstDay === undefined ? null : formatDay(firstDay))}
-        </Subheading>
-        {storage.growth.length < 2
-          ? (
-            <Quiet>
-              {storageText.singleDay(
-                formatBytes(storage.growth.at(0)?.cumulativeBytes ?? 0),
-                firstDay === undefined ? null : formatDay(firstDay),
-              )}
-            </Quiet>
-          )
-          : <GrowthChart bucket={storage.growthBucket} points={storage.growth} />}
-        <details className="text-sm">
-          <summary className="cursor-pointer text-muted-foreground">{storageText.viewAsTable}</summary>
-          <Table className="as-page-table">
-            <TableHeader>
-              <TableRow>
-                <TableHead>{storage.growthBucket === "week" ? storageText.weekOf : storageText.day}</TableHead>
-                <TableHead className="text-right">{storageText.added}</TableHead>
-                <TableHead className="text-right">{storageText.versions}</TableHead>
-                <TableHead className="text-right">{storageText.total}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {storage.growth.filter((point) => point.versions > 0).map((point) => (
-                <TableRow key={point.day}>
-                  <TableCell>{formatDay(point.day)}</TableCell>
-                  <TableCell className="text-right font-mono tabular-nums">{formatBytes(point.addedBytes)}</TableCell>
-                  <TableCell className="text-right font-mono tabular-nums">{point.versions}</TableCell>
-                  <TableCell className="text-right font-mono tabular-nums">{formatBytes(point.cumulativeBytes)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </details>
-      </div>
-      <div className="grid min-w-0 grid-cols-1 gap-3">
-        <Subheading>{storageText.largestArtifacts}</Subheading>
-        {storage.largestArtifacts.length === 0
-          ? <Quiet>{storageText.noArtifacts}</Quiet>
-          : (
-            <ul className="grid grid-cols-1 gap-2 text-sm">
-              {storage.largestArtifacts.map((artifact) => (
-                <li className="flex min-w-0 items-center justify-between gap-4" key={artifact.artifactId}>
-                  <a
-                    className="min-w-0 truncate underline-offset-4 hover:underline"
-                    href={artifactReviewHref(artifact.projectId, artifact.artifactId)}
-                  >
-                    {artifact.name}
-                  </a>
-                  <span className="font-mono tabular-nums">{formatBytes(artifact.logicalBytes)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-      </div>
-      <div className="grid min-w-0 grid-cols-1 gap-3">
-        <Subheading>{storageText.gitHistory}</Subheading>
-        {enabledProjects.length === 0
-          ? <Quiet>{storageText.gitHistoryOff}</Quiet>
-          : (
-            <>
+    <div className="as-storage">
+      <section aria-label={homeText.storageReadings} className="as-storage__strip">
+        <p className="as-storage__note">{storageText.description}</p>
+        <dl>
+          <Figure detail={homeText.storedDetail} label={storageText.stored} value={formatBytes(storage.storedBytes)} />
+          <Figure
+            detail={homeText.versionsDetail(overview.versionCount)}
+            label={storageText.acrossVersions}
+            value={formatBytes(storage.logicalBytes)}
+          />
+          <Figure
+            detail={homeText.savedDetail(`${savedShare.toFixed(1)}%`)}
+            label={storageText.savedByDeduplication}
+            tone="accent"
+            value={formatBytes(saved)}
+          />
+          <Figure
+            detail={homeText.filesDetail(storage.distinctBlobCount)}
+            label={storageText.files(storage.distinctBlobCount)}
+            value={storage.fileCount.toLocaleString()}
+          />
+        </dl>
+      </section>
+      <div className="as-storage__body">
+        <section aria-labelledby="dashboard-storage-growth" className="as-paper-card as-storage__growth">
+          <h2 id="dashboard-storage-growth">
+            {storageText.publishedBytes(firstDay === undefined ? null : formatDay(firstDay))}
+          </h2>
+          {storage.growth.length < 2
+            ? (
               <Quiet>
-                {storageText.gitHistorySummary(
-                  formatBytes(storage.gitHistory.committedBytes),
-                  formatBytes(storage.gitHistory.reservedBytes),
-                  storage.gitHistory.pendingJobs,
-                  storage.gitHistory.failingJobs,
+                {storageText.singleDay(
+                  formatBytes(storage.growth.at(0)?.cumulativeBytes ?? 0),
+                  firstDay === undefined ? null : formatDay(firstDay),
                 )}
               </Quiet>
-              {enabledProjects.map((project) => {
-                const used = project.committedBytes + project.reservedBytes;
-                const share = project.budgetBytes === null ? null : percentage(used, project.budgetBytes);
-                return (
-                  <div className="grid gap-1.5" key={project.projectId}>
-                    <div className="flex justify-between gap-4 text-sm">
-                      <span>{projectNames.get(project.projectId) ?? project.projectId}</span>
-                      <span className="font-mono tabular-nums">
-                        {formatBytes(used)}
-                        {project.budgetBytes === null ? storageText.noBudget : storageText.ofBudget(formatBytes(project.budgetBytes))}
-                      </span>
-                    </div>
-                    {share === null
-                      ? null
-                      : <Progress aria-label={storageText.budgetUsed} value={Math.min(100, share)} />}
-                  </div>
-                );
-              })}
-            </>
-          )}
+            )
+            : <GrowthChart bucket={storage.growthBucket} points={storage.growth} />}
+          <details className="text-sm">
+            <summary className="cursor-pointer text-muted-foreground">{storageText.viewAsTable}</summary>
+            <Table className="as-page-table">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{storage.growthBucket === "week" ? storageText.weekOf : storageText.day}</TableHead>
+                  <TableHead className="text-right">{storageText.added}</TableHead>
+                  <TableHead className="text-right">{storageText.versions}</TableHead>
+                  <TableHead className="text-right">{storageText.total}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {storage.growth.filter((point) => point.versions > 0).map((point) => (
+                  <TableRow key={point.day}>
+                    <TableCell>{formatDay(point.day)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{formatBytes(point.addedBytes)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{point.versions}</TableCell>
+                    <TableCell className="text-right tabular-nums">{formatBytes(point.cumulativeBytes)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </details>
+        </section>
+        <div className="as-storage__side">
+          <section aria-labelledby="dashboard-storage-largest" className="as-rail-panel">
+            <div className="as-rail-panel__head">
+              <h2 id="dashboard-storage-largest">{storageText.largestArtifacts}</h2>
+            </div>
+            {storage.largestArtifacts.length === 0
+              ? <Quiet>{storageText.noArtifacts}</Quiet>
+              : (
+                <ul className="as-dashboard-rows">
+                  {storage.largestArtifacts.map((artifact) => (
+                    <li key={artifact.artifactId}>
+                      <a className="as-dashboard-link" href={artifactReviewHref(artifact.projectId, artifact.artifactId)}>
+                        {artifact.name}
+                      </a>
+                      <span className="as-mono">{formatBytes(artifact.logicalBytes)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+          </section>
+          <section aria-labelledby="dashboard-storage-git" className="as-rail-panel">
+            <div className="as-rail-panel__head">
+              <h2 id="dashboard-storage-git">{storageText.gitHistory}</h2>
+            </div>
+            {enabledProjects.length === 0
+              ? <Quiet>{storageText.gitHistoryOff}</Quiet>
+              : (
+                <div className="grid gap-3">
+                  <Quiet>
+                    {storageText.gitHistorySummary(
+                      formatBytes(storage.gitHistory.committedBytes),
+                      formatBytes(storage.gitHistory.reservedBytes),
+                      storage.gitHistory.pendingJobs,
+                      storage.gitHistory.failingJobs,
+                    )}
+                  </Quiet>
+                  {enabledProjects.map((project) => {
+                    const used = project.committedBytes + project.reservedBytes;
+                    const share = project.budgetBytes === null ? null : percentage(used, project.budgetBytes);
+                    return (
+                      <div className="grid gap-1.5" key={project.projectId}>
+                        <div className="flex justify-between gap-4 text-sm">
+                          <span>{projectNames.get(project.projectId) ?? project.projectId}</span>
+                          <span className="tabular-nums">
+                            {formatBytes(used)}
+                            {project.budgetBytes === null ? storageText.noBudget : storageText.ofBudget(formatBytes(project.budgetBytes))}
+                          </span>
+                        </div>
+                        {share === null
+                          ? null
+                          : <Progress aria-label={storageText.budgetUsed} value={Math.min(100, share)} />}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+          </section>
+        </div>
       </div>
-    </SectionCard>
+    </div>
   );
 }
 
-function Figure({label, value}: {readonly label: string; readonly value: string}) {
+function Figure({
+  detail, label, tone, value,
+}: {
+  readonly detail: string;
+  readonly label: string;
+  readonly tone?: "accent";
+  readonly value: string;
+}) {
   return (
-    <div className="grid min-w-0 gap-1">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="font-mono text-lg tabular-nums slashed-zero">{value}</dd>
+    <div className="as-storage__figure" data-tone={tone}>
+      <dt>{label}</dt>
+      <dd>
+        <span className="as-storage__value">{value}</span>
+        <span className="as-storage__detail">{detail}</span>
+      </dd>
     </div>
   );
 }

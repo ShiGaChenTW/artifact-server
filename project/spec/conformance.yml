@@ -5606,12 +5606,12 @@ requirements:
   # Fork-local review refinements (ShiGaChenTW/artifact-server); not upstream.
   - id: UXR-001
     kind: behavior
-    behavior: The dashboard opens with a Needs-you band counting and linking addressed-but-open threads, versions newer than the owner's last visit, and failed dispatches, with storage in a compact overview and repeated activity collapsed. Since ARTSV-12 the band leads the Home summary row and each count opens its linked items.
+    behavior: The dashboard opens with a Needs-you list of addressed-but-open threads, versions newer than the owner's last visit, and failed dispatches, with storage in a compact overview and repeated activity collapsed. Since ARTSV-27 the list leads Home's activity tab, grouped, each non-empty group listing its linked items under a heading with its count.
     owner: web-application
     source: {file: review-refinements-spec.md, anchor: contract}
     acceptance:
-      behavior: {id: UXR-001-B, description: "With one addressed open thread, one failed dispatch, and one artifact published after its last visit, the band shows 1/1/1 with links that open each item; three consecutive publishes by one actor show as one expandable row."}
-      failure: {id: UXR-001-F, description: "With storage that throws, the unseen-versions count reads as unknown and the rest of the dashboard still renders; zero counts render as zero, never as missing."}
+      behavior: {id: UXR-001-B, description: "With one addressed open thread, one failed dispatch, and one artifact published after its last visit, the list shows three groups of 1 whose links open each item; three consecutive publishes by one actor show as one expandable row."}
+      failure: {id: UXR-001-F, description: "With storage that throws, the new-versions group reads as unknown and the rest of the dashboard, readings included, still renders; groups with nothing in them are left out rather than shown as missing."}
     deployments: [local]
     status: verified
     depends_on: [DSH-001]
@@ -5620,7 +5620,7 @@ requirements:
         tests: [UXR-001-B, UXR-001-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-11-24T08:23:54.746Z"
+        recorded_at: "2026-12-02T11:30:49.799Z"
 
   - id: UXR-002
     kind: behavior
@@ -5978,12 +5978,12 @@ requirements:
     depends_on: [UXR-009]
   - id: UXR-019
     kind: behavior
-    behavior: Every Home and Files tab (activity, overview, storage; all files, trash, linked folders) shares one head with its area's link tabs, the project (chosen in the top bar, UXR-022) and window scope carried in the URL, and a summary row of attention counts and readings.
+    behavior: Every Home and Files tab (activity, overview, storage; all files, trash, linked folders) shares one head with its area's link tabs and the project (chosen in the top bar, UXR-022) carried in the URL; Home's tabs also carry the time window, and the Files head holds the search and sort instead.
     owner: web-application
     source: {file: review-refinements-spec.md, anchor: home}
     acceptance:
-      behavior: {id: UXR-019-B, description: "Files opens the file list with no in-page project choice; a 7-day window chosen on a tab stays selected and in the URL across that area's tabs and a refresh, each tab is marked current under its area's heading, and the summary reads the same artifact count."}
-      failure: {id: UXR-019-F, description: "With insights failing, the Files tab still lists files and the summary readings say Unavailable instead of zero; at 390 pixels the head and summary fit without sideways scrolling."}
+      behavior: {id: UXR-019-B, description: "Files opens the file list with no in-page project choice and no window, its head holding the search and sort; a 7-day window chosen on Home stays selected and in the URL across Home's tabs and a refresh; each tab is marked current under its area's heading; and the activity tab's artifact reading agrees with Files' All count."}
+      failure: {id: UXR-019-F, description: "With insights failing, Files still lists files, Home still lists what needs the reader, and the readings say Unavailable instead of zero; at 390 pixels the head and readings fit without sideways scrolling."}
     deployments: [local]
     status: verified
     evidence:
@@ -5991,7 +5991,7 @@ requirements:
         tests: [UXR-019-B, UXR-019-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-01T11:43:18.914Z"
+        recorded_at: "2026-12-02T11:30:49.799Z"
     depends_on: [UXR-001, DSH-001, FOV-004]
   - id: UXR-022
     kind: behavior

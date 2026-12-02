@@ -15,6 +15,8 @@ export const filesText = defineMessages({
     emptyInstallationDescription: "Files you or your agents publish appear here.",
     loadMore: "Load more",
     count: (shown: number, total: number) => total === 1 ? "1 file" : `${shown} of ${total} files`,
+    tableMeta: (total: number, sort: string) =>
+      `${total.toLocaleString("en")} ${total === 1 ? "file" : "files"} · by ${sort.toLowerCase()}`,
     filters: "Filters",
     search: "Search names and tags",
     project: "Project",
@@ -100,6 +102,7 @@ export const filesText = defineMessages({
     emptyInstallationDescription: "你或 Agent 發布的檔案會出現在這裡。",
     loadMore: "載入更多",
     count: (shown: number, total: number) => `共 ${total} 個檔案，已顯示 ${shown} 個`,
+    tableMeta: (total: number, sort: string) => `${total.toLocaleString("zh-TW")} 個 · 依${sort}`,
     filters: "篩選",
     search: "搜尋名稱和標籤",
     project: "專案",

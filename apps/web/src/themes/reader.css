@@ -20,8 +20,10 @@
   --color-paper-3: #EDF3F7;
   --color-panel: #F8FBFD;
   --color-hover: #E5EEF3;
-  --color-stage: #0F1B26;
-  --color-surround: #0F1B26;
+  /* The stage follows the theme (ARTSV-29): by day a sunk paper one step
+     below the bar, so the white sheet still reads as lit. */
+  --color-stage: #E1E9EF;
+  --color-surround: #E1E9EF;
   --color-sheet: #FFFFFF;
   --color-ink: #0A2239;
   --color-ink-2: #2F4458;

@@ -20,8 +20,9 @@
   --color-paper-3: #EEF0F6;
   --color-panel: #FFFFFF;
   --color-hover: #E9EBF2;
-  --color-stage: #15171E;
-  --color-surround: #15171E;
+  /* The stage follows the theme (ARTSV-29). */
+  --color-stage: #E3E5EC;
+  --color-surround: #E3E5EC;
   --color-sheet: #FFFFFF;
   --color-ink: #1D2130;
   --color-ink-2: #444A5D;

@@ -637,7 +637,7 @@ describe("file and folder archive in the core and SQLite", () => {
         accessSetting: "account_required", content, name: "Team report", idempotencyKey: randomUUID(), projectId: defaultProject,
       })).body;
       const teamRows = () => {
-        const database = new DatabaseSync(path.join(team.dataDirectory, "artifact-server.db"));
+        const database = new DatabaseSync(path.join(team.dataDirectory, "artifact-server.db"), {timeout: 5_000});
         try {
           return database.prepare("SELECT * FROM artifacts ORDER BY rowid").all();
         } finally {
@@ -1045,7 +1045,7 @@ describe("file and folder archive in the core and SQLite", () => {
   }
 
   function withDatabase<Result>(operation: (database: DatabaseSync) => Result): Result {
-    const database = new DatabaseSync(path.join(installation.dataDirectory, "artifact-server.db"));
+    const database = new DatabaseSync(path.join(installation.dataDirectory, "artifact-server.db"), {timeout: 5_000});
     try {
       return operation(database);
     } finally {

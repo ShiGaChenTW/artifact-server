@@ -584,7 +584,7 @@ describe("recoverable trash, recover and purge", () => {
   }
 
   function readDatabase<Result>(operation: (database: DatabaseSync) => Result): Result {
-    const database = new DatabaseSync(path.join(installation.dataDirectory, "artifact-server.db"));
+    const database = new DatabaseSync(path.join(installation.dataDirectory, "artifact-server.db"), {timeout: 5_000});
     try {
       return operation(database);
     } finally {

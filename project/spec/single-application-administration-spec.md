@@ -105,7 +105,7 @@ Archiving explains that new artifacts and versions stop while existing reads,
 links, and immutable history remain. Archive is reversible, so it does not ask
 first; actions that cannot be undone (rotating or revoking a key, deactivating a member,
 making links private) confirm in a centered dialog with Cancel (December 3,
-2026, ARTSV-34 decision 5; review-refinements-spec section 16). The current project in Review may stay
+2026, ARTSV-34 decision 5; review-refinements-spec section 17). The current project in Review may stay
 selected after archive, but creation and publication affordances must reflect
 the archived state.
 

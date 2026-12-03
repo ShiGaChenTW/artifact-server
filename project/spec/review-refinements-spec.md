@@ -490,7 +490,7 @@ Added December 3, 2026 (Backlog ARTSV-33). Reading used to be a dark stage with 
     depends_on: [UXR-012, UXR-014, UXR-015, UXR-023]
 ```
 
-## 16. Screen states
+## 17. Screen states
 
 <a id="screen-states"></a>
 
@@ -505,14 +505,14 @@ Added December 3, 2026 (Backlog ARTSV-34.5, web UI consistency audit UI-02, UI-1
 - **No eyebrows.** Section titles carry no label above or below them; what such a label said now lives in the description or is gone.
 
 ```yaml
-  - id: UXR-031
+  - id: UXR-032
     kind: behavior
     behavior: Settings screens draw loading, empty, error and forbidden as one shared card and show exactly one of them, a failed load never appearing as or beside an empty list; actions that cannot be undone confirm in a centered dialog with Cancel, reversible ones act at once with an Undo notice, and form dialogs keep Cancel and the entered values on failure.
     owner: web-application
     source: {file: review-refinements-spec.md, anchor: screen-states}
     acceptance:
-      behavior: {id: UXR-031-B, description: "With the API key list failing, API keys shows one error card with Try again and no empty state, and Try again after the failure clears shows the keys as a table; rotating and revoking each ask in a centered dialog whose Cancel leaves the key active and unrotated, while confirming rotation shows the new secret and marks the old key Revoked and confirming revocation marks the key Revoked; archiving a project asks nothing and its Undo notice unarchives it."}
-      failure: {id: UXR-031-F, description: "With members and public links failing to load, each screen shows only its error card, never an empty table or No public links; a refused member admission keeps the dialog open with the entered name and shows the error; Make N private is absent until a public link is selected."}
+      behavior: {id: UXR-032-B, description: "With the API key list failing, API keys shows one error card with Try again and no empty state, and Try again after the failure clears shows the keys as a table; rotating and revoking each ask in a centered dialog whose Cancel leaves the key active and unrotated, while confirming rotation shows the new secret and marks the old key Revoked and confirming revocation marks the key Revoked; archiving a project asks nothing and its Undo notice unarchives it."}
+      failure: {id: UXR-032-F, description: "With members and public links failing to load, each screen shows only its error card, never an empty table or No public links; a refused member admission keeps the dialog open with the entered name and shows the error; Make N private is absent until a public link is selected."}
     deployments: [local]
     status: implementing
     depends_on: [UXR-029, ADM-002, ADM-003, ADM-004, ADM-005, ADM-006]

@@ -38,7 +38,7 @@ async function issueKey(fixture: BrowserFixture, name: string): Promise<void> {
   expect(status).toBe(201);
 }
 
-test.describe("UXR-031 Screen states", () => {
+test.describe("UXR-032 Screen states", () => {
   let fixture: BrowserFixture;
 
   test.beforeEach(async ({browser}) => {
@@ -50,7 +50,7 @@ test.describe("UXR-031 Screen states", () => {
     await stopBrowserFixture(fixture);
   });
 
-  test("UXR-031-B: a failed key list is one error card, rotate and revoke confirm with Cancel, and archive offers Undo instead of asking", async () => {
+  test("UXR-032-B: a failed key list is one error card, rotate and revoke confirm with Cancel, and archive offers Undo instead of asking", async () => {
     const {page, server} = fixture;
     await issueKey(fixture, "State key");
 
@@ -115,7 +115,7 @@ test.describe("UXR-031 Screen states", () => {
     await expect(notice).toHaveCount(0);
   });
 
-  test("UXR-031-F: failed member and public-link loads never read as empty, a refused admission keeps its input, and Make private waits for a selection", async () => {
+  test("UXR-032-F: failed member and public-link loads never read as empty, a refused admission keeps its input, and Make private waits for a selection", async () => {
     const {page, server} = fixture;
 
     await failRequests(page, "**/api/v1/members");

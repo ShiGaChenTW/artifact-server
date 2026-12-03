@@ -45,9 +45,15 @@ installation or one of its projects:
 ## All-projects summary
 
 > December 1, 2026 (ARTSV-17, UXR-024): the per-project table no longer
-> appears on Home's Overview tab. The projects page (ARTSV-18) will show it;
-> until then DSH-008 is back to `specified`. The `overview.projects` figures in
-> the insights response (DSH-006, DSH-007) are unchanged.
+> appears on Home's Overview tab. The `overview.projects` figures in the
+> insights response (DSH-006, DSH-007) are unchanged.
+>
+> December 3, 2026 (ARTSV-18.5, PM decision): the projects page
+> (`/review/projects`) holds the per-project rows. It reads the project
+> summaries (archive-spec.md section 8.3), so every figure it shows is a
+> whole-history figure (window `all`); it offers no window choice and shows no
+> in-window figure. Its link to a project's dashboard opens Home at Home's
+> default window. The window rules below still describe the insights response.
 
 The All-projects view (no `projectId`) compares projects side by side and is
 the entry point to each project's own reports. A report is an existing
@@ -79,10 +85,10 @@ artifact IDs, version IDs, immutable bytes, and existing links stay valid.
 - Same-name projects stay separate rows; the interface shows their IDs.
   Archived and empty projects are marked, and an installation without projects
   has its own empty state. Loading and failure never render as zeros.
-- Each row links to that project's dashboard with the same window
-  (`/review/dashboard?project=<id>&window=<window>`, the default window
-  omitted) and to its artifact list (`/review/files?project=<id>`, or Review
-  when the Files page is unavailable). A refresh keeps the scope and window.
+- Each row links to that project's dashboard (`/review/dashboard?project=<id>`,
+  Home's default window) and to its artifact list
+  (`/review/files?project=<id>`, or Review when the Files page is
+  unavailable). A refresh keeps the project.
 - Authority, `PROJECT_NOT_FOUND`, and `CAPABILITY_UNAVAILABLE` follow the
   contract above. Another installation's projects are never listed, drilled
   into, or counted; the persistence adapter itself filters by installation.

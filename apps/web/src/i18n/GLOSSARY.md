@@ -48,7 +48,7 @@
 | compare | 比較 | 對照 | |
 | capture | 擷取 | 抓取 | 連結來源時擷取一個版本 |
 | link／relink（來源） | 連結／重新連結 | | |
-| archive／unarchive | 封存／取消封存 | | |
+| archive／unarchive（專案、檔案、資料夾） | 歸檔／解除歸檔 | 封存 | 2026-12-03 PM 定案統一用「歸檔」（ARTSV-18.5） |
 | revoke | 撤銷 | 註銷 | API 金鑰 |
 | rotate | 輪替 | 更換 | API 金鑰 |
 | sign in／sign out | 登入／登出 | | |
@@ -102,7 +102,7 @@
 | queued／claimed／delivered／addressed／failed／canceled（派工） | 排隊中／已領取／已送達／已處理／失敗／已取消 |
 | idle／working／replying／disconnected（Agent 狀態） | 閒置／工作中／回覆中／已中斷連線 |
 | in sync／modified／missing／unreadable（連結來源） | 已同步／已修改／找不到／無法讀取 |
-| active／archived（專案） | 使用中／已封存 |
+| active／archived（專案） | 使用中／已歸檔 |
 | active／revoked（金鑰） | 有效／已撤銷 |
 | private／public link（存取） | 不公開／公開連結 |
 

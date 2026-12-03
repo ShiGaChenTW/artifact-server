@@ -122,6 +122,7 @@ const serverErrorText = new Map(Object.entries({
   ARTIFACT_NOT_FOUND: "找不到這個 Artifact，可能已被刪除。",
   ARTIFACT_MUTATION_CONFLICT: "這個 Artifact 在你開啟後已有變更，請重新載入後再試一次。",
   AUTHORIZATION_DENIED: "你沒有執行這個操作的權限。",
+  INTERNAL_ERROR: "伺服器暫時無法完成這個要求，請稍後再試一次。",
   AUTHENTICATION_REQUIRED: "請先登入。",
   COMMENT_NOT_FOUND: "找不到這則留言，可能已被刪除。",
   COMMENT_RESOLVED: "這則留言已標為已解決，請先重新開啟再回覆。",

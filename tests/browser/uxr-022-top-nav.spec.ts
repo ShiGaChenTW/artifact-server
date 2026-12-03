@@ -142,9 +142,12 @@ test.describe("UXR-022 Top bar", () => {
     await page.locator(".as-topbar").getByRole("link", {name: "Settings", exact: true}).click();
     await expect(page).toHaveURL(`${server.baseUrl}/review/settings/mcp`);
 
-    // Other settings pages keep Settings current and Projects unmarked.
+    // Other settings pages keep Settings current and Projects unmarked. They are
+    // installation-wide, so the top bar shows no project selector there (ARTSV-34 decision 7).
     await page.goto(`${server.baseUrl}/review/settings/mcp`);
     await expect(primary(page).getByRole("link")).toHaveText([...areas]);
+    await expect(topBarProject(page)).toHaveCount(0);
+    await expectSameTrailingControls(page);
     await expect(page.locator(".as-topbar").getByRole("link", {name: "Settings", exact: true})).toHaveAttribute("aria-current", "page");
     await expect(primary(page).getByRole("link", {name: "Projects"})).not.toHaveAttribute("aria-current", /.+/u);
     expect((await new AxeBuilder({page}).include(".as-topbar").withTags(["wcag2a", "wcag2aa"]).analyze()).violations).toEqual([]);

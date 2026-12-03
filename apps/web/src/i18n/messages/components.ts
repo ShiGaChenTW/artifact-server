@@ -10,7 +10,8 @@ function annotationCount(count: number): string {
 
 /**
  * Text in shared components: the comment composer, the send-to-agent
- * control and its undo toast, agent presence, and shadcn primitives.
+ * control and its undo toast, agent presence, the shared screen states
+ * (loading, empty, error, forbidden, confirm, undo), and shadcn primitives.
  *
  * Copy pinned by project/spec/send-all-spec.md (`noAgentConnected`,
  * `nothingOpen`, `disconnectedPickAnother`, `queuedFor`, `sendWithNoteMenu`)
@@ -88,6 +89,18 @@ export const componentsText = defineMessages({
     ui: {
       close: "Close",
     },
+    states: {
+      loading: "Loading",
+      forbidden: "Permission required",
+      artifactChanged: "Artifact changed",
+      requestFailed: "Request failed",
+      reloadArtifact: "Reload artifact",
+      tryAgain: "Try again",
+      cancel: "Cancel",
+      undo: "Undo",
+      undoing: "Undoing…",
+      dismiss: "Dismiss",
+    },
   },
   "zh-TW": {
     comments: {
@@ -159,6 +172,18 @@ export const componentsText = defineMessages({
     },
     ui: {
       close: "關閉",
+    },
+    states: {
+      loading: "載入中",
+      forbidden: "需要權限",
+      artifactChanged: "Artifact 已變更",
+      requestFailed: "要求失敗",
+      reloadArtifact: "重新載入 Artifact",
+      tryAgain: "再試一次",
+      cancel: "取消",
+      undo: "復原",
+      undoing: "復原中…",
+      dismiss: "關閉",
     },
   },
 });

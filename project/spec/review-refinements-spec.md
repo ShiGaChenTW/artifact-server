@@ -215,20 +215,21 @@ Added December 1, 2026 (Backlog ARTSV-12). The owner asked for the dashboard and
 
 Added December 1, 2026 (Backlog ARTSV-16, prototype review comments 1 and 6). The owner asked for one top bar on every page with the project chosen in one place.
 
-- **One order everywhere (UXR-022).** Review, Home, Files, Trash, Linked folders and every settings page show, left to right: the Artifact Server mark, a divider, the project selector, then the areas Home (首頁, `/review/dashboard`), Files (檔案, `/review/files`, only when the installation offers the file overview), Review (審閱) and Projects (專案). Language, palette, theme, Settings (設定) and Sign out (登出) stay on the right, in that order, on every page: the right side is identical everywhere (added December 3, 2026, ARTSV-30; Sign out used to appear only on settings pages). The current area carries `aria-current="page"`: Files on All, Trash and Linked folders; Home on Activity, Overview and Storage (section 9).
+- **One order everywhere (UXR-022).** Review, Home, Files, Trash, Linked folders and every settings page show, left to right: the Artifact Server mark, a divider, the project selector (on settings, only where a project is the subject; see below), then the areas Home (首頁, `/review/dashboard`), Files (檔案, `/review/files`, only when the installation offers the file overview), Review (審閱) and Projects (專案). Language, palette, theme, Settings (設定) and Sign out (登出) stay on the right, in that order, on every page: the right side is identical everywhere (added December 3, 2026, ARTSV-30; Sign out used to appear only on settings pages). The current area carries `aria-current="page"`: Files on All, Trash and Linked folders; Home on Activity, Overview and Storage (section 9).
 - **Project only in the top bar.** Home and Files have no in-page project choice; their content follows the top bar. Review keeps its picker (with create) in the same place. Pages that read every project at once (Home, Files, Trash) offer All projects (所有專案); Linked folders and settings list active projects only. The choice rides in the `project` query parameter, and the Home, Files and Review links carry it, so moving between them keeps the project and existing deep links keep working.
 - **Projects tab.** Until the projects page exists (ARTSV-18), Projects opens the canonical settings list of active and archived projects (`/review/settings/projects`, ADM-002) and is marked current there; Settings stays marked as that page's section (`aria-current="true"`). Other settings pages mark Settings current. Because Projects already opens the projects list, Settings itself opens the next settings page, MCP (`/review/settings/mcp`), unless Review names the selected project's settings page; clicking Settings on the projects list therefore always changes the page (added December 2, 2026, ARTSV-24).
+- **Settings show the selector only for projects.** The projects list and a project's settings page keep the project selector; MCP, WebMCP, Members, API keys and Public links are installation-wide and show no selector, the divider leading straight to the areas (added December 3, 2026, ARTSV-34 decision 7). The area links still carry the project the visit came from.
 - **Unknown project.** A deep link to a project that does not exist keeps that value in the selector (shown as Unknown project) and shows the page's not-found state, never another project's data; choosing All projects or another project recovers.
 - On a 390-pixel screen the areas take a second row instead of scrolling the page sideways.
 
 ```yaml
   - id: UXR-022
     kind: behavior
-    behavior: Every page's top bar shows the project selector, then Home, Files, Review and Projects in that order with the current area marked, and ends with the same Settings and Sign out controls; Home and Files have no in-page project choice and follow the top-bar project, which the area links carry in the URL.
+    behavior: Every page's top bar shows the project selector (on settings only the projects list and a project page), then Home, Files, Review and Projects in that order with the current area marked, and ends with the same Settings and Sign out controls; Home and Files have no in-page project choice and follow the top-bar project, which the area links carry in the URL.
     owner: web-application
     source: {file: review-refinements-spec.md, anchor: top-bar}
     acceptance:
-      behavior: {id: UXR-022-B, description: "Review, Files, Home, the settings projects list and another settings page all list Home, Files, Review, Projects after the project selector; choosing a project in the top bar filters Files and Home, survives moving to Home and Review, and Projects opens the settings projects list marked current; every one of those pages ends its top bar with Settings then Sign out, and Sign out from Home ends the session."}
+      behavior: {id: UXR-022-B, description: "Review, Files, Home and the settings projects list all list Home, Files, Review, Projects after the project selector, and another settings page lists them with no project selector; choosing a project in the top bar filters Files and Home, survives moving to Home and Review, and Projects opens the settings projects list marked current; every one of those pages ends its top bar with Settings then Sign out, and Sign out from Home ends the session."}
       failure: {id: UXR-022-F, description: "A deep link to an unknown project shows Project not found with the unknown value kept in the selector, and choosing All projects recovers; at 390 pixels the top bar fits without sideways scrolling, with Sign out visible on Review and Home."}
     deployments: [local]
     status: implementing
@@ -486,4 +487,32 @@ Added December 3, 2026 (Backlog ARTSV-33). Reading used to be a dark stage with 
     deployments: [local]
     status: verified
     depends_on: [UXR-012, UXR-014, UXR-015, UXR-023]
+```
+
+## 16. Screen states
+
+<a id="screen-states"></a>
+
+Added December 3, 2026 (Backlog ARTSV-34.5, web UI consistency audit UI-02, UI-15 to UI-21). The audit found loading, empty, error and confirmation each drawn two to four ways, and the API keys screen showing a failed load and "No managed API keys" at once. Settings now use one set of state components (`apps/web/src/components/product.tsx`); Files, Trash and Review adopt it next.
+
+- **One card per state.** Loading, empty, error and forbidden are the same left-aligned card from the component standard (section 14): a 14.5-pixel title, one sentence, an optional action. Loading carries the top bar's Artifact Server mark, not a letter tile (ARTSV-34 decision 9). The card announces itself: loading as a busy status, an error as an alert.
+- **Exactly one state.** A screen shows one of loading, error, empty or its data. A failed load is an error with Try again (再試一次), never an empty list and never next to one; loading shows only before the first answer. A 403 reads as a permission state, not as a failure or as empty data.
+- **Confirm only what cannot be undone.** Revoking an API key, deactivating a member and making public links private ask in a centered dialog with Cancel (取消) and the action on the right, the action in the danger look when it removes access. Archiving and unarchiving a project act at once and show a notice at the bottom with Undo (復原), which reverses them (ARTSV-34 decision 5).
+- **Form dialogs** (new project, issue API key, admit member) end with Cancel and the primary action on the right; a failed submission keeps the dialog open with what was entered and the error above the fields.
+- **One list shape.** Projects, members and API keys are tables with the same header and rows (ARTSV-34 decision 6). Row actions are 28-pixel line buttons; one that removes access uses the danger text colour.
+- **One primary per screen.** A bulk action such as Make N private appears only while something is selected, never as a standing disabled primary.
+- **No eyebrows.** Section titles carry no label above or below them; what such a label said now lives in the description or is gone.
+
+```yaml
+  - id: UXR-031
+    kind: behavior
+    behavior: Settings screens draw loading, empty, error and forbidden as one shared card and show exactly one of them, a failed load never appearing as or beside an empty list; actions that cannot be undone confirm in a centered dialog with Cancel, reversible ones act at once with an Undo notice, and form dialogs keep Cancel and the entered values on failure.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: screen-states}
+    acceptance:
+      behavior: {id: UXR-031-B, description: "With the API key list failing, API keys shows one error card with Try again and no empty state, and Try again after the failure clears shows the keys as a table; revoking asks in a centered dialog whose Cancel keeps the key active and whose confirmation marks it Revoked; archiving a project asks nothing and its Undo notice unarchives it."}
+      failure: {id: UXR-031-F, description: "With members and public links failing to load, each screen shows only its error card, never an empty table or No public links; a refused member admission keeps the dialog open with the entered name and shows the error; Make N private is absent until a public link is selected."}
+    deployments: [local]
+    status: implementing
+    depends_on: [UXR-029, ADM-002, ADM-003, ADM-004, ADM-005, ADM-006]
 ```

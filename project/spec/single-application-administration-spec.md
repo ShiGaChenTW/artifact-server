@@ -94,15 +94,18 @@ shows the server error beside the action.
 The page supports these existing operations:
 
 - rename the project without changing its ID;
-- archive it after confirmation;
-- unarchive it;
+- archive it at once, with an Undo notice that unarchives it;
+- unarchive it at once, with an Undo notice that archives it again;
 - read its optional Git-history state;
 - request a Git-history estimate before enabling it;
 - enable Git history only after the user confirms that estimate;
 - disable Git history without deleting primary or remote data.
 
 Archiving explains that new artifacts and versions stop while existing reads,
-links, and immutable history remain. The current project in Review may stay
+links, and immutable history remain. Archive is reversible, so it does not ask
+first; actions that cannot be undone (revoking a key, deactivating a member,
+making links private) confirm in a centered dialog with Cancel (December 3,
+2026, ARTSV-34 decision 5; review-refinements-spec section 16). The current project in Review may stay
 selected after archive, but creation and publication affordances must reflect
 the archived state.
 
@@ -137,7 +140,8 @@ Role editing and member deletion are out of scope.
 
 An administrator can:
 
-- list keys with name, prefix, owner, capabilities, expiration, and status;
+- list keys in a table, like members and projects, with name, prefix, owner,
+  capabilities, status, and expiration;
 - issue a key for an active member or service principal with one or more
   explicit capabilities and a required future expiration;
 - rotate an active key;

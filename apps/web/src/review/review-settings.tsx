@@ -1,5 +1,5 @@
 import type {Project, Session} from "@/api/client";
-import {StatePanel} from "@/components/product";
+import {EmptyState, ForbiddenState} from "@/components/product";
 import {ButtonLink} from "@/components/ui/button";
 import {settingsText} from "@/i18n/messages/settings";
 import {useState} from "react";
@@ -41,6 +41,9 @@ export function ReviewSettings({
   const projectId = route.kind === "project" ? route.projectId : reviewProjectId(reviewHref);
   // The projects list is the Projects area until its own page exists (ARTSV-18); the rest is Settings (UXR-022).
   const area = route.kind === "projects" ? "projects" : "settings";
+  // The project selector shows only where a project is the subject (ARTSV-34 decision 7);
+  // MCP, WebMCP, members, API keys and public links are installation-wide.
+  const projectScoped = route.kind === "projects" || route.kind === "project";
   const chooseProject = (next: string | null): void => {
     if (next === null) return;
     if (route.kind === "project") {
@@ -59,9 +62,9 @@ export function ReviewSettings({
           area={area}
           capabilities={session.capabilities}
           onThemeChange={onThemeChange}
-          projectControl={(
-            <TopBarProjectSelect allowAllProjects={false} onChange={chooseProject} projects={projects} value={projectId} />
-          )}
+          projectControl={projectScoped
+            ? <TopBarProjectSelect allowAllProjects={false} onChange={chooseProject} projects={projects} value={projectId} />
+            : undefined}
           projectId={projectId}
           reviewHref={projectId === reviewProjectId(reviewHref) ? reviewHref : `/review?${new URLSearchParams({project: projectId ?? ""})}`}
           theme={theme}
@@ -124,7 +127,7 @@ function SettingsContent({
 }) {
   if (route.kind === "notFound") {
     return (
-      <StatePanel
+      <EmptyState
         action={(
           <ButtonLink href="/review/settings/projects" variant="outline">
             {settingsText.shell.notFoundAction}
@@ -189,7 +192,7 @@ function SettingsLink({
 
 function ProjectPermissionRequired() {
   return (
-    <StatePanel
+    <ForbiddenState
       description={settingsText.shell.projectPermissionDescription}
       title={settingsText.shell.projectPermissionTitle}
     />
@@ -198,7 +201,7 @@ function ProjectPermissionRequired() {
 
 function AdministratorPermissionRequired() {
   return (
-    <StatePanel
+    <ForbiddenState
       description={settingsText.shell.administratorPermissionDescription}
       title={settingsText.shell.administratorPermissionTitle}
     />

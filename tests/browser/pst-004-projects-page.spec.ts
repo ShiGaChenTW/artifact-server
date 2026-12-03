@@ -221,6 +221,15 @@ test.describe("PST-004 the projects page", () => {
     await expect(page).toHaveURL(`${server.baseUrl}/review/dashboard?project=prj_default`);
     await page.reload();
     await expect(page).toHaveURL(`${server.baseUrl}/review/dashboard?project=prj_default`);
+    // Home opens at its own default window: the projects page's figures are whole-history.
+    await expect(page.getByRole("button", {name: "30 days"})).toHaveAttribute("aria-pressed", "true");
+    await page.goBack();
+    await actions.getByRole("link", {name: "Open in Files"}).focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(`${server.baseUrl}/review/files?project=prj_default`);
+    await page.reload();
+    await expect(page.getByRole("row").filter({hasText: "Quarterly report"})).toBeVisible();
+    await expect(page).toHaveURL(`${server.baseUrl}/review/files?project=prj_default`);
     await page.goto(`${server.baseUrl}/review/projects?project=prj_default`);
     await expect(page.getByRole("heading", {level: 2, name: "Default"})).toBeVisible();
 

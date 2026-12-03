@@ -296,7 +296,7 @@ export const reviewPartsText = defineMessages({
       sendAllOpenTo: (count: number, name: string) => `把全部未解決（${count}）交給 ${name}`,
       send: "交給…",
       sendTo: (name: string) => `交給 ${name}`,
-      readOnly: "這個帳號或已封存的專案只能查看留言，無法新增或變更。",
+      readOnly: "這個帳號或已歸檔的專案只能查看留言，無法新增或變更。",
       filtersLabel: "留言篩選",
       filter: {
         open: "未解決",
@@ -399,7 +399,7 @@ export const reviewPartsText = defineMessages({
       current: (name: string | null) => `目前專案：${name ?? "無"}`,
       select: "選擇專案",
       projects: "專案",
-      archived: "已封存",
+      archived: "已歸檔",
       settings: "專案設定",
       manage: "管理專案",
       newProject: "新增專案",

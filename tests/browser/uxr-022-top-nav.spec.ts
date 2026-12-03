@@ -146,9 +146,11 @@ test.describe("UXR-022 Top bar", () => {
     await expect(primary(page).getByRole("link", {name: "Projects"})).not.toHaveAttribute("aria-current", /.+/u);
     await expectSelectorBeforeAreas(page, ".as-topbar__project");
 
-    // Settings opens its first page about the installation.
+    // Settings opens its first tab, the settings projects list, from any page.
+    await page.goto(`${server.baseUrl}/review/projects`);
     await page.locator(".as-topbar").getByRole("link", {name: "Settings", exact: true}).click();
-    await expect(page).toHaveURL(`${server.baseUrl}/review/settings/mcp`);
+    await expect(page).toHaveURL(`${server.baseUrl}/review/settings/projects`);
+    await expect(page.locator(".as-topbar").getByRole("link", {name: "Settings", exact: true})).toHaveAttribute("aria-current", "page");
 
     // Other settings pages keep Settings current and Projects unmarked; a
     // page about the installation offers no project selector (ARTSV-34).

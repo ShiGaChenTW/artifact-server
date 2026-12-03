@@ -19,11 +19,11 @@ import {dashboardPath, filesPath, isProjectsPagePath, parseSettingsRoute, projec
 export type AppArea = "files" | "home" | "projects" | "review" | "settings";
 
 /**
- * Where Settings opens when the page names no project settings page. The
- * settings projects list (ADM-002) stays one Settings tab away; Settings
- * starts at the next settings tab.
+ * Where Settings opens when the page names no project settings page: its
+ * first tab, the settings projects list (ADM-002). The top bar's Projects
+ * area is the projects page (ARTSV-18.5), so the two no longer overlap.
  */
-export const settingsLandingPath = "/review/settings/mcp";
+export const settingsLandingPath = "/review/settings/projects";
 
 type Capabilities = Session["capabilities"];
 

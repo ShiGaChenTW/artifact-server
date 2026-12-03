@@ -5001,16 +5001,15 @@ requirements:
 
   - id: DSH-008
     kind: behavior
-    # ARTSV-17 (UXR-024) removed this table from Home's Overview tab; the projects page (ARTSV-18) will hold it again, so proof starts over there.
-    behavior: The projects page shows one row per project with labelled current and in-window figures and links to that project's dashboard and artifact list that keep the scope and window across a refresh.
+    # ARTSV-17 (UXR-024) removed this table from Home's Overview tab; the projects page (ARTSV-18.5) holds it, with whole-history figures (PM decision 2026-12-03).
+    behavior: The projects page shows one row per project with labelled whole-history figures (window all, as the project summaries report them) and links to that project's dashboard at Home's default window and to its artifact list, which keep the project across a refresh.
     owner: web-application
     source: {file: dashboard-insights-spec.md, anchor: all-projects-summary}
     acceptance:
-      behavior: {id: DSH-008-B, description: "In English and Traditional Chinese, light and dark themes, and at 390 pixels without horizontal page scroll, every project row shows its figures, marks, and IDs for same-name projects; keyboard-reached links open the project's dashboard with the same window and its Files list, and a refresh keeps both."}
+      behavior: {id: DSH-008-B, description: "In English and Traditional Chinese, light and dark themes, and at 390 pixels without horizontal page scroll, every project row shows its whole-history figures, marks, and IDs for same-name projects; keyboard-reached links open the project's dashboard at Home's default window and its Files list, and a refresh keeps both."}
       failure: {id: DSH-008-F, description: "While loading the page is busy with no figures, a failed read shows an error with retry, an unknown project shows Project not found, and an installation without projects shows its own empty state, never a table of zeros."}
     deployments: [local]
-    status: behavior_verified
-    proof_gap: "tests/browser/pst-004-projects-page.spec.ts proves on /review/projects (ARTSV-18.5) one row per project with its figures and status word, IDs for same-name projects, keyboard-reached links to the project's dashboard and Files list that keep the project across a refresh, and the loading, failure with retry, unknown-project and no-projects states without zeros, in both languages, both themes and at 390 pixels. Not yet proved: in-window figures and keeping a dashboard window, because the project summary API (archive-spec.md section 8.3) reports no window and the page offers none; the PM decides whether DSH-008 keeps the window."
+    status: verified
     depends_on: [DSH-006]
     evidence:
       - deployment: local
@@ -6211,7 +6210,7 @@ requirements:
     owner: web-application
     source: {file: review-refinements-spec.md, anchor: top-bar}
     acceptance:
-      behavior: {id: UXR-022-B, description: "Review, Files, Home, the settings projects list and another settings page all list Home, Files, Review, Projects, after the project selector wherever one is shown (a settings page about the installation, such as MCP, shows none); choosing a project in the top bar filters Files and Home, survives moving to Home and Review, and Projects opens the projects page marked current while the settings projects list marks Settings; every one of those pages ends its top bar with Settings then Sign out, and Sign out from Home ends the session."}
+      behavior: {id: UXR-022-B, description: "Review, Files, Home, the settings projects list and another settings page all list Home, Files, Review, Projects, after the project selector wherever one is shown (a settings page about the installation, such as MCP, shows none); choosing a project in the top bar filters Files and Home, survives moving to Home and Review, and Projects opens the projects page marked current while the settings projects list marks Settings and is where Settings opens; every one of those pages ends its top bar with Settings then Sign out, and Sign out from Home ends the session."}
       failure: {id: UXR-022-F, description: "A deep link to an unknown project shows Project not found with the unknown value kept in the selector, and choosing All projects recovers; at 390 pixels the top bar keeps one row without sideways scrolling, and on Review and Home its More menu holds Settings, the palette and Sign out, which the bar itself no longer shows."}
     deployments: [local]
     status: verified

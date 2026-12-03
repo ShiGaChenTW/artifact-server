@@ -5471,7 +5471,7 @@ requirements:
       failure: {id: ARV-006-F, description: "The same refused write answers the same code (ARTIFACT_ARCHIVED, FOLDER_ARCHIVED, ARCHIVE_TOO_LARGE, DISPATCH_HELD, PROJECT_ARCHIVED) on HTTP, MCP and the CLI with a non-zero exit; where the capability is absent the routes answer 501 CAPABILITY_UNAVAILABLE, the tools return the same code, artifact_capabilities omits archive, and the web application shows no archive affordance."}
     deployments: [local]
     status: behavior_verified
-    proof_gap: "tests/conformance/arv-archive-surfaces.test.ts proves archive, unarchive and the archived option through HTTP, MCP, the CLI and HTTP, MCP and CLI batches with identical records, actions and replayed batch results; the five refusal codes on HTTP, MCP and the CLI (non-zero exit); and, without the capability, 501 CAPABILITY_UNAVAILABLE on the four routes, the same code from the four tools and the CLI, capabilities.archive false over HTTP and no archive key in artifact_capabilities. The projects page shows no archive affordance without the capability (tests/browser/pst-004-projects-page.spec.ts); not yet proved: the same on Files and Review (ARV-008-F, ARTSV-18.5 phase two)."
+    proof_gap: "tests/conformance/arv-archive-surfaces.test.ts proves archive, unarchive and the archived option through HTTP, MCP, the CLI and HTTP, MCP and CLI batches with identical records, actions and replayed batch results; the five refusal codes on HTTP, MCP and the CLI (non-zero exit); and, without the capability, 501 CAPABILITY_UNAVAILABLE on the four routes, the same code from the four tools and the CLI, capabilities.archive false over HTTP and no archive key in artifact_capabilities. The projects page (tests/browser/pst-004-projects-page.spec.ts) and Review (tests/browser/arv-008-review-archive.spec.ts) show no archive affordance without the capability; not yet proved: the same on Files (ARV-008-F, ARTSV-18.5 phase two, Files part)."
     depends_on: [ARV-001, ARV-003, FLD-007]
     evidence:
       - deployment: local
@@ -5508,7 +5508,7 @@ requirements:
       failure: {id: ARV-008-F, description: "A batch with a dispatch-held item and an item below an archived folder lists each failure with a plain-language reason; a reader without management sees no archive or unarchive action; an absent capability renders no archive affordance; at 390 pixels the page does not scroll sideways."}
     deployments: [local]
     status: implementing
-    proof_gap: "The projects page part is built and tested in tests/browser/pst-004-projects-page.spec.ts: archive from the selection bar leaves the list with Undo, a batch with a dispatch-held item and an item below an archived folder names each failure in plain words, a reader without management and a deployment without the archive capability see no archive action, and the page does not scroll sideways at 390 pixels. Not yet built: the Files page 顯示已歸檔 toggle and 已歸檔 filter (review-files.tsx) and the Review read-only banner with unarchive (review-app.tsx), ARTSV-18.5 phase two."
+    proof_gap: "The projects page part is built and tested in tests/browser/pst-004-projects-page.spec.ts: archive from the selection bar leaves the list with Undo, a batch with a dispatch-held item and an item below an archived folder names each failure in plain words, a reader without management and a deployment without the archive capability see no archive action, and the page does not scroll sideways at 390 pixels. The Review part is built and tested in tests/browser/arv-008-review-archive.spec.ts: an archived file opens under the read-only banner without Annotate, the comment composer, rename, move, tag, description or Send to Agent, keeps Move to Trash, and Unarchive on the banner returns the ordinary Review; a reader without management sees the banner without Unarchive, a refused unarchive says why, a deployment without the archive capability shows no archive interface, and the banner fits 390 pixels in both languages and themes. Not yet built: the Files page 顯示已歸檔 toggle and 已歸檔 filter (review-files.tsx, ARTSV-18.5 phase two, Files part)."
     depends_on: [ARV-006, FOV-004]
     evidence: []
 
@@ -5521,10 +5521,19 @@ requirements:
       behavior: {id: PST-001-B, description: "A member's browser session displays a version in Reading and then in Annotate; observe one version view with the first time, unchanged by the second display and by a replay; a view of an archived artifact is recorded; a cross-project move carries the view rows with the artifact."}
       failure: {id: PST-001-F, description: "A service key, the local API token, an agent and a principal acting for another are refused with AUTHORIZATION_DENIED (403), a public-link visitor without an identity is refused with AUTHENTICATION_REQUIRED (401), and neither records anything; a trashed artifact answers not-found; Review prefetch, hover and catalog loads record nothing; a view adds no artifact action and no dashboard activity."}
     deployments: [local]
-    status: implementing
-    proof_gap: "Proved over the real HTTP boundary (pst-project-status tests): a member's browser session records one row per version and member with the first time, unchanged by a second display and a replay; a view of an archived artifact is recorded; a cross-project move carries the rows; the local token, a reader key, an agent key and a member-bound delegated key are refused with AUTHORIZATION_DENIED and an anonymous caller with AUTHENTICATION_REQUIRED (401), recording nothing; a trashed artifact answers ARTIFACT_NOT_FOUND; catalog, artifact, version and file reads and a content session record nothing; a view adds no artifact action and no dashboard activity. Not yet proved: the Review page calling the view API when it displays a version in Reading and Annotate, and not on prefetch, hover or catalog loads, because that change to apps/web/src/review/review-app.tsx waits for PR #37 to merge and lands in a follow-up PR after #39."
+    status: verified
     depends_on: [AUTH-001, FLD-004]
-    evidence: []
+    evidence:
+      - deployment: local
+        tests: [PST-001-B, PST-001-F]
+        result: pass
+        run: project/evidence/local-foundation.json
+        recorded_at: "2026-12-03T03:43:40.928Z"
+      - deployment: local
+        tests: [PST-001-B, PST-001-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-03T06:54:47.504Z"
 
   - id: PST-002
     kind: behavior

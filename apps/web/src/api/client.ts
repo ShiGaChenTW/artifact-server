@@ -158,7 +158,16 @@ const artifactDescriptionSchema = z.object({
   stale: z.boolean(),
 });
 
+/** The reversible archive mark (archive-spec.md section 3); an active artifact has none. */
+const archiveMarkSchema = z.object({
+  archivedAt: z.string(),
+  archivedByPrincipalId: z.string(),
+  archiveGroupId: z.string(),
+  archivedFolderId: z.string().optional(),
+});
+
 const artifactSchema = z.object({
+  archive: archiveMarkSchema.nullable().optional(),
   description: artifactDescriptionSchema.nullable().optional(),
   folderId: z.string().nullable().optional(),
   fileKind: z.enum([
@@ -1536,6 +1545,30 @@ export const api = {
     {method: "POST", headers: mutationHeaders(key), body: JSON.stringify({
       projectId: artifact.projectId, expectedCurrentVersionId, idempotencyKey: key,
     })},
+  ),
+  /** Archive or unarchive one artifact (archive-spec.md section 4.1); 501 without the capability. */
+  archiveArtifact: (artifact: Pick<Artifact, "currentVersionId" | "id" | "projectId">, key: string) => request(
+    z.object({artifact: artifactSchema, changed: z.boolean()}),
+    `/api/v1/artifacts/${encodeURIComponent(artifact.id)}/archive?${projectQuery(artifact.projectId)}`,
+    {method: "POST", headers: mutationHeaders(key), body: JSON.stringify({
+      projectId: artifact.projectId, expectedCurrentVersionId: artifact.currentVersionId, idempotencyKey: key,
+    })},
+  ),
+  unarchiveArtifact: (artifact: Pick<Artifact, "currentVersionId" | "id" | "projectId">, key: string) => request(
+    z.object({artifact: artifactSchema, changed: z.boolean()}),
+    `/api/v1/artifacts/${encodeURIComponent(artifact.id)}/unarchive?${projectQuery(artifact.projectId)}`,
+    {method: "POST", headers: mutationHeaders(key), body: JSON.stringify({
+      projectId: artifact.projectId, expectedCurrentVersionId: artifact.currentVersionId, idempotencyKey: key,
+    })},
+  ),
+  /**
+   * Record that this browser session displayed one exact version (PST-001,
+   * archive-spec.md section 8.2). The server keeps one record per version and
+   * person, so a repeat is harmless.
+   */
+  recordVersionView: (projectId: string, artifactId: string, versionId: string) => requestNoContent(
+    `/api/v1/artifacts/${encodeURIComponent(artifactId)}/versions/${encodeURIComponent(versionId)}/views?${projectQuery(projectId)}`,
+    {method: "POST", headers: mutationHeaders(), body: JSON.stringify({projectId})},
   ),
   locateArtifact: (artifactId: string) => request(
     artifactLocationSchema,

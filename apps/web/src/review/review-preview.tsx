@@ -878,8 +878,11 @@ function reviewThemeTokens() {
   const style = getComputedStyle(document.documentElement);
   const value = (name: string): string => style.getPropertyValue(name).trim();
   return {
-    "--accent": value("--as-surface-raised"),
-    "--accent-foreground": value("--as-text"),
+    // Plannotator fills its review markers with --accent (UI-40): the action
+    // colour keeps them visible on the page, and its own ink keeps the number
+    // and any accent-filled control legible in both themes.
+    "--accent": value("--as-action"),
+    "--accent-foreground": value("--as-on-action"),
     "--background": value("--as-surface"),
     "--border": value("--as-border"),
     "--card": value("--as-surface"),

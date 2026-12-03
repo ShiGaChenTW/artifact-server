@@ -5966,7 +5966,7 @@ requirements:
     source: {file: review-refinements-spec.md, anchor: reader-layout}
     acceptance:
       behavior: {id: UXR-009-B, description: "On a 1440-pixel window every drawer trigger reports aria-expanded false and every drawer is hidden; opening the catalog narrows the preview, the comments and version drawers share the right side so opening one closes the other, and closing a drawer returns focus to its trigger."}
-      failure: {id: UXR-009-F, description: "Below 760 pixels an open drawer overlays the preview without resizing it, leaves at least 56 pixels of the preview visible, and never makes the page scroll sideways."}
+      failure: {id: UXR-009-F, description: "Below 760 pixels an open drawer overlays the preview without resizing it, leaves at least 56 pixels of the preview visible, closes when that dimmed strip is tapped and returns focus to its trigger, and never makes the page scroll sideways."}
     deployments: [local]
     status: verified
     depends_on: []
@@ -5975,7 +5975,7 @@ requirements:
         tests: [UXR-009-B, UXR-009-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-11-25T13:54:04.853Z"
+        recorded_at: "2026-12-03T06:27:02.799Z"
 
   - id: UXR-010
     kind: behavior
@@ -6223,12 +6223,12 @@ requirements:
     depends_on: [UXR-019, ADM-002]
   - id: UXR-023
     kind: behavior
-    behavior: Review offers one Reading/Annotate choice; Reading is the board without the review layer (UXR-030) with links and controls live and no way to start a comment, Annotate is the board layout where clicking an element or selecting text starts one and links and controls do not act; Escape toggles when nothing else owns it, and the choice is kept in the browser, starts in Reading when unreadable, and holds for the tab when it cannot be stored.
+    behavior: Review offers one Reading/Annotate choice; Reading is the board without the review layer (UXR-030) with links and controls live and no way to start a comment, Annotate is the board layout where clicking an element or selecting text starts one and links and controls do not act; Escape toggles when nothing else owns it, and the choice is kept in the browser, starts in Reading when unreadable, and holds for the tab when it cannot be stored. A phone (600 pixels and below) offers Reading only and says to annotate on a desktop.
     owner: web-application
     source: {file: review-refinements-spec.md, anchor: reading-annotate}
     acceptance:
       behavior: {id: UXR-023-B, description: "The title bar has one Review mode group with Reading and Annotate; in Reading a link inside the artifact navigates, a button acts, and clicking an element or selecting text opens no composer; in Annotate clicking an element opens the composer and links and buttons do not act; Escape closes the shortcuts dialog first and then toggles the mode; the choice survives a reload; a thread deep link opens that thread."}
-      failure: {id: UXR-023-F, description: "Storage that throws on read or holds an unknown value starts Review in Reading; with storage that throws on write or is blocked the switch still applies for the tab; a comment the frame submits while Reading is refused and creates no thread."}
+      failure: {id: UXR-023-F, description: "Storage that throws on read or holds an unknown value starts Review in Reading; with storage that throws on write or is blocked the switch still applies for the tab; a comment the frame submits while Reading is refused and creates no thread; at 390 pixels there is no Review mode group, a note says Annotate on a desktop, the reading board and a live artifact remain, Escape does not switch, the comments drawer offers no Switch to Annotate, and a stored Annotate choice applies again at 1440 pixels."}
     deployments: [local]
     status: verified
     evidence:
@@ -6236,7 +6236,7 @@ requirements:
         tests: [UXR-023-B, UXR-023-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-01T10:28:34.185Z"
+        recorded_at: "2026-12-03T06:27:02.799Z"
     depends_on: [UXR-012, UXR-022]
   - id: UXR-024
     kind: behavior
@@ -6347,7 +6347,7 @@ requirements:
     source: {file: review-refinements-spec.md, anchor: reading-board}
     acceptance:
       behavior: {id: UXR-030-B, description: "In Reading at 1440 pixels the board shows the grid, its controls and the outline card, which tracks and scrolls to sections, and no context, status card, comment cards or connections; links in the artifact act; at 1440, 1920 and 2560 pixels each width mode zoomed to its limit is 840, 1040 or 1040 pixels wide, centred, and at least 24 pixels below the controls, and Fit width returns it to 100%; zooming out, a free-view move, Control with the wheel and an expanded context in Annotate keep the gap; switching to Annotate keeps the frame, width and zoom and adds the context and status card, and switching back removes them; light, dark, Reader and Borderloop keep the grid."}
-      failure: {id: UXR-030-F, description: "A 40-section document scrolls inside a sheet that stays within the board and its outline lists the last section; T, C and Escape still open and close the catalog and comments drawers; a Markdown artifact keeps its Rendered/Source switch on the sheet; full screen drops the board and returns to it; at 390 pixels the page does not scroll sideways, the sheet keeps its 24-pixel gap at Fit width and at the zoom limit, and Annotate and back restores the reading board."}
+      failure: {id: UXR-030-F, description: "A 40-section document scrolls inside a sheet that stays within the board and its outline lists the last section; T, C and Escape still open and close the catalog and comments drawers; a Markdown artifact keeps its Rendered/Source switch on the sheet; full screen drops the board and returns to it; at 390 pixels the page does not scroll sideways, the sheet keeps its 24-pixel gap at Fit width and at the zoom limit, and Annotate is not offered (UXR-023), while at 700 pixels Annotate and back restores the reading board."}
     deployments: [local]
     status: verified
     evidence:
@@ -6355,8 +6355,25 @@ requirements:
         tests: [UXR-030-B, UXR-030-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-03T02:05:48.163Z"
+        recorded_at: "2026-12-03T06:27:02.799Z"
     depends_on: [UXR-012, UXR-014, UXR-015, UXR-023]
+  - id: UXR-031
+    kind: behavior
+    behavior: Review's states say what is true — a whole-version comment is never reported as lost while a passage comment whose text is gone is, a failed artifact or version read shows one error card with the server's message and a Try again that repeats the read, and only a not-found read says the review target is unavailable.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: review-states}
+    acceptance:
+      behavior: {id: UXR-031-B, description: "An API page-anchored comment and a whole-version comment written from the panel both read Whole version and never Location unavailable in this version, while a comment anchored to a passage the version lacks does."}
+      failure: {id: UXR-031-F, description: "With the artifact read failing with HTTP 500 the preview shows Could not load this artifact as the only alert and no Review target unavailable; Try again after the failure clears opens the artifact; a missing version still shows Review target unavailable; a first local visit signs in without any response answering 401, and a reload reuses the session."}
+    deployments: [local]
+    status: verified
+    evidence:
+      - deployment: local
+        tests: [UXR-031-B, UXR-031-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-03T06:27:02.799Z"
+    depends_on: [UXR-016, UXR-023]
   - id: UXR-033
     kind: behavior
     behavior: A browser navigation to an artifact's stable link that it cannot read gets a self-contained Reader-styled page in Chinese or English, with the original status and with Sign in and open and Go to home actions, while API clients keep the JSON error; a private and an unknown artifact get the same page.

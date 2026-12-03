@@ -266,7 +266,11 @@ test.describe("UXR-030 Reading on the whiteboard board", () => {
     await page.waitForTimeout(600);
     await page.screenshot({animations: "disabled", path: `${shots}/reading-light-390.png`});
 
-    // Switching to Annotate and back on a phone restores the reading board.
+    // A phone offers Reading only (UXR-031); on a narrow window above phone
+    // width, switching to Annotate and back restores the reading board.
+    await expect(page.getByRole("note").filter({hasText: "Annotate on a desktop"})).toBeVisible();
+    await expect(page.getByRole("group", {name: "Review mode"})).toHaveCount(0);
+    await page.setViewportSize({width: 700, height: 844});
     await modeButton(page, "Annotate").click();
     await expect(page.getByRole("region", {name: "Document context"})).toBeVisible();
     await modeButton(page, "Reading").click();

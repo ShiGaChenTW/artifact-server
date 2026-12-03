@@ -89,7 +89,8 @@ test.describe("Reader layout", () => {
     await checkWidth(1440);
     await checkWidth(1920);
     await checkWidth(2560);
-    await checkWidth(600);
+    // 700 is the narrowest width that still annotates; a phone offers Reading only (UXR-023).
+    await checkWidth(700);
     await page.getByRole("button", {name: "Reading", exact: true}).click();
     expect(await frame.evaluate((element, previous) => element === previous, original)).toBe(true);
     await page.getByRole("button", {name: "Annotate", exact: true}).click();
@@ -137,7 +138,7 @@ test.describe("Reader layout", () => {
     await expect(version).toBeFocused();
   });
 
-  test("UXR-009-F: below 760px a drawer overlays the preview, leaves a strip of it visible, and never scrolls the page sideways", async () => {
+  test("UXR-009-F: below 760px a drawer overlays the preview, leaves a strip of it visible that closes the drawer when tapped, and never scrolls the page sideways", async () => {
     const {page} = fixture;
     await page.setViewportSize({height: 844, width: 390});
     await openReview(fixture);
@@ -155,6 +156,22 @@ test.describe("Reader layout", () => {
     expect((await preview.boundingBox())?.width).toBe(previewBox.width);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     await expect(page.locator(".as-bottombar__hints")).toBeHidden();
+
+    // The dimmed strip beside the drawer closes it (UI-41), and focus goes
+    // back to the trigger; the preview under it is not clicked.
+    const catalogTrigger = triggers(page).catalog;
+    await page.mouse.click(390 - 20, previewBox.y + previewBox.height / 2);
+    await expect(drawer).toBeHidden();
+    await expect(catalogTrigger).toHaveAttribute("aria-expanded", "false");
+    await expect(catalogTrigger).toBeFocused();
+    // The right side closes the same way, and a wide window has no such layer.
+    await triggers(page).comments.click();
+    await expect(page.locator("#review-comments-drawer")).toBeVisible();
+    await page.mouse.click(20, previewBox.y + previewBox.height / 2);
+    await expect(page.locator("#review-comments-drawer")).toBeHidden();
+    await page.setViewportSize({height: 900, width: 1440});
+    await catalogTrigger.click();
+    await expect(page.locator("[data-drawer-scrim]")).toHaveCount(0);
   });
 
   test("UXR-010-B: T, C and V toggle drawers and move focus; Escape closes the last one and returns focus", async () => {

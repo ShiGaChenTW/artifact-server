@@ -1,4 +1,6 @@
 import {useEffect, useState} from "react";
+import {File01Icon} from "@hugeicons/core-free-icons";
+import {HugeiconsIcon} from "@hugeicons/react";
 
 import {api, type ArtifactPage} from "@/api/client";
 import {Dialog, DialogContent, DialogTitle} from "@/components/ui/dialog";
@@ -7,6 +9,12 @@ import {refinementText} from "@/i18n/messages/review-refinements";
 interface Command {
   readonly label: string;
   readonly run: () => void;
+  /** The key that does the same thing outside the palette, shown on the right. */
+  readonly shortcut?: string;
+}
+
+interface Entry extends Command {
+  readonly kind: "artifact" | "command";
 }
 
 const text = refinementText.palette;
@@ -48,10 +56,11 @@ export function ReviewCommandPalette({
 
   const matches = commands.filter((command) => command.label.toLowerCase().includes(search));
   const artifacts = result?.query === search ? result.items : [];
-  const entries: readonly Command[] = [...artifacts.map(({artifact}) => ({
+  const entries: readonly Entry[] = [...artifacts.map(({artifact}) => ({
+    kind: "artifact" as const,
     label: artifact.name,
     run: () => onSelect(artifact.id, artifact.currentVersionId),
-  })), ...matches];
+  })), ...matches.map((command) => ({...command, kind: "command" as const}))];
 
   const run = (command: Command): void => {
     onClose();
@@ -82,9 +91,21 @@ export function ReviewCommandPalette({
         placeholder={text.search} type="search" value={query} />
       <div className="grid max-h-[50vh] gap-1 overflow-auto">
         {entries.map((command, index) => (
-          <button className="as-button justify-start text-left" key={`${command.label}-${index}`}
-            onClick={() => run(command)} type="button">
-            {command.label}
+          // The palette's own row (UI-26): left aligned, an artifact marked by
+          // its file icon, a command by its key in the trailing shortcut slot.
+          <button
+            className="as-button as-command-item"
+            key={`${command.label}-${index}`}
+            onClick={() => run(command)}
+            type="button"
+          >
+            {command.kind === "artifact"
+              ? <HugeiconsIcon aria-hidden="true" className="size-4 shrink-0 text-[var(--color-muted)]" icon={File01Icon} strokeWidth={1.6} />
+              : null}
+            <span className="min-w-0 flex-1 truncate">{command.label}</span>
+            {command.shortcut === undefined ? null : (
+              <kbd aria-hidden="true" className="as-command-item__shortcut">{command.shortcut}</kbd>
+            )}
           </button>
         ))}
         {entries.length === 0 && (result?.query === search || projectId === "") ? (

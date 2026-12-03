@@ -134,10 +134,16 @@ export async function clickTopBarControl(
   name: string,
 ): Promise<void> {
   const direct = page.locator(".as-topbar").getByRole(role, {exact: true, name});
+  const more = page.locator(".as-topbar .as-topbar__more").getByRole("button");
+  // Wait until the bar has settled on one of the two: right after a language
+  // switch the control is briefly still under its old name, and a one-shot
+  // visibility check would then reach for a More button that a wide window
+  // never shows.
+  await expect(direct.or(more).first()).toBeVisible();
   if (await direct.isVisible()) {
     await direct.click();
     return;
   }
-  await page.locator(".as-topbar .as-topbar__more").getByRole("button").click();
+  await more.click();
   await page.locator(".as-topbar-menu").getByRole(role, {exact: true, name}).click();
 }

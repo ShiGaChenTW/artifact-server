@@ -208,4 +208,35 @@ test.describe("UXR-023 Reading and Annotate", () => {
     const threads = await listThreadsOverApi(fixture, published.artifact.id);
     expect(threads.map((thread) => thread.body)).not.toContain("Forged while reading");
   });
+
+  test("UXR-023-F: a phone offers Reading only, says to annotate on a desktop, and keeps the stored Annotate choice for a wider window", async () => {
+    const {page} = fixture;
+    await openReview(page, await publish(fixture));
+    const mode = page.getByRole("group", {name: "Review mode"});
+    await mode.getByRole("button", {name: "Annotate", exact: true}).click();
+    await expect(mode.getByRole("button", {name: "Annotate", exact: true})).toHaveAttribute("aria-pressed", "true");
+
+    await page.setViewportSize({width: 390, height: 844});
+    await expect(mode).toHaveCount(0);
+    await expect(page.getByRole("note").filter({hasText: "Annotate on a desktop"})).toBeVisible();
+    await expect(page.locator(".as-app")).toHaveAttribute("data-review-mode", "reading");
+    await expect(page.getByRole("region", {name: "Document context"})).toHaveCount(0);
+    // The reading board stays whole on a phone (UXR-030): grid, outline and a live artifact.
+    await expect(page.locator(".as-board")).toHaveAttribute("data-enabled", "true");
+    await expect(page.getByRole("navigation", {name: "Document outline"})).toBeVisible();
+    await frames(page).document.locator("#act").click();
+    await expect(frames(page).document.locator("#act")).toHaveAttribute("data-count", "1");
+    // Escape has no mode to switch to, and the comments drawer says why it has no composer.
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".as-app")).toHaveAttribute("data-review-mode", "reading");
+    await openDrawer(page, "comments");
+    await expect(page.locator("#review-comments-drawer").getByText("Comments can't be started on a phone. Annotate on a desktop.")).toBeVisible();
+    await expect(page.locator("#review-comments-drawer").getByRole("button", {name: "Switch to Annotate"})).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({animations: "disabled", path: "test-results/reading-annotate/phone-reading-dark-390.png"});
+
+    // A wider window applies the stored choice again.
+    await page.setViewportSize({width: 1440, height: 900});
+    await expect(page.getByRole("group", {name: "Review mode"}).getByRole("button", {name: "Annotate", exact: true})).toHaveAttribute("aria-pressed", "true");
+  });
 });

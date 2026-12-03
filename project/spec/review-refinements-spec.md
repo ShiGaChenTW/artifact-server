@@ -138,7 +138,7 @@ Added to `conformance.yml` on November 24, 2026. On November 25, 2026 the UXR-00
 
 Review is content first. The preview fills the window under one shared top bar, and everything that used to sit in fixed columns beside it now lives in drawers that start closed on every visit:
 
-- **Drawers (UXR-009).** The catalog (目錄) opens on the left; comments (留言) and version information (版本資訊) share the right side, so opening one closes the other. Version information holds the former inspector tabs: Versions, Details, Files, Activity, and Compare. Each drawer opens from an always-visible trigger that exposes `aria-expanded` and `aria-controls`, and each drawer is a labeled region. On a wide window an open drawer narrows the preview; below 760 pixels it overlays the preview instead, never resizes it, and leaves at least 56 pixels of it visible. The page never scrolls sideways. Closing a drawer returns focus to its trigger.
+- **Drawers (UXR-009).** The catalog (目錄) opens on the left; comments (留言) and version information (版本資訊) share the right side, so opening one closes the other. Version information holds the former inspector tabs: Versions, Details, Files, Activity, and Compare. Each drawer opens from an always-visible trigger that exposes `aria-expanded` and `aria-controls`, and each drawer is a labeled region. On a wide window an open drawer narrows the preview; below 760 pixels it overlays the preview instead, never resizes it, and leaves at least 56 pixels of it visible under a scrim; a tap on that dimmed strip closes the drawer (UI-41). The page never scrolls sideways. Closing a drawer returns focus to its trigger.
 - **Drawer and step shortcuts (UXR-010).** T, C, and V toggle the catalog, comments, and version drawers and move focus to the opened drawer's title; `[` and `]` remain aliases for T and C. ← and → (and the existing J and K) step to the previous or next artifact. Esc closes the most recently opened drawer before it leaves annotate or focus mode. Chords with Shift, Alt, Control, or Command, keys typed in editable fields, and keys pressed inside the preview frame are never treated as shortcuts. The shortcut sheet from UXR-006 lists every one of these keys.
 - **Bottom bar (UXR-011).** A bar under the preview shows previous and next controls, the position in the catalog ("2 / 7"), the selected file path, file count and size, and on wide windows the shortcut hints. Stepping by button or key selects the next artifact's current version, so the heading, version trigger, and path always describe the same artifact. At either end of the catalog the matching control is disabled and its key does nothing.
 
@@ -154,7 +154,7 @@ Ledger entries added to `conformance.yml` on November 25, 2026:
     source: {file: review-refinements-spec.md, anchor: reader-layout}
     acceptance:
       behavior: {id: UXR-009-B, description: "On a 1440-pixel window every drawer trigger reports aria-expanded false and every drawer is hidden; opening the catalog narrows the preview, the comments and version drawers share the right side so opening one closes the other, and closing a drawer returns focus to its trigger."}
-      failure: {id: UXR-009-F, description: "Below 760 pixels an open drawer overlays the preview without resizing it, leaves at least 56 pixels of the preview visible, and never makes the page scroll sideways."}
+      failure: {id: UXR-009-F, description: "Below 760 pixels an open drawer overlays the preview without resizing it, leaves at least 56 pixels of the preview visible, closes when that dimmed strip is tapped and returns focus to its trigger, and never makes the page scroll sideways."}
     deployments: [local]
     status: implementing
     depends_on: []
@@ -244,7 +244,8 @@ Added December 1, 2026 (Backlog ARTSV-20, prototype review slides 2 and 7). Revi
 
 - **One toggle (UXR-023).** The title bar's Review mode group (審閱模式) holds exactly two buttons, Reading (閱讀) and Annotate (標註). Full screen shows the same choice as one button. The palette command Switch to Annotate (切換到標註) selects Annotate.
 - **Reading** is the board without the review layer (section 15, ARTSV-33) with the artifact live: links navigate and controls act. Nothing starts a comment, neither clicking an element nor selecting text. Existing markers still show, read-only, and clicking one opens its thread. The comment list stays available; where the new-comment composer was, it says that comments can't be started while reading and offers Switch to Annotate. Replies, edits and resolving existing threads stay available, since they don't start a comment.
-- **Annotate** is the same board plus the review layer (context, the comment status card, comment cards beside the document on wide screens and their connections) with annotation armed: clicking an element or selecting text opens the composer, and links and controls in the artifact don't act. On narrow and touch screens Annotate keeps the narrow board (context, outline and status cards above the document), and the comments open in their drawer.
+- **Annotate** is the same board plus the review layer (context, the comment status card, comment cards beside the document on wide screens and their connections) with annotation armed: clicking an element or selecting text opens the composer, and links and controls in the artifact don't act. On narrow screens above phone width (601 to 760 pixels, touch included) Annotate keeps the narrow board (context, outline and status cards above the document), and the comments open in their drawer.
+- **Phones (December 3, 2026, ARTSV-34 decision 4).** At 600 pixels and below Review offers Reading only: the title bar shows the note 請在桌機標註 (Annotate on a desktop) where the Review mode group was, full screen has no mode button, the palette has no Switch to Annotate, Escape does not switch, and the comments drawer says comments can't be started on a phone instead of offering Switch to Annotate. The reading board (section 15, UXR-030) is unchanged. A stored Annotate choice is kept, not overwritten, and applies again when the window is wider than 600 pixels.
 - **Escape** toggles between Reading and Annotate only when nothing else owns it: an open dialog, popover, menu, drawer, the full-screen comments panel or an in-frame composer closes first. In full screen, Escape goes from Annotate to Reading and then leaves full screen, so full screen keeps its keyboard exit. While focus is inside the artifact in Reading, Escape belongs to the artifact; Command/Control+Shift+A toggles from there.
 - **Remembered in the browser.** The choice is stored as `artifact-review-mode` (`reading` or `annotate`). An earlier `artifact-review-board=board` reads as Annotate and the old key is removed on the next choice. Storage that cannot be read, or a value that is unknown, starts Review in Reading. When the choice cannot be stored (a write fails or storage is blocked), the switch still works and the choice holds for that tab only; the next load starts in Reading.
 - **Deep links.** A Review URL that names a thread opens the comments drawer on that thread in either mode; it does not change the stored mode. Replying needs no switch.
@@ -253,12 +254,12 @@ Added December 1, 2026 (Backlog ARTSV-20, prototype review slides 2 and 7). Revi
 ```yaml
   - id: UXR-023
     kind: behavior
-    behavior: Review offers one Reading/Annotate choice; Reading is the board without the review layer (UXR-030) with links and controls live and no way to start a comment, Annotate is the board layout where clicking an element or selecting text starts one and links and controls do not act; Escape toggles when nothing else owns it, and the choice is kept in the browser with Reading as the fallback.
+    behavior: Review offers one Reading/Annotate choice; Reading is the board without the review layer (UXR-030) with links and controls live and no way to start a comment, Annotate is the board layout where clicking an element or selecting text starts one and links and controls do not act; Escape toggles when nothing else owns it, and the choice is kept in the browser with Reading as the fallback. A phone (600 pixels and below) offers Reading only and says to annotate on a desktop.
     owner: web-application
     source: {file: review-refinements-spec.md, anchor: reading-annotate}
     acceptance:
       behavior: {id: UXR-023-B, description: "The title bar has one Review mode group with Reading and Annotate; in Reading a link inside the artifact navigates, a button acts, and clicking an element or selecting text opens no composer; in Annotate clicking an element opens the composer and links and buttons do not act; Escape closes the shortcuts dialog first and then toggles the mode; the choice survives a reload; a thread deep link opens that thread."}
-      failure: {id: UXR-023-F, description: "Storage that throws on read or holds an unknown value starts Review in Reading; with storage that throws on write or is blocked the switch still applies for the tab; a comment the frame submits while Reading is refused and creates no thread."}
+      failure: {id: UXR-023-F, description: "Storage that throws on read or holds an unknown value starts Review in Reading; with storage that throws on write or is blocked the switch still applies for the tab; a comment the frame submits while Reading is refused and creates no thread; at 390 pixels there is no Review mode group, a note says Annotate on a desktop, the reading board and a live artifact remain, Escape does not switch, the comments drawer offers no Switch to Annotate, and a stored Annotate choice applies again at 1440 pixels."}
     deployments: [local]
     status: implementing
     depends_on: [UXR-012, UXR-022]
@@ -484,10 +485,39 @@ Added December 3, 2026 (Backlog ARTSV-33). Reading used to be a dark stage with 
     source: {file: review-refinements-spec.md, anchor: reading-board}
     acceptance:
       behavior: {id: UXR-030-B, description: "In Reading at 1440 pixels the board shows the grid, its controls and the outline card, which tracks and scrolls to sections, and no context, status card, comment cards or connections; links in the artifact act; at 1440, 1920 and 2560 pixels each width mode zoomed to its limit is 840, 1040 or 1040 pixels wide, centred, and at least 24 pixels below the controls, and Fit width returns it to 100%; zooming out, a free-view move, Control with the wheel and an expanded context in Annotate keep the gap; switching to Annotate keeps the frame, width and zoom and adds the context and status card, and switching back removes them; light, dark, Reader and Borderloop keep the grid."}
-      failure: {id: UXR-030-F, description: "A 40-section document scrolls inside a sheet that stays within the board and its outline lists the last section; T, C and Escape still open and close the catalog and comments drawers; a Markdown artifact keeps its Rendered/Source switch on the sheet; full screen drops the board and returns to it; at 390 pixels the page does not scroll sideways, the sheet keeps its 24-pixel gap at Fit width and at the zoom limit, and Annotate and back restores the reading board."}
+      failure: {id: UXR-030-F, description: "A 40-section document scrolls inside a sheet that stays within the board and its outline lists the last section; T, C and Escape still open and close the catalog and comments drawers; a Markdown artifact keeps its Rendered/Source switch on the sheet; full screen drops the board and returns to it; at 390 pixels the page does not scroll sideways, the sheet keeps its 24-pixel gap at Fit width and at the zoom limit, and Annotate is not offered (UXR-023), while at 700 pixels Annotate and back restores the reading board."}
     deployments: [local]
     status: verified
     depends_on: [UXR-012, UXR-014, UXR-015, UXR-023]
+```
+
+
+## 16. Review states
+
+<a id="review-states"></a>
+
+Added December 3, 2026 (Backlog ARTSV-34.2, web UI consistency audit items UI-01, UI-03, UI-08, UI-24, UI-25, UI-29 and UI-39). Review's states must say what is true; a state that names the wrong cause sends the owner to fix the wrong thing.
+
+- **Whole-version comments are never lost (UXR-031).** Only a comment written on a passage can lose its place. A comment with no passage (Whole version, 整個版本, written from the panel or over the API with the page anchor) never shows "Location unavailable in this version" (這個版本裡找不到留言的位置); a passage comment whose text is not in the version still does.
+- **An error is an error (UXR-031).** When reading the artifact or its version fails, the preview says Could not load this artifact (無法載入這個 Artifact), explains that the server returned an error, shows the server's message under it, and offers Try again (再試一次), which repeats the same read. Only a read the server answers with not found shows Review target unavailable. The error is shown once: no banner repeats the card.
+- **Loading is not empty.** While the catalog loads, the catalog trigger shows no count and the bottom bar's position reads – instead of 0 / 0. The page title reads Loading… (載入中…) while an artifact's name is on its way and Review (審閱) when no artifact is open, never the product name. Loading shows the product mark from the top bar, the one loading sign the app uses (ARTSV-34 decision 9); the full-screen gate uses the same mark, names no particular page, and keeps the server's technical message apart from its explanation, with Try again as an outlined button.
+- **Counts mean lists.** In version information only list sections (tags, files, versions, activity, changed files) show a count; fixed sets of fields (Artifact, Version, Linked source, Danger zone, Compare, a comparison) show none.
+- **No expected failures on arrival.** On a local installation a browser with no session signs in before asking for one, so a first visit reads no 401; the CSRF cookie, issued and cleared with the session, tells the two cases apart. A browser that has a session asks for it as before.
+- **Names over ids.** Version activity names the signed-in person (You, 你) and connected agents by name; anyone else keeps the exact id.
+- **One filter order.** The comments filters read Open, Awaiting you, All, Resolved in both modes (Reading adds Sent), both open on Open, and switching modes keeps the chosen filter.
+
+```yaml
+  - id: UXR-031
+    kind: behavior
+    behavior: Review's states say what is true — a whole-version comment is never reported as lost while a passage comment whose text is gone is, a failed artifact or version read shows one error card with the server's message and a Try again that repeats the read, and only a not-found read says the review target is unavailable.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: review-states}
+    acceptance:
+      behavior: {id: UXR-031-B, description: "An API page-anchored comment and a whole-version comment written from the panel both read Whole version and never Location unavailable in this version, while a comment anchored to a passage the version lacks does."}
+      failure: {id: UXR-031-F, description: "With the artifact read failing with HTTP 500 the preview shows Could not load this artifact as the only alert and no Review target unavailable; Try again after the failure clears opens the artifact; a missing version still shows Review target unavailable; a first local visit signs in without any response answering 401, and a reload reuses the session."}
+    deployments: [local]
+    status: implementing
+    depends_on: [UXR-016, UXR-023]
 ```
 
 ## 18. Artifact unavailable page

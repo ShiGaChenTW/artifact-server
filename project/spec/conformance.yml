@@ -5787,7 +5787,7 @@ requirements:
         tests: [UXR-001-B, UXR-001-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-03T02:12:00.693Z"
+        recorded_at: "2026-12-03T03:13:14.223Z"
 
   - id: UXR-002
     kind: behavior
@@ -6158,7 +6158,7 @@ requirements:
         tests: [UXR-019-B, UXR-019-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-03T02:12:00.693Z"
+        recorded_at: "2026-12-03T03:13:14.223Z"
     depends_on: [UXR-001, DSH-001, FOV-004]
   - id: UXR-022
     kind: behavior
@@ -6209,7 +6209,7 @@ requirements:
         tests: [UXR-024-B, UXR-024-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-03T02:12:00.693Z"
+        recorded_at: "2026-12-03T03:13:14.223Z"
     depends_on: [UXR-019, UXR-022, FOV-004]
   - id: UXR-025
     kind: behavior

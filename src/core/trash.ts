@@ -38,6 +38,21 @@ export type TrashedItem =
     readonly artifactCount: number;
   };
 
+/**
+ * A trashed item as every surface shows it: the principal that trashed it and
+ * the display name a reader sees for that principal (UXR-037). The name is a
+ * member's display name, a service API key's name (never its secret or
+ * prefix), or a fixed name for a principal the deployment defines; it is null
+ * when the principal cannot be named.
+ */
+export type NamedTrashedItem = TrashedItem & {readonly trashedByName: string | null};
+
+/** One trash page with every item named. */
+export interface NamedTrashPage {
+  readonly items: readonly NamedTrashedItem[];
+  readonly nextCursor: TrashCursor | null;
+}
+
 /** Keyset position in the newest-first trash order. */
 export interface TrashCursor {
   readonly trashedAt: string;

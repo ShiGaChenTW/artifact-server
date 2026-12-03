@@ -559,7 +559,7 @@ Added December 3, 2026 (Backlog ARTSV-34.3, web UI consistency audit batch B2: U
 - **The sort names its direction (UI-35).** The sort menu lists each order both ways, for example 最近更新：新到舊 (Last updated, newest first) or 名稱：A 到 Z (Name, A to Z). There is no separate Ascending or Descending button.
 - **Dates in the interface language (UI-36).** The two date filters are typed as YYYY-MM-DD with the placeholder 年-月-日 (YYYY-MM-DD in English) beside a calendar button that opens the browser's picker. The browser's own date field, which formats by the browser's locale (mm/dd/yyyy in an English browser), is never shown.
 - **Quiet rows (UI-43).** A file that is not linked shows a dash in the Linked column, named Not linked (沒有連結) for assistive technology, instead of repeating the words on every row. File names underline only on hover or focus. Table times are absolute and show the full date and time on hover (ARTSV-34 decision 3), in Files and in Trash.
-- **Who trashed it (UI-28).** Trash's Trashed by (操作者) column shows a display name: the reader's own, a registered agent's, or, for an administrator, any member's. A principal the reader cannot name reads 未知成員 (Unknown member); a raw principal ID is never shown. Naming every principal for every reader needs the trash API to return the actor's display name; until then a member who is not an administrator sees other members as Unknown member.
+- **Who trashed it (UI-28).** Trash's Trashed by (操作者) column shows the display name the trash list returns with each item (`trashedByName`, UXR-037), so every reader, administrator or not, sees the same name. A principal the server cannot name reads 未知成員 (Unknown member); a raw principal ID is never shown. Until December 3, 2026 (ARTSV-41) the page looked names up itself and a member who was not an administrator saw other members as Unknown member.
 - **Purge looks dangerous.** Purge (永久刪除) cannot be undone, so its typed confirmation ends with the danger button.
 - **Linked folders uses the shared controls (UI-14, UI-15).** The Pending / All / Skipped choice is the shared segmented control (section 14). Link a folder (連結資料夾) is the page's one filled button; Capture all pending is a line button and Capture N selected appears only once something is selected.
 - **Location reads like its neighbours (UI-38).** In version info's Details, the Location section has the same header and inset as Artifact, Version and the other sections.
@@ -576,6 +576,27 @@ Added December 3, 2026 (Backlog ARTSV-34.3, web UI consistency audit batch B2: U
     deployments: [local]
     status: verified
     depends_on: [UXR-029, UXR-032, FOV-004, LFD-004]
+```
+
+**Trash names its actor (UXR-037).** Added December 3, 2026 (Backlog ARTSV-41). Every trash item carries `trashedByName` beside `trashedBy`, the same over HTTP, MCP (`trash_list`) and the CLI (`trash ls` prints the HTTP response). The server resolves it once per page from the installation's own directory:
+
+- a member, including a member acting through an API key bound to them, by the member's display name;
+- a service API key by the key's name, and never by its token, prefix or any other part of its secret;
+- a principal the deployment defines itself by that principal's fixed name (the local API token reads `Local`, as it does in the dashboard activity trail);
+- anything else, or an item with no recorded actor, as `null`.
+
+```yaml
+  - id: UXR-037
+    kind: behavior
+    behavior: Every trash item returns the display name of the principal that trashed it to every reader that may list the trash, over HTTP, MCP and CLI, naming a member by display name and a service API key by its name without any part of its secret, and the web Trash page shows that name or Unknown member.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: files-trash-linked}
+    acceptance:
+      behavior: {id: UXR-037-B, description: "A member who is not an administrator lists the trash and sees another member's display name for that member's item, a service key's name for its artifact and folder, Local for the local token and the administrator's name for the administrator's item; trash_list and trash ls return the same page."}
+      failure: {id: UXR-037-F, description: "An item whose actor matches no member, key or deployment principal returns trashedByName null with its principal ID unchanged; neither the HTTP nor the MCP trash list contains the key's token, its prefix, its secret or the as_key_ marker."}
+    deployments: [local]
+    status: verified
+    depends_on: [TRS-004, UXR-034]
 ```
 
 ## 19. Artifact unavailable page
@@ -598,7 +619,7 @@ Added December 3, 2026 (Backlog ARTSV-34.7, audit UI-06). A browser that opened 
 | Primary | 登入並開啟 | Sign in and open |
 | Secondary | 回到首頁 | Go to home |
 
-The stable link itself does not read the application session, so a signed-in member who reopens it sees this page again; the copy therefore sends people to Review rather than asking them to reopen the link (copy revised in PR review, December 3, 2026). Sending signed-in, authorized members straight to Review from the stable link is a separate task.
+The copy sends people to Review rather than asking them to reopen the link (copy revised in PR review, December 3, 2026). Since December 3, 2026 (ARTSV-39) a browser that carries a valid application session for a reader of the artifact never sees this page: the stable link sends it straight to Review (section 21, UXR-036).
 
 ```yaml
   - id: UXR-033
@@ -612,4 +633,29 @@ The stable link itself does not read the application session, so a signed-in mem
     deployments: [local]
     status: verified
     depends_on: [AUTH-003, UXR-029]
+```
+
+## 21. Signed-in stable links open Review
+
+<a id="stable-link-review"></a>
+
+Added December 3, 2026 (Backlog ARTSV-39, from ARTSV-34.7). A signed-in member who opened a private artifact's stable link (`/artifacts/<id>`) was shown the unavailable page of section 19 and had to press Sign in and open even though they were already signed in.
+
+- **Who is sent to Review (UXR-036).** Only the requests that would otherwise get the unavailable page: a top-level browser navigation, decided exactly as in section 19, to a stable link that is not public. If that request carries a valid application session cookie whose reader may open the artifact, the answer is `302` to `/review?artifact=<id>`, `private, no-store`, varying on `Cookie`.
+- **The session is the only identity.** The reader comes from the application session cookie alone. A bearer header, a query parameter, the path or the hostname never names a reader here. A missing, malformed, unknown, expired or revoked session, a session under another cookie name, and a reader the artifact refuses all fall back to section 19 unchanged.
+- **Nothing new is disclosed.** A signed-in reader opening an unknown or trashed artifact gets the same 404 page a signed-out browser gets; the redirect happens only for an artifact the reader could already open in Review.
+- **Everything else is unchanged.** Fetch, frame, JSON, any and no-Accept requests keep the JSON error and its status even when they carry a valid session, and a public artifact still redirects to its immutable version.
+
+```yaml
+  - id: UXR-036
+    kind: behavior
+    behavior: A browser navigation to a non-public artifact's stable link that carries a valid application session for a reader of the artifact is redirected to the artifact's Review, while every other request keeps the unavailable page or JSON error and its status.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: stable-link-review}
+    acceptance:
+      behavior: {id: UXR-036-B, description: "A document navigation with a valid session to a private artifact's stable link answers 302 to /review?artifact=<id>, private and no-store, varying on Cookie, also without Fetch Metadata; the same link without the session keeps the 401 page; a public artifact still redirects to its version."}
+      failure: {id: UXR-036-F, description: "A forged, short, renamed or revoked session cookie, a bearer token and query parameters keep the 401 page byte for byte; a signed-in reader gets the signed-out 404 page for an unknown and a trashed artifact; fetch, iframe, JSON, any and no-Accept requests with a valid session keep the 401 CONTENT_NOT_PUBLIC JSON."}
+    deployments: [local]
+    status: verified
+    depends_on: [UXR-033, AUTH-003]
 ```

@@ -4,7 +4,7 @@ import type {
   FolderRepository, TrashRepository,
 } from "../core/ports.js";
 import {type ArtifactDescriptionService, artifactDescriptionLayer} from "../application/artifact-descriptions.js";
-import {type TrashService, trashLayer} from "../application/trash.js";
+import {type TrashActorNames, type TrashService, trashLayer} from "../application/trash.js";
 import {type ArchiveService, archiveLayer} from "../application/archive.js";
 import type {ArchiveRepository} from "../core/archive.js";
 import type {ProjectSummaryRepository, VersionViewRepository} from "../core/project-status.js";
@@ -148,6 +148,7 @@ import type {
   StagingStore,
 } from "../core/ports.js";
 import type {IdentityRepository} from "../core/identity-ports.js";
+import type {InstallationMember, ManagedApiKey} from "../core/installation-identity.js";
 import type { ManifestEntry } from "../core/model.js";
 import type {
   ArtifactInsightFacts,
@@ -1232,7 +1233,16 @@ export function createApplicationLayer(
   const foldersLayer = folderPlacementLayer(adapters.folders, adapters.clock, adapters.ids).pipe(
     Layer.provideMerge(Layer.mergeAll(authorizationLayer, projectLayer)),
   );
-  const trashServiceLayer = trashLayer(adapters.trash, adapters.clock).pipe(
+  const trashActorNames: TrashActorNames = {
+    names: (installationId) => Effect.gen(function*() {
+      const [members, keys] = yield* Effect.all([
+        identityEffect("listMembers", () => identityRepository.listMembers(installationId)),
+        identityEffect("listApiKeys", () => identityRepository.listApiKeys(installationId)),
+      ]);
+      return trashActorDirectory(localPrincipal, members, keys);
+    }),
+  };
+  const trashServiceLayer = trashLayer(adapters.trash, adapters.clock, trashActorNames).pipe(
     Layer.provideMerge(Layer.mergeAll(authorizationLayer, projectLayer)),
   );
   const archiveServiceLayer = archiveLayer(adapters.archive, adapters.clock, adapters.ids).pipe(
@@ -1304,6 +1314,28 @@ function combineAbortSignals(
   return deadlineSignal === undefined
     ? fiberSignal
     : AbortSignal.any([fiberSignal, deadlineSignal]);
+}
+
+/**
+ * Display names for the principals that can trash items: the deployment's own
+ * local principal, every member, and every service API key by its name. A
+ * member's key acts as the member, so the member's name wins; only the key's
+ * name is read, never its prefix or secret.
+ */
+function trashActorDirectory(
+  localPrincipal: Principal,
+  members: readonly InstallationMember[],
+  keys: readonly ManagedApiKey[],
+): ReadonlyMap<string, string> {
+  const names = new Map<string, string>([[localPrincipal.id, localPrincipal.displayName]]);
+  const newestFirst = keys.toSorted((left, right) => right.createdAt.localeCompare(left.createdAt));
+  for (const key of newestFirst) {
+    if (key.principalKind === principalKinds.service && !names.has(key.principalId)) {
+      names.set(key.principalId, key.name);
+    }
+  }
+  for (const member of members) names.set(member.id, member.displayName);
+  return names;
 }
 
 function identityEffect<A>(

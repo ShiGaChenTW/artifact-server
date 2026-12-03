@@ -166,6 +166,12 @@ export interface AuthorizePreviewContentCommand {
   readonly token: Redacted.Redacted;
 }
 
+/** Input for checking that a signed-in reader may open an artifact's stable link. */
+export interface ResolveReadableArtifactCommand {
+  readonly artifactId: string;
+  readonly principal: Principal;
+}
+
 /** Expected failures from private and public content access. */
 export type ContentAccessFailure =
   | ArtifactNotFound
@@ -194,6 +200,9 @@ interface ContentAccessOperations {
   ) => Effect.Effect<IssuedPreviewLease, ContentAccessFailure>;
   readonly resolvePublicArtifact: (
     artifactId: string,
+  ) => Effect.Effect<PublishedVersion, ContentAccessFailure>;
+  readonly resolveReadableArtifact: (
+    command: ResolveReadableArtifactCommand,
   ) => Effect.Effect<PublishedVersion, ContentAccessFailure>;
 }
 
@@ -424,6 +433,30 @@ function makeContentAccessService(
     return current;
   });
 
+  /**
+   * Resolve a stable link for a signed-in reader (UXR-036). The artifact's own
+   * project is located by ID and then authorized exactly as the reader's
+   * content access would be, so a reader outside the installation, or one the
+   * project refuses, gets the same failures as any other private read.
+   */
+  const resolveReadableArtifact = Effect.fn(
+    "ContentAccessService.resolveReadableArtifact",
+  )(function*(command: ResolveReadableArtifactCommand) {
+    const located = yield* dependencies.repository.findCurrentVersion(null, command.artifactId);
+    if (located === null) {
+      return yield* Effect.fail(
+        new ArtifactNotFound({message: "The artifact does not exist."}),
+      );
+    }
+    yield* resolveAuthorizedTarget({
+      artifactId: command.artifactId,
+      principal: command.principal,
+      projectId: located.artifact.projectId,
+      target: {kind: "current"},
+    });
+    return located;
+  });
+
   return ContentAccessService.of({
     authorizePreviewContent,
     authorizeVersionContent,
@@ -431,6 +464,7 @@ function makeContentAccessService(
     issueContentBootstrap,
     issuePreviewLease,
     resolvePublicArtifact,
+    resolveReadableArtifact,
   });
 }
 

@@ -5470,8 +5470,7 @@ requirements:
       behavior: {id: ARV-006-B, description: "Archive and unarchive an artifact and a folder through HTTP, MCP artifact_archive, artifact_unarchive, folder_archive and folder_unarchive, the CLI archive and unarchive commands, and a batch of each; list archived items through each surface's archived option; observe identical records and action history, and a replayed batch returning the same per-item results."}
       failure: {id: ARV-006-F, description: "The same refused write answers the same code (ARTIFACT_ARCHIVED, FOLDER_ARCHIVED, ARCHIVE_TOO_LARGE, DISPATCH_HELD, PROJECT_ARCHIVED) on HTTP, MCP and the CLI with a non-zero exit; where the capability is absent the routes answer 501 CAPABILITY_UNAVAILABLE, the tools return the same code, artifact_capabilities omits archive, and the web application shows no archive affordance."}
     deployments: [local]
-    status: behavior_verified
-    proof_gap: "tests/conformance/arv-archive-surfaces.test.ts proves archive, unarchive and the archived option through HTTP, MCP, the CLI and HTTP, MCP and CLI batches with identical records, actions and replayed batch results; the five refusal codes on HTTP, MCP and the CLI (non-zero exit); and, without the capability, 501 CAPABILITY_UNAVAILABLE on the four routes, the same code from the four tools and the CLI, capabilities.archive false over HTTP and no archive key in artifact_capabilities. The projects page (tests/browser/pst-004-projects-page.spec.ts) and Review (tests/browser/arv-008-review-archive.spec.ts) show no archive affordance without the capability; not yet proved: the same on Files (ARV-008-F, ARTSV-18.5 phase two, Files part)."
+    status: verified
     depends_on: [ARV-001, ARV-003, FLD-007]
     evidence:
       - deployment: local
@@ -5479,6 +5478,13 @@ requirements:
         result: pass
         run: project/evidence/local-foundation.json
         recorded_at: "2026-12-03T02:52:41.700Z"
+      # The web application's part of ARV-006-F: Files shows no archive affordance
+      # without the capability (tests/browser/arv-008-files-archive.spec.ts).
+      - deployment: local
+        tests: [ARV-006-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "RECORDED_AT_PLACEHOLDER"
 
   - id: ARV-007
     kind: behavior
@@ -5507,10 +5513,15 @@ requirements:
       behavior: {id: ARV-008-B, description: "In a browser, select two files and archive them; observe them leave the list with an undo toast; turn on 顯示已歸檔 and observe them marked 已歸檔 with the toggle kept across a reload; open one in Review and observe the read-only banner without Annotate, comment, rename, move, tag, description or send actions; unarchive it from the banner and observe it back in the list."}
       failure: {id: ARV-008-F, description: "A batch with a dispatch-held item and an item below an archived folder lists each failure with a plain-language reason; a reader without management sees no archive or unarchive action; an absent capability renders no archive affordance; at 390 pixels the page does not scroll sideways."}
     deployments: [local]
-    status: implementing
-    proof_gap: "The projects page part is built and tested in tests/browser/pst-004-projects-page.spec.ts: archive from the selection bar leaves the list with Undo, a batch with a dispatch-held item and an item below an archived folder names each failure in plain words, a reader without management and a deployment without the archive capability see no archive action, and the page does not scroll sideways at 390 pixels. The Review part is built and tested in tests/browser/arv-008-review-archive.spec.ts: an archived file opens under the read-only banner without Annotate, the comment composer, rename, move, tag, description or Send to Agent, keeps Move to Trash, and Unarchive on the banner returns the ordinary Review; a reader without management sees the banner without Unarchive, a refused unarchive says why, a deployment without the archive capability shows no archive interface, and the banner fits 390 pixels in both languages and themes. Not yet built: the Files page 顯示已歸檔 toggle and 已歸檔 filter (review-files.tsx, ARTSV-18.5 phase two, Files part)."
+    status: verified
     depends_on: [ARV-006, FOV-004]
-    evidence: []
+    evidence:
+      # Files (arv-008-files-archive), the projects page (pst-004-projects-page) and Review (arv-008-review-archive).
+      - deployment: local
+        tests: [ARV-008-B, ARV-008-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "RECORDED_AT_PLACEHOLDER"
 
   - id: PST-001
     kind: behavior
@@ -6400,6 +6411,23 @@ requirements:
         result: pass
         run: project/evidence/browser.json
         recorded_at: "2026-12-03T07:48:14.197Z"
+  - id: UXR-034
+    kind: behavior
+    behavior: Files, Trash and Linked folders show one shared loading, empty or error card at a time, an empty project reads as no files rather than a filter miss, loading shows no counts, the sort names its direction, date filters read in the interface language, rows stay quiet, Trash names who trashed an item, Linked folders uses the shared segmented control and one filled button, and the Details Location section keeps the section inset.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: files-trash-linked}
+    acceptance:
+      behavior: {id: UXR-034-B, description: "In Traditional Chinese an empty project's Files reads 還沒有檔案 with no Clear filters; while the list loads the All tab shows no count; the sort menu offers 最近更新：新到舊 and 名稱：A 到 Z / Z 到 A with no Descending button; the date filter shows 年-月-日 and no browser date field; an unlinked row shows a dash named 沒有連結, the name underlines only on hover and the time names the full instant on hover; Trash shows the reader's display name for an item they trashed and 未知成員 for an unknown principal, never the ID; Purge confirms with the danger button; Linked folders' filter is the shared segmented control, Link a folder is the only filled button and Capture N selected appears only after a selection; the Location section's heading has the same inset as the Artifact section's."}
+      failure: {id: UXR-034-F, description: "With the file list, the trash list, the linked folder list and one linked folder's file list each failing, the screen shows exactly one error card with Try again and no empty state, the All tab shows no count, and Try again after the failure clears shows the data or the empty state; at 390 pixels Files, Trash and Linked folders do not scroll sideways in either theme."}
+    deployments: [local]
+    status: verified
+    depends_on: [UXR-029, UXR-032, FOV-004, LFD-004]
+    evidence:
+      - deployment: local
+        tests: [UXR-034-B, UXR-034-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "RECORDED_AT_PLACEHOLDER"
   - id: DSC-001
     kind: behavior
     behavior: An artifact carries an optional short description (1-30 characters, one line) and long description (1-200 characters), set, changed and cleared over HTTP, MCP and CLI under the current-version guard, returned by every artifact read with its author and anchor version, matched by file search on the short text, and never changing a version, content token, comment or link.

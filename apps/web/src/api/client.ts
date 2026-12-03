@@ -601,6 +601,8 @@ const fileItemSchema = z.object({
   accessSetting: accessSettingSchema,
   linked: sourceFreshnessSchema.nullable(),
   description: artifactDescriptionSchema.nullable().optional(),
+  /** Present only on an archived file, listed with archived=include or only (archive-spec.md section 5). */
+  archive: archiveMarkSchema.nullable().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

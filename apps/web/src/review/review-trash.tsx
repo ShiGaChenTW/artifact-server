@@ -2,7 +2,7 @@ import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import type {FormEvent, ReactNode} from "react";
 
 import {api, ApiError, type Project, type Recovery, type Session, type TrashedItem} from "@/api/client";
-import {ErrorPanel, StatePanel} from "@/components/product";
+import {EmptyState, ErrorState, LoadingState} from "@/components/product";
 import {Button} from "@/components/ui/button";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -14,6 +14,7 @@ import {trashText} from "@/i18n/messages/trash";
 import {errorMessage, formatTimestamp} from "@/lib/presentation";
 import {HomeHead, useHomeScope} from "../home/home-head.tsx";
 import {AppTopBar, TopBarProjectSelect} from "./app-shell.tsx";
+import {fullDate} from "./projects-dates.ts";
 
 type Dialogs =
   | {readonly kind: "purge"; readonly item: TrashedItem}
@@ -40,6 +41,7 @@ export function TrashPage({
   const [notice, setNotice] = useState<string | null>(null);
   const [dialog, setDialog] = useState<Dialogs | null>(null);
   const projectNames = useMemo(() => new Map(projects.map(({id, name}) => [id, name])), [projects]);
+  const principalNames = usePrincipalNames();
 
   useEffect(() => {
     let current = true;
@@ -130,9 +132,9 @@ export function TrashPage({
         />
         <p className="as-page-description">{trashText.description}</p>
         <p aria-live="polite" className="as-files-status" role="status">{notice}</p>
-        {loaded.status === "loading" ? <StatePanel description={trashText.loading} title={trashText.title} />
-          : loaded.status === "failed" ? <ErrorPanel error={loaded.error} onRetry={() => setAttempt((value) => value + 1)} />
-          : loaded.items.length === 0 ? <StatePanel description={trashText.emptyDescription} title={trashText.empty} />
+        {loaded.status === "loading" ? <LoadingState description={trashText.loading} />
+          : loaded.status === "failed" ? <ErrorState error={loaded.error} onRetry={() => setAttempt((value) => value + 1)} />
+          : loaded.items.length === 0 ? <EmptyState description={trashText.emptyDescription} title={trashText.empty} />
           : (
             <TrashTable
               items={loaded.items}
@@ -141,6 +143,7 @@ export function TrashPage({
               onPurge={(item) => setDialog({kind: "purge", item})}
               onRecover={(item) => void recover(item)}
               pending={pending}
+              principalNames={principalNames}
               projectNames={projectNames}
             />
           )}
@@ -156,8 +159,38 @@ export function TrashPage({
   );
 }
 
+/**
+ * Display names for the principals this reader can see: the reader, the
+ * registered agents, and every member when the reader administers the
+ * installation. A trash item carries only the principal ID (UI-28).
+ */
+function usePrincipalNames(): ReadonlyMap<string, string> {
+  const [names, setNames] = useState<ReadonlyMap<string, string>>(new Map());
+  useEffect(() => {
+    let current = true;
+    void (async () => {
+      const next = new Map<string, string>();
+      try {
+        const {principal} = await api.session();
+        if (principal.displayName !== undefined) next.set(principal.id, principal.displayName);
+        const [agents, members] = await Promise.allSettled([
+          api.agents(),
+          principal.membershipRole === "administrator" ? api.members() : Promise.resolve([]),
+        ]);
+        if (members.status === "fulfilled") for (const {id, displayName} of members.value) next.set(id, displayName);
+        if (agents.status === "fulfilled") for (const {principalId, displayName} of agents.value) next.set(principalId, displayName);
+      } catch {
+        // Names are a courtesy; the column falls back to Unknown member.
+      }
+      if (current) setNames(next);
+    })();
+    return () => { current = false; };
+  }, []);
+  return names;
+}
+
 function TrashTable({
-  items, nextCursor, onLoadMore, onPurge, onRecover, pending, projectNames,
+  items, nextCursor, onLoadMore, onPurge, onRecover, pending, principalNames, projectNames,
 }: {
   readonly items: readonly TrashedItem[];
   readonly nextCursor: string | null;
@@ -165,6 +198,7 @@ function TrashTable({
   readonly onPurge: (item: TrashedItem) => void;
   readonly onRecover: (item: TrashedItem) => void;
   readonly pending: string | null;
+  readonly principalNames: ReadonlyMap<string, string>;
   readonly projectNames: ReadonlyMap<string, string>;
 }) {
   const [loadingMore, setLoadingMore] = useState(false);
@@ -192,8 +226,12 @@ function TrashTable({
               </TableCell>
               <TableCell>{item.kind === "folder" ? trashText.folderContents(item.artifactCount) : kindLabel(item.fileKind)}</TableCell>
               <TableCell>{[projectNames.get(item.projectId) ?? item.projectId, ...item.location.path.map(({name}) => name)].join(" › ")}</TableCell>
-              <TableCell>{formatTimestamp(item.trashedAt)}</TableCell>
-              <TableCell>{item.trashedBy ?? ""}</TableCell>
+              <TableCell>
+                <time dateTime={item.trashedAt} title={fullDate(item.trashedAt)}>{formatTimestamp(item.trashedAt)}</time>
+              </TableCell>
+              <TableCell>
+                {item.trashedBy === null ? trashText.unknownMember : principalNames.get(item.trashedBy) ?? trashText.unknownMember}
+              </TableCell>
               <TableCell>
                 <div className="flex justify-end gap-2">
                   <Button
@@ -272,7 +310,7 @@ function PurgeDialog({
           </label>
           <DialogFooter>
             <Button onClick={onClose} type="button" variant="outline">{folderText.cancel}</Button>
-            <Button disabled={pending || value !== item.name} type="submit">
+            <Button disabled={pending || value !== item.name} type="submit" variant="destructive">
               {pending ? trashText.purging : trashText.purge}
             </Button>
           </DialogFooter>

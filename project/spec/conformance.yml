@@ -5386,7 +5386,7 @@ requirements:
         tests: [ARV-001-B, ARV-001-F]
         result: pass
         run: project/evidence/local-foundation.json
-        recorded_at: "2026-12-03T02:32:16.526Z"
+        recorded_at: "2026-12-03T02:52:41.700Z"
 
   - id: ARV-002
     kind: behavior
@@ -5430,7 +5430,7 @@ requirements:
       failure: {id: ARV-004-F, description: "Archiving an artifact or a folder whose subtree has a thread held by a queued, claimed or delivered dispatch answers DISPATCH_HELD; moving an archived artifact or folder across projects, moving anything into an archived folder, and moving an active folder holding archived artifacts across projects answer ARTIFACT_ARCHIVED or FOLDER_ARCHIVED; on an archived linked folder resume, scan, capture, relink and live preview answer FOLDER_ARCHIVED; an agent replying on a held thread of an archived artifact receives ARTIFACT_ARCHIVED and can report the dispatch failed; nothing changes in any refused case."}
     deployments: [local]
     status: implementing
-    proof_gap: "Proved: archive kept through trash and recover of an artifact and a folder group, recovery into an archived folder joining its group and reported, an archived linked folder paused with archived true over HTTP and inventory readable, active again with archived false after unarchive, an owner-paused link staying paused after unarchive, DISPATCH_HELD for an artifact and a folder, cross-project and inbound move refusals, FOLDER_ARCHIVED for resume, scan, capture and live preview, and an agent reply on an archived held thread answering ARTIFACT_ARCHIVED with the dispatch reported failed. Not yet proved: the clone token and unchanged mirror on a Git-enabled fixture, and relink acceptance on an archived linked folder."
+    proof_gap: "Proved: archive kept through trash and recover of an artifact and a folder group, recovery into an archived folder joining its group and reported, an archived linked folder paused with archived true over HTTP and inventory readable, active again with archived false after unarchive, an owner-paused link staying paused after unarchive, DISPATCH_HELD for an artifact and a folder, cross-project and inbound move refusals, FOLDER_ARCHIVED for resume, scan, capture and live preview, and an agent reply on an archived held thread answering ARTIFACT_ARCHIVED with the dispatch reported failed. Not yet proved: the clone token and unchanged mirror on a Git-enabled fixture, and relink acceptance on an archived linked folder. Both are deferred to ARTSV-18.6."
     depends_on: [ARV-002, ARV-003, TRS-002, FLD-004, DSP-003, LFD-001]
     evidence: []
 
@@ -5450,7 +5450,7 @@ requirements:
         tests: [ARV-005-B, ARV-005-F]
         result: pass
         run: project/evidence/local-foundation.json
-        recorded_at: "2026-12-03T02:32:16.526Z"
+        recorded_at: "2026-12-03T02:52:41.700Z"
 
   - id: ARV-006
     kind: behavior
@@ -5469,7 +5469,7 @@ requirements:
         tests: [ARV-006-B, ARV-006-F]
         result: pass
         run: project/evidence/local-foundation.json
-        recorded_at: "2026-12-03T02:32:16.526Z"
+        recorded_at: "2026-12-03T02:52:41.700Z"
 
   - id: ARV-007
     kind: behavior

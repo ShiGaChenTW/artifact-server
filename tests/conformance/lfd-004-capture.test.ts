@@ -6,7 +6,7 @@ import {afterEach, beforeEach, describe, expect, test} from "vitest";
 import {z} from "zod";
 
 import {
-  defaultProject, historyCounts, type InventoryEntry, LinkedFolderClient,
+  defaultProject, historyCounts, type InventoryEntry, LinkedFolderClient, waitFor,
 } from "../support/linked-folders.js";
 import {
   createTestInstallation, removeTestInstallation, type RunningTestServer, startTestServer,
@@ -128,6 +128,12 @@ describe("one explicit, attributed capture turns pending inventory into history"
     await write(sourceRoot, "steady.md", "# steady\n");
     await write(sourceRoot, "drifts.md", "# drifts\n");
     const link = await client.linkOk(sourceRoot, {name: "Hostile capture"});
+    // The indexer verifies a link it meets for the first time with one more
+    // scan, about one tick after creation. The swap must follow every scan:
+    // a scan that sees the symlink drops the entry, and the capture then
+    // reports INVENTORY_ENTRY_NOT_FOUND instead of SOURCE_MOVED (ARTSV-38).
+    await waitFor(() => client.get(link.id), (current) =>
+      current.scanActivity === "idle" && current.lastScanStartedAt !== link.lastScanStartedAt);
     const entries = await client.inventory(link.id);
     await rename(path.join(sourceRoot, "sub"), path.join(sourceRoot, "sub-real"));
     await symlink(path.join(sourceRoot, "sub-real"), path.join(sourceRoot, "sub"));

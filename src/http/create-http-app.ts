@@ -154,7 +154,7 @@ import {
   decideByteRange,
   ifRangeAllowsPartialResponse,
 } from "./byte-range.js";
-import {permitsSpaEntryFallback} from "./spa-navigation.js";
+import {isDocumentNavigation, permitsSpaEntryFallback} from "./spa-navigation.js";
 import {
   maximumCommentPageSize,
   maximumDeclaredFiles,
@@ -174,6 +174,7 @@ import {
   versionFileBrowserUrl,
 } from "./artifact-http-links.js";
 import {artifactServerFailureResponse} from "./artifact-http-failure.js";
+import {renderArtifactUnavailablePage, unavailablePageLanguage} from "./artifact-unavailable-page.js";
 import {attachmentContentDisposition} from "./content-disposition.js";
 import {observeHttpRequest} from "../observability/application-observability.js";
 import {
@@ -2865,13 +2866,9 @@ export function createHttpApp(
   });
 
   app.get("/artifacts/:artifactId", async (context) => {
-    const current = await runHttpApplicationEffect(
-      context,
-      dependencies,
-      ContentAccessService.use((contentAccess) =>
-        contentAccess.resolvePublicArtifact(context.req.param("artifactId"))
-      ),
-    );
+    const artifactId = context.req.param("artifactId");
+    const current = await resolvePublicArtifactForBrowser(context, dependencies, artifactId);
+    if (current instanceof Response) return current;
     const versionUrl = versionBrowserUrl(
       responseApplicationUrl(context, dependencies),
       dependencies.contentDomain,
@@ -3252,6 +3249,69 @@ interface PublishResponse {
 
 function httpFailure(failure: ArtifactServerFailure) {
   return artifactServerFailureResponse(failure);
+}
+
+/**
+ * Resolve a stable artifact link. A browser navigation that cannot read the
+ * artifact receives the unavailable page instead of the JSON failure.
+ */
+async function resolvePublicArtifactForBrowser(
+  context: Context<HttpEnvironment>,
+  dependencies: HttpAppDependencies,
+  artifactId: string,
+): Promise<PublishedVersion | Response> {
+  try {
+    return await runHttpApplicationEffect(
+      context,
+      dependencies,
+      ContentAccessService.use((contentAccess) =>
+        contentAccess.resolvePublicArtifact(artifactId)
+      ),
+    );
+  } catch (error) {
+    if (
+      error instanceof Error
+      && isArtifactServerFailure(error)
+      && (error._tag === "ArtifactNotFound" || error._tag === "ContentSessionRequired")
+      && isDocumentNavigation(context.req.raw.headers)
+    ) {
+      return artifactUnavailablePageResponse(context, dependencies, artifactId, httpFailure(error).status);
+    }
+    throw error;
+  }
+}
+
+/**
+ * Answer a browser that opened a stable artifact link it cannot read with the
+ * self-contained unavailable page (UXR-033). The status stays the API's status;
+ * a private and an unknown artifact receive the same page.
+ */
+function artifactUnavailablePageResponse(
+  context: Context<HttpEnvironment>,
+  dependencies: HttpAppDependencies,
+  artifactId: string,
+  status: number,
+): Response {
+  const reviewPath = `/review?${new URLSearchParams({artifact: artifactId}).toString()}`;
+  const signInHref = dependencies.browserAccess.mode === browserAccessModes.privateTeam
+    ? `/auth/login?${new URLSearchParams({returnTo: reviewPath}).toString()}`
+    : reviewPath;
+  const language = unavailablePageLanguage(context.req.header("accept-language"));
+  const html = renderArtifactUnavailablePage({homeHref: "/", language, signInHref});
+  return new Response(html, {
+    headers: {
+      "Cache-Control": "private, no-store",
+      "Content-Language": language,
+      "Content-Security-Policy":
+        "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      "Content-Type": "text/html; charset=utf-8",
+      "Referrer-Policy": "no-referrer",
+      "Vary": "Accept, Accept-Language, Sec-Fetch-Dest, Sec-Fetch-Mode",
+      "X-Content-Type-Options": "nosniff",
+      "X-Robots-Tag": "noindex, nofollow",
+    },
+    status,
+  });
 }
 
 function logAdapterFailure(

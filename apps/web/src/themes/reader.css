@@ -130,7 +130,7 @@
 }
 
 :root.theme-reader .as-topbar__brand {
-  font-size: 14px;
+  font-size: var(--type-body);
   letter-spacing: -0.01em;
   margin-right: 8px;
 }
@@ -150,7 +150,7 @@
 
 :root.theme-reader .as-topbar__nav a {
   border-radius: 0;
-  font-size: 13.5px;
+  font-size: var(--type-label);
   font-weight: 500;
   position: relative;
   transition: color 120ms ease;
@@ -181,7 +181,7 @@
 :root.theme-reader .as-topbar .as-icon-button {
   border-radius: 6px;
   color: var(--color-muted);
-  font-size: 13px;
+  font-size: var(--type-control);
   font-weight: 500;
 }
 
@@ -209,7 +209,7 @@
   border-color: var(--color-muted);
   border-radius: 6px;
   color: var(--color-ink);
-  font-size: 13px;
+  font-size: var(--type-control);
   font-weight: 400;
   height: 28px;
   padding: 0 10px;
@@ -225,13 +225,34 @@
 /* Page titles and section headings: a serif display title, sans sections. */
 :root.theme-reader :is(.as-page-head, .as-titlebar) h1 {
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: var(--type-title);
   font-weight: 700;
   letter-spacing: -0.01em;
 }
 
+/* On a phone Review's title is a section-size serif in at most two lines (UI-11). */
+@media (max-width: 760px) {
+  :root.theme-reader .as-titlebar h1 {
+    font-size: var(--type-section);
+    line-height: 1.3;
+  }
+
+  /* The phone head's buttons sit tighter. */
+  :root.theme-reader .as-titlebar .as-bar-button:not(.as-segmented *) {
+    padding: 0 9px;
+  }
+
+  :root.theme-reader .as-titlebar .as-segmented > .as-bar-button {
+    padding: 0 8px;
+  }
+
+  :root.theme-reader .as-titlebar .as-version-trigger .as-version-trigger__tag {
+    display: none;
+  }
+}
+
 :root.theme-reader .as-dashboard-section__head h2 {
-  font-size: 15.5px;
+  font-size: var(--type-section);
   letter-spacing: -0.01em;
 }
 
@@ -239,7 +260,7 @@
 :root.theme-reader .as-page-tab {
   border-bottom: 0;
   border-radius: 6px;
-  font-size: 13.5px;
+  font-size: var(--type-label);
   font-weight: 500;
   height: 36px;
   margin-bottom: 6px;
@@ -282,7 +303,7 @@
 :root.theme-reader .as-segmented .as-bar-button {
   border-radius: 4px;
   color: var(--color-muted);
-  font-size: 13px;
+  font-size: var(--type-control);
   font-weight: 500;
   padding: 0 11px;
 }
@@ -317,7 +338,7 @@
 :root.theme-reader :is(.as-page-table, .as-files-table) th {
   border-bottom-color: var(--color-ink);
   color: var(--color-muted);
-  font-size: 13px;
+  font-size: var(--type-control);
   font-weight: 400;
 }
 
@@ -340,12 +361,12 @@
 
 /* Readings: figures in the serif display face, tabular. */
 :root.theme-reader .as-readings__value {
-  font: 700 20px/1.15 var(--font-display);
+  font: 700 var(--type-reading)/1.15 var(--font-display);
   font-variant-numeric: tabular-nums;
 }
 
 :root.theme-reader .as-storage__value {
-  font: 700 24px/1.2 var(--font-display);
+  font: 700 var(--type-figure)/1.2 var(--font-display);
   font-variant-numeric: tabular-nums;
 }
 
@@ -357,7 +378,7 @@
   color: var(--color-ink);
   display: inline-flex;
   font-family: var(--font-body);
-  font-size: 13px;
+  font-size: var(--type-control);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   gap: 5px;
@@ -395,7 +416,7 @@
    kinds: primary (fill), secondary (hairline), ghost (bare), danger, text. */
 :root.theme-reader :is(.as-bar-button, .as-button):not(.as-topbar *) {
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--type-control);
   font-weight: 500;
   gap: 6px;
   height: 32px;
@@ -470,7 +491,7 @@
   border-radius: 4px;
   box-sizing: border-box;
   display: inline-flex;
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 500;
   height: 20px;
   line-height: 1;
@@ -498,7 +519,7 @@
 :root.theme-reader table:not(.as-data-table) > thead th {
   border-bottom: 1px solid var(--color-ink);
   color: var(--color-muted);
-  font-size: 13px;
+  font-size: var(--type-control);
   font-weight: 400;
   height: 36px;
   padding-bottom: 0;
@@ -509,11 +530,11 @@
 /* Headings: the page title lives in the page head (section 13); a section
    heading is 15.5px and a card's title 14.5px, both the text face at 600. */
 :root.theme-reader :is(.as-section-head, .as-dashboard-section__head, .as-attention__head, .as-files-table__head) h2 {
-  font-size: 15.5px;
+  font-size: var(--type-section);
 }
 
 :root.theme-reader :is(.as-paper-card, .as-rail-panel, .as-files-tree, [data-slot="card"]) :is(h2, h3),
 :root.theme-reader .as-settings__layout h2:not(.as-section-head h2),
 :root.theme-reader [data-slot="empty-state"] h2 {
-  font-size: 14.5px;
+  font-size: var(--type-card-title);
 }

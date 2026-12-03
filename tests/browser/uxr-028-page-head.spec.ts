@@ -3,6 +3,9 @@ import {expect, test, type Page} from "@playwright/test";
 import {publishNew} from "../support/publishing.js";
 import {localLogin, startBrowserFixture, stopBrowserFixture, type BrowserFixture} from "./browser-fixture.js";
 
+/** A name long enough to crowd Review's actions at 1024 and wrap on a phone. */
+const longTitle = "第二季發布流程與審閱迴圈的改進提案－給產品與工程團隊的完整版本（含附錄與資料表）";
+
 /** Every page's second row, under the top bar (ARTSV-31). */
 const pageHead = ".as-page-head, .as-titlebar";
 
@@ -42,9 +45,19 @@ async function measureHead(page: Page): Promise<HeadGeometry> {
 
 test.describe("UXR-028 One page head", () => {
   let fixture: BrowserFixture;
+  let longReviewPath = "";
 
   test.beforeEach(async ({browser}) => {
     fixture = await startBrowserFixture(browser);
+    const long = await publishNew(fixture.server, fixture.installation, {
+      accessSetting: "account_required",
+      content: "<!doctype html><title>Long head</title><h1>Long head</h1>",
+      idempotencyKey: "uxr-028-long-head-report",
+      name: longTitle,
+    });
+    const reviewUrl = new URL(long.body.links.review);
+    reviewUrl.searchParams.delete("view");
+    longReviewPath = `${reviewUrl.pathname}${reviewUrl.search}`;
     await publishNew(fixture.server, fixture.installation, {
       accessSetting: "account_required",
       content: "<!doctype html><title>Head report</title><h1>Head report</h1>",
@@ -88,6 +101,15 @@ test.describe("UXR-028 One page head", () => {
       expect(head.h1Font).toBe(home?.h1Font);
     }
 
+    // A long artifact name gives way at 1024 pixels: Review's head stays one row at Home's height (ARTSV-34, UI-09).
+    await page.setViewportSize({height: 768, width: 1024});
+    await page.goto(`${server.baseUrl}${longReviewPath}`);
+    await expect(page.locator(pageHead).locator("h1")).toHaveText(longTitle);
+    const crowded = await measureHead(page);
+    expect(Math.abs(crowded.headHeight - (home?.headHeight ?? 0))).toBeLessThanOrEqual(1);
+    await expect(page.locator(pageHead).getByRole("button", {name: "Send to Agent"})).toBeInViewport();
+    await page.setViewportSize({height: 900, width: 1440});
+
     // Settings' tabs live in the head, like Home's and Files'; each screen's own title is a section heading under it.
     await page.goto(`${server.baseUrl}/review/settings/mcp`);
     const tabs = page.locator(pageHead).getByRole("navigation", {name: "Settings"});
@@ -105,7 +127,7 @@ test.describe("UXR-028 One page head", () => {
     try {
       const narrow = await phone.newPage();
       await narrow.goto(server.baseUrl);
-      for (const path of ["/review", "/review/dashboard", "/review/files", "/review/settings/projects", "/review/settings/members"]) {
+      for (const path of ["/review", longReviewPath, "/review/dashboard", "/review/files", "/review/settings/projects", "/review/settings/members"]) {
         // eslint-disable-next-line no-await-in-loop
         await narrow.goto(`${server.baseUrl}${path}`);
         // eslint-disable-next-line no-await-in-loop
@@ -114,6 +136,9 @@ test.describe("UXR-028 One page head", () => {
         expect(head.pageH1Count).toBe(1);
         // eslint-disable-next-line no-await-in-loop
         await expect(narrow.locator(pageHead).locator("h1")).toBeInViewport();
+        // The top bar keeps one row and Review's head two, with the name in at most two lines (ARTSV-34, UI-10, UI-11).
+        expect(head.topBarBottom).toBeLessThanOrEqual(48);
+        if (path === longReviewPath) expect(head.headHeight).toBeLessThanOrEqual(110);
         // eslint-disable-next-line no-await-in-loop
         expect(await narrow.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       }

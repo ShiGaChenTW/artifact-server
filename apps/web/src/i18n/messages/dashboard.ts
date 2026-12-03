@@ -45,6 +45,7 @@ export const dashboardText = defineMessages({
     activity: {
       title: "Activity",
       description: "Who published, changed, commented, or dispatched, newest first.",
+      emptyTitle: "No activity",
       empty: "Nothing happened in this window.",
       trail: "Activity trail",
       loading: "Loading…",
@@ -153,6 +154,7 @@ export const dashboardText = defineMessages({
       project: "Project",
       version: "Version",
       loading: "Loading files…",
+      emptyTitle: "No files yet",
       empty: "This project has no files yet.",
       emptyAll: "No project has files yet.",
       viewAll: (count: number) => count === 1 ? "View the 1 file →" : `View all ${count} files →`,
@@ -249,6 +251,7 @@ export const dashboardText = defineMessages({
     activity: {
       title: "活動",
       description: "誰發布、變更、留言或派工，最新的排在最前面。",
+      emptyTitle: "沒有活動",
       empty: "這段期間沒有任何活動。",
       trail: "活動紀錄",
       loading: "載入中…",
@@ -356,6 +359,7 @@ export const dashboardText = defineMessages({
       project: "專案",
       version: "版本",
       loading: "正在載入檔案…",
+      emptyTitle: "還沒有檔案",
       empty: "這個專案還沒有檔案。",
       emptyAll: "還沒有任何專案有檔案。",
       viewAll: (count: number) => `查看全部 ${count} 個檔案 →`,

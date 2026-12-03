@@ -474,7 +474,7 @@ Added December 3, 2026 (Backlog ARTSV-33). Reading used to be a dark stage with 
 | Wide | 1040 px | 100% | 1040 px | Tables, code and dashboards laid out for a desktop. 1040 pixels is the widest sheet that stays inside the central field of view at desk distance on a large display (ARTSV-7.3); enlarging a wide layout only pushes its edges out of sight. |
 
   On a window narrower than a mode's layout width, the sheet lays out at the available width less 48 pixels of board, and zoom may reach 200% there, since the display cap is not reached.
-- **Narrow screens.** At 760 pixels and below the board controls are one row that scrolls sideways, the outline card sits in a row above the sheet, and the page itself never scrolls sideways.
+- **Narrow screens.** At 760 pixels and below the board controls wrap onto as many rows as they need, every control in view (section 20; until ARTSV-40 they were one row that scrolled sideways and cut off the last +), the outline card sits in a row above the sheet, and the page itself never scrolls sideways.
 - **Colour.** The grid is the same translucent grey in light and dark and in every palette; the artifact's own colours are never changed, and the review frame keeps its light or dark sheet rule (UXR-021).
 
 ```yaml
@@ -633,6 +633,32 @@ The copy sends people to Review rather than asking them to reopen the link (copy
     deployments: [local]
     status: verified
     depends_on: [AUTH-003, UXR-029]
+```
+
+## 20. Consistency cleanup
+
+<a id="consistency-cleanup"></a>
+
+Added December 4, 2026 (Backlog ARTSV-40, web UI consistency audit UI-44 and UI-45, and items left after ARTSV-34).
+
+- **The standard belongs to no palette (UXR-035, UI-44).** The component standard of section 14 used to live in the Reader palette's file under `:root.theme-reader`, so Borderloop drew buttons, fields and checkboxes in its own sizes. It now lives with the components (`apps/web/src/review/styles/component-standard.css`) and applies in every palette, including icon buttons and fields, which take 6-pixel corners whatever a palette's radius token says; a palette file holds colours and faces only. Reader renders exactly as before, and Borderloop's board keeps the Reader board's geometry: the same control heights, rows, corners and type, the same sheet and the same grid (only text widths differ, by face).
+- **Styles by page (UI-45).** `review.css` is split into the shared shell and one file per page (Review, Files, Home, Projects, Settings), loaded in that order before the standard; every computed style on every page stays the same.
+- **Board controls on a phone (UXR-035).** At 760 pixels and below the board controls wrap onto a second row instead of scrolling sideways, so the last controls (+, Fit width, Reset position) are never cut off; on a touch screen, where controls are 44 pixels, the wrapped controls still leave the document at least half of the board's height.
+- **One set of state cards everywhere.** Home's Activity, Overview, Storage and the project file list draw loading, empty and error with the shared state cards of section 17; the older aliases for those cards are gone.
+- **Archived files on the projects page.** The projects page's file list has 「顯示已歸檔」 and, while it is on, 「只看已歸檔」, kept in the address as `archived=include` or `archived=only`; archived rows carry the 「已歸檔」 mark and the selection bar offers 解除歸檔 when every selected row is archived (archive-spec section 10, ARV-008).
+
+```yaml
+  - id: UXR-035
+    kind: behavior
+    behavior: The component standard applies in every palette rather than only in Reader, so Borderloop draws the same control sizes while its board keeps the Reader board's geometry, and on narrow screens the board controls wrap so every control stays in view without a sideways scroll.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: consistency-cleanup}
+    acceptance:
+      behavior: {id: UXR-035-B, description: "At 390 pixels in Reading every board control, the last + included, lies inside the controls row and the window, the row does not scroll sideways and + zooms; Borderloop's board has the same control heights, rows, corners and type, sheet and grid as Reader's at 390 and 1440 pixels; and Borderloop's Files draws its buttons, fields and checkboxes in the same standard sizes and corners as Reader's."}
+      failure: {id: UXR-035-F, description: "On a 360-pixel touch screen in Chinese, with 44-pixel controls, the board controls wrap onto more than one row with none cut off or hidden behind a scroll, the page does not scroll sideways, the document keeps at least half of the board's height, and 縮放 + zooms."}
+    deployments: [local]
+    status: verified
+    depends_on: [UXR-029, UXR-030]
 ```
 
 ## 21. Signed-in stable links open Review

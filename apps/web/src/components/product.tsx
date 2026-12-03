@@ -325,13 +325,6 @@ export function useUndoNotice(): UndoNotice {
   return {dismiss, element, show};
 }
 
-/**
- * Earlier names kept so screens outside this batch keep compiling until B1/B2
- * move to the explicit states above. Same rendering.
- */
-export const StatePanel = EmptyState;
-export const ErrorPanel = ErrorState;
-
 /** Compact product status label. */
 export function StatusBadge({
   children,

@@ -2,7 +2,7 @@ import {useCallback, useEffect, useMemo, useState} from "react";
 import type {FormEvent} from "react";
 
 import {api, type BatchItem, type BatchOperation, type FileItem, type Project, type Session} from "@/api/client";
-import {EmptyState, ErrorState, LoadingState} from "@/components/product";
+import {EmptyState, ErrorState, LoadingState, StatusBadge} from "@/components/product";
 import {Button} from "@/components/ui/button";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -16,6 +16,21 @@ import {fullDate, shortDate} from "./projects-dates.ts";
 
 const maximumBatch = 100;
 const text = projectsText.files;
+
+/** Which files the list shows: active only (the default), active and archived, or archived only. */
+export const archivedViews = ["exclude", "include", "only"] as const;
+export type ArchivedView = (typeof archivedViews)[number];
+
+function isArchived(file: FileItem): boolean {
+  return file.archive !== undefined && file.archive !== null;
+}
+
+function filesQuery(projectId: string, archivedView: ArchivedView, cursor?: string): URLSearchParams {
+  const query = new URLSearchParams({projectId, sort: "updated", direction: "desc", limit: "50"});
+  if (archivedView !== "exclude") query.set("archived", archivedView);
+  if (cursor !== undefined) query.set("cursor", cursor);
+  return query;
+}
 
 type Loaded =
   | {readonly status: "loading"}
@@ -91,10 +106,13 @@ function reviewHref(file: FileItem): string {
  * a plain-language reason.
  */
 export function ProjectFiles({
-  archived, onChanged, projectId, projects, session,
+  archived, archivedView, onArchivedViewChange, onChanged, projectId, projects, session,
 }: {
   /** An archived project refuses every placement write, so no action is offered. */
   readonly archived: boolean;
+  /** Whether archived files show; ignored without the archive capability. */
+  readonly archivedView: ArchivedView;
+  readonly onArchivedViewChange: (view: ArchivedView) => void;
   readonly onChanged: () => void;
   readonly projectId: string;
   readonly projects: readonly Project[];
@@ -116,22 +134,30 @@ export function ProjectFiles({
   const canSelect = canMove || canArchive || canTrash;
   const otherProjects = useMemo(() => projects.filter(({id, archivedAt}) => id !== projectId && archivedAt === null), [projects, projectId]);
   const projectName = useCallback((id: string) => projects.find((project) => project.id === id)?.name ?? id, [projects]);
+  const view: ArchivedView = capabilities.archive ? archivedView : "exclude";
 
   useEffect(() => {
     let current = true;
     void (async () => {
       try {
-        const page = await api.files(new URLSearchParams({projectId, sort: "updated", direction: "desc", limit: "50"}));
+        const page = await api.files(filesQuery(projectId, view));
         if (current) setLoaded({status: "ready", items: page.items, nextCursor: page.nextCursor});
       } catch (caught) {
         if (current) setLoaded({status: "failed", error: caught instanceof Error ? caught : new Error(text.loading)});
       }
     })();
     return () => { current = false; };
-  }, [attempt, projectId]);
+  }, [attempt, projectId, view]);
+
+  useEffect(() => {
+    setSelected(new Set());
+  }, [view]);
 
   const items = loaded.status === "ready" ? loaded.items : [];
   const selectedItems = items.filter(({id}) => selected.has(id));
+  // Archive applies to the active rows; Unarchive appears only when every selected row is archived.
+  const selectedActive = selectedItems.filter((file) => !isArchived(file));
+  const allSelectedArchived = selectedItems.length > 0 && selectedActive.length === 0;
 
   const refresh = useCallback(() => {
     setSelected(new Set());
@@ -165,8 +191,11 @@ export function ProjectFiles({
     }
   }, [refresh]);
 
-  const archive = () => void run("archive", selectedItems, {}, projectsText.notices.archived, async (changed) => {
+  const archive = () => void run("archive", selectedActive, {}, projectsText.notices.archived, async (changed) => {
     await run("unarchive", changed, {}, projectsText.notices.unarchived, null);
+  });
+  const unarchive = () => void run("unarchive", selectedItems, {}, projectsText.notices.unarchived, async (changed) => {
+    await run("archive", changed, {}, projectsText.notices.archived, null);
   });
   const trash = () => void run("trash", selectedItems, {}, projectsText.notices.trashed, async (changed) => {
     await run("recover", changed, {}, projectsText.notices.recovered, null);
@@ -215,7 +244,7 @@ export function ProjectFiles({
   });
 
   const loadMore = async (cursor: string) => {
-    const page = await api.files(new URLSearchParams({projectId, sort: "updated", direction: "desc", limit: "50", cursor}));
+    const page = await api.files(filesQuery(projectId, view, cursor));
     setLoaded((current) => current.status !== "ready" ? current
       : {status: "ready", items: [...current.items, ...page.items], nextCursor: page.nextCursor});
   };
@@ -227,11 +256,35 @@ export function ProjectFiles({
     <section aria-labelledby="project-files-title" className="as-projects__files">
       <div className="as-projects__files-head">
         <h3 id="project-files-title">{text.title}</h3>
-        {canAdd ? (
-          <Button disabled={pending} onClick={() => setDialog({kind: "add"})} size="sm" type="button" variant="outline">
-            ＋ {text.add}
-          </Button>
-        ) : null}
+        <div className="as-projects__files-tools">
+          {capabilities.archive ? (
+            <div aria-label={text.archivedGroup} className="as-files-archived" role="group">
+              <button
+                aria-pressed={view !== "exclude"}
+                className="as-bar-button as-bar-button--line"
+                onClick={() => onArchivedViewChange(view === "exclude" ? "include" : "exclude")}
+                type="button"
+              >
+                {text.showArchived}
+              </button>
+              {view === "exclude" ? null : (
+                <button
+                  aria-pressed={view === "only"}
+                  className="as-bar-button as-bar-button--line"
+                  onClick={() => onArchivedViewChange(view === "only" ? "include" : "only")}
+                  type="button"
+                >
+                  {text.onlyArchived}
+                </button>
+              )}
+            </div>
+          ) : null}
+          {canAdd ? (
+            <Button disabled={pending} onClick={() => setDialog({kind: "add"})} size="sm" type="button" variant="outline">
+              ＋ {text.add}
+            </Button>
+          ) : null}
+        </div>
       </div>
       <p aria-live="polite" className="as-files-status" role="status">
         {notice?.text}
@@ -251,7 +304,8 @@ export function ProjectFiles({
         <div aria-label={text.selection} className="as-files-selection" role="toolbar">
           <span className="as-files-selection__count">{text.selected(selectedItems.length)}</span>
           {canMove ? <Button disabled={pending} onClick={() => setDialog({kind: "move"})} size="sm" type="button" variant="ghost">{text.moveToProject}</Button> : null}
-          {canArchive ? <Button disabled={pending} onClick={archive} size="sm" type="button" variant="ghost">{text.archive}</Button> : null}
+          {canArchive && selectedActive.length > 0 ? <Button disabled={pending} onClick={archive} size="sm" type="button" variant="ghost">{text.archive}</Button> : null}
+          {canArchive && allSelectedArchived ? <Button disabled={pending} onClick={unarchive} size="sm" type="button" variant="ghost">{text.unarchive}</Button> : null}
           {canTrash ? <Button disabled={pending} onClick={trash} size="sm" type="button" variant="destructive">{text.trash}</Button> : null}
           <Button disabled={pending} onClick={() => setSelected(new Set())} size="sm" type="button" variant="ghost">{text.clearSelection}</Button>
         </div>
@@ -299,7 +353,10 @@ export function ProjectFiles({
                       />
                     </td>
                   ) : null}
-                  <td className="as-projects__file-name"><a href={reviewHref(file)}>{file.name}</a></td>
+                  <td className="as-projects__file-name">
+                    <a href={reviewHref(file)}>{file.name}</a>
+                    {isArchived(file) ? <span className="as-files-archived-mark"><StatusBadge>{text.archivedMark}</StatusBadge></span> : null}
+                  </td>
                   <td className="as-projects__optional">{text.versionCount(file.currentVersionNumber)}</td>
                   <td className="as-projects__number">{file.commentCount}</td>
                   <td className="as-projects__optional as-projects__number">{formatBytes(file.size)}</td>

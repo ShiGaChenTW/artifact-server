@@ -1,0 +1,916 @@
+/*
+ * Home (/review/dashboard): Activity, Overview and Storage
+ * (ARTSV-40, audit UI-45: split out of review.css).
+ */
+
+.as-page-tab__count {
+  color: var(--color-muted);
+  font-family: var(--font-outlier);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+
+.as-page-head__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+  padding-bottom: 8px;
+}
+
+.as-dashboard__panel {
+  padding-top: 20px;
+}
+
+.as-dashboard__grid {
+  align-items: start;
+  display: grid;
+  gap: 32px;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  padding-top: 20px;
+}
+
+.as-dashboard__panel .as-dashboard__grid {
+  padding-top: 0;
+}
+
+.as-dashboard__main,
+.as-dashboard__side {
+  display: grid;
+  gap: 32px;
+  min-width: 0;
+}
+
+.as-dashboard-section {
+  min-width: 0;
+}
+
+.as-dashboard-section__head {
+  align-items: baseline;
+  border-bottom: 1px solid var(--color-rule-2);
+  display: flex;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+
+.as-dashboard-section__head h2 {
+  align-items: baseline;
+  display: flex;
+  font-size: var(--type-section);
+  font-weight: 600;
+  gap: 8px;
+  letter-spacing: 0;
+  line-height: 1.4;
+  margin: 0;
+  max-width: none;
+}
+
+.as-dashboard-section__count {
+  color: var(--color-muted);
+  font-family: var(--font-outlier);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+
+.as-dashboard-section__aside {
+  color: var(--color-muted);
+  font-size: var(--type-control);
+  margin-left: auto;
+  text-align: right;
+}
+
+.as-dashboard-section__body {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding-top: 12px;
+}
+
+.as-dashboard-subheading {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0;
+  margin: 4px 0 6px;
+}
+
+.as-dashboard-quiet {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  margin: 0;
+}
+
+.as-dashboard-quiet-inline {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  margin-left: 8px;
+}
+
+.as-dashboard-link {
+  background: none;
+  border: 0;
+  color: var(--color-ink);
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  text-decoration: underline;
+  text-decoration-color: var(--color-rule-2);
+  text-underline-offset: 3px;
+}
+
+.as-dashboard-link:hover {
+  text-decoration-color: currentColor;
+}
+
+.as-dashboard-link:focus-visible,
+.as-recent a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.as-version-number {
+  color: var(--color-accent);
+  font: 600 var(--type-control) var(--font-outlier);
+  margin-left: 6px;
+  white-space: nowrap;
+}
+
+.as-queue__items ul,
+.as-dashboard-rows,
+.as-recent,
+.as-activity {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.as-dashboard-rows li {
+  align-items: baseline;
+  border-bottom: 1px solid var(--color-rule);
+  display: flex;
+  font-size: 13.5px;
+  gap: 16px;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 8px 2px;
+}
+
+.as-dashboard-rows .as-dashboard-link {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The figure beside a name keeps its width and sits on the right edge (UI-05). */
+.as-dashboard-rows li > :last-child:not(:first-child) {
+  flex: none;
+  text-align: right;
+}
+
+/* Activity: what happened, then when, on one divided row. */
+.as-activity__row {
+  align-items: baseline;
+  border-bottom: 1px solid var(--color-rule);
+  display: grid;
+  font-size: 13.5px;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 9px 2px;
+}
+
+.as-activity__what {
+  color: var(--color-ink-2);
+  margin: 0;
+  max-width: none;
+  min-width: 0;
+}
+
+.as-activity__actor {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.as-activity__actor--agent {
+  color: var(--color-accent);
+}
+
+.as-activity__project {
+  color: var(--color-muted);
+  display: block;
+  font-size: var(--text-xs);
+}
+
+.as-activity__when {
+  color: var(--color-muted);
+  font: var(--type-control) var(--font-outlier);
+  white-space: nowrap;
+}
+
+.as-activity__group {
+  border-bottom: 1px solid var(--color-rule);
+  font-size: 13.5px;
+  padding: 9px 2px;
+}
+
+.as-activity__group summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.as-activity--nested {
+  margin: 6px 0 0 14px;
+}
+
+.as-activity--nested .as-activity__row:last-child {
+  border-bottom: 0;
+}
+
+/* Readings: a 2x2 grid divided by rules. */
+.as-metrics {
+  border-top: 1px solid var(--color-rule-2);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+}
+
+.as-metric {
+  border-bottom: 1px solid var(--color-rule);
+  min-width: 0;
+  padding: 10px 2px 12px;
+}
+
+.as-metric:nth-child(odd) {
+  border-right: 1px solid var(--color-rule);
+  padding-right: 16px;
+}
+
+.as-metric:nth-child(even) {
+  padding-left: 16px;
+}
+
+.as-metric dt {
+  color: var(--color-muted);
+  font-size: var(--type-control);
+}
+
+.as-metric dd {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  margin: 2px 0 0;
+}
+
+.as-metric__value {
+  font: 600 var(--type-reading) var(--font-outlier);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.as-metric__detail {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+
+.as-progress-row {
+  display: flex;
+  font-size: 13px;
+  justify-content: space-between;
+}
+
+.as-progress {
+  background: var(--color-track, var(--color-rule));
+  border-radius: 1px;
+  height: 4px;
+  overflow: hidden;
+}
+
+.as-progress > span {
+  background: var(--color-accent);
+  display: block;
+  height: 100%;
+}
+
+.as-dispatch-states {
+  column-gap: 16px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  margin: 0;
+}
+
+.as-dispatch-states > div {
+  border-bottom: 1px solid var(--color-rule);
+  color: var(--color-muted);
+  display: flex;
+  font-size: 13px;
+  justify-content: space-between;
+  padding: 7px 0;
+}
+
+.as-dispatch-states dd {
+  color: var(--color-ink);
+  font: 600 var(--type-control) var(--font-outlier);
+  margin: 0;
+}
+
+.as-dispatch-states > div[data-tone="danger"],
+.as-dispatch-states > div[data-tone="danger"] dd {
+  color: var(--color-bad);
+}
+
+.as-dispatch-states > div[data-tone="primary"] dd {
+  color: var(--color-accent);
+}
+
+/* Recent artifacts: name, project and time, version on the right. */
+.as-recent a {
+  border-bottom: 1px solid var(--color-rule);
+  color: var(--color-ink);
+  display: grid;
+  gap: 0 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 9px 2px;
+  text-decoration: none;
+}
+
+.as-recent a:hover {
+  background: var(--color-hover);
+}
+
+.as-recent__name {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-recent__meta {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  grid-column: 1;
+}
+
+.as-recent__meta span + span {
+  margin-left: 10px;
+}
+
+.as-recent .as-version-number {
+  align-self: center;
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+
+@media (max-width: 1100px) {
+  .as-dashboard__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .as-page-head__actions {
+    margin: 0;
+    width: 100%;
+  }
+
+  .as-dispatch-states {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .as-activity__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
+
+/*
+ * Home laid out like the reader comp (ARTSV-27): a main column of the
+ * grouped attention list and activity, and a 432px rail of a readings card,
+ * review progress and recent artifacts.
+ */
+.as-home-grid,
+.as-overview-grid {
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) 432px;
+}
+
+.as-overview-grid {
+  grid-template-columns: minmax(0, 1fr) 504px;
+}
+
+.as-home-grid .as-dashboard__main {
+  gap: 28px;
+}
+
+.as-home-rail {
+  gap: 16px;
+}
+
+.as-paper-card {
+  background: var(--color-panel, var(--color-paper-2));
+  border: 1px solid var(--color-rule);
+  border-radius: 6px;
+  box-shadow: 0 1px 0 rgb(10 34 57 / 0.05);
+}
+
+.as-rail-panel {
+  background: color-mix(in oklab, var(--color-panel, var(--color-paper-2)) 48%, transparent);
+  border: 1px solid var(--color-rule);
+  border-radius: 6px;
+  display: grid;
+  gap: 10px;
+  /* One track the card's width: a long name must not widen the card (UI-05). */
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  padding: 12px 14px;
+}
+
+.as-rail-panel__head {
+  align-items: baseline;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.as-rail-panel__head h2 {
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.4;
+  margin: 0;
+  max-width: none;
+}
+
+.as-rail-panel__aside {
+  color: var(--color-muted);
+  font-size: var(--type-control);
+  font-variant-numeric: tabular-nums;
+}
+
+.as-rail-panel .as-rail-panel__link {
+  border-bottom: 0;
+  color: var(--color-accent);
+  display: inline;
+  font-size: 13px;
+  padding: 0;
+  text-decoration: none;
+}
+
+.as-rail-panel .as-rail-panel__link:hover {
+  text-decoration: underline;
+}
+
+/* The grouped attention list: a heading on the ink rule, then each group. */
+.as-attention {
+  min-width: 0;
+}
+
+.as-attention__head {
+  align-items: baseline;
+  border-bottom: 1px solid var(--color-ink);
+  display: flex;
+  gap: 10px;
+  padding: 0 6px 8px;
+}
+
+.as-attention__head h2 {
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+  margin: 0;
+  max-width: none;
+}
+
+.as-attention__total,
+.as-attention__count {
+  color: var(--color-muted);
+  font-size: var(--type-control);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+
+.as-attention__empty {
+  padding: 32px 6px;
+  text-align: center;
+}
+
+.as-attention__group {
+  margin-top: 12px;
+}
+
+.as-attention__group h3 {
+  align-items: center;
+  border-bottom: 1px solid var(--color-rule);
+  display: flex;
+  font-size: 13px;
+  font-weight: 600;
+  gap: 8px;
+  letter-spacing: 0;
+  margin: 0;
+  max-width: none;
+  padding: 0 6px 5px;
+}
+
+.as-attention__dot {
+  background: var(--color-rail, var(--color-accent));
+  border-radius: 50%;
+  flex: none;
+  height: 7px;
+  width: 7px;
+}
+
+.as-attention__group[data-kind="versions"] .as-attention__dot {
+  background: var(--color-cool, var(--color-accent));
+}
+
+.as-attention__group[data-kind="failed"] .as-attention__dot {
+  background: var(--color-bad);
+}
+
+.as-attention__group[data-kind="failed"] h3 {
+  color: var(--color-bad);
+}
+
+.as-attention__group > p {
+  padding: 8px 6px;
+}
+
+.as-attention__group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.as-attention__group li {
+  align-items: center;
+  border-bottom: 1px solid var(--color-rule-subtle, var(--color-rule));
+  display: grid;
+  font-size: 13px;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) auto 64px;
+  min-height: 42px;
+  padding: 4px 6px;
+  position: relative;
+}
+
+.as-attention__group li:hover {
+  background: var(--color-hover);
+}
+
+.as-attention__name {
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: 500;
+  overflow: hidden;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The name's link covers its row, so the whole row opens the item. */
+.as-attention__name::after {
+  content: "";
+  inset: 0;
+  position: absolute;
+}
+
+.as-attention__name:focus-visible {
+  outline: none;
+}
+
+.as-attention__name:focus-visible::after {
+  border-radius: 4px;
+  outline: 2px solid var(--color-focus, var(--color-accent));
+  outline-offset: -2px;
+}
+
+.as-attention__open {
+  color: var(--color-accent);
+  font-weight: 500;
+  text-align: right;
+}
+
+/* The readings card: four exact figures, two by two. */
+.as-readings dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+}
+
+.as-readings {
+  background: var(--color-panel, var(--color-paper-2));
+  border: 1px solid var(--color-rule);
+  border-radius: 6px;
+  box-shadow: 0 1px 0 rgb(10 34 57 / 0.05);
+  overflow: hidden;
+}
+
+.as-readings__cell {
+  min-width: 0;
+  padding: 8px 14px;
+}
+
+.as-readings__cell:nth-child(odd) {
+  border-right: 1px solid var(--color-rule-subtle, var(--color-rule));
+}
+
+.as-readings__cell:nth-child(-n + 2) {
+  border-bottom: 1px solid var(--color-rule-subtle, var(--color-rule));
+}
+
+.as-readings__cell dt {
+  color: var(--color-muted);
+  font-size: var(--type-control);
+  line-height: 1.3;
+}
+
+.as-readings__cell dd {
+  align-items: baseline;
+  display: flex;
+  gap: 6px;
+  justify-content: space-between;
+  margin: 2px 0 0;
+  min-width: 0;
+}
+
+.as-readings__value {
+  font: 600 var(--type-reading)/1.15 var(--font-outlier);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.as-readings__detail {
+  color: var(--color-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Review progress in the rail: the resolved bar, counts, the six states. */
+.as-review-progress__threads {
+  border-bottom: 1px solid var(--color-rule-subtle, var(--color-rule));
+  display: grid;
+  gap: 5px;
+  padding-bottom: 9px;
+}
+
+.as-review-progress__ratio {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.as-review-progress__counts {
+  color: var(--color-muted);
+  display: flex;
+  font-size: var(--type-control);
+  gap: 16px;
+  margin: 1px 0 0;
+}
+
+.as-review-progress__counts strong {
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.as-review-progress .as-progress {
+  border-radius: 4px;
+  height: 5px;
+}
+
+.as-review-progress .as-progress > span {
+  background: var(--color-rail, var(--color-accent));
+}
+
+.as-review-progress .as-dispatch-states {
+  gap: 6px 8px;
+}
+
+.as-review-progress .as-dispatch-states > div {
+  align-items: center;
+  background: var(--color-panel, var(--color-paper-2));
+  border: 1px solid var(--color-rule-subtle, var(--color-rule));
+  border-radius: 4px;
+  font-size: 12px;
+  padding: 4px 8px;
+}
+
+.as-review-progress .as-dispatch-states > div[data-tone="danger"] {
+  background: var(--color-bad-soft);
+  border-color: color-mix(in oklab, var(--color-bad) 30%, transparent);
+}
+
+.as-review-progress .as-dispatch-states dt {
+  align-items: center;
+  display: inline-flex;
+  gap: 5px;
+}
+
+.as-dispatch-states__dot {
+  background: var(--color-muted);
+  border-radius: 50%;
+  flex: none;
+  height: 6px;
+  opacity: 0.6;
+  width: 6px;
+}
+
+.as-dispatch-states > div[data-state="claimed"] .as-dispatch-states__dot,
+.as-dispatch-states > div[data-state="delivered"] .as-dispatch-states__dot {
+  background: var(--color-cool, var(--color-accent));
+  opacity: 1;
+}
+
+.as-dispatch-states > div[data-state="queued"] .as-dispatch-states__dot,
+.as-dispatch-states > div[data-state="addressed"] .as-dispatch-states__dot {
+  background: var(--color-rail, var(--color-accent));
+  opacity: 1;
+}
+
+.as-dispatch-states > div[data-state="failed"] .as-dispatch-states__dot {
+  background: var(--color-bad);
+  opacity: 1;
+}
+
+/* Recent artifacts in the rail. */
+.as-recent ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.as-recent li a {
+  border-bottom: 1px solid var(--color-rule-subtle, var(--color-rule));
+  padding: 6px 4px;
+}
+
+.as-recent li:last-child a {
+  border-bottom: 0;
+}
+
+.as-recent .as-recent__name {
+  font-size: 13px;
+}
+
+.as-recent .as-recent__meta {
+  font-size: var(--type-caption);
+}
+
+/* Storage: a strip of four readings, then the chart beside two panels. */
+.as-storage {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.as-storage__strip {
+  display: grid;
+  gap: 8px;
+}
+
+.as-storage__note {
+  color: var(--color-muted);
+  font-size: var(--type-control);
+  margin: 0;
+}
+
+.as-storage__strip dl {
+  background: var(--color-panel, var(--color-paper-2));
+  border: 1px solid var(--color-rule);
+  border-radius: 6px;
+  box-shadow: 0 1px 0 rgb(10 34 57 / 0.05);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+}
+
+.as-storage__figure {
+  min-width: 0;
+  padding: 14px 20px;
+}
+
+.as-storage__figure + .as-storage__figure {
+  border-left: 1px solid var(--color-rule-subtle, var(--color-rule));
+}
+
+.as-storage__figure dt {
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.as-storage__figure dd {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+}
+
+.as-storage__value {
+  font: 600 var(--type-figure)/1.2 var(--font-outlier);
+  font-variant-numeric: tabular-nums;
+}
+
+.as-storage__figure[data-tone="accent"] .as-storage__value {
+  color: var(--color-accent);
+}
+
+.as-storage__detail {
+  color: var(--color-muted);
+  font-size: var(--type-control);
+  font-variant-numeric: tabular-nums;
+}
+
+.as-storage__body {
+  align-items: start;
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) 472px;
+}
+
+.as-tag-card {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px;
+}
+
+.as-tag-card h2 {
+  font-size: var(--type-section);
+}
+
+.as-storage__growth {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px;
+}
+
+.as-storage__growth h2 {
+  font-size: var(--type-section);
+  font-weight: 600;
+  letter-spacing: 0;
+  margin: 0;
+  max-width: none;
+}
+
+.as-storage__side {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+@media (max-width: 1100px) {
+  .as-home-grid,
+  .as-overview-grid,
+  .as-storage__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .as-storage__strip dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .as-storage__figure + .as-storage__figure {
+    border-left: 0;
+  }
+
+  .as-storage__figure:nth-child(even) {
+    border-left: 1px solid var(--color-rule-subtle, var(--color-rule));
+  }
+
+  .as-storage__figure:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--color-rule-subtle, var(--color-rule));
+  }
+
+  .as-storage__figure {
+    padding: 12px 14px;
+  }
+
+  .as-attention__group li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .as-attention__open {
+    display: none;
+  }
+}
+
+/* Overview tab stack (ARTSV-8); the project table moved off Home in ARTSV-17. */
+.as-dashboard__stack {
+  display: grid;
+  gap: 32px;
+  min-width: 0;
+}
+
+/* The top-bar project's latest files at the foot of Overview (ARTSV-17). */
+.as-project-files__all {
+  display: inline-block;
+  justify-self: start;
+  margin-top: 12px;
+  padding: 4px 0;
+}

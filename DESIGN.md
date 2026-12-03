@@ -268,7 +268,7 @@ components:
 
 Reader is the palette the owner uses every day, and it is this system's primary world. It reproduces the reader direction's dashboard comp (方向一：內容先行閱讀器, November 25, 2026): ink `#0A2239` on a cool paper, hairline rules, one Baltic blue for links and the one primary action, an Ocean blue for focus and "you are here", and a serif page title over a quiet humanist sans. The artifact is the content; the interface is paper and ink around it and never competes with it.
 
-The source of truth is code and spec, in this order: `apps/web/src/themes/reader.css` (palette and the component standard), `apps/web/src/theme-tokens.css` (the role tokens every palette fills in), and `project/spec/review-refinements-spec.md` sections 11 to 15 (UXR-027 palette, UXR-028 page head, UXR-029 component standard, UXR-030 reading board). When this file and those disagree, the code and spec win and this file is stale.
+The source of truth is code and spec, in this order: `apps/web/src/themes/reader.css` (palette: colours and faces), `apps/web/src/review/styles/component-standard.css` (the component standard, in every palette), `apps/web/src/theme-tokens.css` (the role tokens every palette fills in), and `project/spec/review-refinements-spec.md` sections 11 to 15 and 20 (UXR-027 palette, UXR-028 page head, UXR-029 component standard, UXR-030 reading board, UXR-035 standard in every palette). When this file and those disagree, the code and spec win and this file is stale.
 
 Every page shares one top bar, one page head, one component standard and, in Review, one whiteboard on which the artifact lies as a paper sheet. Reading and Annotate are the same board; Annotate only adds the review layer. Density is a desk tool's: long sessions on a large display, in light and dark.
 
@@ -367,7 +367,7 @@ Zoom stops at the cap, Fit width returns to 100%, and past the cap the sheet sta
 
 **Top spacing.** The top of the sheet always keeps at least 24px of visible board below the board controls (and below the context bar in Annotate, expanded or not), after Centered, Fit width, any zoom and any upward free-view move, at 390 to 2560px. The sheet is never flush with or clipped by the UI above it.
 
-**Phones.** Annotate is not offered on phone widths: the Reading/Annotate toggle is hidden and the place where it was says 請在桌機標註 (annotate on a desktop). Reading, the comment list and replies stay. At 760px and below the board controls are one sideways-scrolling row and the outline card sits above the sheet; the page itself never scrolls sideways at 390px.
+**Phones.** Annotate is not offered on phone widths: the Reading/Annotate toggle is hidden and the place where it was says 請在桌機標註 (annotate on a desktop). Reading, the comment list and replies stay. At 760px and below the board controls wrap onto a second row, every control in view, and the outline card sits above the sheet; the page itself never scrolls sideways at 390px.
 
 **Rhythm and breakpoints.** Spacing steps are 2, 4, 6, 8, 12, 16, 20, 24 and 48px: 6px between a control's icon and text and between top-bar items, 8 to 12px inside rows, 16px card padding, 20px top-bar padding, 24px page gutters and board padding. Breakpoints in use: 760px (drawers overlay, narrow board, 12px gutter), 1100px (Home's rail and storage panels stack under the main column), 1440px (frame maximum).
 

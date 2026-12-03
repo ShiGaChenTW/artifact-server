@@ -512,4 +512,92 @@ test.describe("PST-004 the projects page", () => {
       await context.close();
     }
   });
+
+  test("ARV-008-B (projects page part): 顯示已歸檔 lists archived files with their mark, kept in the address across a reload, 只看已歸檔 narrows to them, and unarchive returns one", async ({browser}) => {
+    const {page, server} = fixture;
+    await publish(fixture, "Kept report", "arv-008-b-kept");
+    const old = await publish(fixture, "Old notes", "arv-008-b-old");
+    const archived = await fetch(`${server.baseUrl}/api/v1/artifacts/${old.artifact.id}/archive`, {
+      body: JSON.stringify({projectId: "prj_default", expectedCurrentVersionId: old.version.id}),
+      headers: apiHeaders(fixture.installation, "key-0123456789-arv-008-b-archive"),
+      method: "POST",
+    });
+    expect(archived.status).toBe(200);
+    const beta = await createProject(fixture, "Beta", "arv-008-b-beta");
+
+    await page.goto(`${server.baseUrl}/review/projects?project=prj_default`);
+    const files = page.getByRole("region", {name: "Files"});
+    const archivedGroup = files.getByRole("group", {name: "Archived files"});
+    const showArchived = archivedGroup.getByRole("button", {name: "Show archived", exact: true});
+    const onlyArchived = archivedGroup.getByRole("button", {name: "Archived only", exact: true});
+    const row = (name: string) => files.getByRole("row").filter({hasText: name});
+
+    // Archived files stay out until asked for.
+    await expect(row("Kept report")).toBeVisible();
+    await expect(row("Old notes")).toHaveCount(0);
+    await expect(showArchived).toHaveAttribute("aria-pressed", "false");
+    await expect(onlyArchived).toHaveCount(0);
+
+    // 顯示已歸檔: archived rows join the list with their mark, kept in the address.
+    await showArchived.click();
+    await expect(page).toHaveURL(`${server.baseUrl}/review/projects?project=prj_default&archived=include`);
+    await expect(row("Old notes")).toBeVisible();
+    await expect(row("Old notes").locator(".as-files-archived-mark")).toHaveText("Archived");
+    await expect(row("Kept report").locator(".as-files-archived-mark")).toHaveCount(0);
+    await page.reload();
+    await expect(showArchived).toHaveAttribute("aria-pressed", "true");
+    await expect(row("Old notes")).toBeVisible();
+
+    // Choosing another project keeps the choice.
+    await page.getByRole("navigation", {name: "Projects", exact: true}).getByRole("link", {name: /^Beta/u}).click();
+    await expect(page).toHaveURL(`${server.baseUrl}/review/projects?project=${beta}&archived=include`);
+    await page.goBack();
+    await expect(page).toHaveURL(`${server.baseUrl}/review/projects?project=prj_default&archived=include`);
+    await expect(row("Old notes")).toBeVisible();
+
+    // 只看已歸檔 narrows to archived files; with every selected row archived the bar offers Unarchive only.
+    await onlyArchived.click();
+    await expect(page).toHaveURL(`${server.baseUrl}/review/projects?project=prj_default&archived=only`);
+    await expect(row("Kept report")).toHaveCount(0);
+    await files.getByRole("checkbox", {name: "Select Old notes"}).check();
+    const selection = files.getByRole("toolbar", {name: "Selected files"});
+    await expect(selection.getByRole("button", {name: "Archive", exact: true})).toHaveCount(0);
+    await selection.getByRole("button", {name: "Unarchive", exact: true}).click();
+    await expect(files.getByRole("status")).toContainText("Returned 1 file.");
+    await expect(row("Old notes")).toHaveCount(0);
+
+    // Turning the toggle off drops both filters from the address.
+    await showArchived.click();
+    await expect(page).toHaveURL(`${server.baseUrl}/review/projects?project=prj_default`);
+    await expect(row("Old notes")).toBeVisible();
+    await expect(row("Old notes").locator(".as-files-archived-mark")).toHaveCount(0);
+
+    // The Chinese interface names the toggle 顯示已歸檔 and the filter 只看已歸檔.
+    const chinese = await browser.newContext({viewport: {height: 900, width: 1440}});
+    try {
+      const reader = await chinese.newPage();
+      await reader.goto(`${server.baseUrl}/review/projects?project=prj_default`);
+      const group = reader.getByRole("group", {name: "已歸檔的檔案"});
+      await group.getByRole("button", {name: "顯示已歸檔", exact: true}).click();
+      await expect(group.getByRole("button", {name: "只看已歸檔", exact: true})).toBeVisible();
+    } finally {
+      await chinese.close();
+    }
+
+    // Without the archive capability there is no toggle and the address is ignored.
+    const context = await englishContext(browser, {viewport: {height: 900, width: 1440}});
+    try {
+      await context.route("**/api/v1/session", async (route) => {
+        const response = await route.fetch();
+        const body = z.object({capabilities: z.object({}).loose()}).loose().parse(await response.json());
+        await route.fulfill({response, json: {...body, capabilities: {...body.capabilities, archive: false}}});
+      });
+      const reader = await context.newPage();
+      await reader.goto(`${server.baseUrl}/review/projects?project=prj_default&archived=only`);
+      await expect(reader.getByRole("row").filter({hasText: "Kept report"})).toBeVisible();
+      await expect(reader.getByRole("button", {name: "Show archived", exact: true})).toHaveCount(0);
+    } finally {
+      await context.close();
+    }
+  });
 });

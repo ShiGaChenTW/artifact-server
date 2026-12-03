@@ -1,0 +1,166 @@
+/*
+ * Component standard (ARTSV-32, review-refinements-spec section 14; moved out
+ * of themes/reader.css by ARTSV-40, audit UI-44). One size and shape per
+ * component on every page and in every palette, whichever family renders it:
+ * the as-* controls of Home, Files and Review match the components/ui
+ * primitives that Settings uses. Palettes keep only colours and faces.
+ *
+ * Every selector starts at :root so the standard outranks a page's own
+ * control rules, as it did inside the palette file; it loads after the page
+ * styles (see main.tsx). The top bar keeps its own 48px band rules
+ * (section 11) and is left out here.
+ */
+
+/* Buttons: 32px (28px where a row is dense), 6px corners, 13px/500. Five
+   kinds: primary (fill), secondary (hairline), ghost (bare), danger, text. */
+:root :is(.as-bar-button, .as-button):not(.as-topbar *) {
+  border-radius: 6px;
+  font-size: var(--type-control);
+  font-weight: 500;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+}
+
+:root .as-bar-button:not(.as-topbar *) {
+  color: var(--color-ink-2);
+}
+
+/* Icon buttons keep the same 6px corner in every palette. */
+:root .as-icon-button:not(.as-topbar *) {
+  border-radius: 6px;
+}
+
+/* Fields: 6px corners in every palette; a field inside an input group takes
+   the group's corners. */
+:root :is(select, textarea, input:is([type="text"], [type="search"], [type="url"], [type="email"], :not([type]))):not(.as-topbar *, [data-slot="input-group"] *) {
+  border-radius: 6px;
+}
+
+:root .as-bar-button:not(.as-topbar *):hover:not(:disabled) {
+  background: var(--color-hover);
+  color: var(--color-ink);
+}
+
+:root :is(.as-bar-button--line, .as-button--secondary):not(.as-topbar *) {
+  background: transparent;
+  border-color: var(--color-rule-2);
+}
+
+:root .as-bar-button--accent:not(.as-topbar *) {
+  background: var(--color-accent);
+  border-color: transparent;
+  color: var(--color-accent-ink);
+}
+
+:root .as-bar-button--accent:not(.as-topbar *):hover:not(:disabled) {
+  background: var(--color-accent-hover);
+  color: var(--color-accent-ink);
+}
+
+:root .as-bar-button--icon:not(.as-topbar *) {
+  justify-content: center;
+  padding: 0;
+  width: 32px;
+}
+
+/* Dense rows: the bottom bar and the preview footer. */
+:root :is(.as-bottombar, .as-preview-footer) .as-bar-button {
+  height: 28px;
+  padding: 0 10px;
+}
+
+/* Segmented control: a 32px hairline track, 26px segments with 4px corners,
+   the chosen one filled with ink. */
+:root .as-segmented {
+  align-items: center;
+  border: 1px solid var(--color-rule-2);
+  box-sizing: border-box;
+  height: 32px;
+  padding: 2px;
+}
+
+:root .as-segmented > .as-bar-button {
+  border: 0;
+  border-radius: 4px;
+  height: 26px;
+  padding: 0 11px;
+}
+
+/* Checkboxes: 16px in the palette's accent. */
+:root input[type="checkbox"] {
+  accent-color: var(--color-accent);
+  height: 16px;
+  margin: 0;
+  width: 16px;
+}
+
+/* Chips: 20px, 4px corners, 12px/500, a hairline; never a pill. */
+:root :is(.as-files-tag, .as-version-trigger__tag) {
+  align-items: center;
+  border-radius: 4px;
+  box-sizing: border-box;
+  display: inline-flex;
+  font-size: var(--type-caption);
+  font-weight: 500;
+  height: 20px;
+  line-height: 1;
+  padding: 0 6px;
+}
+
+/* Cards and panels: one solid surface with a hairline, 6px corners and the
+   comp's one-pixel lift. */
+:root :is(.as-paper-card, .as-rail-panel, .as-files-tree, [data-slot="card"]) {
+  background: var(--color-paper-2);
+  border: 1px solid var(--color-rule);
+  border-radius: 6px;
+  box-shadow: 0 1px 0 rgb(10 34 57 / 0.05);
+}
+
+:root.dark :is(.as-paper-card, .as-rail-panel, .as-files-tree, [data-slot="card"]) {
+  box-shadow: none;
+}
+
+/* Every application table's header: 36px, 13px/400 muted, an ink rule under it. */
+:root table:not(.as-data-table) > thead {
+  border-bottom: 0;
+}
+
+:root table:not(.as-data-table) > thead th {
+  border-bottom: 1px solid var(--color-ink);
+  color: var(--color-muted);
+  font-size: var(--type-control);
+  font-weight: 400;
+  height: 36px;
+  padding-bottom: 0;
+  padding-top: 0;
+  vertical-align: middle;
+}
+
+/* Headings: the page title lives in the page head (section 13); a section
+   heading is 15.5px and a card's title 14.5px, both the text face at 600. */
+:root :is(.as-section-head, .as-dashboard-section__head, .as-attention__head, .as-files-table__head) h2 {
+  font-size: var(--type-section);
+}
+
+:root :is(.as-paper-card, .as-rail-panel, .as-files-tree, [data-slot="card"]) :is(h2, h3),
+:root .as-settings__layout h2:not(.as-section-head h2),
+:root [data-slot="empty-state"] h2 {
+  font-size: var(--type-card-title);
+}
+
+/* On a phone Review's head buttons sit tighter and the version tag steps
+   aside (UI-11, review-refinements-spec section 13). */
+@media (max-width: 760px) {
+  :root .as-titlebar .as-bar-button:not(.as-segmented *) {
+    padding: 0 9px;
+  }
+
+  :root .as-titlebar .as-segmented > .as-bar-button {
+    padding: 0 8px;
+  }
+
+  :root .as-titlebar .as-version-trigger .as-version-trigger__tag {
+    display: none;
+  }
+}

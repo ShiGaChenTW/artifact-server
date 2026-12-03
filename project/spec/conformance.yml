@@ -6432,6 +6432,23 @@ requirements:
         result: pass
         run: project/evidence/browser.json
         recorded_at: "2026-12-03T08:36:22.796Z"
+  - id: UXR-035
+    kind: behavior
+    behavior: The component standard applies in every palette rather than only in Reader, so Borderloop draws the same control sizes while its board keeps the Reader board's geometry, and on narrow screens the board controls wrap so every control stays in view without a sideways scroll.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: consistency-cleanup}
+    acceptance:
+      behavior: {id: UXR-035-B, description: "At 390 pixels in Reading every board control, the last + included, lies inside the controls row and the window, the row does not scroll sideways and + zooms; Borderloop's board has the same control heights, rows, corners and type, sheet and grid as Reader's at 390 and 1440 pixels; and Borderloop's Files draws its buttons, fields and checkboxes in the same standard sizes and corners as Reader's."}
+      failure: {id: UXR-035-F, description: "On a 360-pixel touch screen in Chinese, with 44-pixel controls, the board controls wrap onto more than one row with none cut off or hidden behind a scroll, the page does not scroll sideways, the document keeps at least half of the board's height, and 縮放 + zooms."}
+    deployments: [local]
+    status: verified
+    depends_on: [UXR-029, UXR-030]
+    evidence:
+      - deployment: local
+        tests: [UXR-035-B, UXR-035-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-03T16:06:16.758Z"
   - id: UXR-033
     kind: behavior
     behavior: A browser navigation to an artifact's stable link that it cannot read gets a self-contained Reader-styled page in Chinese or English, with the original status and with Sign in and open and Go to home actions, while API clients keep the JSON error; a private and an unknown artifact get the same page.

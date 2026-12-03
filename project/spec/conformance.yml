@@ -5016,7 +5016,7 @@ requirements:
         tests: [DSH-008-B, DSH-008-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-03T05:07:59.951Z"
+        recorded_at: "2026-12-03T05:30:49.808Z"
 
   # Fork-local interface language (ShiGaChenTW/artifact-server); not upstream.
   - id: LANG-001
@@ -5578,7 +5578,7 @@ requirements:
         tests: [PST-004-B, PST-004-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-03T05:07:59.951Z"
+        recorded_at: "2026-12-03T05:30:49.808Z"
 
   - id: LFD-001
     kind: constraint

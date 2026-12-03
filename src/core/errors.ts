@@ -555,6 +555,8 @@ export class ArtifactRepositoryFailure extends Schema.TaggedError<ArtifactReposi
       "findProject",
       "listProjects",
       "readInsights",
+      "readProjectSummaries",
+      "recordVersionView",
       "readProjectGitHistorySetting",
       "readProjectGitHistoryProgress",
       "renameProject",

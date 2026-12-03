@@ -17,6 +17,7 @@ import {
 import type {
   GitHistoryCapabilityReader,
   GitHistoryLimits,
+  GitHistoryProviderState,
 } from "../git-history/git-history-capability.js";
 
 /** Persisted values for one project's Git history switch. */
@@ -46,6 +47,30 @@ export interface ProjectGitHistoryProgress {
   readonly mappedVersions: number;
   readonly pendingJobs: number;
   readonly unmappedVersions: number;
+}
+
+/**
+ * Derive one project's effective Git history state. Shared by the project
+ * Git history read and the project summaries, so both report the same state.
+ */
+export function projectGitHistoryState(
+  enabled: boolean,
+  providerState: GitHistoryProviderState,
+  progress: ProjectGitHistoryProgress | null,
+): ProjectGitHistorySetting["state"] {
+  if (!enabled) return "disabled";
+  if (
+    providerState === "degraded" ||
+    providerState === "misconfigured" ||
+    providerState === "migration-required"
+  ) {
+    return "degraded";
+  }
+  const counts = progress ?? {budgetLimitedJobs: 0, mappedVersions: 0, pendingJobs: 0, unmappedVersions: 0};
+  if (counts.budgetLimitedJobs > 0) return "budget-limited";
+  if (providerState !== "available") return "waiting";
+  if (counts.unmappedVersions === 0 && counts.pendingJobs === 0) return "ready";
+  return counts.mappedVersions === 0 ? "waiting" : "backfilling";
 }
 
 /** Current-inventory planning summary shown before project enablement. */
@@ -181,30 +206,13 @@ function makeProjectGitHistoryService(
   const projectSettingProjection = Effect.fn(
     "ProjectGitHistoryService.projectSettingProjection",
   )(function*(projectId: string, enabled: boolean) {
-    if (!enabled) return {enabled, projectId, state: "disabled" as const};
-    const capability = dependencies.provider.read();
-    if (
-      capability.providerState === "degraded" ||
-      capability.providerState === "misconfigured" ||
-      capability.providerState === "migration-required"
-    ) {
-      return {enabled, projectId, state: "degraded" as const};
-    }
-    const progress = yield* dependencies.repository
-      .readProjectGitHistoryProgress(projectId);
-    if (progress.budgetLimitedJobs > 0) {
-      return {enabled, projectId, state: "budget-limited" as const};
-    }
-    if (capability.providerState !== "available") {
-      return {enabled, projectId, state: "waiting" as const};
-    }
-    if (progress.unmappedVersions === 0 && progress.pendingJobs === 0) {
-      return {enabled, projectId, state: "ready" as const};
-    }
+    const progress = enabled
+      ? yield* dependencies.repository.readProjectGitHistoryProgress(projectId)
+      : null;
     return {
       enabled,
       projectId,
-      state: progress.mappedVersions === 0 ? "waiting" as const : "backfilling" as const,
+      state: projectGitHistoryState(enabled, dependencies.provider.read().providerState, progress),
     };
   });
 

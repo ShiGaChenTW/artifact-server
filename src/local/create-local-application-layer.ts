@@ -7,6 +7,8 @@ import {type ArtifactDescriptionService, artifactDescriptionLayer} from "../appl
 import {type TrashService, trashLayer} from "../application/trash.js";
 import {type ArchiveService, archiveLayer} from "../application/archive.js";
 import type {ArchiveRepository} from "../core/archive.js";
+import type {ProjectSummaryRepository, VersionViewRepository} from "../core/project-status.js";
+import {ProjectStatusService} from "../application/project-status.js";
 import {type FileCatalogService, fileCatalogLayer} from "../application/file-catalog.js";
 import {type BatchService, batchLayer} from "../application/batch.js";
 import {createHash, randomUUID, timingSafeEqual} from "node:crypto";
@@ -182,6 +184,10 @@ export interface ApplicationAdapters {
   readonly descriptions?: ArtifactDescriptionRepository;
   /** Present only where files and folders can be archived (ARV-001); absent, archive answers capability-unavailable. */
   readonly archive?: ArchiveRepository;
+  /** Present only where Review records version views (PST-001); absent, recording answers capability-unavailable. */
+  readonly versionViews?: VersionViewRepository;
+  /** Present only where project summaries are read (PST-003); absent, summaries answer capability-unavailable. */
+  readonly projectSummaries?: ProjectSummaryRepository;
   readonly externalApiBearerVerifier: BearerCredentialVerifier | null;
   readonly externalMcpBearerVerifier: BearerCredentialVerifier | null;
   readonly externalMcpOAuthVerifier: ExternalMcpBearerVerifier | null;
@@ -291,6 +297,7 @@ export function createApplicationLayer(
   | PublishArtifactService
   | ProjectGitHistoryService
   | ProjectManagementService
+  | ProjectStatusService
   | PublicLinkAdministrationService
   | StagedUploadService
 > {
@@ -1250,6 +1257,12 @@ export function createApplicationLayer(
   const descriptionServiceLayer = artifactDescriptionLayer(adapters.descriptions, adapters.clock).pipe(
     Layer.provideMerge(Layer.mergeAll(authorizationLayer, projectLayer)),
   );
+  const projectStatusLayer = ProjectStatusService.layer({
+    clock,
+    gitHistory: projectGitHistoryDependencies.provider,
+    summaries: adapters.projectSummaries,
+    views: adapters.versionViews,
+  }).pipe(Layer.provideMerge(Layer.mergeAll(authorizationLayer, projectLayer, managementLayer)));
   const batchServiceLayer = batchLayer.pipe(
     Layer.provideMerge(Layer.mergeAll(foldersLayer, trashServiceLayer, archiveServiceLayer, managementLayer, linkedLayer)),
   );
@@ -1277,6 +1290,7 @@ export function createApplicationLayer(
     insightsLayer,
     projectGitHistoryLayer,
     projectLayer,
+    projectStatusLayer,
   );
 }
 

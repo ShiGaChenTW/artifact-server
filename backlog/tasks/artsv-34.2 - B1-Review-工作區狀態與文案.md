@@ -4,6 +4,7 @@ title: B1 Review 工作區狀態與文案
 status: To Do
 assignee: []
 created_date: '2026-12-03T01:17:24Z'
+updated_date: '2026-12-03T04:28:26Z'
 labels: []
 dependencies: []
 parent_task_id: ARTSV-34
@@ -20,3 +21,9 @@ ordinal: 78000
 <!-- AC:BEGIN -->
 - [ ] #1 該批稽核項目修正並有測試，verify:iteration 通過
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-03 Scott 決定 UI-40：審閱標記底色改對應 --as-action（review-preview.tsx），併入 #37。
+<!-- SECTION:NOTES:END -->

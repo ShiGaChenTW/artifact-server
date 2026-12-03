@@ -1,4 +1,4 @@
-import { StrictMode } from "react";
+import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 
 import { installDraftGuard } from "@/components/comments/comment-drafts";
@@ -8,6 +8,7 @@ import { htmlLang } from "@/i18n/locale";
 import {applyReviewPalette, readReviewPalette} from "./review-palette.ts";
 import {readReviewTheme} from "./review-theme.ts";
 import { ReviewApp } from "./review-app.tsx";
+import { isProjectsPagePath } from "./review-routes.ts";
 import "../index.css";
 import "./review.css";
 
@@ -33,8 +34,15 @@ if (!(rootElement instanceof HTMLElement)) {
   throw new Error("Artifact Server could not find its root element.");
 }
 
+// The projects page (ARTSV-18.5) starts on its own, beside Review's areas.
+const ProjectsEntry = lazy(async () => ({
+  default: (await import("./projects-entry.tsx")).ProjectsEntry,
+}));
+
 createRoot(rootElement).render(
   <StrictMode>
-    <ReviewApp />
+    {isProjectsPagePath(window.location.pathname)
+      ? <Suspense fallback={null}><ProjectsEntry /></Suspense>
+      : <ReviewApp />}
   </StrictMode>,
 );

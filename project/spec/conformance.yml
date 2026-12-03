@@ -5001,17 +5001,22 @@ requirements:
 
   - id: DSH-008
     kind: behavior
-    # ARTSV-17 (UXR-024) removed this table from Home's Overview tab; the projects page (ARTSV-18) will hold it again, so proof starts over there.
-    behavior: The projects page shows one row per project with labelled current and in-window figures and links to that project's dashboard and artifact list that keep the scope and window across a refresh.
+    # ARTSV-17 (UXR-024) removed this table from Home's Overview tab; the projects page (ARTSV-18.5) holds it, with whole-history figures (PM decision 2026-12-03).
+    behavior: The projects page shows one row per project with labelled whole-history figures (window all, as the project summaries report them) and links to that project's dashboard at Home's default window and to its artifact list, which keep the project across a refresh.
     owner: web-application
     source: {file: dashboard-insights-spec.md, anchor: all-projects-summary}
     acceptance:
-      behavior: {id: DSH-008-B, description: "In English and Traditional Chinese, light and dark themes, and at 390 pixels without horizontal page scroll, every project row shows its figures, marks, and IDs for same-name projects; keyboard-reached links open the project's dashboard with the same window and its Files list, and a refresh keeps both."}
+      behavior: {id: DSH-008-B, description: "In English and Traditional Chinese, light and dark themes, and at 390 pixels without horizontal page scroll, every project row shows its whole-history figures, marks, and IDs for same-name projects; keyboard-reached links open the project's dashboard at Home's default window and its Files list, and a refresh keeps both."}
       failure: {id: DSH-008-F, description: "While loading the page is busy with no figures, a failed read shows an error with retry, an unknown project shows Project not found, and an installation without projects shows its own empty state, never a table of zeros."}
     deployments: [local]
-    status: specified
+    status: verified
     depends_on: [DSH-006]
-    evidence: []
+    evidence:
+      - deployment: local
+        tests: [DSH-008-B, DSH-008-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-03T05:30:49.808Z"
 
   # Fork-local interface language (ShiGaChenTW/artifact-server); not upstream.
   - id: LANG-001
@@ -5397,10 +5402,14 @@ requirements:
       behavior: {id: ARV-002-B, description: "On an archived artifact, turn its public link off, record a version view, move it to trash and recover it, and unarchive it, each succeeding; rename and move its active parent folder within the project and observe the archived artifact's new path with its own record unchanged."}
       failure: {id: ARV-002-F, description: "On an archived artifact, a new upload or commit, restore, rename, move, tag change, turning a public link on, description set or confirm, capture, relink, comment create, reply, update, resolve, reopen, delete and clear, and a dispatch send each answer ARTIFACT_ARCHIVED with HTTP 409, archivedAt and, for a folder group, archivedFolderId; on an archived folder, rename, move, child-folder creation, moving an artifact or folder into it, publishing into it and folder_link each answer FOLDER_ARCHIVED; after every refusal the artifact, its versions, content tokens, comments, actions and folder records are byte-identical; in a batch the archived item fails with its code and the other items succeed."}
     deployments: [local]
-    status: implementing
-    proof_gap: "Proved over HTTP and MCP with records byte-identical after each refusal: turning the public link off, trash and recover, unarchive, renaming and moving the active parent folder; ARTIFACT_ARCHIVED with archivedAt for create-upload naming the artifact (HTTP and MCP artifact_create_upload, nothing staged), commit, restore, rename, move, tag change, link on, description set and confirm, linked capture and relink, comment create, reply, body update, resolve, reopen, delete and clear, and dispatch send; FOLDER_ARCHIVED for folder rename, move, child creation, incoming artifact and folder moves and folder_link; a move batch reporting ARTIFACT_ARCHIVED for the archived item while the other item moves. Publishing into an archived folder happens only through linked-folder capture, whose FOLDER_ARCHIVED refusal ARV-004-F proves; staged uploads have no folder target. Not yet proved: recording a version view on an archived artifact (PST-001, ARTSV-18.4)."
+    status: verified
     depends_on: [ARV-001, FLD-002, FLD-005, CMT-001]
-    evidence: []
+    evidence:
+      - deployment: local
+        tests: [ARV-002-B, ARV-002-F]
+        result: pass
+        run: project/evidence/local-foundation.json
+        recorded_at: "2026-12-03T03:43:40.928Z"
 
   - id: ARV-003
     kind: behavior
@@ -5462,7 +5471,7 @@ requirements:
       failure: {id: ARV-006-F, description: "The same refused write answers the same code (ARTIFACT_ARCHIVED, FOLDER_ARCHIVED, ARCHIVE_TOO_LARGE, DISPATCH_HELD, PROJECT_ARCHIVED) on HTTP, MCP and the CLI with a non-zero exit; where the capability is absent the routes answer 501 CAPABILITY_UNAVAILABLE, the tools return the same code, artifact_capabilities omits archive, and the web application shows no archive affordance."}
     deployments: [local]
     status: behavior_verified
-    proof_gap: "tests/conformance/arv-archive-surfaces.test.ts proves archive, unarchive and the archived option through HTTP, MCP, the CLI and HTTP, MCP and CLI batches with identical records, actions and replayed batch results; the five refusal codes on HTTP, MCP and the CLI (non-zero exit); and, without the capability, 501 CAPABILITY_UNAVAILABLE on the four routes, the same code from the four tools and the CLI, capabilities.archive false over HTTP and no archive key in artifact_capabilities. Not yet proved: the web application showing no archive affordance where the capability is absent (ARV-008-F, ARTSV-18.5)."
+    proof_gap: "tests/conformance/arv-archive-surfaces.test.ts proves archive, unarchive and the archived option through HTTP, MCP, the CLI and HTTP, MCP and CLI batches with identical records, actions and replayed batch results; the five refusal codes on HTTP, MCP and the CLI (non-zero exit); and, without the capability, 501 CAPABILITY_UNAVAILABLE on the four routes, the same code from the four tools and the CLI, capabilities.archive false over HTTP and no archive key in artifact_capabilities. The projects page shows no archive affordance without the capability (tests/browser/pst-004-projects-page.spec.ts); not yet proved: the same on Files and Review (ARV-008-F, ARTSV-18.5 phase two)."
     depends_on: [ARV-001, ARV-003, FLD-007]
     evidence:
       - deployment: local
@@ -5480,10 +5489,14 @@ requirements:
       behavior: {id: ARV-007-B, description: "Migrate a populated database and observe every item active with no views and byte-identical artifact, version, folder and action sets; back up a stopped data directory with an archived artifact, an archived folder group, an archived trashed item and version views, restore it, and observe identical marks, groups and view rows with integrity passing."}
       failure: {id: ARV-007-F, description: "An interrupted migration leaves the previous schema usable and a rerun completes it; seeded corruption of each kind (an active artifact or folder below an archived folder, an archive group spanning two projects, a view row naming another artifact's version or a stale project) fails the integrity check with a specific finding."}
     deployments: [local]
-    status: implementing
-    proof_gap: "Proved: a populated schema 17 database migrates with every item active and the artifact, version, folder and action rows otherwise identical; a stopped backup with an archived artifact, an archived folder group and an archived trashed item restores with identical marks, groups and lists and passes integrity; an interrupted migration leaves schema 17 usable and a rerun completes it; integrity reports an active folder and an active artifact below an archived folder and an archive group spanning two projects. Not yet proved: version view rows and the stray-view finding, because version views arrive with PST-001 (ARTSV-18.4)."
+    status: verified
     depends_on: [ARV-003, PST-001, FLD-008]
-    evidence: []
+    evidence:
+      - deployment: local
+        tests: [ARV-007-B, ARV-007-F]
+        result: pass
+        run: project/evidence/local-foundation.json
+        recorded_at: "2026-12-03T03:43:40.928Z"
 
   - id: ARV-008
     kind: behavior
@@ -5494,7 +5507,8 @@ requirements:
       behavior: {id: ARV-008-B, description: "In a browser, select two files and archive them; observe them leave the list with an undo toast; turn on 顯示已歸檔 and observe them marked 已歸檔 with the toggle kept across a reload; open one in Review and observe the read-only banner without Annotate, comment, rename, move, tag, description or send actions; unarchive it from the banner and observe it back in the list."}
       failure: {id: ARV-008-F, description: "A batch with a dispatch-held item and an item below an archived folder lists each failure with a plain-language reason; a reader without management sees no archive or unarchive action; an absent capability renders no archive affordance; at 390 pixels the page does not scroll sideways."}
     deployments: [local]
-    status: specified
+    status: implementing
+    proof_gap: "The projects page part is built and tested in tests/browser/pst-004-projects-page.spec.ts: archive from the selection bar leaves the list with Undo, a batch with a dispatch-held item and an item below an archived folder names each failure in plain words, a reader without management and a deployment without the archive capability see no archive action, and the page does not scroll sideways at 390 pixels. Not yet built: the Files page 顯示已歸檔 toggle and 已歸檔 filter (review-files.tsx) and the Review read-only banner with unarchive (review-app.tsx), ARTSV-18.5 phase two."
     depends_on: [ARV-006, FOV-004]
     evidence: []
 
@@ -5505,9 +5519,10 @@ requirements:
     source: {file: archive-spec.md, anchor: 82-version-views-new-record}
     acceptance:
       behavior: {id: PST-001-B, description: "A member's browser session displays a version in Reading and then in Annotate; observe one version view with the first time, unchanged by the second display and by a replay; a view of an archived artifact is recorded; a cross-project move carries the view rows with the artifact."}
-      failure: {id: PST-001-F, description: "A service key, an agent, a principal acting for another and a public-link visitor are refused with AUTHORIZATION_DENIED and record nothing; a trashed artifact answers not-found; Review prefetch, hover and catalog loads record nothing; a view adds no artifact action and no dashboard activity."}
+      failure: {id: PST-001-F, description: "A service key, the local API token, an agent and a principal acting for another are refused with AUTHORIZATION_DENIED (403), a public-link visitor without an identity is refused with AUTHENTICATION_REQUIRED (401), and neither records anything; a trashed artifact answers not-found; Review prefetch, hover and catalog loads record nothing; a view adds no artifact action and no dashboard activity."}
     deployments: [local]
-    status: specified
+    status: implementing
+    proof_gap: "Proved over the real HTTP boundary (pst-project-status tests): a member's browser session records one row per version and member with the first time, unchanged by a second display and a replay; a view of an archived artifact is recorded; a cross-project move carries the rows; the local token, a reader key, an agent key and a member-bound delegated key are refused with AUTHORIZATION_DENIED and an anonymous caller with AUTHENTICATION_REQUIRED (401), recording nothing; a trashed artifact answers ARTIFACT_NOT_FOUND; catalog, artifact, version and file reads and a content session record nothing; a view adds no artifact action and no dashboard activity. Not yet proved: the Review page calling the view API when it displays a version in Reading and Annotate, and not on prefetch, hover or catalog loads, because that change to apps/web/src/review/review-app.tsx waits for PR #37 to merge and lands in a follow-up PR after #39."
     depends_on: [AUTH-001, FLD-004]
     evidence: []
 
@@ -5518,11 +5533,16 @@ requirements:
     source: {file: archive-spec.md, anchor: 81-rules}
     acceptance:
       behavior: {id: PST-002-B, description: "With a fixed server clock, seed one project per status and one project matching every rule; observe archived over needs attention over awaiting review over normal, statusReasons with exact counts, a version created 167 hours before the read awaiting review and one created 169 hours before it not, and a member's view or comment on that version returning the project to normal."}
-      failure: {id: PST-002-F, description: "Open threads and recent versions on trashed or archived artifacts, an agent's reply, a view of an older version, a restore of an old version, and a content session issued without a view never change the status, and an archived project with open threads stays archived."}
+      failure: {id: PST-002-F, description: "Open threads and recent versions on trashed or archived artifacts, an agent's reply, a comment written with the local API token, a view of an older version, a restore of an old version, and a content session issued without a view never change the status, and an archived project with open threads stays archived."}
     deployments: [local]
-    status: specified
+    status: verified
     depends_on: [PST-001, ARV-001, PRJ-003, CMT-001]
-    evidence: []
+    evidence:
+      - deployment: local
+        tests: [PST-002-B, PST-002-F]
+        result: pass
+        run: project/evidence/local-foundation.json
+        recorded_at: "2026-12-03T03:43:40.928Z"
 
   - id: PST-003
     kind: behavior
@@ -5533,9 +5553,14 @@ requirements:
       behavior: {id: PST-003-B, description: "With empty, archived, same-name and busy projects, read the summaries and one project's summary; observe artifactCount, versionCount, latestVersionAt, logicalBytes and both dispatch counts equal to the insights row for window all, gitHistory.state equal to the project's Git history status, openThreads plus archivedOpenThreads equal to the insights openThreads, archivedArtifacts and awaitingReviewArtifacts exact, and totals equal to the sum of the rows."}
       failure: {id: PST-003-F, description: "Anonymous callers and keys without listing or comment-read authority are refused, an unknown or another installation's project answers PROJECT_NOT_FOUND, malformed input answers INVALID_INPUT, a deployment without the capability answers CAPABILITY_UNAVAILABLE, and the query count does not grow with the number of projects."}
     deployments: [local]
-    status: specified
+    status: verified
     depends_on: [PST-002, DSH-006, DSH-007]
-    evidence: []
+    evidence:
+      - deployment: local
+        tests: [PST-003-B, PST-003-F]
+        result: pass
+        run: project/evidence/local-foundation.json
+        recorded_at: "2026-12-03T03:43:40.928Z"
 
   - id: PST-004
     kind: behavior
@@ -5546,9 +5571,14 @@ requirements:
       behavior: {id: PST-004-B, description: "In Traditional Chinese and English, light and dark themes, and at 390 pixels without horizontal page scroll, the list shows 正常, 待審閱, 需處理 and 已歸檔 rows with the reason on hover or focus, and the selected project's panel shows Artifact／版本, 最後發布, 未解決留言串, 已儲存, 進行中派工, 失敗派工, Git 歷史 and 已歸檔檔案 equal to the summary."}
       failure: {id: PST-004-F, description: "While loading no figures or status are shown, a failed read shows an error with retry, an installation without projects shows its own empty state, and an absent capability shows no status words, never a table of zeros."}
     deployments: [local]
-    status: specified
+    status: verified
     depends_on: [PST-003, DSH-008]
-    evidence: []
+    evidence:
+      - deployment: local
+        tests: [PST-004-B, PST-004-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-03T05:30:49.808Z"
 
   - id: LFD-001
     kind: constraint
@@ -5945,7 +5975,7 @@ requirements:
         tests: [UXR-009-B, UXR-009-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-03T06:21:30.120Z"
+        recorded_at: "2026-12-03T06:27:02.799Z"
 
   - id: UXR-010
     kind: behavior
@@ -6180,7 +6210,7 @@ requirements:
     owner: web-application
     source: {file: review-refinements-spec.md, anchor: top-bar}
     acceptance:
-      behavior: {id: UXR-022-B, description: "Review, Files, Home, the settings projects list and another settings page all list Home, Files, Review, Projects, after the project selector wherever one is shown (a settings page about the installation, such as MCP, shows none); choosing a project in the top bar filters Files and Home, survives moving to Home and Review, and Projects opens the settings projects list marked current; every one of those pages ends its top bar with Settings then Sign out, and Sign out from Home ends the session."}
+      behavior: {id: UXR-022-B, description: "Review, Files, Home, the settings projects list and another settings page all list Home, Files, Review, Projects, after the project selector wherever one is shown (a settings page about the installation, such as MCP, shows none); choosing a project in the top bar filters Files and Home, survives moving to Home and Review, and Projects opens the projects page marked current while the settings projects list marks Settings and is where Settings opens; every one of those pages ends its top bar with Settings then Sign out, and Sign out from Home ends the session."}
       failure: {id: UXR-022-F, description: "A deep link to an unknown project shows Project not found with the unknown value kept in the selector, and choosing All projects recovers; at 390 pixels the top bar keeps one row without sideways scrolling, and on Review and Home its More menu holds Settings, the palette and Sign out, which the bar itself no longer shows."}
     deployments: [local]
     status: verified
@@ -6206,7 +6236,7 @@ requirements:
         tests: [UXR-023-B, UXR-023-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-03T06:21:30.120Z"
+        recorded_at: "2026-12-03T06:27:02.799Z"
     depends_on: [UXR-012, UXR-022]
   - id: UXR-024
     kind: behavior
@@ -6325,7 +6355,7 @@ requirements:
         tests: [UXR-030-B, UXR-030-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-03T06:21:30.120Z"
+        recorded_at: "2026-12-03T06:27:02.799Z"
     depends_on: [UXR-012, UXR-014, UXR-015, UXR-023]
   - id: UXR-031
     kind: behavior
@@ -6342,7 +6372,7 @@ requirements:
         tests: [UXR-031-B, UXR-031-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-03T06:21:30.120Z"
+        recorded_at: "2026-12-03T06:27:02.799Z"
     depends_on: [UXR-016, UXR-023]
   - id: DSC-001
     kind: behavior

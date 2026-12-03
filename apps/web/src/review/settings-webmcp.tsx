@@ -8,7 +8,6 @@ export function WebmcpScreen() {
     <div className="flex flex-col gap-8">
       <PageHeader
         description={settingsText.webmcp.description}
-        eyebrow={settingsText.webmcp.eyebrow}
         title="WebMCP"
       />
 

@@ -44,7 +44,6 @@ export function McpScreen({administrator}: {readonly administrator: boolean}) {
     <div className="flex flex-col gap-8">
       <PageHeader
         description={settingsText.mcp.description}
-        eyebrow={settingsText.mcp.eyebrow}
         title={settingsText.mcp.title}
       />
 
@@ -57,7 +56,6 @@ export function McpScreen({administrator}: {readonly administrator: boolean}) {
       <div className="grid gap-4 xl:grid-cols-2">
         <ConnectionCard
           description={settingsText.mcp.localDescription}
-          eyebrow={settingsText.mcp.localEyebrow}
           title={settingsText.mcp.localTitle}
         >
           <CopyableValue
@@ -75,7 +73,6 @@ export function McpScreen({administrator}: {readonly administrator: boolean}) {
 
         <ConnectionCard
           description={settingsText.mcp.remoteDescription}
-          eyebrow={settingsText.mcp.remoteEyebrow}
           title={settingsText.mcp.remoteTitle}
         >
           <CopyableValue
@@ -138,19 +135,16 @@ export function McpScreen({administrator}: {readonly administrator: boolean}) {
 function ConnectionCard({
   children,
   description,
-  eyebrow,
   title,
 }: {
   readonly children: React.ReactNode;
   readonly description: string;
-  readonly eyebrow: string;
   readonly title: string;
 }) {
   return (
     <section className="flex flex-col gap-4 rounded-[var(--radius-card)] border bg-card p-5">
       <header className="grid gap-1.5">
         <h2 className="font-heading text-base font-semibold text-balance">{title}</h2>
-        <p className="text-sm text-muted-foreground">{eyebrow}</p>
         <p className="text-sm leading-6 text-muted-foreground text-pretty">{description}</p>
       </header>
       <div className="mt-auto grid gap-3">{children}</div>

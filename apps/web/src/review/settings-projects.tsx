@@ -7,7 +7,7 @@ import {
   type ProjectGitHistoryEstimate,
   type ProjectGitHistorySetting,
 } from "@/api/client";
-import {ErrorPanel, PageHeader, StatePanel, StatusBadge} from "@/components/product";
+import {EmptyState, ErrorState, PageHeader, StatusBadge, useUndoNotice} from "@/components/product";
 import {Button, ButtonLink} from "@/components/ui/button";
 import {
   Dialog,
@@ -114,7 +114,7 @@ export function SettingsProjects({
       />
 
       {orderedProjects.length === 0 ? (
-        <StatePanel
+        <EmptyState
           description={settingsText.projects.emptyDescription}
           title={settingsText.projects.emptyTitle}
         />
@@ -182,11 +182,11 @@ export function SettingsProject({
 }: ProjectSettingsSharedProps & {readonly projectId: string}) {
   const project = projects.find((candidate) => candidate.id === projectId) ?? null;
   const [name, setName] = useState(project?.name ?? "");
-  const [archiveOpen, setArchiveOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [gitSetting, setGitSetting] = useState<ProjectGitHistorySetting | null>(null);
   const [gitEstimate, setGitEstimate] = useState<ProjectGitHistoryEstimate | null>(null);
+  const undoNotice = useUndoNotice();
 
   useEffect(() => {
     setName(project?.name ?? "");
@@ -217,7 +217,7 @@ export function SettingsProject({
 
   if (project === null) {
     return (
-      <StatePanel
+      <EmptyState
         action={(
           <ButtonLink href="/review/settings/projects" variant="outline">
             {settingsText.projects.viewProjects}
@@ -242,22 +242,37 @@ export function SettingsProject({
       setPending(false);
     }
   };
-  const changeArchiveState = async (): Promise<void> => {
+  // Archive is undone by unarchive, so neither asks first; a notice offers Undo
+  // instead (ARTSV-34 decision 5).
+  const setArchived = async (archived: boolean): Promise<boolean> => {
     setPending(true);
     setError(null);
     try {
-      if (project.archivedAt === null) {
+      if (archived) {
         await api.archiveProject(project.id);
       } else {
         await api.unarchiveProject(project.id);
       }
       await onProjectsChanged();
-      setArchiveOpen(false);
+      return true;
     } catch (caught) {
       setError(caught instanceof Error ? caught : new Error(settingsText.projects.updateFailed));
+      return false;
     } finally {
       setPending(false);
     }
+  };
+  const changeArchiveState = async (): Promise<void> => {
+    const archiving = project.archivedAt === null;
+    if (!(await setArchived(archiving))) return;
+    undoNotice.show({
+      onUndo: async () => {
+        if (await setArchived(!archiving)) undoNotice.dismiss();
+      },
+      text: archiving
+        ? settingsText.projects.archivedNotice(project.name)
+        : settingsText.projects.unarchivedNotice(project.name),
+    });
   };
   const estimateGitHistory = async (): Promise<void> => {
     setPending(true);
@@ -299,7 +314,7 @@ export function SettingsProject({
           : settingsText.projects.archivedDescription}
         title={project.name}
       />
-      {error === null ? null : <ErrorPanel error={error} />}
+      {error === null ? null : <ErrorState error={error} />}
 
       <section className="grid gap-4 rounded-[var(--radius-card)] border bg-card p-5" aria-labelledby="project-identity-heading">
         <div>
@@ -381,34 +396,15 @@ export function SettingsProject({
           </p>
         </div>
         {canManage ? (
-          <Dialog onOpenChange={setArchiveOpen} open={archiveOpen}>
-            <DialogTrigger
-              render={(
-                <Button
-                  className="justify-self-start"
-                  type="button"
-                  variant={project.archivedAt === null ? "destructive" : "outline"}
-                />
-              )}
-            >
-              {project.archivedAt === null ? settingsText.projects.archiveProject : settingsText.projects.unarchiveProject}
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>{project.archivedAt === null ? settingsText.projects.archiveConfirmTitle : settingsText.projects.unarchiveConfirmTitle}</DialogTitle>
-                <DialogDescription>
-                  {project.archivedAt === null
-                    ? settingsText.projects.archiveConfirmDescription
-                    : settingsText.projects.unarchiveConfirmDescription}
-                </DialogDescription>
-              </DialogHeader>
-              <DialogFooter>
-                <Button disabled={pending} onClick={() => void changeArchiveState()} type="button" variant={project.archivedAt === null ? "destructive" : "default"}>
-                  {pending ? settingsText.projects.working : project.archivedAt === null ? settingsText.projects.archiveProject : settingsText.projects.unarchiveProject}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+          <Button
+            className="justify-self-start"
+            disabled={pending}
+            onClick={() => void changeArchiveState()}
+            type="button"
+            variant={project.archivedAt === null ? "destructive" : "outline"}
+          >
+            {pending ? settingsText.projects.working : project.archivedAt === null ? settingsText.projects.archiveProject : settingsText.projects.unarchiveProject}
+          </Button>
         ) : null}
       </section>
 
@@ -438,6 +434,7 @@ export function SettingsProject({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {undoNotice.element}
     </div>
   );
 }

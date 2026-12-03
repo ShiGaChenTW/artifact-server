@@ -5465,17 +5465,65 @@ body:has(.as-settings),
 }
 
 .as-files-notice a,
-.as-page a.as-link,
-.as-files-name a {
+.as-page a.as-link {
   color: var(--color-ink);
   text-decoration: underline;
   text-decoration-color: var(--color-rule-2);
   text-underline-offset: 3px;
 }
 
-.as-files-notice a:hover,
-.as-files-name a:hover {
+.as-files-notice a:hover {
   text-decoration-color: currentColor;
+}
+
+/* File names in the table underline only on hover or focus (UI-43). */
+.as-files-name a {
+  color: var(--color-ink);
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+.as-files-name a:hover,
+.as-files-name a:focus-visible {
+  text-decoration: underline;
+}
+
+.as-files-archived-mark {
+  display: inline-flex;
+  margin-left: 8px;
+  vertical-align: 1px;
+}
+
+.as-files-archived {
+  align-items: center;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* The date filter: a typed YYYY-MM-DD field and a calendar button for the
+   browser's picker, so the field never shows the browser's mm/dd/yyyy (UI-36). */
+.as-files-date {
+  position: relative;
+}
+
+/* A 32px icon button from the component standard (UXR-029). */
+.as-files-date__pick {
+  font-weight: 500;
+  height: 32px;
+  width: 32px;
+}
+
+.as-files-date .as-files-date__native {
+  border: 0;
+  bottom: 0;
+  height: 1px;
+  left: 0;
+  opacity: 0;
+  padding: 0;
+  pointer-events: none;
+  position: absolute;
+  width: 1px;
 }
 
 .as-files-tree-toggle {
@@ -7334,4 +7382,35 @@ body:has(.as-settings),
   .as-projects__table .as-projects__optional {
     display: none;
   }
+}
+
+/* Review's read-only banner over an archived file (ARV-008, archive-spec.md
+   section 10): one quiet row above the preview, Unarchive at its end. */
+.as-archive-banner {
+  align-items: center;
+  background: var(--color-cool-soft);
+  border: 1px solid var(--color-rule);
+  border-radius: 4px;
+  color: var(--color-ink);
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 0 0 10px;
+  min-width: 0;
+  padding: 8px 12px;
+}
+
+.as-archive-banner__message {
+  flex: 1 1 16rem;
+  font-size: var(--text-sm);
+  margin: 0;
+  min-width: 0;
+}
+
+.as-archive-banner__error {
+  color: var(--color-bad);
+  flex: 0 0 100%;
+  font-size: var(--text-sm);
+  margin: 0;
 }

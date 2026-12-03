@@ -2,7 +2,7 @@ import {useCallback, useEffect, useMemo, useState} from "react";
 import type {MouseEvent} from "react";
 
 import {api, type Project, type ProjectSummaries, type ProjectSummary, type Session} from "@/api/client";
-import {ErrorPanel, StatePanel} from "@/components/product";
+import {EmptyState, ErrorState, LoadingState} from "@/components/product";
 import {ButtonLink} from "@/components/ui/button";
 import {projectsText} from "@/i18n/messages/projects";
 import {formatBytes} from "@/lib/presentation";
@@ -137,13 +137,11 @@ export function ProjectsPage({
           </div>
           <p className="as-page-description">{projectsText.description}</p>
           {loaded.status === "loading" ? (
-            <div aria-busy="true">
-              <StatePanel description={projectsText.loadingDescription} title={projectsText.loading} />
-            </div>
+            <LoadingState description={projectsText.loadingDescription} title={projectsText.loading} />
           ) : loaded.status === "failed" ? (
-            <ErrorPanel error={loaded.error} onRetry={reload} />
+            <ErrorState error={loaded.error} onRetry={reload} />
           ) : listed === null || listed.length === 0 ? (
-            <StatePanel
+            <EmptyState
               action={<a className="as-button" href="/review/settings/projects">{projectsText.openSettings}</a>}
               description={projectsText.emptyDescription}
               title={projectsText.empty}
@@ -159,7 +157,7 @@ export function ProjectsPage({
                 <ProjectList choose={choose} listed={listed} sameNames={sameNames} selected={effective} />
                 <section aria-label={chosen?.name ?? projectsText.notFound} className="as-projects__detail">
                   {chosen === null ? (
-                    <StatePanel description={projectsText.notFoundDescription} title={projectsText.notFound} />
+                    <EmptyState description={projectsText.notFoundDescription} title={projectsText.notFound} />
                   ) : (
                     <ProjectDetail
                       key={chosen.id}

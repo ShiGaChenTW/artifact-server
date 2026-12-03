@@ -215,7 +215,7 @@ Added December 1, 2026 (Backlog ARTSV-12). The owner asked for the dashboard and
 
 Added December 1, 2026 (Backlog ARTSV-16, prototype review comments 1 and 6). The owner asked for one top bar on every page with the project chosen in one place.
 
-- **One order everywhere (UXR-022).** Review, Home, Files, Trash, Linked folders and every settings page show, left to right: the Artifact Server mark, a divider, the project selector, then the areas Home (首頁, `/review/dashboard`), Files (檔案, `/review/files`, only when the installation offers the file overview), Review (審閱) and Projects (專案). Language, palette, theme, Settings (設定) and Sign out (登出) stay on the right, in that order, on every page: the right side is identical everywhere (added December 3, 2026, ARTSV-30; Sign out used to appear only on settings pages). The current area carries `aria-current="page"`: Files on All, Trash and Linked folders; Home on Activity, Overview and Storage (section 9).
+- **One order everywhere (UXR-022).** Review, Home, Files, Trash, Linked folders and every settings page show, left to right: the Artifact Server mark, a divider, the project selector (on settings, only where a project is the subject; see below), then the areas Home (首頁, `/review/dashboard`), Files (檔案, `/review/files`, only when the installation offers the file overview), Review (審閱) and Projects (專案). Language, palette, theme, Settings (設定) and Sign out (登出) stay on the right, in that order, on every page: the right side is identical everywhere (added December 3, 2026, ARTSV-30; Sign out used to appear only on settings pages). The current area carries `aria-current="page"`: Files on All, Trash and Linked folders; Home on Activity, Overview and Storage (section 9).
 - **Project only in the top bar.** Home and Files have no in-page project choice; their content follows the top bar. Review keeps its picker (with create) in the same place. Pages that read every project at once (Home, Files, Trash) offer All projects (所有專案); Linked folders and settings list active projects only. The choice rides in the `project` query parameter, and the Home, Files and Review links carry it, so moving between them keeps the project and existing deep links keep working.
 - **Projects tab.** Projects opens the projects page (`/review/projects`, ARTSV-18.5, PST-004) in the selected project and is marked current there; Settings is not marked on it. The settings list of active and archived projects (`/review/settings/projects`, ADM-002) stays one Settings tab away and belongs to Settings, which is marked current there. Settings itself opens its first tab, the settings projects list, unless Review names the selected project's settings page (revised December 3, 2026, ARTSV-18.5 PM decision; before then Projects opened the settings list and Settings opened MCP).
 - **Unknown project.** A deep link to a project that does not exist keeps that value in the selector (shown as Unknown project) and shows the page's not-found state, never another project's data; choosing All projects or another project recovers.
@@ -491,7 +491,6 @@ Added December 3, 2026 (Backlog ARTSV-33). Reading used to be a dark stage with 
     depends_on: [UXR-012, UXR-014, UXR-015, UXR-023]
 ```
 
-
 ## 16. Review states
 
 <a id="review-states"></a>
@@ -520,7 +519,66 @@ Added December 3, 2026 (Backlog ARTSV-34.2, web UI consistency audit items UI-01
     depends_on: [UXR-016, UXR-023]
 ```
 
-## 18. Artifact unavailable page
+## 17. Screen states
+
+<a id="screen-states"></a>
+
+Added December 3, 2026 (Backlog ARTSV-34.5, web UI consistency audit UI-02, UI-15 to UI-21). The audit found loading, empty, error and confirmation each drawn two to four ways, and the API keys screen showing a failed load and "No managed API keys" at once. Settings now use one set of state components (`apps/web/src/components/product.tsx`); Files, Trash and Review adopt it next.
+
+- **One card per state.** Loading, empty, error and forbidden are the same left-aligned card from the component standard (section 14): a 14.5-pixel title, one sentence, an optional action. Loading carries the top bar's Artifact Server mark, not a letter tile (ARTSV-34 decision 9). The card announces itself: loading as a busy status, an error as an alert.
+- **Exactly one state.** A screen shows one of loading, error, empty or its data. A failed load is an error with Try again (再試一次), never an empty list and never next to one; loading shows only before the first answer. A 403 reads as a permission state, not as a failure or as empty data.
+- **Confirm only what cannot be undone.** Rotating or revoking an API key (rotation ends the old key at once), deactivating a member and making public links private ask in a centered dialog with Cancel (取消) and the action on the right, the action in the danger look when it removes access. Archiving and unarchiving a project act at once and show a notice at the bottom with Undo (復原), which reverses them (ARTSV-34 decision 5).
+- **Form dialogs** (new project, issue API key, admit member) end with Cancel and the primary action on the right; a failed submission keeps the dialog open with what was entered and the error above the fields.
+- **One list shape.** Projects, members and API keys are tables with the same header and rows (ARTSV-34 decision 6). Row actions are 28-pixel line buttons; one that removes access uses the danger text colour.
+- **One primary per screen.** A bulk action such as Make N private appears only while something is selected, never as a standing disabled primary.
+- **No eyebrows.** Section titles carry no label above or below them; what such a label said now lives in the description or is gone.
+
+```yaml
+  - id: UXR-032
+    kind: behavior
+    behavior: Settings screens draw loading, empty, error and forbidden as one shared card and show exactly one of them, a failed load never appearing as or beside an empty list; actions that cannot be undone confirm in a centered dialog with Cancel, reversible ones act at once with an Undo notice, and form dialogs keep Cancel and the entered values on failure.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: screen-states}
+    acceptance:
+      behavior: {id: UXR-032-B, description: "With the API key list failing, API keys shows one error card with Try again and no empty state, and Try again after the failure clears shows the keys as a table; rotating and revoking each ask in a centered dialog whose Cancel leaves the key active and unrotated, while confirming rotation shows the new secret and marks the old key Revoked and confirming revocation marks the key Revoked; archiving a project asks nothing and its Undo notice unarchives it."}
+      failure: {id: UXR-032-F, description: "With members and public links failing to load, each screen shows only its error card, never an empty table or No public links; a refused member admission keeps the dialog open with the entered name and shows the error; Make N private is absent until a public link is selected."}
+    deployments: [local]
+    status: verified
+    depends_on: [UXR-029, ADM-002, ADM-003, ADM-004, ADM-005, ADM-006]
+```
+
+## 18. Files, Trash and Linked folders
+
+<a id="files-trash-linked"></a>
+
+Added December 3, 2026 (Backlog ARTSV-34.3, web UI consistency audit batch B2: UI-04, UI-08, UI-14, UI-15, UI-19, UI-20, UI-28, UI-35, UI-36, UI-38, UI-43). Files, Trash, Linked folders and the projects page adopt the screen states of section 17, and their lists follow the same quiet rules as the settings tables.
+
+- **An empty project is not a filter miss (UI-04).** Choosing a project scopes the list; it is not a filter. A project with no files reads 還沒有檔案 (No files yet) and offers no Clear filters. Clear filters (清除篩選) appears only while a folder, kind, tag, linked state, date, search or Archived only narrows the list, and clearing keeps the project, the sort and whether archived files show.
+- **Loading shows no numbers (UI-08).** While the file list loads, the All tab shows no count, so nothing reads as zero files.
+- **One state at a time (UI-19, UI-20).** Files, Trash, Linked folders (its list of folders and the chosen folder's file list) and the projects page draw loading, empty and error as the shared cards of section 17. A failed read is one error card with Try again (再試一次), never an empty state beside it; a refresh that fails after a linked folder's file list is shown keeps the list and says why.
+- **The sort names its direction (UI-35).** The sort menu lists each order both ways, for example 最近更新：新到舊 (Last updated, newest first) or 名稱：A 到 Z (Name, A to Z). There is no separate Ascending or Descending button.
+- **Dates in the interface language (UI-36).** The two date filters are typed as YYYY-MM-DD with the placeholder 年-月-日 (YYYY-MM-DD in English) beside a calendar button that opens the browser's picker. The browser's own date field, which formats by the browser's locale (mm/dd/yyyy in an English browser), is never shown.
+- **Quiet rows (UI-43).** A file that is not linked shows a dash in the Linked column, named Not linked (沒有連結) for assistive technology, instead of repeating the words on every row. File names underline only on hover or focus. Table times are absolute and show the full date and time on hover (ARTSV-34 decision 3), in Files and in Trash.
+- **Who trashed it (UI-28).** Trash's Trashed by (操作者) column shows a display name: the reader's own, a registered agent's, or, for an administrator, any member's. A principal the reader cannot name reads 未知成員 (Unknown member); a raw principal ID is never shown. Naming every principal for every reader needs the trash API to return the actor's display name; until then a member who is not an administrator sees other members as Unknown member.
+- **Purge looks dangerous.** Purge (永久刪除) cannot be undone, so its typed confirmation ends with the danger button.
+- **Linked folders uses the shared controls (UI-14, UI-15).** The Pending / All / Skipped choice is the shared segmented control (section 14). Link a folder (連結資料夾) is the page's one filled button; Capture all pending is a line button and Capture N selected appears only once something is selected.
+- **Location reads like its neighbours (UI-38).** In version info's Details, the Location section has the same header and inset as Artifact, Version and the other sections.
+
+```yaml
+  - id: UXR-034
+    kind: behavior
+    behavior: Files, Trash and Linked folders show one shared loading, empty or error card at a time, an empty project reads as no files rather than a filter miss, loading shows no counts, the sort names its direction, date filters read in the interface language, rows stay quiet, Trash names who trashed an item, Linked folders uses the shared segmented control and one filled button, and the Details Location section keeps the section inset.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: files-trash-linked}
+    acceptance:
+      behavior: {id: UXR-034-B, description: "In Traditional Chinese an empty project's Files reads 還沒有檔案 with no Clear filters; while the list loads the All tab shows no count; the sort menu offers 最近更新：新到舊 and 名稱：A 到 Z / Z 到 A with no Descending button; the date filter shows 年-月-日 and no browser date field; an unlinked row shows a dash named 沒有連結, the name underlines only on hover and the time names the full instant on hover; Trash shows the reader's display name for an item they trashed and 未知成員 for an unknown principal, never the ID; Purge confirms with the danger button; Linked folders' filter is the shared segmented control, Link a folder is the only filled button and Capture N selected appears only after a selection; the Location section's heading has the same inset as the Artifact section's."}
+      failure: {id: UXR-034-F, description: "With the file list, the trash list, the linked folder list and one linked folder's file list each failing, the screen shows exactly one error card with Try again and no empty state, the All tab shows no count, and Try again after the failure clears shows the data or the empty state; at 390 pixels Files, Trash and Linked folders do not scroll sideways in either theme."}
+    deployments: [local]
+    status: verified
+    depends_on: [UXR-029, UXR-032, FOV-004, LFD-004]
+```
+
+## 19. Artifact unavailable page
 
 <a id="unavailable-page"></a>
 

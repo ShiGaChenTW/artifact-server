@@ -95,10 +95,11 @@ import {ReviewInfoPanel} from "./review-info-panel.tsx";
 import {readReviewTheme, type ReviewTheme} from "./review-theme.ts";
 import {ReviewProjectPicker} from "./review-project-picker.tsx";
 import {
-  isDashboardPath, isFilesPath, isLinkedFoldersPath, isSettingsPath, isTrashPath,
+  isDashboardPath, isFilesPath, isLinkedFoldersPath, isProjectsPagePath, isSettingsPath, isTrashPath,
 } from "./review-routes.ts";
 import {FilesPage} from "./review-files.tsx";
 import {MoveToTrashButton, TrashPage, useTrashUndo} from "./review-trash.tsx";
+import {isArchivedArtifact, ReviewArchiveBanner} from "./review-archive-banner.tsx";
 import {ReviewSettings} from "./review-settings.tsx";
 import {AgentLogos, ReviewShareControl} from "./review-share.tsx";
 import {useWebmcp, type WebmcpBindings} from "./webmcp.tsx";
@@ -106,6 +107,11 @@ import {useWebmcp, type WebmcpBindings} from "./webmcp.tsx";
 // The linked-folders page loads only when someone opens it.
 const LinkedFoldersPage = lazy(async () => ({
   default: (await import("./linked-folders-page.tsx")).LinkedFoldersPage,
+}));
+
+// The projects page (ARTSV-18.5) loads only when someone opens it.
+const ProjectsPage = lazy(async () => ({
+  default: (await import("./projects-page.tsx")).ProjectsPage,
 }));
 
 // The dashboard and its chart library load only when someone opens it.
@@ -577,6 +583,19 @@ export function ReviewApp() {
     );
   }
 
+  if (isProjectsPagePath(window.location.pathname)) {
+    return (
+      <Suspense fallback={null}>
+        <ProjectsPage
+          onThemeChange={() => setTheme((current) => current === "moon" ? "dawn" : "moon")}
+          projects={projects}
+          session={session}
+          theme={theme}
+        />
+      </Suspense>
+    );
+  }
+
   if (isSettingsPath(window.location.pathname)) {
     return (
       <ReviewSettings
@@ -662,10 +681,20 @@ function ArtifactReview({
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
+  // An archived file reads only (ARV-008): no Annotate, comment, rename,
+  // move, tag, description or Send to Agent until someone unarchives it.
+  // Without the archive capability no archive interface appears at all.
+  const archivedArtifact = session.capabilities.archive
+    && details !== null
+    && details.artifact.id === selectedArtifactId
+    && isArchivedArtifact(details.artifact)
+    ? details.artifact
+    : null;
+  const archived = archivedArtifact !== null;
   const storedReviewMode = useReviewMode();
-  const reviewMode = useMemo(() => phone
+  const reviewMode = useMemo(() => phone || archived
     ? {annotate: false, change: (): void => undefined, mode: "reading" as const}
-    : storedReviewMode, [phone, storedReviewMode]);
+    : storedReviewMode, [archived, phone, storedReviewMode]);
   const commentsWidth = useStoredWidth(commentsWidthKey, commentsWidthBounds);
   const [boardZoomRequest, setBoardZoomRequest] = useState<{readonly id: number; readonly delta: number} | null>(null);
   const receiveBoardZoom = useCallback((delta: number) => setBoardZoomRequest((current) => ({id: (current?.id ?? 0) + 1, delta})), []);
@@ -1107,6 +1136,26 @@ function ArtifactReview({
     };
   }, [details, projectId, selectedArtifactId, selectedVersionId]);
 
+  // Review records that a person saw a version once it shows it, in Reading
+  // or Annotate (PST-001, archive-spec.md section 8.2). Catalog loads, hovers
+  // and version lists never set the shown version, so they record nothing.
+  // Only a browser session's own person is recorded; one request per version
+  // per page, and the server keeps one record per version and person anyway.
+  const viewRecordable = session.authenticationMethod === "session"
+    && session.principal.kind === "human"
+    && session.principal.authorizedByPrincipalId === null;
+  const recordedViewsRef = useRef(new Set<string>());
+  useEffect(() => {
+    if (!viewRecordable || selectedVersion === null) return;
+    const {artifactId, id, projectId: versionProjectId} = selectedVersion.version;
+    if (recordedViewsRef.current.has(id)) return;
+    recordedViewsRef.current.add(id);
+    api.recordVersionView(versionProjectId, artifactId, id).catch(() => {
+      // A failed record may try again the next time the version shows.
+      recordedViewsRef.current.delete(id);
+    });
+  }, [selectedVersion, viewRecordable]);
+
   useEffect(() => {
     const href = reviewHref({
       artifactId: selectedArtifactId,
@@ -1172,6 +1221,7 @@ function ArtifactReview({
   };
 
   const canComment = selectedProject?.archivedAt === null
+    && !archived
     && (
       (
         session.principal.kind === "human"
@@ -1190,6 +1240,8 @@ function ArtifactReview({
     )
     || session.principal.capabilities.includes("artifact:manage:any")
   );
+  // Trash stays offered on an archived file (archive-spec.md section 4.3, Q1).
+  const canEditArtifact = canManageArtifacts && !archived;
   const canDeleteAnyComment = (
     session.principal.kind === "human"
     && session.principal.authorizedByPrincipalId === null
@@ -1841,7 +1893,7 @@ function ArtifactReview({
             </button>
           ) : null}
           <span className="as-titlebar__grow" />
-          {phone ? (
+          {archived ? null : phone ? (
             <p className="m-0 text-[13px] text-[var(--color-muted)]" role="note">{reviewAppText.focus.annotateOnDesktop}</p>
           ) : (
           <div aria-label={reviewAppText.focus.modeGroup} className="as-segmented" role="group">
@@ -1889,15 +1941,17 @@ function ArtifactReview({
             <span className="as-bar-button__count">{openCommentCount}</span>
             <kbd aria-hidden="true">C</kbd>
           </button>
-          <button
-            className="as-bar-button as-bar-button--accent"
-            disabled={selectedVersion === null}
-            onClick={sendToAgent}
-            type="button"
-          >
-            <HugeiconsIcon aria-hidden="true" icon={ArrowRight02Icon} strokeWidth={1.6} />
-            {readerText.title.sendToAgent}
-          </button>
+          {archived ? null : (
+            <button
+              className="as-bar-button as-bar-button--accent"
+              disabled={selectedVersion === null}
+              onClick={sendToAgent}
+              type="button"
+            >
+              <HugeiconsIcon aria-hidden="true" icon={ArrowRight02Icon} strokeWidth={1.6} />
+              {readerText.title.sendToAgent}
+            </button>
+          )}
           <Popover.Root>
             <Popover.Trigger
               render={(
@@ -2188,7 +2242,7 @@ function ArtifactReview({
                   inert={focusControlsCollapsed}
                   role="toolbar"
                 >
-                  {phone ? null : <button
+                  {phone || archived ? null : <button
                     aria-pressed={reviewMode.annotate}
                     className="as-button as-focus-controls__button"
                     data-active={reviewMode.annotate}
@@ -2291,7 +2345,7 @@ function ArtifactReview({
                   <ReviewCommentsInspector
                     boardMode={reviewMode.annotate}
                     composing={reviewMode.annotate}
-                    onRequestAnnotate={phone ? undefined : () => reviewMode.change("annotate")}
+                    onRequestAnnotate={phone || archived ? undefined : () => reviewMode.change("annotate")}
                     onBoardStats={setBoardStats}
                     onBoardPeople={setBoardPeople}
                     canComment={canComment}
@@ -2308,6 +2362,16 @@ function ArtifactReview({
               </aside>
             </>
           ) : null}
+          {archivedArtifact === null ? null : (
+            <ReviewArchiveBanner
+              artifact={archivedArtifact}
+              canUnarchive={canManageArtifacts}
+              key={archivedArtifact.archive.archiveGroupId}
+              onUnarchived={(artifact) => updateArtifactRecord({
+                ...archivedArtifact, ...artifact, archive: artifact.archive ?? null,
+              })}
+            />
+          )}
           <div className="as-preview-panel__body" data-preview-kind={previewKind}>
             {/* Reading and Annotate share one board (ARTSV-33): the grid, the
                 document sheet, widths, zoom, pan and the outline card. Only
@@ -2430,7 +2494,7 @@ function ArtifactReview({
                   <ReviewCommentsInspector
                     boardMode={reviewMode.annotate}
                     composing={reviewMode.annotate}
-                    onRequestAnnotate={phone ? undefined : () => reviewMode.change("annotate")}
+                    onRequestAnnotate={phone || archived ? undefined : () => reviewMode.change("annotate")}
                     onBoardStats={setBoardStats}
                     onBoardPeople={setBoardPeople}
                     canComment={canComment}
@@ -2489,6 +2553,7 @@ function ArtifactReview({
                     <InlineState description={reviewAppText.inspector.nothingDescription} title={reviewAppText.inspector.nothingTitle} />
                   ) : inspectorTab === "details" ? (
                     <DetailsInspector
+                      archived={archived}
                       canManage={canManageArtifacts}
                       details={details}
                       linkedArtifacts={session.capabilities.linkedArtifacts}
@@ -2497,7 +2562,7 @@ function ArtifactReview({
                         <ArtifactFolderLocation artifact={details.artifact}
                           key={`${details.artifact.id}:${details.artifact.folderId ?? "root"}:${folderChanges}`}
                           projectName={selectedProject?.name ?? folderText.root}>
-                          {canManageArtifacts ? (
+                          {canEditArtifact ? (
                             <>
                               <button className="as-button" type="button" onClick={() =>
                                 setFolderDialog({kind: "move", subject: {kind: "artifact", record: details.artifact}})}>
@@ -2525,7 +2590,7 @@ function ArtifactReview({
                     />
                   ) : inspectorTab === "versions" ? (
                     <VersionsInspector
-                      canManage={canManageArtifacts}
+                      canManage={canEditArtifact}
                       comparisonLoading={comparisonLoading}
                       currentVersionId={details.artifact.currentVersionId}
                       onCompare={compareVersions}
@@ -2587,7 +2652,7 @@ function ArtifactReview({
                 ) : (
                   <ReviewInfoPanel
                     artifact={details.artifact}
-                    canManage={canManageArtifacts}
+                    canManage={canEditArtifact}
                     currentVersionNumber={details.current.version.number}
                     key={details.artifact.id}
                     onArtifactChanged={updateArtifactRecord}
@@ -2614,8 +2679,8 @@ function ArtifactReview({
                     openDrawer("version");
                     setInspectorTab("versions");
                   }},
-                  ...(phone ? [] : [{label: refinementText.palette.annotate, shortcut: "Esc", run: () => reviewMode.change("annotate")}]),
-                  {label: refinementText.palette.send, run: sendToAgent},
+                  ...(phone || archived ? [] : [{label: refinementText.palette.annotate, shortcut: "Esc", run: () => reviewMode.change("annotate")}]),
+                  ...(archived ? [] : [{label: refinementText.palette.send, run: sendToAgent}]),
                   {label: refinementText.palette.compare, run: () => {
                     exitFocusMode();
                     openDrawer("version");
@@ -2780,6 +2845,7 @@ function CurrentFolderActions({folder, onAction}: {
 }
 
 function DetailsInspector({
+  archived,
   canManage,
   details,
   linkedArtifacts,
@@ -2791,6 +2857,8 @@ function DetailsInspector({
   trashAvailable,
   version,
 }: {
+  /** An archived file shows its tags and source without changing them (ARV-008). */
+  readonly archived: boolean;
   readonly canManage: boolean;
   readonly details: ArtifactDetails;
   readonly linkedArtifacts: boolean;
@@ -2827,6 +2895,7 @@ function DetailsInspector({
       </InspectorSection>
       <TagsInspector
         artifact={details.artifact}
+        editable={!archived}
         key={details.artifact.id}
         onChange={onTagsChange}
       />
@@ -2838,7 +2907,7 @@ function DetailsInspector({
             <p className="as-inspector-empty">{linkedDriftDescription}</p>
           )}
           <div className="as-inspector-actions">
-            {canManage && details.sourceBinding.status !== "in-sync" ? (
+            {canManage && !archived && details.sourceBinding.status !== "in-sync" ? (
               <button className="as-button as-button--primary" onClick={() => void onCapture()} type="button">
                 {reviewAppText.details.captureCurrent}
               </button>
@@ -2864,9 +2933,11 @@ function DetailsInspector({
 
 function TagsInspector({
   artifact,
+  editable,
   onChange,
 }: {
   readonly artifact: ArtifactDetails["artifact"];
+  readonly editable: boolean;
   readonly onChange: (tags: readonly string[]) => Promise<void>;
 }) {
   const [editing, setEditing] = useState(false);
@@ -2900,7 +2971,7 @@ function TagsInspector({
 
   return (
     <InspectorSection
-      action={editing ? null : (
+      action={editing || !editable ? null : (
         <button
           className="as-inspector-section__action"
           onClick={() => setEditing(true)}

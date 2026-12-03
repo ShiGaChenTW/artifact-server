@@ -1,7 +1,14 @@
 import {useEffect, useState} from "react";
 
 import { api, type InstallationMember } from "@/api/client";
-import { ErrorPanel, PageHeader, StatePanel, StatusBadge } from "@/components/product";
+import {
+  ConfirmDialog,
+  ErrorState,
+  LoadingState,
+  PageHeader,
+  resolveListState,
+  StatusBadge,
+} from "@/components/product";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,27 +23,29 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { settingsText } from "@/i18n/messages/settings";
-import { formatTimestamp } from "@/lib/presentation";
+import { errorMessage, formatTimestamp } from "@/lib/presentation";
 
 /** Administrator-only installation member lifecycle surface. */
 export function MembersScreen() {
   const [members, setMembers] = useState<readonly InstallationMember[]>([]);
-  const [error, setError] = useState<Error | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<Error | null>(null);
+  const [actionError, setActionError] = useState<Error | null>(null);
+  const [admitError, setAdmitError] = useState<Error | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [pending, setPending] = useState(false);
+  const [admitOpen, setAdmitOpen] = useState(false);
+  const [deactivating, setDeactivating] = useState<InstallationMember | null>(null);
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"administrator" | "member">("member");
 
   const load = async () => {
-    setLoading(true);
-    setError(null);
+    setLoadError(null);
     try {
       setMembers(await api.members());
+      setLoaded(true);
     } catch (caught) {
-      setError(caught instanceof Error ? caught : new Error(settingsText.members.listFailed));
-    } finally {
-      setLoading(false);
+      setLoadError(caught instanceof Error ? caught : new Error(settingsText.members.listFailed));
     }
   };
 
@@ -44,17 +53,24 @@ export function MembersScreen() {
     void load();
   }, []);
 
+  const resetAdmitForm = () => {
+    setDisplayName("");
+    setEmail("");
+    setRole("member");
+    setAdmitError(null);
+  };
+
   const admit = async () => {
     setPending(true);
-    setError(null);
+    setAdmitError(null);
     try {
       await api.admitMember(displayName, email, role);
-      setDisplayName("");
-      setEmail("");
-      setRole("member");
+      resetAdmitForm();
+      setAdmitOpen(false);
       await load();
     } catch (caught) {
-      setError(caught instanceof Error ? caught : new Error(settingsText.members.admitFailed));
+      // The dialog keeps what was entered so the admission can be retried.
+      setAdmitError(caught instanceof Error ? caught : new Error(settingsText.members.admitFailed));
     } finally {
       setPending(false);
     }
@@ -62,22 +78,33 @@ export function MembersScreen() {
 
   const deactivate = async (memberId: string) => {
     setPending(true);
-    setError(null);
+    setActionError(null);
     try {
       await api.deactivateMember(memberId);
+      setDeactivating(null);
       await load();
     } catch (caught) {
-      setError(caught instanceof Error ? caught : new Error(settingsText.members.deactivateFailed));
+      setDeactivating(null);
+      setActionError(caught instanceof Error ? caught : new Error(settingsText.members.deactivateFailed));
     } finally {
       setPending(false);
     }
   };
 
+  const state = resolveListState({error: loadError, itemCount: members.length, loaded});
+
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
         actions={(
-          <Dialog>
+          <Dialog
+            onOpenChange={(open) => {
+              if (pending) return;
+              setAdmitOpen(open);
+              if (!open) resetAdmitForm();
+            }}
+            open={admitOpen}
+          >
             <DialogTrigger render={<Button type="button" />}>{settingsText.members.admitMember}</DialogTrigger>
             <DialogContent>
               <DialogHeader>
@@ -86,6 +113,9 @@ export function MembersScreen() {
                   {settingsText.members.admitDescription}
                 </DialogDescription>
               </DialogHeader>
+              {admitError === null ? null : (
+                <p className="text-sm text-destructive" role="alert">{errorMessage(admitError)}</p>
+              )}
               <div className="grid gap-4">
                 <div className="grid gap-2">
                   <Label htmlFor="member-name">{settingsText.members.displayName}</Label>
@@ -126,6 +156,9 @@ export function MembersScreen() {
                 </div>
               </div>
               <DialogFooter>
+                <Button disabled={pending} onClick={() => { setAdmitOpen(false); resetAdmitForm(); }} type="button" variant="outline">
+                  {settingsText.members.cancel}
+                </Button>
                 <Button
                   disabled={pending || displayName.trim() === "" || email.trim() === ""}
                   onClick={() => void admit()}
@@ -138,21 +171,22 @@ export function MembersScreen() {
           </Dialog>
         )}
         description={settingsText.members.description}
-        eyebrow={settingsText.members.eyebrow}
         title={settingsText.members.title}
       />
 
-      {error === null ? null : <ErrorPanel error={error} onRetry={() => void load()} />}
-      {loading && members.length === 0
+      {actionError === null || state === "error" ? null : <ErrorState error={actionError} />}
+      {state === "loading"
         ? (
-          <StatePanel
+          <LoadingState
             description={settingsText.members.loadingDescription}
             title={settingsText.members.loadingTitle}
           />
         )
-        : (
+        : state === "error" && loadError !== null
+          ? <ErrorState error={loadError} onRetry={() => void load()} />
+          : (
           <div className="overflow-x-auto">
-            <table className="as-stack-table w-full min-w-3xl text-left text-sm">
+            <table aria-label={settingsText.members.tableLabel} className="as-stack-table w-full min-w-3xl text-left text-sm">
               <thead className="border-b text-sm text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3 font-medium">{settingsText.members.columnMember}</th>
@@ -182,31 +216,16 @@ export function MembersScreen() {
                       {member.status === "inactive"
                         ? null
                         : (
-                          <Dialog>
-                            <DialogTrigger
-                              render={<Button size="xs" type="button" variant="ghost" />}
-                            >
-                              {settingsText.members.deactivate}
-                            </DialogTrigger>
-                            <DialogContent>
-                              <DialogHeader>
-                                <DialogTitle>{settingsText.members.deactivateTitle}</DialogTitle>
-                                <DialogDescription>
-                                  {settingsText.members.deactivateDescription(member.displayName)}
-                                </DialogDescription>
-                              </DialogHeader>
-                              <DialogFooter>
-                                <Button
-                                  disabled={pending}
-                                  onClick={() => void deactivate(member.id)}
-                                  type="button"
-                                  variant="destructive"
-                                >
-                                  {pending ? settingsText.members.deactivating : settingsText.members.deactivateMember}
-                                </Button>
-                              </DialogFooter>
-                            </DialogContent>
-                          </Dialog>
+                          <Button
+                            className="text-[var(--color-bad)] hover:text-[var(--color-bad)]"
+                            disabled={pending}
+                            onClick={() => setDeactivating(member)}
+                            size="xs"
+                            type="button"
+                            variant="outline"
+                          >
+                            {settingsText.members.deactivate}
+                          </Button>
                         )}
                     </td>
                   </tr>
@@ -215,6 +234,17 @@ export function MembersScreen() {
             </table>
           </div>
         )}
+
+      <ConfirmDialog
+        confirmLabel={settingsText.members.deactivateMember}
+        description={deactivating === null ? "" : settingsText.members.deactivateDescription(deactivating.displayName)}
+        onConfirm={() => { if (deactivating !== null) void deactivate(deactivating.id); }}
+        onOpenChange={(open) => { if (!open) setDeactivating(null); }}
+        open={deactivating !== null}
+        pending={pending}
+        pendingLabel={settingsText.members.deactivating}
+        title={settingsText.members.deactivateTitle}
+      />
     </div>
   );
 }

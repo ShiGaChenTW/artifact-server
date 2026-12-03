@@ -3,7 +3,7 @@ import {useCallback, useEffect, useMemo, useState} from "react";
 import {
   api, type CaptureResult, type FolderLink, type InventoryEntry, type Project, type RelinkSuggestion, type Session,
 } from "@/api/client";
-import {ErrorPanel, StatePanel} from "@/components/product";
+import {EmptyState, ErrorState, LoadingState, resolveListState} from "@/components/product";
 import {Button} from "@/components/ui/button";
 import {Checkbox} from "@/components/ui/checkbox";
 import {
@@ -11,7 +11,6 @@ import {
 } from "@/components/ui/dialog";
 import {Input} from "@/components/ui/input";
 import {Label} from "@/components/ui/label";
-import {ToggleGroup, ToggleGroupItem} from "@/components/ui/toggle-group";
 import {linkedFolderText as text} from "@/i18n/messages/linked-folders";
 import {displayError, formatBytes, formatRelativeTime} from "@/lib/presentation";
 import {HomeHead, readHomeScope, writeHomeScope} from "../home/home-head.tsx";
@@ -71,6 +70,8 @@ export function LinkedFoldersPage({
   useEffect(() => writeHomeScope(scope), [scope, selection]);
 
   const selectedLink = links?.find((link) => link.id === selection.linkId) ?? links?.[0] ?? null;
+  // One state at a time: a failed refresh never sits beside the list or an empty state.
+  const listState = resolveListState({error, itemCount: links?.length ?? 0, loaded: links !== null});
 
   return (
     <div className="as-page">
@@ -112,15 +113,12 @@ export function LinkedFoldersPage({
             />
           )}
         </div>
-        {projectId === null ? <StatePanel description={text.noProjectDescription} title={text.noProjectTitle} /> : null}
-        {error === null ? null : <ErrorPanel error={error} onRetry={() => setAttempt((value) => value + 1)} />}
-        {links === null && error === null && projectId !== null
-          ? <p className="text-sm text-muted-foreground" role="status">{text.loading}</p>
+        {projectId === null ? <EmptyState description={text.noProjectDescription} title={text.noProjectTitle} />
+          : listState === "error" && error !== null ? <ErrorState error={error} onRetry={() => setAttempt((value) => value + 1)} />
+          : listState === "loading" ? <LoadingState description={text.loading} />
+          : listState === "empty" ? <EmptyState description={text.emptyDescription} title={text.emptyTitle} />
           : null}
-        {links !== null && links.length === 0
-          ? <StatePanel description={text.emptyDescription} title={text.emptyTitle} />
-          : null}
-        {links !== null && links.length > 0 ? (
+        {projectId !== null && listState === "ready" && links !== null ? (
           <div className="mt-5 grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
             <ul aria-label={text.title} className="as-linked-list min-w-0 lg:col-span-4">
               {links.map((link) => (
@@ -337,6 +335,8 @@ function InventoryPanel({link, onChanged}: {
   const [suggestions, setSuggestions] = useState<readonly RelinkSuggestion[]>([]);
   const [capturing, setCapturing] = useState(false);
   const [error, setError] = useState<Error | null>(null);
+  // A failed first read of the file list is a state of its own, with a retry.
+  const [loadError, setLoadError] = useState<Error | null>(null);
   const scanStamp = link.lastScanCompletedAt;
 
   const load = useCallback(async (after: string | null) => {
@@ -345,8 +345,11 @@ function InventoryPanel({link, onChanged}: {
       setEntries((current) => after === null || current === null ? page.entries : [...current, ...page.entries]);
       setCursor(page.nextCursor);
       setError(null);
+      setLoadError(null);
     } catch (caught) {
-      setError(caught instanceof Error ? caught : new Error(String(caught)));
+      const failure = caught instanceof Error ? caught : new Error(String(caught));
+      if (after === null) setLoadError(failure);
+      else setError(failure);
     }
   }, [filter, link.id]);
 
@@ -390,30 +393,33 @@ function InventoryPanel({link, onChanged}: {
     }
   };
 
+  // A refresh that fails after the list is shown keeps the list and says why.
+  const inlineError = error ?? (entries === null ? null : loadError);
+
   return (
     <section aria-labelledby="linked-folder-inventory" className="as-linked-inventory grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-heading text-base font-semibold" id="linked-folder-inventory">
           {text.inventoryOf(baseName(link.path))}
         </h2>
-        <ToggleGroup
-          aria-label={text.filterLabel}
-          onValueChange={(values) => {
-            const chosen = inventoryFilters.find((option) => values.includes(option));
-            if (chosen !== undefined) {
-              setFilter(chosen);
-              setSelected(new Set());
-            }
-          }}
-          size="sm"
-          spacing={0}
-          value={[filter]}
-          variant="outline"
-        >
+        {/* The shared segmented control, like every other choice of view (UI-14). */}
+        <div aria-label={text.filterLabel} className="as-segmented" role="group">
           {inventoryFilters.map((option) => (
-            <ToggleGroupItem key={option} value={option}>{text.filters[option]}</ToggleGroupItem>
+            <button
+              aria-pressed={filter === option}
+              className="as-bar-button"
+              key={option}
+              onClick={() => {
+                if (option === filter) return;
+                setFilter(option);
+                setSelected(new Set());
+              }}
+              type="button"
+            >
+              {text.filters[option]}
+            </button>
           ))}
-        </ToggleGroup>
+        </div>
       </div>
       {suggestions.length === 0 ? null : (
         <div className="as-linked-note grid gap-2">
@@ -426,12 +432,15 @@ function InventoryPanel({link, onChanged}: {
           ))}
         </div>
       )}
+      {/* Link a folder is the page's one filled button (UI-15); capture actions are outlined,
+          and capturing a selection appears only once something is selected. */}
       <div className="flex flex-wrap gap-2">
         <Button
           disabled={capturing || link.inTrash || link.pendingCount === 0}
           onClick={() => void capture("all")}
           size="sm"
           type="button"
+          variant="outline"
         >
           {capturing ? text.capturing : text.captureAll}
         </Button>
@@ -441,7 +450,7 @@ function InventoryPanel({link, onChanged}: {
           </Button>
         )}
       </div>
-      {error === null ? null : <p className="text-sm text-destructive" role="alert">{displayError(error)}</p>}
+      {inlineError === null ? null : <p className="text-sm text-destructive" role="alert">{displayError(inlineError)}</p>}
       {results.length === 0 ? null : (
         <div aria-live="polite" className="as-linked-note grid gap-1 text-sm">
           <h3 className="font-semibold">{text.resultsTitle}</h3>
@@ -458,11 +467,12 @@ function InventoryPanel({link, onChanged}: {
           </ul>
         </div>
       )}
-      {entries === null ? <p className="text-sm text-muted-foreground" role="status">{text.loading}</p> : null}
+      {entries === null && loadError !== null ? <ErrorState error={loadError} onRetry={() => void load(null)} /> : null}
+      {entries === null && loadError === null ? <LoadingState description={text.loading} /> : null}
       {entries !== null && entries.length === 0 ? (
         filter === "pending"
-          ? <StatePanel description={text.noPendingDescription} title={text.noPendingTitle} />
-          : <StatePanel description={text.noEntriesDescription} title={text.noEntriesTitle} />
+          ? <EmptyState description={text.noPendingDescription} title={text.noPendingTitle} />
+          : <EmptyState description={text.noEntriesDescription} title={text.noEntriesTitle} />
       ) : null}
       {entries !== null && entries.length > 0 ? (
         <div className="as-page-table relative min-w-0 overflow-x-auto">

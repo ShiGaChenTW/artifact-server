@@ -9,7 +9,17 @@ import {CreateBucketCommand, S3Client} from "@aws-sdk/client-s3";
 import {afterAll, beforeAll, describe, expect, test} from "vitest";
 import {z} from "zod";
 
+import {
+  assertHelmRunId,
+  helmStateDirectory,
+  withHelmClusterLock,
+} from "../support/helm-cluster-lock.ts";
+
 const repositoryRoot = path.resolve(import.meta.dirname, "../..");
+const runId = assertHelmRunId(requiredEnvironment("ARTIFACT_SERVER_HELM_RUN_ID"));
+// Each run talks only to its own kind cluster through a private kubeconfig, so
+// `kind create cluster` in another worktree cannot switch this run's context.
+const kubeconfig = requiredEnvironment("ARTIFACT_SERVER_HELM_KUBECONFIG");
 const chartPath = requiredEnvironment("ARTIFACT_SERVER_HELM_CHART");
 const clusterName = requiredEnvironment("ARTIFACT_SERVER_HELM_CLUSTER_NAME");
 const image = requiredEnvironment("ARTIFACT_SERVER_HELM_IMAGE");
@@ -38,9 +48,9 @@ const postgresPassword = "artifactserver-helm-integration-only";
 const postgresDatabase = "artifactserver";
 const minioAccessKey = "artifactserver";
 const minioSecretKey = "artifactserver-helm-minio-integration-only";
-const namespace = "artifact-server";
-const release = "artifact-server";
-const secretName = "artifact-server-runtime";
+const namespace = `artifact-server-${runId}`;
+const release = `artifact-server-${runId}`;
+const secretName = `artifact-server-runtime-${runId}`;
 const applicationOrigin = "https://artifacts.example.test";
 const contentDomain = "content.example.net";
 const bucket = `artifact-server-helm-${randomUUID()}`;
@@ -169,13 +179,20 @@ let s3Client: S3Client;
 beforeAll(async () => {
   fixtureDirectory = await mkdtemp(path.join(tmpdir(), "artifact-server-helm-"));
   const clusterStartedAt = performance.now();
-  await command("kind", [
+  // Cluster creation shares the Docker daemon's `kind` network and node
+  // bootstrap capacity with every other run, so only this step is serialized.
+  await withHelmClusterLock(helmStateDirectory(), {
+    purpose: `kind create cluster ${clusterName}`,
+    runId,
+    timeoutMilliseconds: 30 * 60_000,
+  }, () => command("kind", [
     "create", "cluster",
     "--name", clusterName,
     "--image", kindNodeImage,
     "--config", kindConfig,
+    "--kubeconfig", kubeconfig,
     "--wait", "240s",
-  ]);
+  ]));
   clusterReadyMilliseconds = performance.now() - clusterStartedAt;
   await command("kind", ["load", "docker-image", image, "--name", clusterName]);
 
@@ -243,7 +260,11 @@ afterAll(async () => {
     command("docker", ["unpause", postgresContainer], true),
     command("docker", ["unpause", minioContainer], true),
   ]);
-  await command("kind", ["delete", "cluster", "--name", clusterName], true);
+  await command(
+    "kind",
+    ["delete", "cluster", "--name", clusterName, "--kubeconfig", kubeconfig],
+    true,
+  );
   await Promise.all([
     command("docker", ["rm", "--force", postgresContainer, minioContainer], true),
     rm(fixtureDirectory, {force: true, recursive: true}),
@@ -256,8 +277,8 @@ afterAll(async () => {
 
 describe.sequential("Artifact Server Helm release", () => {
   test("DEP-017-F: a failed migration or missing Secret blocks installation and creates no serving Deployment", async () => {
-    const failureNamespace = "artifact-server-migration-failure";
-    const failureSecret = "artifact-server-failure-runtime";
+    const failureNamespace = `artifact-server-migration-failure-${runId}`;
+    const failureSecret = `artifact-server-failure-runtime-${runId}`;
     const failureValues = path.join(fixtureDirectory, "failure-values.json");
     await createRuntimeSecret(
       failureNamespace,
@@ -289,7 +310,7 @@ describe.sequential("Artifact Server Helm release", () => {
     ], true);
     await kubectl(["delete", "namespace", failureNamespace, "--wait=false"], true);
 
-    const missingSecretNamespace = "artifact-server-missing-secret";
+    const missingSecretNamespace = `artifact-server-missing-secret-${runId}`;
     const missingSecretValues = path.join(
       fixtureDirectory,
       "missing-secret-values.json",
@@ -837,7 +858,7 @@ function startPortForward(): Promise<PortForward> {
       "port-forward", `service/${release}`,
       "0:80",
       "--address", "127.0.0.1",
-    ]);
+    ], {env: {...process.env, KUBECONFIG: kubeconfig}});
     let output = "";
     let settled = false;
     const inspect = (chunk: string): void => {
@@ -1054,7 +1075,7 @@ function command(
     execFile(
       executable,
       args,
-      {env: process.env, maxBuffer: 16 * 1024 * 1024},
+      {env: {...process.env, KUBECONFIG: kubeconfig}, maxBuffer: 16 * 1024 * 1024},
       (error, stdout, stderr) => {
         if (error === null) {
           resolve({exitCode: 0, stderr, stdout});

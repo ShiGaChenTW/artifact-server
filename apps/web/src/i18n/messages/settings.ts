@@ -21,6 +21,8 @@ export const settingsText = defineMessages({
       administratorPermissionTitle: "Administrator permission required",
     },
     projects: {
+      archivedNotice: (name: string) => `Archived ${name}. It no longer accepts new artifacts or versions.`,
+      unarchivedNotice: (name: string) => `Unarchived ${name}. It accepts new artifacts and versions again.`,
       createFailed: "Project creation failed.",
       newProject: "New project",
       createDescription: "Create a place for related artifacts. Every installation member can use it.",
@@ -87,11 +89,6 @@ export const settingsText = defineMessages({
       unarchiveHelp: "Unarchive this project to accept new artifacts and versions again.",
       archiveProject: "Archive project",
       unarchiveProject: "Unarchive project",
-      archiveConfirmTitle: "Archive project?",
-      unarchiveConfirmTitle: "Unarchive project?",
-      archiveConfirmDescription:
-        "New publication stops. Saved artifacts, links, and immutable versions remain readable.",
-      unarchiveConfirmDescription: "This project will accept new artifacts and versions again.",
       enableGitTitle: "Enable Git history?",
       enableGitDescription:
         "Existing and future versions will be copied to derived Cloudflare Artifacts repositories.",
@@ -101,6 +98,8 @@ export const settingsText = defineMessages({
       enabling: "Enabling…",
     },
     members: {
+      cancel: "Cancel",
+      tableLabel: "Installation members",
       listFailed: "Member list failed.",
       admitFailed: "Member admission failed.",
       deactivateFailed: "Member deactivation failed.",
@@ -115,7 +114,6 @@ export const settingsText = defineMessages({
       admitting: "Admitting…",
       description:
         "One installation has one closed member group. There is no public sign-up or project-specific membership.",
-      eyebrow: "Administration",
       title: "Members",
       loadingDescription: "Loading installation members.",
       loadingTitle: "Loading members",
@@ -140,6 +138,15 @@ export const settingsText = defineMessages({
       deactivateMember: "Deactivate member",
     },
     apiKeys: {
+      cancel: "Cancel",
+      columnKey: "Key",
+      columnOwner: "Owner",
+      columnCapabilities: "Capabilities",
+      columnExpires: "Expires",
+      columnStatus: "Status",
+      columnActions: "Actions",
+      memberOwner: "Member",
+      tableLabel: "Managed API keys",
       capability: {
         readArtifacts: {label: "Read artifacts", description: "List and read artifact metadata."},
         createArtifacts: {label: "Create artifacts", description: "Create new artifacts."},
@@ -180,7 +187,6 @@ export const settingsText = defineMessages({
       issuing: "Issuing…",
       description:
         "Managed API keys have explicit capabilities, a required expiration, and revocation. Secrets are never shown again.",
-      eyebrow: "Administration",
       title: "API keys",
       loadingDescription: "Loading managed API keys.",
       loadingTitle: "Loading API keys",
@@ -188,8 +194,10 @@ export const settingsText = defineMessages({
       emptyTitle: "No managed API keys",
       active: "Active",
       revoked: "Revoked",
-      expires: (timestamp: string) => `Expires ${timestamp}`,
       rotate: "Rotate",
+      rotateTitle: "Rotate this key?",
+      rotateDescription: "The old key stops working immediately. Integrations that use it need the new key.",
+      rotating: "Rotating…",
       revoke: "Revoke",
       revokeTitle: "Revoke API key",
       revokeDescription: (name: string) =>
@@ -220,7 +228,6 @@ export const settingsText = defineMessages({
       reload: "Reload",
       description:
         "See every active artifact that currently allows public-link access, then make individual links or a bounded selection private.",
-      eyebrow: "Administration",
       title: "Public links",
       noticeTitle: "Public access changed",
       notChanged: (count: number) => `${count} ${count === 1 ? "link was" : "links were"} not changed`,
@@ -275,11 +282,9 @@ export const settingsText = defineMessages({
       copyFailed: "Unable to copy. Select the value and copy it manually.",
       description:
         "Give AI clients authenticated access to projects, artifacts, versions, and comments. Choose the setup that matches where Artifact Server runs.",
-      eyebrow: "Connections",
       title: "Connect agents with MCP",
       localDescription:
         "Run this on the computer where Artifact Server and your AI client are installed. It detects Codex, Claude Code, Cursor, or VS Code, updates the client configuration, and verifies the connection.",
-      localEyebrow: "Local installation",
       localTitle: "Connect automatically",
       copyLocalCommand: "Copy local connection command",
       clientHintLead: "If more than one supported client is installed, add its name: ",
@@ -288,7 +293,6 @@ export const settingsText = defineMessages({
       clientHintEnd: ".",
       remoteDescription:
         "Add this exact address in your client’s MCP settings. The client should open browser sign-in when it connects.",
-      remoteEyebrow: "Team or remote server",
       remoteTitle: "Connect with the server address",
       copyRemoteAddress: "Copy MCP server address",
       remoteHint:
@@ -309,17 +313,9 @@ export const settingsText = defineMessages({
     webmcp: {
       description:
         "Let an AI agent running in this browser operate Review through browser-provided tools. This is separate from connecting external coding agents through MCP.",
-      eyebrow: "Browser tools",
       toolsHeading: "Review tools",
       toolsDescription:
         "This preference applies to this browser profile. It does not change MCP connections in Codex, Claude Code, Cursor, VS Code, or other clients.",
-    },
-    product: {
-      permissionRequired: "Permission required",
-      artifactChanged: "Artifact changed",
-      requestFailed: "Request failed",
-      reloadArtifact: "Reload artifact",
-      tryAgain: "Try again",
     },
   },
   "zh-TW": {
@@ -340,6 +336,8 @@ export const settingsText = defineMessages({
       administratorPermissionTitle: "需要管理員權限",
     },
     projects: {
+      archivedNotice: (name: string) => `已歸檔「${name}」，不再接受新的 Artifact 與版本。`,
+      unarchivedNotice: (name: string) => `已解除歸檔「${name}」，重新接受新的 Artifact 與版本。`,
       createFailed: "無法建立專案，請再試一次。",
       newProject: "新增專案",
       createDescription: "建立一個存放相關 Artifact 的地方。這台伺服器的每位成員都能使用。",
@@ -356,7 +354,7 @@ export const settingsText = defineMessages({
       columnCreated: "建立時間",
       columnActions: "操作",
       active: "使用中",
-      archived: "已封存",
+      archived: "已歸檔",
       openArtifacts: "開啟 Artifact",
       settings: "設定",
       gitStatusLoadFailed: "無法載入 Git 歷史的狀態，請重新整理後再試一次。",
@@ -368,7 +366,7 @@ export const settingsText = defineMessages({
       gitEstimateFailed: "無法估算 Git 歷史的大小，請再試一次。",
       gitUpdateFailed: "無法更新 Git 歷史設定，請再試一次。",
       activeDescription: "管理這個專案的名稱、生命週期與選用的歷史紀錄。",
-      archivedDescription: "這個專案已封存。既有的 Artifact 與不可變更的版本仍可讀取。",
+      archivedDescription: "這個專案已歸檔。既有的 Artifact 與不可變更的版本仍可讀取。",
       identityHeading: "專案識別",
       identityHelp: "重新命名只會改變顯示名稱，不會改變固定的專案 ID。",
       saving: "儲存中…",
@@ -400,14 +398,10 @@ export const settingsText = defineMessages({
       },
       providerNotice: (state: string) => `這台伺服器的 Git 歷史目前狀態為「${state}」。`,
       lifecycleHeading: "專案生命週期",
-      archiveHelp: "封存後不能再新增 Artifact 與版本。既有的讀取、連結與不可變更的歷史都會保留。",
-      unarchiveHelp: "取消封存後，這個專案會重新接受新的 Artifact 與版本。",
-      archiveProject: "封存專案",
-      unarchiveProject: "取消封存專案",
-      archiveConfirmTitle: "要封存專案嗎？",
-      unarchiveConfirmTitle: "要取消封存專案嗎？",
-      archiveConfirmDescription: "之後無法再發布。已儲存的 Artifact、連結與不可變更的版本仍可讀取。",
-      unarchiveConfirmDescription: "這個專案會重新接受新的 Artifact 與版本。",
+      archiveHelp: "歸檔後不能再新增 Artifact 與版本。既有的讀取、連結與不可變更的歷史都會保留。",
+      unarchiveHelp: "解除歸檔後，這個專案會重新接受新的 Artifact 與版本。",
+      archiveProject: "歸檔專案",
+      unarchiveProject: "解除歸檔專案",
       enableGitTitle: "要啟用 Git 歷史嗎？",
       enableGitDescription: "既有與之後的版本都會複製到衍生的 Cloudflare Artifacts 儲存庫。",
       repositories: "儲存庫",
@@ -416,6 +410,8 @@ export const settingsText = defineMessages({
       enabling: "啟用中…",
     },
     members: {
+      cancel: "取消",
+      tableLabel: "這台伺服器的成員",
       listFailed: "無法載入成員清單，請再試一次。",
       admitFailed: "無法加入成員，請再試一次。",
       deactivateFailed: "無法停用成員，請再試一次。",
@@ -428,7 +424,6 @@ export const settingsText = defineMessages({
       roleOptionAdministrator: "管理員",
       admitting: "加入中…",
       description: "這台伺服器只有一個封閉的成員群組，不開放公開註冊，也沒有個別專案的成員資格。",
-      eyebrow: "管理",
       title: "成員",
       loadingDescription: "正在載入這台伺服器的成員。",
       loadingTitle: "載入成員中",
@@ -453,6 +448,15 @@ export const settingsText = defineMessages({
       deactivateMember: "停用成員",
     },
     apiKeys: {
+      cancel: "取消",
+      columnKey: "金鑰",
+      columnOwner: "擁有者",
+      columnCapabilities: "權限",
+      columnExpires: "到期",
+      columnStatus: "狀態",
+      columnActions: "操作",
+      memberOwner: "成員",
+      tableLabel: "受管理的 API 金鑰",
       capability: {
         readArtifacts: {label: "讀取 Artifact", description: "列出並讀取 Artifact 的中繼資料。"},
         createArtifacts: {label: "建立 Artifact", description: "建立新的 Artifact。"},
@@ -467,7 +471,7 @@ export const settingsText = defineMessages({
         },
         manageProjects: {
           label: "管理專案",
-          description: "建立、重新命名、封存與取消封存專案。",
+          description: "建立、重新命名、歸檔與解除歸檔專案。",
         },
         connectAgents: {
           label: "連接 Agent",
@@ -491,7 +495,6 @@ export const settingsText = defineMessages({
       capabilities: "權限",
       issuing: "核發中…",
       description: "受管理的 API 金鑰有明確的權限與必填的到期時間，也可以撤銷。金鑰內容不會再次顯示。",
-      eyebrow: "管理",
       title: "API 金鑰",
       loadingDescription: "正在載入受管理的 API 金鑰。",
       loadingTitle: "載入 API 金鑰中",
@@ -499,8 +502,10 @@ export const settingsText = defineMessages({
       emptyTitle: "沒有受管理的 API 金鑰",
       active: "有效",
       revoked: "已撤銷",
-      expires: (timestamp: string) => `${timestamp} 到期`,
       rotate: "輪替",
+      rotateTitle: "輪替這把金鑰？",
+      rotateDescription: "舊金鑰會立即失效，使用它的整合需要換上新金鑰。",
+      rotating: "輪替中…",
       revoke: "撤銷",
       revokeTitle: "撤銷 API 金鑰",
       revokeDescription: (name: string) =>
@@ -528,7 +533,6 @@ export const settingsText = defineMessages({
       loadingTitle: "載入公開連結中",
       reload: "重新載入",
       description: "查看目前允許透過公開連結存取的所有 Artifact，再把個別連結或一批選取的連結改為不公開。",
-      eyebrow: "管理",
       title: "公開連結",
       noticeTitle: "公開存取權限已變更",
       notChanged: (count: number) => `${count} 個連結沒有變更`,
@@ -555,7 +559,7 @@ export const settingsText = defineMessages({
       emptyLastPage: "這一頁的公開連結都已改為不公開。回到上一頁可查看其餘已載入的連結。",
       emptyLoadedPage: "這一頁的公開連結都已改為不公開。前往下一頁可查看較早的公開連結。",
       selectItem: (name: string) => `選取「${name}」`,
-      archived: "已封存",
+      archived: "已歸檔",
       version: (number: number) => `版本 ${number}`,
       saved: (timestamp: string) => `儲存於 ${timestamp}`,
       open: "開啟",
@@ -577,11 +581,9 @@ export const settingsText = defineMessages({
       copyFailed: "無法複製，請選取內容後手動複製。",
       description:
         "讓 AI 用戶端以驗證過的身分存取專案、Artifact、版本與留言。依 Artifact Server 執行的位置選擇設定方式。",
-      eyebrow: "連線",
       title: "用 MCP 連接 Agent",
       localDescription:
         "在安裝了 Artifact Server 和 AI 用戶端的電腦上執行這個指令。它會偵測 Codex、Claude Code、Cursor 或 VS Code，更新用戶端設定並驗證連線。",
-      localEyebrow: "本機安裝",
       localTitle: "自動連接",
       copyLocalCommand: "複製本機連線指令",
       clientHintLead: "如果安裝了不只一個支援的用戶端，在指令後加上它的名稱：",
@@ -589,7 +591,6 @@ export const settingsText = defineMessages({
       clientHintLastSeparator: " 或 ",
       clientHintEnd: "。",
       remoteDescription: "把這個位址原樣加到用戶端的 MCP 設定。用戶端連線時應該會開啟瀏覽器登入。",
-      remoteEyebrow: "團隊或遠端伺服器",
       remoteTitle: "用伺服器位址連接",
       copyRemoteAddress: "複製 MCP 伺服器位址",
       remoteHint: "如果用戶端無法使用瀏覽器驗證，向管理員申請限定範圍的 API 金鑰。不要把金鑰貼到對話裡。",
@@ -609,17 +610,9 @@ export const settingsText = defineMessages({
     webmcp: {
       description:
         "讓在這個瀏覽器裡執行的 AI Agent 透過瀏覽器提供的工具操作審閱畫面。這和透過 MCP 連接外部的寫程式 Agent 是兩回事。",
-      eyebrow: "瀏覽器工具",
       toolsHeading: "審閱工具",
       toolsDescription:
         "這個偏好設定只套用到這個瀏覽器設定檔，不會變更 Codex、Claude Code、Cursor、VS Code 或其他用戶端的 MCP 連線。",
-    },
-    product: {
-      permissionRequired: "需要權限",
-      artifactChanged: "Artifact 已變更",
-      requestFailed: "要求失敗",
-      reloadArtifact: "重新載入 Artifact",
-      tryAgain: "再試一次",
     },
   },
 });

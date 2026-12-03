@@ -9,7 +9,7 @@ import {
   type PublicLinkMutationResult,
   type PublicLinkPage,
 } from "@/api/client";
-import {ErrorPanel, PageHeader, StatePanel, StatusBadge} from "@/components/product";
+import {ConfirmDialog, EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge} from "@/components/product";
 import {
   Alert,
   AlertDescription,
@@ -17,14 +17,6 @@ import {
 } from "@/components/ui/alert";
 import {Button, ButtonLink} from "@/components/ui/button";
 import {Checkbox} from "@/components/ui/checkbox";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {settingsText} from "@/i18n/messages/settings";
 import {formatTimestamp} from "@/lib/presentation";
 
@@ -78,6 +70,9 @@ export function PublicLinksScreen() {
       setSelectedKeys(new Set());
       setFailures([]);
     } catch (caught) {
+      // A failed reload shows the failure alone, never rows that may be stale or an empty inventory.
+      setPages([]);
+      setSelectedKeys(new Set());
       setError(caught instanceof Error ? caught : new Error(settingsText.publicLinks.inventoryFailed));
     } finally {
       setLoading(false);
@@ -244,20 +239,7 @@ export function PublicLinksScreen() {
     }
   };
 
-  if (loading && pages.length === 0) {
-    return (
-      <StatePanel
-        description={settingsText.publicLinks.loadingDescription}
-        title={settingsText.publicLinks.loadingTitle}
-      />
-    );
-  }
-  if (error !== null && pages.length === 0) {
-    return <ErrorPanel error={error} onRetry={() => void loadFirstPage()} />;
-  }
-
-  return (
-    <div className="flex flex-col gap-8">
+  const header = (
       <PageHeader
         actions={(
           <Button onClick={() => void loadFirstPage()} type="button" variant="outline">
@@ -265,11 +247,35 @@ export function PublicLinksScreen() {
           </Button>
         )}
         description={settingsText.publicLinks.description}
-        eyebrow={settingsText.publicLinks.eyebrow}
         title={settingsText.publicLinks.title}
       />
+  );
 
-      {error === null ? null : <ErrorPanel error={error} onRetry={() => void loadFirstPage()} />}
+  if (error !== null && pages.length === 0) {
+    return (
+      <div className="flex flex-col gap-8">
+        {header}
+        <ErrorState error={error} onRetry={() => void loadFirstPage()} />
+      </div>
+    );
+  }
+  if (loading && pages.length === 0) {
+    return (
+      <div className="flex flex-col gap-8">
+        {header}
+        <LoadingState
+          description={settingsText.publicLinks.loadingDescription}
+          title={settingsText.publicLinks.loadingTitle}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-8">
+      {header}
+
+      {error === null ? null : <ErrorState error={error} onRetry={() => void loadFirstPage()} />}
       {notice === null ? null : (
         <Alert>
           <AlertTitle>{settingsText.publicLinks.noticeTitle}</AlertTitle>
@@ -308,8 +314,8 @@ export function PublicLinksScreen() {
       )}
 
       {loadedItems.length === 0 && fullyLoaded
-        ? (
-          <StatePanel
+        ? error !== null ? null : (
+          <EmptyState
             description={settingsText.publicLinks.emptyDescription}
             title={settingsText.publicLinks.emptyTitle}
           />
@@ -355,14 +361,17 @@ export function PublicLinksScreen() {
                 <span className="text-sm text-muted-foreground">
                   {settingsText.publicLinks.selectedCount(selectedItems.length, maximumBulkSize)}
                 </span>
-                <Button
-                  disabled={pending || selectedItems.length === 0}
-                  onClick={() => setConfirmation(selectedItems)}
-                  size="sm"
-                  type="button"
-                >
-                  {settingsText.publicLinks.makeCountPrivate(selectedItems.length)}
-                </Button>
+                {/* The bulk action appears with a selection, never as a standing disabled primary (audit UI-15). */}
+                {selectedItems.length === 0 ? null : (
+                  <Button
+                    disabled={pending}
+                    onClick={() => setConfirmation(selectedItems)}
+                    size="sm"
+                    type="button"
+                  >
+                    {settingsText.publicLinks.makeCountPrivate(selectedItems.length)}
+                  </Button>
+                )}
               </div>
               <p className="basis-full text-xs leading-5 text-muted-foreground sm:order-3">
                 {fullyLoaded
@@ -468,11 +477,12 @@ export function PublicLinksScreen() {
                               {settingsText.publicLinks.open}
                             </ButtonLink>
                             <Button
+                              className="text-[var(--color-bad)] hover:text-[var(--color-bad)]"
                               disabled={pending}
                               onClick={() => setConfirmation([item])}
                               size="xs"
                               type="button"
-                              variant="ghost"
+                              variant="outline"
                             >
                               {settingsText.publicLinks.makePrivate}
                             </Button>
@@ -507,43 +517,21 @@ export function PublicLinksScreen() {
           </>
         )}
 
-      <Dialog
-        onOpenChange={(open) => {
-          if (!open) setConfirmation([]);
-        }}
+      <ConfirmDialog
+        confirmLabel={settingsText.publicLinks.makePrivate}
+        description={settingsText.publicLinks.confirmDescription}
+        onConfirm={() => void confirmMutation()}
+        onOpenChange={(open) => { if (!open) setConfirmation([]); }}
         open={confirmation.length > 0}
+        pending={pending}
+        pendingLabel={settingsText.publicLinks.makingPrivate}
+        title={settingsText.publicLinks.confirmTitle(confirmation.length)}
+        tone="default"
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {settingsText.publicLinks.confirmTitle(confirmation.length)}
-            </DialogTitle>
-            <DialogDescription>
-              {settingsText.publicLinks.confirmDescription}
-            </DialogDescription>
-          </DialogHeader>
-          <p className="text-sm leading-6 text-muted-foreground">
-            {settingsText.publicLinks.confirmDetail}
-          </p>
-          <DialogFooter>
-            <Button
-              disabled={pending}
-              onClick={() => setConfirmation([])}
-              type="button"
-              variant="outline"
-            >
-              {settingsText.publicLinks.cancel}
-            </Button>
-            <Button
-              disabled={pending}
-              onClick={() => void confirmMutation()}
-              type="button"
-            >
-              {pending ? settingsText.publicLinks.makingPrivate : settingsText.publicLinks.makePrivate}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        <p className="text-sm leading-6 text-muted-foreground">
+          {settingsText.publicLinks.confirmDetail}
+        </p>
+      </ConfirmDialog>
     </div>
   );
 }

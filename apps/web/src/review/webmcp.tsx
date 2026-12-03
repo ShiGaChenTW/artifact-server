@@ -613,18 +613,20 @@ export function useWebmcp(ref: BindingsRef): void {
 export function WebmcpSettingsCard() {
   const [enabled, setEnabled] = useState(webmcpEnabled);
   return (
-    <label className="as-settings__webmcp">
+    // A plain row inside the page's card, not a bordered card of its own (audit UI-17).
+    <label className="flex cursor-pointer items-start gap-3 border-t pt-4 text-sm">
       <input
         checked={enabled}
+        className="mt-0.5 size-4 shrink-0 accent-[var(--primary)]"
         onChange={(event) => {
           setEnabled(event.currentTarget.checked);
           setWebmcpEnabled(event.currentTarget.checked);
         }}
         type="checkbox"
       />
-      <span>
-        <strong>{reviewPartsText.webmcp.title}</strong>
-        <small>{reviewPartsText.webmcp.description}</small>
+      <span className="flex min-w-0 flex-col gap-1">
+        <strong className="font-medium">{reviewPartsText.webmcp.title}</strong>
+        <small className="text-sm leading-6 text-muted-foreground">{reviewPartsText.webmcp.description}</small>
       </span>
     </label>
   );

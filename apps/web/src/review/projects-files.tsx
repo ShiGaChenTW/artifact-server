@@ -2,7 +2,7 @@ import {useCallback, useEffect, useMemo, useState} from "react";
 import type {FormEvent} from "react";
 
 import {api, type BatchItem, type BatchOperation, type FileItem, type Project, type Session} from "@/api/client";
-import {ErrorPanel, StatePanel} from "@/components/product";
+import {EmptyState, ErrorState, LoadingState} from "@/components/product";
 import {Button} from "@/components/ui/button";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -257,11 +257,11 @@ export function ProjectFiles({
         </div>
       ) : null}
       {loaded.status === "loading" ? (
-        <div aria-busy="true"><StatePanel description={text.loading} title={text.title} /></div>
+        <LoadingState description={text.loading} />
       ) : loaded.status === "failed" ? (
-        <ErrorPanel error={loaded.error} onRetry={() => setAttempt((value) => value + 1)} />
+        <ErrorState error={loaded.error} onRetry={() => setAttempt((value) => value + 1)} />
       ) : items.length === 0 ? (
-        <StatePanel description={text.emptyDescription} title={text.empty} />
+        <EmptyState description={text.emptyDescription} title={text.empty} />
       ) : (
         <div className="as-projects__table">
           <table>

@@ -123,7 +123,7 @@ test.describe("ARV-008 Files page archive", () => {
     await expect(page.locator("tbody tr")).toHaveCount(1);
     expect(await archivedOnServer(fixture, alpha)).toBe(true);
     await notice.getByRole("button", {name: "Undo"}).click();
-    await expect(page.getByRole("status")).toContainText("Unarchived 2 files.");
+    await expect(page.getByRole("status").filter({hasText: "Unarchived 2 files."})).toBeVisible();
     await expect(page.locator("tbody tr")).toHaveCount(3);
     expect(await archivedOnServer(fixture, alpha)).toBe(false);
 

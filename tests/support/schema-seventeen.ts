@@ -1,8 +1,11 @@
 import type {DatabaseSync} from "node:sqlite";
 import {z} from "zod";
 
-/** Remove the schema 18 archive marks and action kinds from a populated runtime-built fixture. */
+import {downgradeToSchemaEighteen} from "./schema-eighteen.js";
+
+/** Remove the schema 19 version views and the schema 18 archive marks and action kinds from a populated runtime-built fixture. */
 export function downgradeToSchemaSeventeen(database: DatabaseSync): void {
+  downgradeToSchemaEighteen(database);
   const triggers = z.array(z.object({sql: z.string()})).parse(database.prepare(
     "SELECT sql FROM sqlite_schema WHERE type = 'trigger' AND tbl_name = 'idempotency_records'",
   ).all());

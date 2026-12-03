@@ -1,10 +1,10 @@
 ---
 id: ARTSV-37
 title: verify:helm 在多個 worktree 同時跑會撞共用叢集
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-03T03:13:52Z'
-updated_date: '2026-12-03T06:23:52Z'
+updated_date: '2026-12-03T09:38:54Z'
 labels:
   - testing
 dependencies: []

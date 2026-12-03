@@ -1,10 +1,10 @@
 ---
 id: ARTSV-18.6
 title: E2E 與整體驗證
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-02T14:18:48Z'
-updated_date: '2026-12-03T02:50:07Z'
+updated_date: '2026-12-03T09:38:54Z'
 labels: []
 dependencies:
   - ARTSV-18.5

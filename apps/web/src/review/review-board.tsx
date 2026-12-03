@@ -12,6 +12,30 @@ export const boardText = defineMessages({
   "zh-TW": {board: "白板檢視", centered: "置中", free: "自由視角", narrow: "窄", original: "原始", wide: "寬", fit: "符合寬度", zoom: "縮放", move: "移動文件（方向鍵）", reset: "重設位置"},
 });
 
+/**
+ * Each document width is a layout width (what the artifact lays out at) and a
+ * display cap (the widest the sheet may ever look on screen, after zoom). The
+ * reasons are in review-board-spec.html, Document widths: Narrow is a prose
+ * measure and only magnifies to 150%, so it never outgrows Original's layout;
+ * Original and Wide stop at 1040px, the widest sheet that stays inside the
+ * central field of view at desk distance. Past the cap the sheet stays
+ * centred and only the board around it grows (ARTSV-7.3, ARTSV-33).
+ */
+export const boardDocumentWidths = [
+  {width: 560, cap: 840, label: "narrow"},
+  {width: 780, cap: 1040, label: "original"},
+  {width: 1040, cap: 1040, label: "wide"},
+] as const;
+type BoardDocumentWidth = (typeof boardDocumentWidths)[number]["width"];
+const minimumZoom = 0.4;
+const maximumZoom = 2;
+
+/** The largest zoom that keeps the sheet within its mode's display cap. */
+export function boardZoomLimit(width: BoardDocumentWidth, documentWidth: number): number {
+  const cap = boardDocumentWidths.find((candidate) => candidate.width === width)?.cap ?? 1040;
+  return Math.max(minimumZoom, Math.min(maximumZoom, cap / documentWidth));
+}
+
 function browserStorage(): ModeStorage | null {
   try { return window.localStorage; } catch { return null; }
 }
@@ -38,7 +62,7 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
     board.current?.style.setProperty("--as-board-cards-width", `${cardsWidth.width}px`);
   }, [cardsWidth.width]);
   const [available, setAvailable] = useState(0);
-  const [width, setWidth] = useState(780);
+  const [width, setWidth] = useState<BoardDocumentWidth>(780);
   const [zoom, setZoom] = useState(1);
   const [free, setFree] = useState(false);
   const [position, setPosition] = useState({x: 0, y: 0});
@@ -51,34 +75,39 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
     return () => observer.disconnect();
   }, []);
   const documentWidth = Math.min(width, Math.max(1, available - 48));
-  const scale = Math.min(zoom, 1040 / documentWidth);
+  const zoomLimit = boardZoomLimit(width, documentWidth);
+  const scale = Math.min(zoom, zoomLimit);
+  const zoomBy = useCallback((delta: number) => {
+    setZoom((current) => Math.max(minimumZoom, Math.min(zoomLimit, Math.min(current, zoomLimit) - delta * 0.002)));
+  }, [zoomLimit]);
   const appliedZoom = useRef(0);
   useEffect(() => {
     if (!enabled || zoomRequest === null || zoomRequest === undefined || appliedZoom.current === zoomRequest.id) return;
     appliedZoom.current = zoomRequest.id;
-    setZoom((current) => Math.max(0.4, Math.min(2, 1040 / documentWidth, Math.min(current, 1040 / documentWidth) - zoomRequest.delta * 0.002)));
-  }, [documentWidth, enabled, zoomRequest]);
-  const changeZoom = (next: number) => setZoom(Math.max(0.4, Math.min(2, 1040 / documentWidth, next)));
+    zoomBy(zoomRequest.delta);
+  }, [enabled, zoomBy, zoomRequest]);
+  const changeZoom = (next: number) => setZoom(Math.max(minimumZoom, Math.min(zoomLimit, next)));
   useEffect(() => {
     const element = viewport.current;
     if (element === null || !enabled) return undefined;
     const wheel = (event: WheelEvent) => {
       if (!event.ctrlKey && !event.metaKey) return;
       event.preventDefault();
-      setZoom((current) => Math.max(0.4, Math.min(2, 1040 / documentWidth, Math.min(current, 1040 / documentWidth) - event.deltaY * 0.002)));
+      zoomBy(event.deltaY);
     };
     element.addEventListener("wheel", wheel, {passive: false});
     return () => element.removeEventListener("wheel", wheel);
-  }, [documentWidth, enabled]);
+  }, [enabled, zoomBy]);
   return <div className="as-board" data-enabled={enabled} data-cards={cardsVisible} ref={board}>
     {enabled ? context : null}
     {enabled ? <div className="as-board__controls" role="group" aria-label={boardText.board}>
       <button type="button" aria-pressed={!free} onClick={() => {setFree(false); setPosition({x: 0, y: 0});}}>{boardText.centered}</button>
       <button type="button" aria-pressed={free} onClick={() => setFree(true)}>{boardText.free}</button>
-      <select aria-label={boardText.original} value={width} onChange={(event) => setWidth(Number(event.target.value))}>
-        <option value={560}>{boardText.narrow} · 560px</option>
-        <option value={780}>{boardText.original} · 780px</option>
-        <option value={1040}>{boardText.wide} · 1040px</option>
+      <select aria-label={boardText.original} value={width} onChange={(event) => {
+        const chosen = boardDocumentWidths.find((candidate) => String(candidate.width) === event.target.value);
+        if (chosen !== undefined) setWidth(chosen.width);
+      }}>
+        {boardDocumentWidths.map((candidate) => <option key={candidate.width} value={candidate.width}>{boardText[candidate.label]} · {candidate.width}px</option>)}
       </select>
       <button type="button" aria-label={`${boardText.zoom} −`} onClick={() => changeZoom(scale - 0.1)}>−</button>
       <output aria-label={boardText.zoom}>{Math.round(scale * 100)}%</output>

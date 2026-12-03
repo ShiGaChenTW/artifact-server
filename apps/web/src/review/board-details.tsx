@@ -1,4 +1,6 @@
 import {useEffect, useRef, useState} from "react";
+import {Cancel01Icon} from "@hugeicons/core-free-icons";
+import {HugeiconsIcon} from "@hugeicons/react";
 import type {ArtifactVersion, CommentThread, Version} from "@/api/client";
 import {formatBytes} from "@/lib/presentation";
 import {defineMessages} from "../i18n/locale.ts";
@@ -32,13 +34,17 @@ const scrollTo = (id: string) => {
     document.querySelector<HTMLIFrameElement>("#review-preview .as-artifact-frame")?.contentWindow?.postMessage({id, type: "as-review-outline-scroll", v: reviewProtocolVersion}, window.location.origin);
   };
 
-export function BoardCards({outline, stats, onSpaceChange}: {readonly outline: readonly ReviewOutlineEntry[]; readonly stats: BoardStats; readonly onSpaceChange: (visible: boolean) => void}) {
+/**
+ * The outline card belongs to the board in both modes; the comment status
+ * card is part of the review layer and shows only in Annotate (ARTSV-33).
+ */
+export function BoardCards({outline, stats, showStatus, onSpaceChange}: {readonly outline: readonly ReviewOutlineEntry[]; readonly stats: BoardStats; readonly showStatus: boolean; readonly onSpaceChange: (visible: boolean) => void}) {
   const [contents, setContents] = useState(true);
   const [status, setStatus] = useState(true);
-  useEffect(() => onSpaceChange(contents || status), [contents, status, onSpaceChange]);
+  useEffect(() => onSpaceChange(contents || (showStatus && status)), [contents, showStatus, status, onSpaceChange]);
   return <aside className="as-board-cards" aria-label={boardDetailsText.outline}>
-    {contents ? <section><header><strong>{boardDetailsText.outline}</strong><button type="button" aria-label={`${boardDetailsText.close} ${boardDetailsText.outline}`} onClick={() => setContents(false)}>×</button></header><nav aria-label={boardDetailsText.outline} tabIndex={0}>{outline.length === 0 ? <p>{boardDetailsText.empty}</p> : outline.map((entry) => <button type="button" key={entry.id} data-level={entry.level} aria-current={entry.active ? "location" : undefined} onClick={() => scrollTo(entry.id)}>{entry.title}</button>)}</nav></section> : <button type="button" onClick={() => setContents(true)}>{boardDetailsText.outline}</button>}
-    {status ? <section><header><strong>{boardDetailsText.status}</strong><button type="button" aria-label={`${boardDetailsText.close} ${boardDetailsText.status}`} onClick={() => setStatus(false)}>×</button></header><dl aria-label={boardDetailsText.status} tabIndex={0}>{(["open", "awaiting", "sent", "resolved"] as const).map((key) => <div key={key}><dt>{boardDetailsText[key]}</dt><dd>{stats[key]}</dd></div>)}</dl></section> : <button type="button" onClick={() => setStatus(true)}>{boardDetailsText.status}</button>}
+    {contents ? <section><header><strong>{boardDetailsText.outline}</strong><button type="button" aria-label={`${boardDetailsText.close} ${boardDetailsText.outline}`} onClick={() => setContents(false)}><HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} size={16} strokeWidth={1.8} /></button></header><nav aria-label={boardDetailsText.outline} tabIndex={0}>{outline.length === 0 ? <p>{boardDetailsText.empty}</p> : outline.map((entry) => <button type="button" key={entry.id} data-level={entry.level} aria-current={entry.active ? "location" : undefined} onClick={() => scrollTo(entry.id)} title={entry.title}><span>{entry.title}</span></button>)}</nav></section> : <button type="button" onClick={() => setContents(true)}>{boardDetailsText.outline}</button>}
+    {!showStatus ? null : status ? <section><header><strong>{boardDetailsText.status}</strong><button type="button" aria-label={`${boardDetailsText.close} ${boardDetailsText.status}`} onClick={() => setStatus(false)}><HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} size={16} strokeWidth={1.8} /></button></header><dl aria-label={boardDetailsText.status} tabIndex={0}>{(["open", "awaiting", "sent", "resolved"] as const).map((key) => <div key={key}><dt>{boardDetailsText[key]}</dt><dd>{stats[key]}</dd></div>)}</dl></section> : <button type="button" onClick={() => setStatus(true)}>{boardDetailsText.status}</button>}
   </aside>;
 }
 

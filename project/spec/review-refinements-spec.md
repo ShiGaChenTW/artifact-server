@@ -242,8 +242,8 @@ Added December 1, 2026 (Backlog ARTSV-16, prototype review comments 1 and 6). Th
 Added December 1, 2026 (Backlog ARTSV-20, prototype review slides 2 and 7). Review had two independent toggles, a layout choice (Reading / Review board) and a frame mode (Annotate / Interact). The owner asked for one choice: 閱讀／標註 (Reading / Annotate).
 
 - **One toggle (UXR-023).** The title bar's Review mode group (審閱模式) holds exactly two buttons, Reading (閱讀) and Annotate (標註). Full screen shows the same choice as one button. The palette command Switch to Annotate (切換到標註) selects Annotate.
-- **Reading** is the centered layout with the artifact live: links navigate and controls act. Nothing starts a comment, neither clicking an element nor selecting text. Existing markers still show, read-only, and clicking one opens its thread. The comment list stays available; where the new-comment composer was, it says that comments can't be started while reading and offers Switch to Annotate. Replies, edits and resolving existing threads stay available, since they don't start a comment.
-- **Annotate** is the board layout (free view, zoom, width presets, context and cards; comment cards beside the document on wide screens) with annotation armed: clicking an element or selecting text opens the composer, and links and controls in the artifact don't act. On narrow and touch screens Annotate keeps the narrow board (context, outline and status cards above the document), and the comments open in their drawer.
+- **Reading** is the board without the review layer (section 15, ARTSV-33) with the artifact live: links navigate and controls act. Nothing starts a comment, neither clicking an element nor selecting text. Existing markers still show, read-only, and clicking one opens its thread. The comment list stays available; where the new-comment composer was, it says that comments can't be started while reading and offers Switch to Annotate. Replies, edits and resolving existing threads stay available, since they don't start a comment.
+- **Annotate** is the same board plus the review layer (context, the comment status card, comment cards beside the document on wide screens and their connections) with annotation armed: clicking an element or selecting text opens the composer, and links and controls in the artifact don't act. On narrow and touch screens Annotate keeps the narrow board (context, outline and status cards above the document), and the comments open in their drawer.
 - **Escape** toggles between Reading and Annotate only when nothing else owns it: an open dialog, popover, menu, drawer, the full-screen comments panel or an in-frame composer closes first. In full screen, Escape goes from Annotate to Reading and then leaves full screen, so full screen keeps its keyboard exit. While focus is inside the artifact in Reading, Escape belongs to the artifact; Command/Control+Shift+A toggles from there.
 - **Remembered in the browser.** The choice is stored as `artifact-review-mode` (`reading` or `annotate`). An earlier `artifact-review-board=board` reads as Annotate and the old key is removed on the next choice. Storage that cannot be read, or a value that is unknown, starts Review in Reading. When the choice cannot be stored (a write fails or storage is blocked), the switch still works and the choice holds for that tab only; the next load starts in Reading.
 - **Deep links.** A Review URL that names a thread opens the comments drawer on that thread in either mode; it does not change the stored mode. Replying needs no switch.
@@ -252,7 +252,7 @@ Added December 1, 2026 (Backlog ARTSV-20, prototype review slides 2 and 7). Revi
 ```yaml
   - id: UXR-023
     kind: behavior
-    behavior: Review offers one Reading/Annotate choice; Reading keeps the centered layout with links and controls live and no way to start a comment, Annotate is the board layout where clicking an element or selecting text starts one and links and controls do not act; Escape toggles when nothing else owns it, and the choice is kept in the browser with Reading as the fallback.
+    behavior: Review offers one Reading/Annotate choice; Reading is the board without the review layer (UXR-030) with links and controls live and no way to start a comment, Annotate is the board layout where clicking an element or selecting text starts one and links and controls do not act; Escape toggles when nothing else owns it, and the choice is kept in the browser with Reading as the fallback.
     owner: web-application
     source: {file: review-refinements-spec.md, anchor: reading-annotate}
     acceptance:
@@ -319,12 +319,12 @@ Added December 1, 2026 (Backlog ARTSV-17, prototype review comment 6, screens 1 
 
 Added December 2, 2026 (Backlog ARTSV-23). The owner asked for the width of two Review panels to be adjustable: the Annotate board's cards column (文件目錄 and 留言狀態) and the comments drawer.
 
-- **Two handles (UXR-026).** A vertical separator sits on the cards column's end edge and on the comments drawer's start edge. Dragging away from the panel widens it. Each handle is a `role="separator"` with `aria-orientation="vertical"`, its bounds in `aria-valuemin` and `aria-valuemax`, and the current width in `aria-valuenow`. It is labelled "Resize board cards" (調整卡片欄寬度) or "Resize comments panel" (調整留言面板寬度).
+- **Two handles (UXR-026).** A vertical separator sits on the cards column's end edge (the column holds the outline card in Reading, and the outline and status cards in Annotate) and on the comments drawer's start edge. Dragging away from the panel widens it. Each handle is a `role="separator"` with `aria-orientation="vertical"`, its bounds in `aria-valuemin` and `aria-valuemax`, and the current width in `aria-valuenow`. It is labelled "Resize board cards" (調整卡片欄寬度) or "Resize comments panel" (調整留言面板寬度).
 - **Bounds.** The cards column is 300 pixels wide by default (1.5 times the original 200, ARTSV-27), between 160 and 480. The comments drawer is 360 pixels wide by default, between 280 and 720. A drag past a bound stops at it.
 - **Keyboard.** With the handle focused, the arrow keys move the edge 16 pixels, or 64 with Shift. Home and End jump to the narrowest and widest width, and Enter restores the default. Double-clicking the handle also restores the default.
 - **Kept per browser.** The chosen widths are kept in this browser's local storage and survive a reload. A stored value that is not a number inside the bounds is ignored and the default applies. When the browser refuses storage, the widths still change for the open tab.
 - **Frosted cards (ARTSV-27).** The cards (Document outline, Comment status) float over the stage as frosted glass: the surface colour at 72% opacity with a 10-pixel backdrop blur, so the dark stage and a document dragged beneath them show through.
-- **Whiteboard surface (ARTSV-26).** In Annotate, the board surface behind the document is a quiet whiteboard grid rather than a flat colour: a dot every 24 pixels and a line every 120 pixels in a translucent neutral grey (22% and 7%), scrolling with the board. Reading mode keeps the plain stage.
+- **Whiteboard surface (ARTSV-26).** In both Reading and Annotate (since ARTSV-33, section 15), the board surface behind the document is a quiet whiteboard grid rather than a flat colour: a dot every 24 pixels and a line every 120 pixels in a translucent neutral grey (22% and 7%), scrolling with the board.
 - **Narrow screens.** At 760 pixels and below, the cards become a row and the comments drawer becomes an overlay of fixed width, so neither handle is shown and the page does not scroll sideways.
 
 ```yaml
@@ -450,4 +450,40 @@ One measured standard now applies to both families on every page, in both themes
     deployments: [local]
     status: implementing
     depends_on: [UXR-022, UXR-027, UXR-028]
+```
+
+## 15. Reading on the board
+
+<a id="reading-board"></a>
+
+Added December 3, 2026 (Backlog ARTSV-33). Reading used to be a dark stage with the artifact stretched across the whole preview. The owner asked for Reading to sit on the same whiteboard as Annotate, so the two modes look the same and differ only by the review layer.
+
+- **One board, one implementation (UXR-030).** Reading and Annotate render the same `ReviewBoard`: the whiteboard grid, the document sheet centred on it, the width choice (Narrow, Original, Wide), Centered and Free view, zoom by the − and + buttons or Command/Control with the wheel (over the board or over the artifact), Fit width, Reset position, and the outline card (文件目錄) that lists the artifact's headings, marks the current one and scrolls to the one chosen. Switching modes keeps the same sheet, frame, width, zoom and position.
+- **What only Annotate adds.** The context bar, the comment status card, the comment cards beside the document and the lines that connect them to their anchors. Reading shows none of them; its comments stay in the right drawer (C), where they were.
+- **What stays.** The catalog drawer and T (the catalog lists artifacts; the outline card lists the open artifact's headings, so neither replaces the other), the comments and version drawers and C and V, every other shortcut, the Reading/Annotate choice, the Rendered/Source switch of a Markdown artifact (drawn on the sheet), and full screen (F), which still gives the whole stage to the artifact without the board.
+- **Top spacing.** The top of the sheet keeps at least 24 pixels of visible board below the board controls (and below the context bar in Annotate, expanded or not). This holds after Centered, Fit width, zooming in and out, a free-view move upward (the move stops at the top edge), at 1440, 1920 and 2560 pixels and at 390 pixels.
+- **Maximum display width.** Each width mode has a layout width (what the artifact lays out at) and a display cap (the widest the sheet looks after zoom). Zoom stops at the cap, Fit width returns to 100%, and past the cap the sheet stays centred while only the board around it grows. Neither the width choice nor Fit width can exceed a cap.
+
+| Mode | Layout width | Zoom limit | Display cap | Reason |
+|---|---|---|---|---|
+| Narrow | 560 px | 150% | 840 px | A prose measure: about 65 to 75 characters of 14 to 16 pixel body text. Beyond 150% the type grows past 24 pixels, larger than desk reading needs, while the line length stays the same; a reader who wants a wider page chooses Original, which reflows rather than enlarges. 840 stays below Original's cap so the modes keep their order. |
+| Original | 780 px | 133% | 1040 px | Report-sized artifacts (the plans, proposals and reports agents publish) without forcing paper dimensions on them; magnification is allowed up to the shared desktop cap. |
+| Wide | 1040 px | 100% | 1040 px | Tables, code and dashboards laid out for a desktop. 1040 pixels is the widest sheet that stays inside the central field of view at desk distance on a large display (ARTSV-7.3); enlarging a wide layout only pushes its edges out of sight. |
+
+  On a window narrower than a mode's layout width, the sheet lays out at the available width less 48 pixels of board, and zoom may reach 200% there, since the display cap is not reached.
+- **Narrow screens.** At 760 pixels and below the board controls are one row that scrolls sideways, the outline card sits in a row above the sheet, and the page itself never scrolls sideways.
+- **Colour.** The grid is the same translucent grey in light and dark and in every palette; the artifact's own colours are never changed, and the review frame keeps its light or dark sheet rule (UXR-021).
+
+```yaml
+  - id: UXR-030
+    kind: behavior
+    behavior: Reading sits on the same whiteboard board as Annotate, through one shared implementation, with the grid, a centred document sheet, width modes with per-mode display caps, zoom, pan, Fit width and the outline card, but without the review layer; the sheet keeps at least 24 pixels of board below the controls, and drawers, shortcuts, full screen, the Markdown Rendered/Source switch and the Reading/Annotate choice are unchanged.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: reading-board}
+    acceptance:
+      behavior: {id: UXR-030-B, description: "In Reading at 1440 pixels the board shows the grid, its controls and the outline card, which tracks and scrolls to sections, and no context, status card, comment cards or connections; links in the artifact act; at 1440, 1920 and 2560 pixels each width mode zoomed to its limit is 840, 1040 or 1040 pixels wide, centred, and at least 24 pixels below the controls, and Fit width returns it to 100%; zooming out, a free-view move, Control with the wheel and an expanded context in Annotate keep the gap; switching to Annotate keeps the frame, width and zoom and adds the context and status card, and switching back removes them; light, dark, Reader and Borderloop keep the grid."}
+      failure: {id: UXR-030-F, description: "A 40-section document scrolls inside a sheet that stays within the board and its outline lists the last section; T, C and Escape still open and close the catalog and comments drawers; a Markdown artifact keeps its Rendered/Source switch on the sheet; full screen drops the board and returns to it; at 390 pixels the page does not scroll sideways, the sheet keeps its 24-pixel gap at Fit width and at the zoom limit, and Annotate and back restores the reading board."}
+    deployments: [local]
+    status: verified
+    depends_on: [UXR-012, UXR-014, UXR-015, UXR-023]
 ```

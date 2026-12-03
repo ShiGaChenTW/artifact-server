@@ -62,13 +62,17 @@ const markdownFixture = [
   "",
 ].join("\n");
 
-/** A preview fills the preview area instead of shrinking to its content width (ARTSV-22). */
+/**
+ * A preview fills the preview area instead of shrinking to its content width
+ * (ARTSV-22). Since ARTSV-33 Reading also sits on the board, so the preview
+ * area is the document sheet's content box.
+ */
 async function expectFillsPreviewArea(page: Page, selector: string): Promise<void> {
   const preview = page.locator(selector);
   await expect(preview).toBeVisible();
   const [previewWidth, areaWidth] = await Promise.all([
     preview.evaluate((node) => node.getBoundingClientRect().width),
-    page.locator(".as-preview-panel__body").evaluate((node) => node.getBoundingClientRect().width),
+    page.locator(".as-board__content").evaluate((node) => node.getBoundingClientRect().width),
   ]);
   expect(previewWidth).toBeGreaterThan(areaWidth * 0.9);
 }

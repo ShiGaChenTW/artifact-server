@@ -1,4 +1,22 @@
-import { configDefaults, defineConfig } from "vitest/config";
+import {configDefaults, defineConfig} from "vitest/config";
+
+const excludedTests = [
+  ...configDefaults.exclude,
+  "tests/integration/**",
+  "tests/pi-live/**",
+  "tests/release/**",
+];
+
+// These files assert absolute section 13 latency budgets. Beside every other
+// parallel test file they time CPU and disk contention, not the operation, so
+// they run alone after the rest of the suite (ARTSV-38, FINDINGS.md).
+const isolatedTimingTests = ["tests/smoke/file-management-performance.test.ts"];
+
+const sharedTestOptions = {
+  fileParallelism: true,
+  pool: "forks",
+  testTimeout: 15_000,
+} as const;
 
 export default defineConfig({
   test: {
@@ -13,15 +31,25 @@ export default defineConfig({
       reporter: ["text", "json-summary", "html"],
       reportsDirectory: "coverage",
     },
-    fileParallelism: true,
-    exclude: [
-      ...configDefaults.exclude,
-      "tests/integration/**",
-      "tests/pi-live/**",
-      "tests/release/**",
+    projects: [
+      {
+        test: {
+          ...sharedTestOptions,
+          exclude: [...excludedTests, ...isolatedTimingTests],
+          include: ["tests/**/*.test.ts"],
+          name: "suite",
+          sequence: {groupOrder: 0},
+        },
+      },
+      {
+        test: {
+          ...sharedTestOptions,
+          exclude: excludedTests,
+          include: isolatedTimingTests,
+          name: "isolated-timing",
+          sequence: {groupOrder: 1},
+        },
+      },
     ],
-    include: ["tests/**/*.test.ts"],
-    pool: "forks",
-    testTimeout: 15_000,
   },
 });

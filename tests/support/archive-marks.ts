@@ -14,7 +14,7 @@ export function markArchived(
   ids: readonly string[],
   archiveGroupId = `agp_seeded_${ids.join("_")}`,
 ): void {
-  const database = new DatabaseSync(path.join(installation.dataDirectory, "artifact-server.db"));
+  const database = new DatabaseSync(path.join(installation.dataDirectory, "artifact-server.db"), {timeout: 5_000});
   try {
     database.prepare(`
       UPDATE ${table} SET archived_at = '2026-11-24T00:00:00.000Z', archived_by = 'usr_archive_seed',

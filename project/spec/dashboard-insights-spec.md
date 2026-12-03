@@ -39,6 +39,14 @@ installation or one of its projects:
   its kind, because key names are an administration detail. Inferred
   addressing, delivery failure, and cancellation carry no actor, because the
   record keeps none.
+- A dispatch activity row carries `artifactId` and `artifactName` (ARTSV-36,
+  DSH-009): the artifact that owns the first thread of the bundle, in bundle
+  order, that still exists on a live artifact of the dispatch's project. The
+  name is the artifact's current name, as for every other activity row. An
+  artifact in the trash or purged is never named on a dispatch row: the row
+  carries `null` for both fields until the artifact is recovered, so the trail
+  never links to an artifact the reader cannot open. `versionNumber` stays
+  `null`, because a bundle may span versions.
 - Only the SQLite (local) persistence implements these queries. Every other
   deployment answers `CAPABILITY_UNAVAILABLE` (HTTP 501).
 

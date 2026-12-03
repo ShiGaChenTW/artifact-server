@@ -973,7 +973,7 @@ describe("local folders and artifact placement", () => {
   }
 
   function readDatabase<Result>(operation: (database: DatabaseSync) => Result): Result {
-    const database = new DatabaseSync(databasePath());
+    const database = new DatabaseSync(databasePath(), {timeout: 5_000});
     try {
       return operation(database);
     } finally {

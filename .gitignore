@@ -17,4 +17,4 @@ deploy/pulumi/*/Pulumi.*.yaml
 !deploy/pulumi/*/Pulumi.*.example.yaml
 
 # Local impeccable design-hook settings
-.impeccable/
+/.impeccable/

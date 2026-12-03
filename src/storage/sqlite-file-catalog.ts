@@ -8,6 +8,7 @@ import {
 } from "../core/file-catalog.js";
 import {maximumFolderDepth, maximumProjectFolders} from "../core/folders.js";
 import type {FileCatalogRepository} from "../core/ports.js";
+import {sqliteArtifactArchiveColumns, withArchiveMark} from "./sqlite-archive.js";
 
 /** One overview WHERE clause and the named values it binds. */
 interface FilterSql {
@@ -30,6 +31,10 @@ const pageRowSchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   sortValue: z.union([z.string(), z.number()]),
+  archivedAt: z.string().nullable(),
+  archivedBy: z.string().nullable(),
+  archiveGroupId: z.string().nullable(),
+  archivedFolderId: z.string().nullable(),
 });
 const detailRowSchema = z.object({
   id: z.string(),
@@ -80,7 +85,7 @@ export class SqliteFileCatalog implements FileCatalogRepository {
           a.current_size AS size, a.access_setting AS accessSetting,
           CASE WHEN a.source_path IS NULL THEN NULL ELSE a.source_status END AS linked,
           a.created_at AS createdAt, a.current_version_created_at AS updatedAt,
-          ${sortColumn} AS sortValue
+          ${sortColumn} AS sortValue, ${sqliteArtifactArchiveColumns("a")}
         FROM artifacts a JOIN projects p ON p.id = a.project_id
         WHERE ${where.clauses.join(" AND ")}
         ORDER BY ${sortColumn} ${direction}, a.id ${direction}
@@ -242,7 +247,8 @@ export class SqliteFileCatalog implements FileCatalogRepository {
       const detail = details.get(row.id);
       const folderPath = row.folderId === null ? [] : paths.get(row.folderId) ?? this.folderPath(row.folderId);
       if (row.folderId !== null) paths.set(row.folderId, folderPath);
-      return {
+      const {archive} = withArchiveMark(row);
+      const item: FileListItem = {
         id: row.id,
         name: row.name,
         projectId: row.projectId,
@@ -262,6 +268,7 @@ export class SqliteFileCatalog implements FileCatalogRepository {
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
       };
+      return archive === undefined || archive === null ? item : {...item, archive};
     });
   }
 

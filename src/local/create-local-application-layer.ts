@@ -389,7 +389,7 @@ export function createApplicationLayer(
       createStagedUpload: (command) =>
         Effect.tryPromise({
           try: () => adapters.repository.createStagedUpload(command),
-          catch: (cause) => cause instanceof ProjectArchived
+          catch: (cause) => cause instanceof ProjectArchived || cause instanceof ArchiveRefused
             ? cause
             : repositoryFailure("createStagedUpload", cause),
         }),
@@ -1174,6 +1174,7 @@ export function createApplicationLayer(
             artifactId,
             versionId,
           ),
+        findArtifact: managementDependencies.repository.findArtifact,
       },
       secrets: contentDependencies.secrets,
     }).pipe(
@@ -1250,7 +1251,7 @@ export function createApplicationLayer(
     Layer.provideMerge(Layer.mergeAll(authorizationLayer, projectLayer)),
   );
   const batchServiceLayer = batchLayer.pipe(
-    Layer.provideMerge(Layer.mergeAll(foldersLayer, trashServiceLayer, managementLayer, linkedLayer)),
+    Layer.provideMerge(Layer.mergeAll(foldersLayer, trashServiceLayer, archiveServiceLayer, managementLayer, linkedLayer)),
   );
   return Layer.mergeAll(
     authenticationLayer,

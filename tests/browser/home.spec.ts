@@ -110,6 +110,14 @@ test.describe("UXR-019 Home", () => {
     await expect(page.getByRole("region", {name: "Needs you"})).toBeVisible();
     await expect(summaryValue(page, "Artifacts")).toHaveText("Unavailable");
     await expect(summaryValue(page, "Stored")).toHaveText("Unavailable");
+    // The failure stays in the rail it emptied (UI-07): one retry, under the
+    // readings, beside the activity column rather than across the page.
+    const rail = page.getByRole("complementary", {name: "At a glance"});
+    await expect(page.getByRole("button", {name: "Try again"})).toHaveCount(1);
+    await expect(rail.getByRole("button", {name: "Try again"})).toBeVisible();
+    const columns = await page.locator(".as-home-grid > *").evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().left));
+    expect(columns).toHaveLength(2);
+    expect(columns[1]).toBeGreaterThan(columns[0] ?? Number.POSITIVE_INFINITY);
 
     // A 390-pixel phone keeps the head and readings inside the page width.
     const phone = await browser.newContext({viewport: {height: 844, width: 390}});

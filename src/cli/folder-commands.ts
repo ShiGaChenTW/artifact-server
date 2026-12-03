@@ -5,6 +5,7 @@ import {Redacted} from "effect";
 import {z} from "zod";
 
 import {normalizeArtifactSearchText} from "../application/artifact-tags.js";
+import {archivedFilters} from "../core/archive.js";
 import {folderIdPattern} from "../application/folders.js";
 import {
   type CliServerConnection, type CliServerConnectionOptions, resolveCliServerConnection,
@@ -65,11 +66,13 @@ export function configureFolderCommands(program: Command, profileDirectory: stri
   configure("ls", "List a project's root or the contents of one folder.")
     .argument("[path-or-id]", "project-relative folder names, folder ID, or root", "root")
     .option("--cursor <cursor>", "continue a paged listing")
-    .action(async (target: string, options: FolderOptions & {readonly cursor?: string}) => {
+    .addOption(new Option("--archived <mode>", "archived items: exclude (default), include, or only").choices(archivedFilters))
+    .action(async (target: string, options: FolderOptions & {readonly cursor?: string; readonly archived?: string}) => {
       const {connection, projectId} = await folderConnection(options);
       const folderId = await resolveFolder(connection, projectId, target);
       const query = new URLSearchParams();
       if (options.cursor !== undefined) query.set("cursor", options.cursor);
+      if (options.archived !== undefined) query.set("archived", options.archived);
       await printRequest(connection, `${folderPath(projectId, folderId)}?${query}`);
     });
 
@@ -182,6 +185,29 @@ export function configureFolderCommands(program: Command, profileDirectory: stri
       await printRequest(connection, `/api/v1/artifacts/${encodeURIComponent(id)}?${new URLSearchParams({projectId})}`,
         mutation(options, "DELETE", {expectedCurrentVersionId: currentVersion(options)}));
     });
+
+  for (const operation of ["archive", "unarchive"] as const) {
+    placementOptions(configure(operation, operation === "archive"
+      ? "Archive an artifact, or with -r a folder and everything in it. Links and reads keep working; unarchive undoes it."
+      : "Unarchive an artifact, or with -r a folder and exactly the items archived with it."))
+      .argument("<id>", "artifact or folder ID")
+      .option("-r, --recursive", `${operation} a folder as one group`)
+      .action(async (id: string, options: PlacementOptions & {readonly recursive?: boolean}) => {
+        const {connection, projectId} = await folderConnection(options);
+        if (folderIdPattern.test(id)) {
+          if (options.recursive !== true) throw new Error(`Pass -r to ${operation} a folder and its contents.`);
+          await printRequest(connection, `${folderPath(projectId, id)}/${operation}`,
+            mutation(options, "POST", {expectedRevision: revision(options)}));
+          return;
+        }
+        const route = `/api/v1/artifacts/${encodeURIComponent(id)}`;
+        const query = new URLSearchParams({projectId});
+        const expectedCurrentVersionId = options.expectedCurrentVersion
+          ?? artifactCurrentVersion.parse(await request(connection, `${route}?${query}`)).artifact.currentVersionId;
+        await printRequest(connection, `${route}/${operation}?${query}`,
+          mutation(options, "POST", {expectedCurrentVersionId}));
+      });
+  }
 
   const trash = program.command("trash").description("List, recover, or purge trashed artifacts and folders.");
   const configureTrash = (name: string, description: string) => trash.command(name)
@@ -323,6 +349,7 @@ type FolderRequest =
   | {readonly toProjectId: string; readonly toParentFolderId: string | null; readonly expectedRevision: number}
   | {readonly name: string; readonly expectedCurrentVersionId: string}
   | {readonly expectedCurrentVersionId: string}
+  | {readonly expectedRevision: number}
   | {readonly name?: string}
   | {readonly confirm: string};
 

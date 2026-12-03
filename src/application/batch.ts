@@ -13,6 +13,7 @@ import {ArtifactPlacementService, FolderService} from "./folders.js";
 import {parseIdempotencyKey} from "./idempotency-key.js";
 import {LinkedArtifactService} from "./linked-artifacts.js";
 import {TrashService} from "./trash.js";
+import {ArchiveService} from "./archive.js";
 
 export interface RunBatchCommand {
   readonly principal: Principal;
@@ -36,6 +37,7 @@ export const batchLayer = Layer.effect(BatchService, Effect.gen(function*() {
     yield* ArtifactManagementService,
     yield* TrashService,
     yield* LinkedArtifactService,
+    yield* ArchiveService,
   ));
 }));
 
@@ -45,6 +47,7 @@ function batchOperations(
   management: ArtifactManagementService["Service"],
   trash: TrashService["Service"],
   linked: LinkedArtifactService["Service"],
+  archive: ArchiveService["Service"],
 ) {
   /** Run one item exactly as a single request with its derived idempotency key would. */
   const runItem = Effect.fn("BatchService.runItem")(function*(
@@ -85,6 +88,14 @@ function batchOperations(
           : artifact.tags.filter((tag) => !changed.has(tag));
         return yield* management.changeTags({...scope, ...artifactGuard(item), tags});
       }
+      case "archive":
+        return item.kind === "artifact"
+          ? yield* archive.archiveArtifact({...scope, ...artifactGuard(item)})
+          : yield* archive.archiveFolder({...scope, folderId: item.folderId, expectedRevision: item.expectedRevision});
+      case "unarchive":
+        return item.kind === "artifact"
+          ? yield* archive.unarchiveArtifact({...scope, ...artifactGuard(item)})
+          : yield* archive.unarchiveFolder({...scope, folderId: item.folderId, expectedRevision: item.expectedRevision});
       case "capture":
         break;
     }

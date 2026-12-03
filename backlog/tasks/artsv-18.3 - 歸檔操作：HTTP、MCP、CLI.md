@@ -4,6 +4,7 @@ title: 歸檔操作：HTTP、MCP、CLI
 status: To Do
 assignee: []
 created_date: '2026-12-02T14:18:46Z'
+updated_date: '2026-12-03T01:17:30Z'
 labels: []
 dependencies:
   - ARTSV-18.2
@@ -17,3 +18,9 @@ ordinal: 68000
 - [ ] #1 三個介面提供相同的歸檔、解除歸檔、列出已歸檔，錯誤碼一致
 - [ ] #2 正常與失敗測試通過
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-03 Scott 同意：已歸檔檔案在建立上傳（artifact_create_upload／HTTP 建立上傳）時就拒絕，不要等到 commit。
+<!-- SECTION:NOTES:END -->

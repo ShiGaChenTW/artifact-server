@@ -1,13 +1,11 @@
-import {useMemo} from "react";
-
-import type {Insights, Project} from "@/api/client";
+import type {Insights} from "@/api/client";
 import {dashboardText} from "@/i18n/messages/dashboard";
 import {readerText} from "@/i18n/messages/reader";
 import {refinementText} from "@/i18n/messages/review-refinements";
-import {formatBytes, formatRelativeTime} from "@/lib/presentation";
+import {formatBytes, formatRelativeTime, formatTimestamp} from "@/lib/presentation";
 import {homeTabHref, type HomeScope, type InsightsState} from "../home/home-head.tsx";
 import {dashboardOverviewPath} from "../review/review-routes.ts";
-import {attentionGroups, useAttention} from "./dashboard-attention.tsx";
+import {attentionGroups, type AttentionState} from "./dashboard-attention.tsx";
 import {artifactReviewHref} from "./dashboard-format.ts";
 
 const text = dashboardText.home;
@@ -20,22 +18,17 @@ const unavailable = readerText.home.unavailable;
  * versions since the last visit, then failed dispatches. Every item is listed
  * under its group's heading, so nothing hides behind a count.
  */
-export function AttentionList({
-  principalId, projects, projectId,
-}: {
-  readonly principalId: string;
-  readonly projects: readonly Project[];
-  readonly projectId: string | null;
-}) {
-  const projectIds = useMemo(() => projects.map((project) => project.id), [projects]);
-  const {attention, loading} = useAttention(principalId, projectId, projectIds);
+export function AttentionList({state}: {readonly state: AttentionState}) {
+  const {attention, loading} = state;
   const known = attention === null ? [] : attentionGroups.flatMap(({kind}) => attention[kind] ?? []);
   const total = loading || attention === null ? null : known.length;
+  // A failed load reads Unknown, like each group, rather than still loading.
+  const totalLabel = loading ? "…" : total === null ? attentionText.unknown : text.attentionCount(total);
   return (
     <section aria-busy={loading} aria-labelledby="home-attention-title" className="as-attention">
       <div className="as-attention__head">
         <h2 id="home-attention-title">{attentionText.title}</h2>
-        <span className="as-attention__total">{total === null ? "…" : text.attentionCount(total)}</span>
+        <span className="as-attention__total">{totalLabel}</span>
       </div>
       {!loading && attention !== null && total === 0 && attention.versions !== null
         ? <p className="as-dashboard-quiet as-attention__empty">{text.attentionEmpty}</p>
@@ -151,7 +144,11 @@ export function RecentArtifacts({
                     {scope.projectId === null
                       ? <span>{projectNames.get(artifact.projectId) ?? artifact.projectId}</span>
                       : null}
-                    <span>{formatRelativeTime(artifact.latestVersionAt, now)}</span>
+                    <span>
+                      <time dateTime={artifact.latestVersionAt} title={formatTimestamp(artifact.latestVersionAt)}>
+                        {formatRelativeTime(artifact.latestVersionAt, now)}
+                      </time>
+                    </span>
                   </span>
                   <span className="as-version-number">v{artifact.latestVersionNumber}</span>
                 </a>

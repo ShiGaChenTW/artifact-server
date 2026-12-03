@@ -5,6 +5,9 @@ import {ApiClient} from "../support/agent-dispatch.js";
 import {publishNew} from "../support/publishing.js";
 import {localLogin, startBrowserFixture, stopBrowserFixture, type BrowserFixture} from "./browser-fixture.js";
 
+/** A tag longer than the tag chart's axis, which shortens it (UI-31). */
+const longTag = "quarterly-finance-review-long-tag";
+
 function primary(page: Page) {
   return page.getByRole("navigation", {name: "Primary"});
 }
@@ -51,7 +54,7 @@ test.describe("UXR-024 Home and Files tabs", () => {
     await publish(alpha, "Alpha 2");
     await publish(alpha, "Alpha 3");
     await publish(alpha, "Alpha 4");
-    await publish(alpha, "Alpha 5");
+    await publish(alpha, "Alpha 5", [longTag]);
     const latest = await publish(alpha, "Alpha 6", ["final"]);
     await client.openThread(latest, "Please check the figures.", "uxr-024-thread-alpha-6");
     await publish(beta, "Beta report");
@@ -91,8 +94,20 @@ test.describe("UXR-024 Home and Files tabs", () => {
       "Name", "Version", "Kind", "Tags", "Comments", "Size", "Updated",
     ]);
     await expect(fileRows(page, "Files in Alpha").first().getByRole("cell")).toHaveText([
-      "Alpha 6", "v1", "HTML", "final", "1", /B$/u, /now|ago/u,
+      "Alpha 6", "v1", "HTML", "final", "1", /B$/u, /\d{4}.*\d:\d{2}/u,
     ]);
+    // The columns read as on Files: tags as chips, the absolute time with the
+    // full moment on hover; relative times stay in the activity trail.
+    const latestRow = fileRows(page, "Files in Alpha").first();
+    await expect(latestRow.locator(".as-files-tag")).toHaveText(["final"]);
+    await expect(latestRow.locator("time")).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}T/u);
+    await expect(latestRow.locator("time")).toHaveAttribute("title", /\d{4}.*\d:\d{2}:\d{2}/u);
+    // A long tag is shortened on the chart axis, whole on hover, and never clipped.
+    const longTick = page.locator(".recharts-cartesian-axis-tick-label").filter({has: page.locator("title", {hasText: longTag})});
+    await expect(longTick.locator("text")).toHaveText("quarterly-finan…");
+    const tickBox = await longTick.locator("text").boundingBox();
+    const chartBox = await longTick.locator("xpath=ancestor::*[local-name()='svg'][1]").boundingBox();
+    expect(tickBox?.x ?? -1).toBeGreaterThanOrEqual(chartBox?.x ?? Number.POSITIVE_INFINITY);
     // The per-project statistics table is gone from Home.
     await expect(page.getByRole("region", {name: "Projects"})).toHaveCount(0);
     await expect(page.locator("tr[data-project-id]")).toHaveCount(0);

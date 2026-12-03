@@ -111,7 +111,15 @@ export function ReviewKeyboardDialog({
     <Dialog onOpenChange={(open) => { if (!open) close(); }} open>
       <DialogContent
         className="as-review-keyboard-dialog"
-        finalFocus={() => restoreFocus}
+        // Focus returns to the exact element that had it. Base UI would move
+        // focus to the first tabbable inside a container that is not itself
+        // tabbable (the preview panel holds the board controls), so the
+        // element is focused here and Base UI is told not to move focus.
+        finalFocus={() => {
+          if (restoreFocus === null || !restoreFocus.isConnected) return true;
+          restoreFocus.focus({preventScroll: true});
+          return false;
+        }}
         initialFocus={(interaction) => interaction === "touch"
           ? true
           : document.querySelector<HTMLInputElement>(".as-review-keyboard-dialog input[type='search']") ?? true}

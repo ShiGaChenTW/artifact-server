@@ -2253,15 +2253,19 @@ function ArtifactReview({
             </>
           ) : null}
           <div className="as-preview-panel__body" data-preview-kind={previewKind}>
-            <ReviewBoard zoomRequest={boardZoomRequest} enabled={reviewMode.annotate && !focusMode} cardsVisible={boardCardsVisible}
-              context={<BoardContext people={boardPeople} version={selectedVersion} path={selectedPath} threads={comments.threads} versions={versions} onVersion={(id) => {setSelectedVersionId(id); setSelectedPath(null);}} />}
-              cards={<BoardCards outline={boardComparing ? [] : boardOutline} stats={boardStats} onSpaceChange={setBoardCardsVisible} />}>
+            {/* Reading and Annotate share one board (ARTSV-33): the grid, the
+                document sheet, widths, zoom, pan and the outline card. Only
+                Annotate adds the review layer: context, the status card,
+                comment cards and their connections. */}
+            <ReviewBoard zoomRequest={boardZoomRequest} enabled={!focusMode} cardsVisible={boardCardsVisible}
+              context={reviewMode.annotate ? <BoardContext people={boardPeople} version={selectedVersion} path={selectedPath} threads={comments.threads} versions={versions} onVersion={(id) => {setSelectedVersionId(id); setSelectedPath(null);}} /> : undefined}
+              cards={<BoardCards outline={boardComparing ? [] : boardOutline} showStatus={reviewMode.annotate} stats={boardStats} onSpaceChange={setBoardCardsVisible} />}>
             {detailError === null ? null : (
               <div className="as-preview-error" role="alert">{displayError(detailError)}</div>
             )}
             {!focusMode && inspectorTab === "compare" && comparison !== null && sideBySide
               && comparison.from.artifactId === selectedArtifactId ? (
-              <ComparisonPreview boardModeActive={reviewMode.annotate} onBoardZoom={receiveBoardZoom} comparison={comparison} isLight={theme === "dawn"} key={`${comparison.from.id}:${comparison.to.id}`} />
+              <ComparisonPreview boardModeActive onBoardZoom={receiveBoardZoom} comparison={comparison} isLight={theme === "dawn"} key={`${comparison.from.id}:${comparison.to.id}`} />
             ) : selectedArtifactId === null ? (
               <PreviewWelcome />
             ) : detailLoading && details === null ? (
@@ -2273,7 +2277,7 @@ function ArtifactReview({
               />
             ) : (
               <ReviewPreview
-                boardModeActive={reviewMode.annotate && !focusMode}
+                boardModeActive={!focusMode}
                 onBoardZoom={receiveBoardZoom}
                 onBoardOutline={setBoardOutline}
                 onBoardRects={setBoardRects}

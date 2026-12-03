@@ -1,10 +1,10 @@
 ---
 id: ARTSV-42
 title: 網頁加資料夾歸檔與解除歸檔入口
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-03T10:08:50Z'
-updated_date: '2026-12-03T18:09:58Z'
+updated_date: '2026-12-03T19:41:12Z'
 labels:
   - web
 dependencies: []
@@ -20,7 +20,13 @@ ARTSV-18.6 回報：資料夾整包歸檔目前只能用 HTTP、MCP、CLI，網�
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 檔案頁可以歸檔與解除歸檔資料夾，有復原提示
-- [ ] #2 沒有管理權限或沒有歸檔能力時不顯示
-- [ ] #3 瀏覽器測試通過
+- [x] #1 檔案頁可以歸檔與解除歸檔資料夾，有復原提示
+- [x] #2 沒有管理權限或沒有歸檔能力時不顯示
+- [x] #3 瀏覽器測試通過
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+PR #54 merged (2026-12-04). UXR-039 / spec §23: Files folder tree ⋯ menu archives and unarchives folders with Undo; hidden without manage permission, archive capability or when the project is archived; DISPATCH_HELD, ARCHIVE_TOO_LARGE, FOLDER_ARCHIVED and others in plain zh/en. No backend change.
+<!-- SECTION:NOTES:END -->

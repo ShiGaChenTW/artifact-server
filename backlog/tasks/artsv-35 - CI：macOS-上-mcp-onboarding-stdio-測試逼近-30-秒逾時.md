@@ -4,7 +4,7 @@ title: CI：macOS 上 mcp-onboarding stdio 測試逼近 30 秒逾時
 status: In Progress
 assignee: []
 created_date: '2026-12-03T01:41:14Z'
-updated_date: '2026-12-03T16:43:37Z'
+updated_date: '2026-12-03T19:41:12Z'
 labels:
   - bug
 dependencies: []
@@ -28,4 +28,6 @@ tests/cli/mcp-onboarding.test.ts「stdio reuses one service and preserves modern
 
 <!-- SECTION:NOTES:BEGIN -->
 PR #49 merged (MERGED ede33b0). Cause: every CLI process loaded the full server runtime (~0.7s) and modern MCP stdio spawns a disposable probe process (7 CLI processes in the test). MCP commands now load only the onboarding module: local 5.5s→3.0s alone, 9.7s→5.0s in parallel. AC#2 waits for three macOS runs on main that get a runner.
+
+2026-12-04 macOS portability runs after PR #49, stdio reuses one service: 16.8s (PR #52), 8.4s (PR #53), 8.7s (PR #54), all under 20s. These ran on PR branches; main runs had been cancelled while queued because each new main push supersedes the pending one. Next: three main runs without intervening pushes. Also PR #53 (be3d5a1) added SQLite busy timeouts to test connections after ARV-004-F hit database is locked on CI.
 <!-- SECTION:NOTES:END -->

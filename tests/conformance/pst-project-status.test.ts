@@ -182,7 +182,8 @@ describe("project status, version views and project summaries", () => {
         method: "POST",
       }))));
     expect(refusals).toEqual(Array.from({length: 4}, () => ({status: 403, code: "AUTHORIZATION_DENIED"})));
-    // A public-link visitor reads the content anonymously and holds no API credential.
+    // A caller with an identity that is not a direct human member is refused above (403); a
+    // public-link visitor reads the content anonymously, holds no identity, and is unauthenticated (401).
     expect((await fetch(published.links.artifact, {redirect: "manual"})).status).toBeLessThan(400);
     const anonymous = await fetch(`${server.baseUrl}${versionRoute(published)}/views`, {
       body: JSON.stringify({projectId: defaultProject}),
@@ -268,9 +269,10 @@ describe("project status, version views and project summaries", () => {
       .toEqual({status: "needs_attention", statusReasons: {openThreads: 1, awaitingReviewArtifacts: 0}});
   });
 
-  test("PST-002-F: trashed and archived artifacts, agent comments, a view of an older version, a restore of an old version and a content session never change the status, and an archived project with open threads stays archived", async () => {
+  test("PST-002-F: trashed and archived artifacts, agent comments, the local API token's comments, a view of an older version, a restore of an old version and a content session never change the status, and an archived project with open threads stays archived", async () => {
     const quietProject = await client.createProject("Quiet", randomUUID());
     const agentProject = await client.createProject("Agent replies", randomUUID());
+    const tokenProject = await client.createProject("Local token comments", randomUUID());
     const olderViewProject = await client.createProject("Older view", randomUUID());
     const restoreProject = await client.createProject("Restore", randomUUID());
     const sessionProject = await client.createProject("Content session", randomUUID());
@@ -296,6 +298,11 @@ describe("project status, version views and project summaries", () => {
     )).status).toBe(201);
     expect((await agentClient.setThreadState(agentReviewed, agentThread.id, "resolved")).status).toBe(200);
 
+    // The local API token is a service principal, not a direct human member.
+    const tokenReviewed = await publish("Token reviewed", "account_required", tokenProject);
+    const tokenThread = await client.openThread(tokenReviewed, "The local token's note.", randomUUID());
+    expect((await client.setThreadState(tokenReviewed, tokenThread.id, "resolved")).status).toBe(200);
+
     const olderFirst = await publish("Older view", "account_required", olderViewProject);
     await publishNext(olderFirst, "<!doctype html><p>newer</p>");
     expect((await recordView(olderFirst)).status).toBe(204);
@@ -316,6 +323,7 @@ describe("project status, version views and project summaries", () => {
     expect(pick(before, quietProject)).toEqual({status: "normal", statusReasons: {openThreads: 0, awaitingReviewArtifacts: 0}});
     expect(before.get(quietProject)).toMatchObject({archivedOpenThreads: 1, archivedArtifacts: 1, openThreads: 0});
     expect(pick(before, agentProject)).toEqual({status: "awaiting_review", statusReasons: {openThreads: 0, awaitingReviewArtifacts: 1}});
+    expect(pick(before, tokenProject)).toEqual({status: "awaiting_review", statusReasons: {openThreads: 0, awaitingReviewArtifacts: 1}});
     expect(pick(before, olderViewProject)).toEqual({status: "awaiting_review", statusReasons: {openThreads: 0, awaitingReviewArtifacts: 1}});
     expect(pick(before, sessionProject)).toEqual({status: "awaiting_review", statusReasons: {openThreads: 0, awaitingReviewArtifacts: 1}});
     expect(pick(before, restoreProject)).toEqual({status: "normal", statusReasons: {openThreads: 0, awaitingReviewArtifacts: 0}});

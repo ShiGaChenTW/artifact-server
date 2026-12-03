@@ -205,7 +205,7 @@ An active artifact is **awaiting review** when all three hold, evaluated at the 
 
 1. Its current version `V` was created at or after `T − 168 hours` (seven days, rolling, not aligned to calendar days). "Recent" means exactly this window; it is not configurable in this slice. **[Decision needed]** (Q5).
 2. No version view of `V` exists (section 8.2).
-3. No comment thread on `V` and no reply in a thread on `V` was written by a direct human member. Agent replies do not count.
+3. No comment thread on `V` and no reply in a thread on `V` was written by a direct human member. Agent replies do not count, and neither do comments written with the local API token: it is a service principal, not a member.
 
 Notes:
 
@@ -239,7 +239,7 @@ export interface VersionView {
 
 - One row per `(versionId, principalId)`; the first view is kept and later views change nothing.
 - **Recorded by** `POST /api/v1/artifacts/:artifactId/versions/:versionId/views` `{projectId?}` → `204`. Review calls it once the preview of that exact version is displayed in Reading or Annotate, never on prefetch, hover or a catalog load. There is no MCP tool and no CLI command: agents do not review.
-- **Who counts:** only a direct human member with a browser session and artifact read. A service key, an agent, a principal acting for another, and a public-link visitor are refused with `AUTHORIZATION_DENIED` and nothing is recorded.
+- **Who counts:** only a direct human member with a browser session and artifact read. A request without an identity, such as a public-link visitor's, is refused with `401 AUTHENTICATION_REQUIRED`. A request with an identity that is not a direct human member's browser session (a service key, the local API token, an agent, a principal acting for another, or a member's bearer key) is refused with `403 AUTHORIZATION_DENIED`. Nothing is recorded in either case.
 - A view of a trashed artifact answers not-found. A view of an archived artifact is recorded (it is a read-side record).
 - It is not an artifact action and does not appear in dashboard activity.
 - A cross-project move re-scopes the artifact's view rows with it, in the same transaction. Purge leaves them in place. Compact backup and restore carry them (one more table in the same SQLite file).
@@ -366,7 +366,7 @@ These entries state behavior that archive changes. They are not edited by this s
 | ARV-006 | HTTP, MCP, CLI and batch give the same records, codes and actions; capability advertised. | Without the capability, routes answer 501 and tools return the same code. | http-api |
 | ARV-007 | Backup and restore keep marks, groups and view rows; migration adds them. | Integrity finds A1 violations, mixed-project groups and stray view rows. | database-adapters |
 | ARV-008 | Files toggle and filter, selection bar, Review read-only banner. | Per-item failures named; no affordance when absent; no horizontal overflow at 390 px. | web-application |
-| PST-001 | A browser-session member's view of a version is recorded once. | Keys, agents, delegated principals and public visitors are refused; trashed artifacts are not-found. | artifact-core |
+| PST-001 | A browser-session member's view of a version is recorded once. | Keys, agents and delegated principals are refused with 403; callers without an identity, such as public visitors, with 401; trashed artifacts are not-found. | artifact-core |
 | PST-002 | Status computed by priority and the 168-hour rule. | Archived and trashed artifacts, agent replies and prefetch never change the status. | project-core |
 | PST-003 | Project summaries return the figures of section 8.3, equal to their sources. | Authority, unknown project, malformed input and absent capability answer their codes; queries are bounded. | http-api |
 | PST-004 | The projects page shows status and figures. | Loading, failure and empty states never show zeros. | web-application |

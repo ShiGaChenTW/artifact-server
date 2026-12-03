@@ -1,5 +1,6 @@
 import {Predicate} from "effect";
 
+import type {ArchiveMark} from "./archive.js";
 import type {PrincipalKind} from "./identity.js";
 
 export const accessSettings = {
@@ -11,6 +12,7 @@ export type AccessSetting = (typeof accessSettings)[keyof typeof accessSettings]
 
 /** Artifact mutation kinds persisted in the standalone action history. */
 export const artifactActionKinds = {
+  archive: "archive",
   capture: "capture",
   changeAccess: "change_access",
   changeTags: "change_tags",
@@ -29,6 +31,7 @@ export const artifactActionKinds = {
   publish: "publish",
   relink: "relink",
   restore: "restore",
+  unarchive: "unarchive",
 } as const;
 
 /** One persisted artifact mutation kind. */
@@ -74,6 +77,8 @@ export interface ProjectRecord {
 }
 
 export interface ArtifactRecord {
+  /** The archive mark; absent where the deployment has no archive capability (archive-spec.md section 4.1). */
+  readonly archive?: ArchiveMark | null | undefined;
   readonly folderId?: string | null | undefined;
   readonly fileKind?: string | undefined;
   readonly currentVersionCreatedAt?: string | undefined;

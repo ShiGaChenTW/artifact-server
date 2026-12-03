@@ -1,6 +1,7 @@
 import {readCompactFileCatalogProblems} from "./compact-file-catalog-integrity.js";
 import {readCompactFolderProblems, readCompactRelocations} from "./compact-folder-integrity.js";
 import {readCompactLinkedFolderProblems} from "./compact-linked-folder-integrity.js";
+import {readCompactArchiveProblems} from "./compact-archive-integrity.js";
 import {readCompactTrashProblems} from "./compact-trash-integrity.js";
 import {createHash} from "node:crypto";
 import {DatabaseSync} from "node:sqlite";
@@ -87,6 +88,9 @@ export interface IntegrityProblem {
   readonly folderLinkId?: string;
   readonly artifactId: string;
   readonly code:
+    | "archive_group_mismatch"
+    | "archive_placement_invalid"
+    | "archive_state_invalid"
     | "blob_digest_mismatch"
     | "blob_missing"
     | "blob_size_mismatch"
@@ -264,6 +268,7 @@ function readCompactCatalog(databasePath: string): IntegrityCatalog {
       placementProblems: [
         ...readCompactFolderProblems(database),
         ...readCompactTrashProblems(database),
+        ...readCompactArchiveProblems(database),
         ...readCompactLinkedFolderProblems(database),
         ...readCompactFileCatalogProblems(database),
       ],

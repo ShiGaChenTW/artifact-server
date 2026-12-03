@@ -1,6 +1,7 @@
 import type {ArtifactPlacementService, FolderService} from "./folders.js";
 import type {ArtifactDescriptionService} from "./artifact-descriptions.js";
 import type {TrashService} from "./trash.js";
+import type {ArchiveService} from "./archive.js";
 import type {FileCatalogService} from "./file-catalog.js";
 import type {BatchService} from "./batch.js";
 import { Effect, type ManagedRuntime, Result, type Tracer } from "effect";
@@ -36,6 +37,7 @@ export type ApplicationServices =
   | ArtifactDescriptionService
   | FolderService
   | TrashService
+  | ArchiveService
   | FileCatalogService
   | BatchService
   | AuthenticationService

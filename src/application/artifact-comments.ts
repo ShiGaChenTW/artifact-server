@@ -26,8 +26,10 @@ import {
   type InvalidIdempotencyKey,
   InvalidPagination,
   TrashFailure,
+  type ArchiveRefused,
   VersionNotFound,
 } from "../core/errors.js";
+import {refuseArchivedArtifact} from "../core/archive.js";
 import {
   isHumanAdministrator,
   hasCapability,
@@ -228,6 +230,7 @@ export interface ArtifactCommentDependencies {
 
 /** Expected failures produced by comment operations. */
 export type ArtifactCommentFailure =
+  | ArchiveRefused
   | ArtifactNotFound
   | ArtifactRepositoryFailure
   | AuthorizationDenied
@@ -343,6 +346,15 @@ function makeArtifactCommentService(
         });
       }
       return yield* new ArtifactNotFound({message: "The artifact does not exist."});
+    },
+  );
+
+  /** Comment writes on an archived artifact answer ARTIFACT_ARCHIVED (archive-spec.md section 4.3). */
+  const requireWritableArtifact = Effect.fn("ArtifactCommentService.requireWritableArtifact")(
+    function*(projectId: string, artifactId: string, heldThreadId?: string) {
+      const artifact = yield* requireArtifact(projectId, artifactId, heldThreadId);
+      yield* refuseArchivedArtifact(artifact);
+      return artifact;
     },
   );
 
@@ -536,7 +548,7 @@ function makeArtifactCommentService(
         command.projectId,
       );
       yield* authorization.requireCommentWrite(command.principal);
-      const artifact = yield* requireArtifact(project.id, command.artifactId);
+      const artifact = yield* requireWritableArtifact(project.id, command.artifactId);
       const requestedVersion = yield* requireVersion(
         project.id,
         artifact.id,
@@ -630,7 +642,7 @@ function makeArtifactCommentService(
         command.projectId,
       );
       yield* authorization.requireCommentWrite(command.principal);
-      const artifact = yield* requireArtifact(project.id, command.artifactId, command.threadId);
+      const artifact = yield* requireWritableArtifact(project.id, command.artifactId, command.threadId);
       const thread = yield* requireThread(
         project.id,
         artifact.id,
@@ -677,7 +689,7 @@ function makeArtifactCommentService(
         command.projectId,
       );
       yield* requireCommentDeletionAuthority(command.principal);
-      const artifact = yield* requireArtifact(project.id, command.artifactId);
+      const artifact = yield* requireWritableArtifact(project.id, command.artifactId);
       const thread = yield* requireThread(
         project.id,
         artifact.id,
@@ -705,7 +717,7 @@ function makeArtifactCommentService(
       // Bulk clear shares the dispatch-send rule: a direct human member, or
       // the artifact-management capability (spec §2).
       yield* authorization.requireDispatchSend(command.principal);
-      const artifact = yield* requireArtifact(project.id, command.artifactId);
+      const artifact = yield* requireWritableArtifact(project.id, command.artifactId);
       if (command.versionId !== null) {
         yield* requireVersion(project.id, artifact.id, command.versionId);
       }
@@ -729,7 +741,7 @@ function makeArtifactCommentService(
         command.projectId,
       );
       yield* authorization.requireCommentWrite(command.principal);
-      const artifact = yield* requireArtifact(project.id, command.artifactId, command.threadId);
+      const artifact = yield* requireWritableArtifact(project.id, command.artifactId, command.threadId);
       const thread = yield* requireThread(
         project.id,
         artifact.id,
@@ -758,7 +770,7 @@ function makeArtifactCommentService(
         command.projectId,
       );
       yield* authorization.requireCommentWrite(command.principal);
-      const artifact = yield* requireArtifact(project.id, command.artifactId);
+      const artifact = yield* requireWritableArtifact(project.id, command.artifactId);
       const thread = yield* requireThread(
         project.id,
         artifact.id,
@@ -788,7 +800,7 @@ function makeArtifactCommentService(
         command.projectId,
       );
       yield* requireCommentDeletionAuthority(command.principal);
-      const artifact = yield* requireArtifact(project.id, command.artifactId);
+      const artifact = yield* requireWritableArtifact(project.id, command.artifactId);
       const thread = yield* requireThread(
         project.id,
         artifact.id,

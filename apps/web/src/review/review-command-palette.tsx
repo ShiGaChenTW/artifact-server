@@ -91,10 +91,10 @@ export function ReviewCommandPalette({
         placeholder={text.search} type="search" value={query} />
       <div className="grid max-h-[50vh] gap-1 overflow-auto">
         {entries.map((command, index) => (
-          // Its own row style, not the centred toolbar button (UI-26): left
-          // aligned, an artifact marked by its file icon, a command by its key.
+          // The palette's own row (UI-26): left aligned, an artifact marked by
+          // its file icon, a command by its key in the trailing shortcut slot.
           <button
-            className="flex min-h-8 w-full items-center gap-2 rounded-[6px] px-2 text-left text-[13px] font-medium text-[var(--color-ink)] hover:bg-[var(--color-paper-3)] focus-visible:bg-[var(--color-paper-3)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus)]"
+            className="as-button as-command-item"
             key={`${command.label}-${index}`}
             onClick={() => run(command)}
             type="button"
@@ -104,7 +104,7 @@ export function ReviewCommandPalette({
               : null}
             <span className="min-w-0 flex-1 truncate">{command.label}</span>
             {command.shortcut === undefined ? null : (
-              <kbd aria-hidden="true" className="shrink-0 font-mono text-xs text-[var(--color-muted)]">{command.shortcut}</kbd>
+              <kbd aria-hidden="true" className="as-command-item__shortcut">{command.shortcut}</kbd>
             )}
           </button>
         ))}

@@ -1803,7 +1803,7 @@ function ArtifactReview({
             type="button"
           >
             <HugeiconsIcon aria-hidden="true" icon={LayoutLeftIcon} strokeWidth={1.6} />
-            {readerText.catalog.trigger}
+            <span className="as-button__label">{readerText.catalog.trigger}</span>
             {catalogCounted ? <span className="as-bar-button__count">{catalogItems.length}</span> : null}
             <kbd aria-hidden="true">T</kbd>
           </button>
@@ -1885,7 +1885,7 @@ function ArtifactReview({
             type="button"
           >
             <HugeiconsIcon aria-hidden="true" icon={Comment01Icon} strokeWidth={1.6} />
-            {readerText.title.comments}
+            <span className="as-button__label">{readerText.title.comments}</span>
             <span className="as-bar-button__count">{openCommentCount}</span>
             <kbd aria-hidden="true">C</kbd>
           </button>
@@ -1951,6 +1951,20 @@ function ArtifactReview({
       )}
 
       <main className="as-workspace">
+        {/* At 760 pixels and below a drawer covers the preview over the scrim
+            (UI-41); a tap on the dimmed stage closes the top drawer. The scrim
+            itself is the drawer's shadow, so this layer stays transparent. */}
+        {!boardWide && !focusMode && (catalogOpen || rightDrawer !== null) ? (
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 z-[4]"
+            data-drawer-scrim=""
+            onClick={() => {
+              const lastDrawer = drawerOrderRef.current.at(-1);
+              if (lastDrawer !== undefined) setDrawer(lastDrawer, false, true);
+            }}
+          />
+        ) : null}
         {reviewMode.annotate && !focusMode && !boardComparing ? <BoardConnections rects={boardRects} selected={comments.selectedThreadId} /> : null}
         {focusMode ? null : (
           <aside
@@ -3490,7 +3504,7 @@ function ReviewGate({
   return (
     <main aria-busy={busy || undefined} className="as-gate">
       <section role={busy ? "status" : undefined}>
-        <ArtifactMark className={busy ? "size-8 animate-pulse motion-reduce:animate-none" : "size-8"} />
+        <ArtifactMark className={busy ? "as-gate__brand animate-pulse motion-reduce:animate-none" : "as-gate__brand"} />
         <h1>{title}</h1>
         <small>{description}</small>
         {detail === undefined ? null : <small className="break-all font-mono">{detail}</small>}

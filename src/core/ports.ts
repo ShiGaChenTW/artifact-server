@@ -1,3 +1,4 @@
+import type {ArchivedFilter} from "./archive.js";
 import type {
   ArtifactDescription, ArtifactDescriptionChange, ArtifactDescriptionResult, ArtifactDescriptionWrite,
 } from "./descriptions.js";
@@ -216,6 +217,8 @@ export interface ListArtifacts {
   readonly sort: "comments" | "newest";
   /** Exact normalized tag filters. An artifact matches when it has any selected tag. */
   readonly tags: readonly string[];
+  /** Archived artifacts are hidden unless asked for (archive-spec.md section 5); absent means exclude. */
+  readonly archived?: ArchivedFilter | undefined;
 }
 
 /** Values used to read one bounded page of artifact actions. */
@@ -745,6 +748,7 @@ export interface IdGenerator {
   contentToken(): string;
   folderId(): string;
   trashGroupId(): string;
+  archiveGroupId(): string;
   folderLinkId(): string;
   projectId(): string;
   registeredAgentId(): string;

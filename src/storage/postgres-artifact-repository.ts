@@ -1640,6 +1640,8 @@ export class PostgresArtifactRepository implements
   }
 
   async listArtifacts(command: ListArtifacts): Promise<ArtifactPage> {
+    // External storage has no archive capability, so nothing is ever archived here.
+    if (command.archived === "only") return {items: [], nextCursor: null};
     const installationId = this.#installationId;
     return this.#database.run(Effect.gen({self: this}, function*() {
       const sql = yield* SqlClient;

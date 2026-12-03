@@ -1,3 +1,4 @@
+import type {ArchiveMark} from "./archive.js";
 import type {ArtifactListItem, PageCursor} from "./model.js";
 import type {ListArtifacts} from "./ports.js";
 
@@ -16,6 +17,8 @@ export interface FolderRecord {
   readonly revision: number;
   readonly createdAt: string;
   readonly updatedAt: string;
+  /** The archive mark; absent where the deployment has no archive capability. */
+  readonly archive?: ArchiveMark | null | undefined;
 }
 
 export type FolderCursor =

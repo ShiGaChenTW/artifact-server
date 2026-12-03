@@ -42,6 +42,7 @@ const sessionSchema = z.object({
     crossProjectMove: z.boolean(),
     trash: z.boolean(),
     archive: z.boolean(),
+    projectSummaries: z.boolean(),
     fileOverview: z.boolean(),
     batch: z.boolean(),
     linkedArtifacts: z.boolean(),

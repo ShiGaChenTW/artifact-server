@@ -26,6 +26,7 @@ import {
 import { LocalBlobStore } from "../storage/local-blob-store.js";
 import { LocalStagingStore } from "../storage/local-staging-store.js";
 import { SqliteArtifactInsightsStore } from "../storage/sqlite-artifact-insights.js";
+import {SqliteProjectSummaryStore} from "../storage/sqlite-project-summaries.js";
 import { SqliteArtifactRepository } from "../storage/sqlite-artifact-repository.js";
 import { SqliteIdentityRepository } from "../storage/sqlite-identity-repository.js";
 import { SqliteScanPageWriter } from "../storage/sqlite-scan-page-writer.js";
@@ -167,6 +168,7 @@ export async function createLocalRuntime(
   const scanPageWriter = linkedFilesEnabled ? new SqliteScanPageWriter(databasePath) : null;
   const repository = new SqliteArtifactRepository(databasePath, installationId, scanPageWriter?.apply);
   const insights = new SqliteArtifactInsightsStore(databasePath, installationId);
+  const projectSummaries = new SqliteProjectSummaryStore(databasePath, installationId);
   const identityRepository = new SqliteIdentityRepository(databasePath);
   const configuredGitHistory = configuredNodeGitHistory(gitHistory);
   const gitHistoryProvider = configuredGitHistory === null
@@ -241,6 +243,7 @@ export async function createLocalRuntime(
         gitHistoryIdentityStore,
         identityRepository,
         insights,
+        projectSummaries,
         repository,
         scanPageWriter,
       }),
@@ -249,6 +252,7 @@ export async function createLocalRuntime(
         owned.gitHistoryIdentityStore?.close();
         owned.identityRepository.close();
         owned.insights.close();
+        owned.projectSummaries.close();
         owned.repository.close();
       }),
     ),
@@ -269,6 +273,8 @@ export async function createLocalRuntime(
     ids: new SystemIdGenerator(),
     identityRepository,
     insights,
+    projectSummaries,
+    versionViews: repository.versionViews,
     installationId,
     gitHistory: {read: () => applicationGitHistory.read()},
     interactiveIdentityProvider: config.interactiveIdentityProvider ?? null,
@@ -384,6 +390,7 @@ export async function createLocalRuntime(
       descriptions: applicationAdapters.descriptions !== undefined,
       trash: foldersAvailable,
       archive: applicationAdapters.archive !== undefined,
+      projectSummaries: applicationAdapters.projectSummaries !== undefined,
       trustedApplicationOrigin: config.applicationOrigin ?? null,
       webAssets: createNodeWebAssetStore(config.webAssetsRoot),
     };

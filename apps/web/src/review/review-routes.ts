@@ -54,6 +54,14 @@ export function isTrashPath(pathname: string): boolean {
   return pathname === trashPath || pathname === `${trashPath}/`;
 }
 
+/** The projects page (ARTSV-18, prototype screen 13): every project's status and one project's files. */
+export const projectsPagePath = "/review/projects";
+
+/** Return whether the current document path is the projects page. */
+export function isProjectsPagePath(pathname: string): boolean {
+  return pathname === projectsPagePath || pathname === `${projectsPagePath}/`;
+}
+
 /** Return whether the current document path belongs to the settings mode. */
 export function isSettingsPath(pathname: string): boolean {
   return pathname === "/review/settings"

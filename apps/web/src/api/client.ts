@@ -69,6 +69,8 @@ const deploymentCapabilitiesSchema = z.object({
   trash: z.boolean().default(false),
   fileOverview: z.boolean().default(false),
   batch: z.boolean().default(false),
+  archive: z.boolean().default(false),
+  projectSummaries: z.boolean().default(false),
 }).default({
   gitHistory: disabledGitHistoryCapability,
   linkedArtifacts: false,
@@ -78,6 +80,8 @@ const deploymentCapabilitiesSchema = z.object({
   trash: false,
   fileOverview: false,
   batch: false,
+  archive: false,
+  projectSummaries: false,
 });
 
 const sessionSchema = z.object({
@@ -608,7 +612,7 @@ export type FileFacets = z.infer<typeof fileFacetsSchema>["facets"];
 export type BatchItem =
   | {readonly kind: "artifact"; readonly projectId: string; readonly artifactId: string; readonly expectedCurrentVersionId: string}
   | {readonly kind: "folder"; readonly projectId: string; readonly folderId: string; readonly expectedRevision: number};
-export type BatchOperation = "move" | "trash" | "recover" | "purge" | "tag-add" | "tag-remove";
+export type BatchOperation = "move" | "trash" | "recover" | "purge" | "tag-add" | "tag-remove" | "archive" | "unarchive";
 const batchResultSchema = z.object({
   operation: z.string(),
   results: z.array(z.object({
@@ -618,6 +622,55 @@ const batchResultSchema = z.object({
   }).loose()),
 });
 export type BatchResult = z.infer<typeof batchResultSchema>;
+
+const projectStatusSchema = z.enum(["archived", "needs_attention", "awaiting_review", "normal"]);
+const projectSummarySchema = z.object({
+  projectId: z.string(),
+  name: z.string(),
+  createdAt: z.string(),
+  archivedAt: z.string().nullable(),
+  status: projectStatusSchema,
+  statusReasons: z.object({openThreads: countSchema, awaitingReviewArtifacts: countSchema}),
+  artifactCount: countSchema,
+  versionCount: countSchema,
+  latestVersionAt: z.string().nullable(),
+  logicalBytes: countSchema,
+  inProgressDispatches: countSchema,
+  failedDispatches: countSchema,
+  openThreads: countSchema,
+  archivedOpenThreads: countSchema,
+  archivedArtifacts: countSchema,
+  awaitingReviewArtifacts: countSchema,
+  gitHistory: z.object({
+    state: z.enum(["backfilling", "budget-limited", "degraded", "disabled", "ready", "waiting"]).catch("disabled"),
+  }),
+});
+const projectSummariesSchema = z.object({
+  generatedAt: z.string(),
+  projects: z.array(projectSummarySchema),
+  totals: z.object({
+    projects: countSchema,
+    awaitingReviewProjects: countSchema,
+    needsAttentionProjects: countSchema,
+    archivedArtifacts: countSchema,
+    openThreads: countSchema,
+    logicalBytes: countSchema,
+  }),
+});
+/** One project's status and figures on the projects page (PST-003). */
+export type ProjectSummary = z.infer<typeof projectSummarySchema>;
+export type ProjectStatus = z.infer<typeof projectStatusSchema>;
+export type ProjectSummaries = z.infer<typeof projectSummariesSchema>;
+
+const createdUploadSchema = z.object({
+  commitUrl: z.string(),
+  files: z.array(z.object({path: z.string(), uploadUrl: z.string()}).loose()),
+  projectId: z.string(),
+  uploadId: z.string(),
+}).loose();
+const committedUploadSchema = z.object({
+  artifact: z.object({id: z.string(), name: z.string()}).loose(),
+}).loose();
 
 const trashPageSchema = z.object({items: z.array(trashedItemSchema), nextCursor: z.string().nullable()});
 const recoverySchema = z.object({
@@ -1386,6 +1439,38 @@ export const api = {
   }) => request(batchResultSchema, "/api/v1/batch", {
     method: "POST", headers: mutationHeaders(body.idempotencyKey), body: JSON.stringify(body),
   }),
+  projectSummaries: () => request(projectSummariesSchema, "/api/v1/project-summaries"),
+  /**
+   * Publish one browser file as a new artifact in a project through the staged
+   * upload path: declare it, put its exact bytes, then commit (UPL-001).
+   */
+  publishBrowserFile: async (projectId: string, file: File, key: string) => {
+    const bytes = await file.arrayBuffer();
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    const sha256 = Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
+    const path = file.name;
+    const created = await request(createdUploadSchema, "/api/v1/uploads", {
+      method: "POST",
+      headers: mutationHeaders(`${key}-plan`),
+      body: JSON.stringify({
+        entryPath: path,
+        files: [{mediaType: file.type === "" ? "application/octet-stream" : file.type, path, sha256, size: file.size}],
+        projectId,
+      }),
+    });
+    // One declared file, so one staged upload target.
+    await Promise.all(created.files.map((target) => {
+      const url = new URL(target.uploadUrl);
+      const headers = new Headers({"Content-Type": "application/octet-stream", "X-CSRF-Token": readCsrfToken()});
+      return request(z.unknown(), `${url.pathname}${url.search}`, {method: "PUT", headers, body: bytes});
+    }));
+    const commit = new URL(created.commitUrl);
+    return request(committedUploadSchema, commit.pathname + commit.search, {
+      method: "POST",
+      headers: mutationHeaders(`${key}-commit`),
+      body: JSON.stringify({target: {kind: "new_artifact", name: file.name}}),
+    });
+  },
   trash: (cursor: string | null) => {
     const query = new URLSearchParams({limit: "50"});
     if (cursor !== null) query.set("cursor", cursor);

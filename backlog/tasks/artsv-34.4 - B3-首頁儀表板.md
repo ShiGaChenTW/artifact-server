@@ -1,9 +1,10 @@
 ---
 id: ARTSV-34.4
 title: B3 首頁儀表板
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-03T01:17:26Z'
+updated_date: '2026-12-03T03:41:55Z'
 labels: []
 dependencies: []
 parent_task_id: ARTSV-34
@@ -20,3 +21,9 @@ ordinal: 80000
 <!-- AC:BEGIN -->
 - [ ] #1 該批稽核項目修正並有測試，verify:iteration 通過
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+PR #34 merged. macOS portability cancelled with no runner.
+<!-- SECTION:NOTES:END -->

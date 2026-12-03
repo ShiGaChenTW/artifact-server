@@ -617,6 +617,12 @@ export interface CreateStagedUpload {
   readonly manifest: CanonicalManifest;
   readonly principalId: string;
   readonly projectId: string;
+  /**
+   * The artifact this upload will become a new version of, when the caller
+   * names it up front; an archived target refuses the upload before any byte
+   * is staged (archive-spec.md section 4.3).
+   */
+  readonly targetArtifactId?: string;
 }
 
 /** Values persisted when creating one project. */

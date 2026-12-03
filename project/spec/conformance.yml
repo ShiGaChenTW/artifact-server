@@ -5379,10 +5379,14 @@ requirements:
       behavior: {id: ARV-001-B, description: "Archive an artifact with versions, comments, tags and a public link; observe its stable URL, every exact-version route, its content origin, its public link and artifact_get still answering with identical bytes and IDs and an archived mark; observe it absent from the file overview, facets, the project artifact list, project search, folder children and the dashboard's recent list, present with archived=include and only, and counted unchanged in artifact, version and byte figures; unarchive it and observe it back in every default list with one archive and one unarchive action and no new version."}
       failure: {id: ARV-001-F, description: "A stale expectedCurrentVersionId answers PUBLISH_CONFLICT with the actual current version, a reused idempotency key with different input answers IDEMPOTENCY_CONFLICT, a trashed or another project's artifact answers not-found without disclosure, and an artifact in an archived project answers PROJECT_ARCHIVED, each with no mark or action written; archiving an archived artifact answers changed false and writes nothing; a public share link and raw content never expose the archive mark."}
     deployments: [local]
-    status: implementing
-    proof_gap: "tests/conformance/arv-archive-core.test.ts proves archive and unarchive through the shared ArchiveService on the server's own SQLite database, unchanged reads, version list, public link and exact-version bytes, exclusion from the HTTP artifact list, project search, folder children, file overview, facets and dashboard recent list with counts unchanged, the archived filter on the artifact list, file overview and folder service, one archive and one unarchive action, and the stale, reused-key, trashed, foreign-project, archived-project and repeat cases. Not yet proved: archive through HTTP, MCP (artifact_get) and the CLI, and the archived query parameter on those surfaces (ARTSV-18.3)."
+    status: verified
     depends_on: [FLD-003, TRS-001, FOV-001]
-    evidence: []
+    evidence:
+      - deployment: local
+        tests: [ARV-001-B, ARV-001-F]
+        result: pass
+        run: project/evidence/local-foundation.json
+        recorded_at: "2026-12-03T02:52:41.700Z"
 
   - id: ARV-002
     kind: behavior
@@ -5394,7 +5398,7 @@ requirements:
       failure: {id: ARV-002-F, description: "On an archived artifact, a new upload or commit, restore, rename, move, tag change, turning a public link on, description set or confirm, capture, relink, comment create, reply, update, resolve, reopen, delete and clear, and a dispatch send each answer ARTIFACT_ARCHIVED with HTTP 409, archivedAt and, for a folder group, archivedFolderId; on an archived folder, rename, move, child-folder creation, moving an artifact or folder into it, publishing into it and folder_link each answer FOLDER_ARCHIVED; after every refusal the artifact, its versions, content tokens, comments, actions and folder records are byte-identical; in a batch the archived item fails with its code and the other items succeed."}
     deployments: [local]
     status: implementing
-    proof_gap: "Proved: turning the public link off, trash and recover, unarchive, and renaming and moving the active parent folder; HTTP 409 ARTIFACT_ARCHIVED with archivedAt for commit, restore, rename, move, tag change, link on, description set, comment create, reply, resolve, delete, clear and dispatch send; FOLDER_ARCHIVED for folder rename, move, child creation, incoming artifact and folder moves and folder_link; records unchanged after each refusal. Not yet proved: recording a version view (PST-001, ARTSV-18.4); creating a staged upload for a new version is still accepted and only its commit is refused; description confirm, capture, relink, comment body update and reopen are refused in the service but not exercised; publishing into an archived folder has no route yet; batch per-item results (ARTSV-18.3)."
+    proof_gap: "Proved over HTTP and MCP with records byte-identical after each refusal: turning the public link off, trash and recover, unarchive, renaming and moving the active parent folder; ARTIFACT_ARCHIVED with archivedAt for create-upload naming the artifact (HTTP and MCP artifact_create_upload, nothing staged), commit, restore, rename, move, tag change, link on, description set and confirm, linked capture and relink, comment create, reply, body update, resolve, reopen, delete and clear, and dispatch send; FOLDER_ARCHIVED for folder rename, move, child creation, incoming artifact and folder moves and folder_link; a move batch reporting ARTIFACT_ARCHIVED for the archived item while the other item moves. Publishing into an archived folder happens only through linked-folder capture, whose FOLDER_ARCHIVED refusal ARV-004-F proves; staged uploads have no folder target. Not yet proved: recording a version view on an archived artifact (PST-001, ARTSV-18.4)."
     depends_on: [ARV-001, FLD-002, FLD-005, CMT-001]
     evidence: []
 
@@ -5426,7 +5430,7 @@ requirements:
       failure: {id: ARV-004-F, description: "Archiving an artifact or a folder whose subtree has a thread held by a queued, claimed or delivered dispatch answers DISPATCH_HELD; moving an archived artifact or folder across projects, moving anything into an archived folder, and moving an active folder holding archived artifacts across projects answer ARTIFACT_ARCHIVED or FOLDER_ARCHIVED; on an archived linked folder resume, scan, capture, relink and live preview answer FOLDER_ARCHIVED; an agent replying on a held thread of an archived artifact receives ARTIFACT_ARCHIVED and can report the dispatch failed; nothing changes in any refused case."}
     deployments: [local]
     status: implementing
-    proof_gap: "Proved: archive kept through trash and recover of an artifact and a folder group, recovery into an archived folder joining its group and reported, an archived linked folder paused with inventory readable and active again after unarchive, DISPATCH_HELD for an artifact and a folder, cross-project and inbound move refusals, FOLDER_ARCHIVED for resume, scan, capture and live preview, and an agent reply on an archived held thread answering ARTIFACT_ARCHIVED with the dispatch reported failed. Not yet proved: the clone token and unchanged mirror on a Git-enabled fixture, relink on an archived linked folder, the link reporting archived true over HTTP, and the owner-paused link staying paused after unarchive."
+    proof_gap: "Proved: archive kept through trash and recover of an artifact and a folder group, recovery into an archived folder joining its group and reported, an archived linked folder paused with archived true over HTTP and inventory readable, active again with archived false after unarchive, an owner-paused link staying paused after unarchive, DISPATCH_HELD for an artifact and a folder, cross-project and inbound move refusals, FOLDER_ARCHIVED for resume, scan, capture and live preview, and an agent reply on an archived held thread answering ARTIFACT_ARCHIVED with the dispatch reported failed. Not yet proved: the clone token and unchanged mirror on a Git-enabled fixture, and relink acceptance on an archived linked folder. Both are deferred to ARTSV-18.6."
     depends_on: [ARV-002, ARV-003, TRS-002, FLD-004, DSP-003, LFD-001]
     evidence: []
 
@@ -5439,10 +5443,14 @@ requirements:
       behavior: {id: ARV-005-B, description: "A direct human member and a service key holding the manage-any-artifact capability each archive and unarchive an artifact and a folder; a key with artifact read lists archived items with archived=only."}
       failure: {id: ARV-005-F, description: "A key with read only, a principal acting for another without management, and an anonymous caller on a private-team server are refused with no mark written; archiving or filtering another installation's item answers not-found exactly as for an unknown ID."}
     deployments: [local]
-    status: implementing
-    proof_gap: "Proved at the service layer: a direct human member and a manage-any-artifact key archive and unarchive artifacts and folders, a read key lists archived items with archived=only, a read key and a delegated principal are refused with nothing written, and another installation's known and unknown artifact answer identically. Not yet proved: the anonymous caller on a private-team server, which needs the archive HTTP routes (ARTSV-18.3)."
+    status: verified
     depends_on: [ARV-001, AUTH-001, FOV-005]
-    evidence: []
+    evidence:
+      - deployment: local
+        tests: [ARV-005-B, ARV-005-F]
+        result: pass
+        run: project/evidence/local-foundation.json
+        recorded_at: "2026-12-03T02:52:41.700Z"
 
   - id: ARV-006
     kind: behavior
@@ -5453,9 +5461,15 @@ requirements:
       behavior: {id: ARV-006-B, description: "Archive and unarchive an artifact and a folder through HTTP, MCP artifact_archive, artifact_unarchive, folder_archive and folder_unarchive, the CLI archive and unarchive commands, and a batch of each; list archived items through each surface's archived option; observe identical records and action history, and a replayed batch returning the same per-item results."}
       failure: {id: ARV-006-F, description: "The same refused write answers the same code (ARTIFACT_ARCHIVED, FOLDER_ARCHIVED, ARCHIVE_TOO_LARGE, DISPATCH_HELD, PROJECT_ARCHIVED) on HTTP, MCP and the CLI with a non-zero exit; where the capability is absent the routes answer 501 CAPABILITY_UNAVAILABLE, the tools return the same code, artifact_capabilities omits archive, and the web application shows no archive affordance."}
     deployments: [local]
-    status: specified
+    status: behavior_verified
+    proof_gap: "tests/conformance/arv-archive-surfaces.test.ts proves archive, unarchive and the archived option through HTTP, MCP, the CLI and HTTP, MCP and CLI batches with identical records, actions and replayed batch results; the five refusal codes on HTTP, MCP and the CLI (non-zero exit); and, without the capability, 501 CAPABILITY_UNAVAILABLE on the four routes, the same code from the four tools and the CLI, capabilities.archive false over HTTP and no archive key in artifact_capabilities. Not yet proved: the web application showing no archive affordance where the capability is absent (ARV-008-F, ARTSV-18.5)."
     depends_on: [ARV-001, ARV-003, FLD-007]
-    evidence: []
+    evidence:
+      - deployment: local
+        tests: [ARV-006-B, ARV-006-F]
+        result: pass
+        run: project/evidence/local-foundation.json
+        recorded_at: "2026-12-03T02:52:41.700Z"
 
   - id: ARV-007
     kind: behavior

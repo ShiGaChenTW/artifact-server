@@ -1,4 +1,4 @@
-import type {ArchivedFilter} from "./archive.js";
+import type {ArchivedFilter, ArchiveMark} from "./archive.js";
 import type {AccessSetting, SourceFreshness} from "./model.js";
 
 /** Every file kind the overview may filter by (section 11.2 of the file-management spec). */
@@ -87,6 +87,8 @@ export interface FileListItem {
   readonly linked: SourceFreshness | null;
   readonly createdAt: string;
   readonly updatedAt: string;
+  /** Present only on an archived artifact (archive-spec.md section 5). */
+  readonly archive?: ArchiveMark;
 }
 
 export interface FilePage {

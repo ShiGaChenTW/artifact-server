@@ -1,3 +1,4 @@
+// impeccable-disable design-system-font: "Review Lease Font" is a fixture @font-face inside a published test artifact's CSS, not application typography (ARTSV-40).
 import {AxeBuilder} from "@axe-core/playwright";
 import {expect, test} from "@playwright/test";
 import {unzipSync} from "fflate";

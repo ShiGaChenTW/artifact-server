@@ -1,9 +1,8 @@
 import {useMemo, useState} from "react";
 
 import {ApiError, type Project, type Session} from "@/api/client";
-import {ErrorPanel, StatePanel} from "@/components/product";
+import {EmptyState, ErrorState, LoadingState} from "@/components/product";
 import {ButtonLink} from "@/components/ui/button";
-import {Skeleton} from "@/components/ui/skeleton";
 import {dashboardText} from "@/i18n/messages/dashboard";
 import {HomeHead, useHomeScope, useInsights} from "../home/home-head.tsx";
 import {AppTopBar, TopBarProjectSelect} from "../review/app-shell.tsx";
@@ -100,7 +99,7 @@ export function DashboardPage({
             </div>
           </div>
         ) : null}
-        {tab !== "activity" && state.status === "loading" ? <DashboardSkeleton /> : null}
+        {tab !== "activity" && state.status === "loading" ? <DashboardLoading /> : null}
         {tab !== "activity" && state.status === "failed"
           ? <DashboardFailure error={state.error} onRetry={retryInsights} />
           : null}
@@ -139,7 +138,7 @@ function DashboardFailure({
 }) {
   if (error instanceof ApiError && error.code === "CAPABILITY_UNAVAILABLE") {
     return (
-      <StatePanel
+      <EmptyState
         description={text.unavailableDescription}
         title={text.unavailableTitle}
       />
@@ -147,21 +146,16 @@ function DashboardFailure({
   }
   if (error instanceof ApiError && error.code === "PROJECT_NOT_FOUND") {
     return (
-      <StatePanel
+      <EmptyState
         action={<ButtonLink href="/review/dashboard" variant="outline">{text.showAllProjects}</ButtonLink>}
         description={text.projectNotFoundDescription}
         title={text.projectNotFoundTitle}
       />
     );
   }
-  return <ErrorPanel error={error} onRetry={onRetry} />;
+  return <ErrorState error={error} onRetry={onRetry} />;
 }
 
-function DashboardSkeleton() {
-  return (
-    <div aria-busy="true" aria-label={text.loading} className="as-dashboard__grid">
-      <Skeleton className="h-[28rem]" />
-      <Skeleton className="h-[28rem]" />
-    </div>
-  );
+function DashboardLoading() {
+  return <LoadingState description={text.loading} />;
 }

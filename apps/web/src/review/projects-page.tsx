@@ -8,7 +8,7 @@ import {projectsText} from "@/i18n/messages/projects";
 import {formatBytes} from "@/lib/presentation";
 import {AppTopBar, TopBarProjectSelect} from "./app-shell.tsx";
 import {fullDate, shortDate} from "./projects-dates.ts";
-import {ProjectFiles} from "./projects-files.tsx";
+import {type ArchivedView, ProjectFiles, archivedViews} from "./projects-files.tsx";
 import {dashboardPath, filesPath, projectSettingsHref, projectsPagePath} from "./review-routes.ts";
 
 type Loaded =
@@ -31,8 +31,19 @@ function readSelection(): string | null {
   return value === null || value === "" ? null : value;
 }
 
-function pageHref(projectId: string): string {
-  return `${projectsPagePath}?${new URLSearchParams({project: projectId})}`;
+/** Whether archived files show, kept in the address as on Files (archive-spec §10). */
+function readArchived(available: boolean): ArchivedView {
+  if (!available) return "exclude";
+  const value = new URLSearchParams(window.location.search).get("archived");
+  return archivedViews.find((view) => view === value) ?? "exclude";
+}
+
+function pageHref(projectId: string | null, archived: ArchivedView): string {
+  const query = new URLSearchParams();
+  if (projectId !== null) query.set("project", projectId);
+  if (archived !== "exclude") query.set("archived", archived);
+  const search = query.toString();
+  return search === "" ? projectsPagePath : `${projectsPagePath}?${search}`;
 }
 
 function withProject(path: string, projectId: string): string {
@@ -65,6 +76,8 @@ export function ProjectsPage({
     session.capabilities.projectSummaries ? {status: "loading"} : {status: "unavailable"});
   const [attempt, setAttempt] = useState(0);
   const [selected, setSelected] = useState<string | null>(readSelection);
+  const archiveAvailable = session.capabilities.archive;
+  const [archived, setArchived] = useState<ArchivedView>(() => readArchived(archiveAvailable));
 
   useEffect(() => {
     if (!session.capabilities.projectSummaries) return undefined;
@@ -81,10 +94,13 @@ export function ProjectsPage({
   }, [attempt, session.capabilities.projectSummaries]);
 
   useEffect(() => {
-    const restore = () => setSelected(readSelection());
+    const restore = () => {
+      setSelected(readSelection());
+      setArchived(readArchived(archiveAvailable));
+    };
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
-  }, []);
+  }, [archiveAvailable]);
 
   const listed = useMemo<readonly ListedProject[] | null>(() => {
     if (loaded.status === "ready") {
@@ -113,8 +129,13 @@ export function ProjectsPage({
       event.preventDefault();
     }
     setSelected(projectId);
-    window.history.pushState(null, "", projectId === null ? projectsPagePath : pageHref(projectId));
-  }, []);
+    window.history.pushState(null, "", pageHref(projectId, archived));
+  }, [archived]);
+
+  const changeArchived = useCallback((view: ArchivedView) => {
+    setArchived(view);
+    window.history.replaceState(null, "", pageHref(selected, view));
+  }, [selected]);
 
   const reload = useCallback(() => setAttempt((value) => value + 1), []);
 
@@ -154,14 +175,16 @@ export function ProjectsPage({
                 </p>
               )}
               <div className="as-projects__body">
-                <ProjectList choose={choose} listed={listed} sameNames={sameNames} selected={effective} />
+                <ProjectList archived={archived} choose={choose} listed={listed} sameNames={sameNames} selected={effective} />
                 <section aria-label={chosen?.name ?? projectsText.notFound} className="as-projects__detail">
                   {chosen === null ? (
                     <EmptyState description={projectsText.notFoundDescription} title={projectsText.notFound} />
                   ) : (
                     <ProjectDetail
+                      archivedView={archived}
                       key={chosen.id}
                       listed={chosen}
+                      onArchivedViewChange={changeArchived}
                       onChanged={reload}
                       projects={projects}
                       session={session}
@@ -205,8 +228,9 @@ function StatusWord({summary}: {readonly summary: ProjectSummary}) {
 }
 
 function ProjectList({
-  choose, listed, sameNames, selected,
+  archived, choose, listed, sameNames, selected,
 }: {
+  readonly archived: ArchivedView;
   readonly choose: (projectId: string, event: MouseEvent<HTMLAnchorElement>) => void;
   readonly listed: readonly ListedProject[];
   readonly sameNames: ReadonlySet<string>;
@@ -223,7 +247,7 @@ function ProjectList({
               <a
                 aria-current={project.id === selected ? "page" : undefined}
                 aria-describedby={summary === null ? undefined : reasonId}
-                href={pageHref(project.id)}
+                href={pageHref(project.id, archived)}
                 onClick={(event) => choose(project.id, event)}
               >
                 <span className="as-projects__row-head">
@@ -253,9 +277,11 @@ function ProjectList({
 }
 
 function ProjectDetail({
-  listed, onChanged, projects, session, showId,
+  archivedView, listed, onArchivedViewChange, onChanged, projects, session, showId,
 }: {
+  readonly archivedView: ArchivedView;
   readonly listed: ListedProject;
+  readonly onArchivedViewChange: (view: ArchivedView) => void;
   readonly onChanged: () => void;
   readonly projects: readonly Project[];
   readonly session: Session;
@@ -288,6 +314,8 @@ function ProjectDetail({
       {session.capabilities.fileOverview ? (
         <ProjectFiles
           archived={listed.archivedAt !== null}
+          archivedView={archivedView}
+          onArchivedViewChange={onArchivedViewChange}
           onChanged={onChanged}
           projectId={listed.id}
           projects={projects}

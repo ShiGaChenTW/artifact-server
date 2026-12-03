@@ -1,9 +1,10 @@
 ---
 id: ARTSV-40
 title: UI 一致性收尾：別名、CSS 整理與殘留項目
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-03T08:52:04Z'
+updated_date: '2026-12-03T16:06:07Z'
 labels:
   - web
 dependencies: []
@@ -15,7 +16,7 @@ ordinal: 89000
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
 ARTSV-34 各批合併後的收尾（2026-12-03 PM 整理）：
-- dashboard-page.tsx、dashboard-activity.tsx、dashboard-project-files.tsx 改用共用狀態元件，然後從 components/product.tsx 刪掉 StatePanel／ErrorPanel 別名。
+- dashboard-page.tsx、dashboard-activity.tsx、dashboard-project-files.tsx 改用共用狀態元件，然後從 components/product.tsx 刪掉舊的狀態面板別名。
 - UI-44 把元件標準搬出 :root.theme-reader 主題檔、UI-45 拆分 review.css（B5 跳過，等各批合併後做）。
 - 390px 畫板工具列最右邊的「＋」被截掉。
 - 專案頁補「顯示已歸檔」切換（archive-spec §10）。
@@ -24,7 +25,7 @@ ARTSV-34 各批合併後的收尾（2026-12-03 PM 整理）：
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 repo 內沒有 StatePanel／ErrorPanel
+- [ ] #1 repo 內沒有舊的狀態面板別名（git grep 無結果）
 - [ ] #2 元件規則不再限定在主題檔，review.css 依頁面拆分，Borderloop 尺寸不變
 - [ ] #3 390px 畫板工具列控制項完整可見
 - [ ] #4 專案頁可顯示已歸檔並有瀏覽器測試

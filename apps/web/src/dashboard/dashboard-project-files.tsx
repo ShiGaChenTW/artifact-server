@@ -1,7 +1,7 @@
 import {useEffect, useState} from "react";
 
 import {api, type FileItem, type Project} from "@/api/client";
-import {ErrorPanel} from "@/components/product";
+import {EmptyState, ErrorState, LoadingState} from "@/components/product";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "@/components/ui/table";
 import {dashboardText} from "@/i18n/messages/dashboard";
 import {filesText} from "@/i18n/messages/files";
@@ -13,7 +13,7 @@ import {FileDescriptionLine} from "../review/file-description.tsx";
 import {visibleArtifactName} from "../review/review-folders.tsx";
 import {filesPath} from "../review/review-routes.ts";
 import {artifactReviewHref} from "./dashboard-format.ts";
-import {Quiet, SectionCard} from "./dashboard-sections.tsx";
+import {SectionCard} from "./dashboard-sections.tsx";
 
 const text = dashboardText.projectFiles;
 
@@ -81,10 +81,10 @@ export function ProjectFilesSection({
 
   return (
     <SectionCard description={text.description} id="dashboard-project-files-title" title={title}>
-      {loaded.status === "loading" ? <Quiet>{text.loading}</Quiet> : null}
-      {loaded.status === "failed" ? <ErrorPanel error={loaded.error} onRetry={() => setAttempt((value) => value + 1)} /> : null}
+      {loaded.status === "loading" ? <LoadingState description={text.loading} /> : null}
+      {loaded.status === "failed" ? <ErrorState error={loaded.error} onRetry={() => setAttempt((value) => value + 1)} /> : null}
       {loaded.status === "ready" && loaded.items.length === 0
-        ? <Quiet>{allProjects ? text.emptyAll : text.empty}</Quiet>
+        ? <EmptyState description={allProjects ? text.emptyAll : text.empty} title={text.emptyTitle} />
         : null}
       {loaded.status === "ready" && loaded.items.length > 0 ? (
         <>

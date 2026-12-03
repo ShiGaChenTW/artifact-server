@@ -9,7 +9,15 @@ import {applyReviewPalette, readReviewPalette} from "./review-palette.ts";
 import {readReviewTheme} from "./review-theme.ts";
 import { ReviewApp } from "./review-app.tsx";
 import "../index.css";
-import "./review.css";
+// Shared shell first, then each page's styles, then the component standard,
+// which applies to every page and palette (ARTSV-40, audit UI-44 and UI-45).
+import "./styles/shell.css";
+import "./styles/review-page.css";
+import "./styles/files.css";
+import "./styles/home.css";
+import "./styles/projects.css";
+import "./styles/settings.css";
+import "./styles/component-standard.css";
 
 // Transient controls (focus-mode chrome, the shortcuts sheet) hide at rest
 // only once script is running; without it they stay visible.

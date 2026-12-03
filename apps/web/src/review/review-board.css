@@ -106,11 +106,12 @@
   .as-board__handle { min-width: 44px; min-height: 44px; }
   .as-board-cards { max-height: 120px; }
 }
-/* Narrow screens keep at least half the viewport for the document: controls
-   stay one scrollable row, and expanded context takes the cards' place until
-   it collapses again (UXR-013). */
+/* Narrow screens keep at least half the viewport for the document: the
+   controls wrap onto a second row rather than hide the last ones behind a
+   sideways scroll (ARTSV-40, UXR-035), and expanded context takes the cards'
+   place until it collapses again (UXR-013). */
 @media (max-width: 760px) {
-  .as-board__controls { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; }
+  .as-board__controls { flex-wrap: wrap; max-height: none; overflow: visible; }
   .as-board__controls > * { flex: none; }
   .as-board-context[data-expanded="true"] ~ .as-board__stage .as-board-cards { display: none; }
 }

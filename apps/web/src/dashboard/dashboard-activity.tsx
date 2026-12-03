@@ -3,9 +3,8 @@ import {HugeiconsIcon} from "@hugeicons/react";
 import {useEffect, useState} from "react";
 
 import {api, type InsightActivityEvent, type InsightWindow} from "@/api/client";
-import {ErrorPanel} from "@/components/product";
+import {EmptyState, ErrorState, LoadingState} from "@/components/product";
 import {Button} from "@/components/ui/button";
-import {Skeleton} from "@/components/ui/skeleton";
 import {dashboardText} from "@/i18n/messages/dashboard";
 import {formatRelativeTime, formatTimestamp} from "@/lib/presentation";
 import type {DispatchArtifact} from "./dashboard-attention.tsx";
@@ -89,22 +88,16 @@ export function ActivitySection({
       </div>
       <div>
         {state.status === "loading"
-          ? (
-            <div className="grid gap-3">
-              <Skeleton className="h-5 w-full" />
-              <Skeleton className="h-5 w-11/12" />
-              <Skeleton className="h-5 w-10/12" />
-            </div>
-          )
+          ? <LoadingState description={text.loading} />
           : null}
         {state.status === "failed"
-          ? <ErrorPanel error={state.error} onRetry={() => setAttempt((value) => value + 1)} />
+          ? <ErrorState error={state.error} onRetry={() => setAttempt((value) => value + 1)} />
           : null}
         {state.status === "ready"
           ? (
             <div className="grid gap-4">
               {state.events.length === 0
-                ? <p className="text-sm text-muted-foreground">{text.empty}</p>
+                ? <EmptyState description={text.empty} title={text.emptyTitle} />
                 : (
                   <ol aria-label={text.trail} className="as-activity">
                     {groupActivity(state.events).map(([first, ...repeated]) => {

@@ -4,7 +4,7 @@ title: 前端：/review/projects 專案頁
 status: In Progress
 assignee: []
 created_date: '2026-12-02T14:18:47Z'
-updated_date: '2026-12-03T04:41:47Z'
+updated_date: '2026-12-03T05:25:59Z'
 labels: []
 dependencies:
   - ARTSV-18.3
@@ -25,4 +25,6 @@ ordinal: 70000
 
 <!-- SECTION:NOTES:BEGIN -->
 分兩階段：第一階段新專案頁（PST-004、DSH-008、本頁的 ARV-008）；第二階段 Review 唯讀橫幅（等 #37）、檔案頁顯示已歸檔（等 B2）、PST-001 前端記錄瀏覽。
+
+PR #40 第一階段。PM 決定：DSH-008 用全期間數字、不加 window；術語統一「歸檔」（GLOSSARY 的「封存」改掉）；頂列設定先開設定的專案分頁；上傳每檔一個 Artifact；第二階段把專案頁路由併回 ReviewApp。
 <!-- SECTION:NOTES:END -->

@@ -557,6 +557,8 @@ const folderSchema = z.object({
   parentFolderId: z.string().nullable(),
   name: z.string(),
   revision: z.number().int().positive(),
+  /** Present only on an archived folder, listed with archived=include (archive-spec.md section 9). */
+  archive: archiveMarkSchema.nullable().optional(),
 });
 export type Folder = z.infer<typeof folderSchema>;
 
@@ -1425,11 +1427,24 @@ export const api = {
     }
     return request(artifactPageSchema, `/api/v1/artifacts?${query}`);
   },
-  folders: (projectId: string, folderId: string | null, search = "", cursor: string | null = null) => {
+  folders: (
+    projectId: string, folderId: string | null, search = "", cursor: string | null = null,
+    archived: "exclude" | "include" = "exclude",
+  ) => {
     const query = new URLSearchParams({foldersOnly: "true", search, limit: "50"});
     if (cursor !== null) query.set("cursor", cursor);
+    if (archived !== "exclude") query.set("archived", archived);
     return request(folderPageSchema, `${folderUrl(projectId, folderId)}?${query}`);
   },
+  /**
+   * Archive or unarchive a folder with its subtree as one group (archive-spec.md
+   * section 4.2); 501 without the capability.
+   */
+  archiveFolder: (folder: Pick<Folder, "id" | "projectId" | "revision">, archive: boolean, key: string) => request(
+    z.object({folder: folderSchema, changed: z.boolean(), artifactCount: z.number().int().nonnegative()}),
+    `${folderUrl(folder.projectId, folder.id)}/${archive ? "archive" : "unarchive"}`,
+    {method: "POST", headers: mutationHeaders(key), body: JSON.stringify({expectedRevision: folder.revision, idempotencyKey: key})},
+  ),
   createFolder: (projectId: string, parentFolderId: string | null, name: string, key: string) => request(
     folderMutationSchema,
     `/api/v1/projects/${encodeURIComponent(projectId)}/folders`,

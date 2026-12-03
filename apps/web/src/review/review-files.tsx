@@ -1,15 +1,16 @@
+import {Popover} from "@base-ui/react/popover";
 import {
-  ArrowDown01Icon, ArrowRight01Icon, Calendar03Icon, Folder01Icon, Search01Icon,
+  ArrowDown01Icon, ArrowRight01Icon, Calendar03Icon, Folder01Icon, MoreHorizontalIcon, Search01Icon,
 } from "@hugeicons/core-free-icons";
 import {HugeiconsIcon} from "@hugeicons/react";
 import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import type {FormEvent, KeyboardEvent, MouseEvent} from "react";
 
 import {
-  api, type BatchItem, type BatchOperation, type FileFacets, type FileItem, fileKinds, type Folder,
+  api, ApiError, type BatchItem, type BatchOperation, type FileFacets, type FileItem, fileKinds, type Folder,
   type Project, type Session,
 } from "@/api/client";
-import {EmptyState, ErrorState, LoadingState, StatusBadge} from "@/components/product";
+import {EmptyState, ErrorState, LoadingState, StatusBadge, useUndoNotice} from "@/components/product";
 import {Button} from "@/components/ui/button";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -200,6 +201,10 @@ export function FilesPage({
   const canManage = (principal.kind === "human" && principal.authorizedByPrincipalId === null)
     || principal.capabilities.includes("artifact:manage:any");
   const canArchive = canBatch && canManage && session.capabilities.archive;
+  // Folder archive needs only management and the capability; it is not a batch (UXR-039).
+  const canArchiveFolders = canManage && session.capabilities.archive;
+  const folderNotice = useUndoNotice();
+  const [treeRevision, setTreeRevision] = useState(0);
   // The folder tree is a permanent column on a wide screen and a toggled
   // drawer on a narrow one.
   const wide = useWideViewport();
@@ -324,6 +329,27 @@ export function FilesPage({
     } finally {
       setPending(false);
     }
+  };
+
+  /**
+   * Archive or unarchive one folder with its subtree (UXR-039). It acts at once
+   * and the bottom notice offers Undo, which runs the reverse; a refusal says
+   * why in plain words and changes nothing.
+   */
+  const archiveFolder = async (folder: Folder, archive: boolean, undoing = false): Promise<boolean> => {
+    try {
+      await api.archiveFolder(folder, archive, crypto.randomUUID());
+    } catch (caught) {
+      folderNotice.show({text: folderArchiveFailure(caught instanceof Error ? caught : new Error(filesText.loading))});
+      return false;
+    } finally {
+      setTreeRevision((value) => value + 1);
+      setAttempt((value) => value + 1);
+    }
+    const text = archive ? filesText.folderArchived(folder.name) : filesText.folderUnarchived(folder.name);
+    if (undoing) folderNotice.show({text});
+    else folderNotice.show({text, onUndo: async () => { await archiveFolder(folder, !archive, true); }});
+    return true;
   };
 
   const total = facets?.total ?? items.length;
@@ -483,15 +509,19 @@ export function FilesPage({
         </section>
         <div className="as-files-body">
           <FolderColumn
+            canArchive={canArchiveFolders && selectedProject !== null && selectedProject.archivedAt === null}
             hidden={!wide && !treeOpen}
+            onArchive={(folder, archive) => void archiveFolder(folder, archive)}
             onSelectFolder={(folder) => {
               change({folder});
               if (!wide) setTreeOpen(false);
             }}
             onSelectProject={(project) => change({project, folder: ""})}
             projects={projects}
+            refresh={treeRevision}
             selectedFolder={filters.folder}
             selectedProject={selectedProject}
+            showArchived={filters.archived !== "exclude"}
           />
           <section className="as-files-list">
             <p aria-live="polite" className="as-files-status" role="status">
@@ -599,8 +629,16 @@ export function FilesPage({
           }}
         />
       ) : null}
+      {folderNotice.element}
     </div>
   );
+}
+
+/** The plain-language reason a folder archive or unarchive was refused (UXR-039-F). */
+function folderArchiveFailure(caught: Error): string {
+  if (!(caught instanceof ApiError)) return errorMessage(caught);
+  const known: Readonly<Partial<Record<string, string>>> = filesText.folderArchiveFailure;
+  return known[caught.code] ?? errorMessage(caught);
 }
 
 /** Run consecutive batches of up to 100 and collect one combined outcome. */
@@ -843,14 +881,21 @@ function FileTable({
  * folds into a Folder disclosure on narrow viewports.
  */
 function FolderColumn({
-  hidden, onSelectFolder, onSelectProject, projects, selectedFolder, selectedProject,
+  canArchive, hidden, onArchive, onSelectFolder, onSelectProject, projects, refresh, selectedFolder, selectedProject, showArchived,
 }: {
+  /** Whether each folder offers Archive folder or Unarchive (UXR-039). */
+  readonly canArchive: boolean;
   readonly hidden: boolean;
+  readonly onArchive: (folder: Folder, archive: boolean) => void;
   readonly onSelectFolder: (folderId: string) => void;
   readonly onSelectProject: (projectId: string) => void;
   readonly projects: readonly Project[];
+  /** Changes after a folder archive so every open branch reads again. */
+  readonly refresh: number;
   readonly selectedFolder: string;
   readonly selectedProject: Project | null;
+  /** With archived files shown, archived folders are listed too and marked. */
+  readonly showArchived: boolean;
 }) {
   return (
     <nav aria-label={filesText.folders} className="as-files-tree" hidden={hidden} id="files-folder-tree">
@@ -881,7 +926,16 @@ function FolderColumn({
               <HugeiconsIcon aria-hidden="true" icon={Folder01Icon} strokeWidth={1.6} />
               <span>{filesText.wholeProject(selectedProject.name)}</span>
             </button>
-            <FolderBranch onSelect={onSelectFolder} parentId={null} projectId={selectedProject.id} selected={selectedFolder} />
+            <FolderBranch
+              canArchive={canArchive}
+              onArchive={onArchive}
+              onSelect={onSelectFolder}
+              parentId={null}
+              projectId={selectedProject.id}
+              refresh={refresh}
+              selected={selectedFolder}
+              showArchived={showArchived}
+            />
           </li>
         </ul>
       )}
@@ -890,12 +944,16 @@ function FolderColumn({
 }
 
 function FolderBranch({
-  onSelect, parentId, projectId, selected,
+  canArchive, onArchive, onSelect, parentId, projectId, refresh, selected, showArchived,
 }: {
+  readonly canArchive: boolean;
+  readonly onArchive: (folder: Folder, archive: boolean) => void;
   readonly onSelect: (folderId: string) => void;
   readonly parentId: string | null;
   readonly projectId: string;
+  readonly refresh: number;
   readonly selected: string;
+  readonly showArchived: boolean;
 }) {
   const [folders, setFolders] = useState<readonly Folder[] | null>(null);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
@@ -903,19 +961,20 @@ function FolderBranch({
     let current = true;
     void (async () => {
       try {
-        const page = await api.folders(projectId, parentId);
+        const page = await api.folders(projectId, parentId, "", null, showArchived ? "include" : "exclude");
         if (current) setFolders(page.folders);
       } catch {
         if (current) setFolders([]);
       }
     })();
     return () => { current = false; };
-  }, [projectId, parentId]);
+  }, [projectId, parentId, refresh, showArchived]);
   if (folders === null || folders.length === 0) return null;
   return (
     <ul className="as-files-tree__branch">
       {folders.map((folder) => {
         const expanded = open.has(folder.id);
+        const archived = folder.archive !== undefined && folder.archive !== null;
         return (
           <li key={folder.id}>
             <div className="as-files-tree__row">
@@ -939,14 +998,62 @@ function FolderBranch({
                 onClick={() => onSelect(folder.id)}
                 type="button"
               >
-                {folder.name}
+                <span>{folder.name}</span>
+                {archived ? <StatusBadge>{filesText.archivedMark}</StatusBadge> : null}
               </button>
+              {canArchive ? <FolderMenu archived={archived} folder={folder} onArchive={onArchive} /> : null}
             </div>
-            {expanded ? <FolderBranch onSelect={onSelect} parentId={folder.id} projectId={projectId} selected={selected} /> : null}
+            {expanded ? (
+              <FolderBranch
+                canArchive={canArchive}
+                onArchive={onArchive}
+                onSelect={onSelect}
+                parentId={folder.id}
+                projectId={projectId}
+                refresh={refresh}
+                selected={selected}
+                showArchived={showArchived}
+              />
+            ) : null}
           </li>
         );
       })}
     </ul>
+  );
+}
+
+/** A folder's menu in the tree: Archive folder, or Unarchive on an archived folder (UXR-039). */
+function FolderMenu({archived, folder, onArchive}: {
+  readonly archived: boolean;
+  readonly folder: Folder;
+  readonly onArchive: (folder: Folder, archive: boolean) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const label = filesText.folderActions(folder.name);
+  return (
+    <Popover.Root onOpenChange={setOpen} open={open}>
+      <Popover.Trigger
+        render={<button aria-label={label} className="as-icon-button as-files-tree__menu" title={label} type="button" />}
+      >
+        <HugeiconsIcon aria-hidden="true" icon={MoreHorizontalIcon} strokeWidth={1.6} />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner align="start" className="as-more-positioner" sideOffset={4}>
+          <Popover.Popup aria-label={label} className="as-more-menu">
+            <button
+              className="as-more-menu__item"
+              onClick={() => {
+                setOpen(false);
+                onArchive(folder, !archived);
+              }}
+              type="button"
+            >
+              {archived ? filesText.unarchiveFolder : filesText.archiveFolder}
+            </button>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
 

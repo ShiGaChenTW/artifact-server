@@ -1,9 +1,10 @@
 ---
 id: ARTSV-42
 title: 網頁加資料夾歸檔與解除歸檔入口
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-03T10:08:50Z'
+updated_date: '2026-12-03T18:09:58Z'
 labels:
   - web
 dependencies: []

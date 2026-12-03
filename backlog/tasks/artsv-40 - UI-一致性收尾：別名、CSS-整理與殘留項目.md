@@ -1,10 +1,10 @@
 ---
 id: ARTSV-40
 title: UI 一致性收尾：別名、CSS 整理與殘留項目
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-03T08:52:04Z'
-updated_date: '2026-12-03T16:06:07Z'
+updated_date: '2026-12-03T18:09:58Z'
 labels:
   - web
 dependencies: []
@@ -25,9 +25,15 @@ ARTSV-34 各批合併後的收尾（2026-12-03 PM 整理）：
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 repo 內沒有舊的狀態面板別名（git grep 無結果）
-- [ ] #2 元件規則不再限定在主題檔，review.css 依頁面拆分，Borderloop 尺寸不變
-- [ ] #3 390px 畫板工具列控制項完整可見
-- [ ] #4 專案頁可顯示已歸檔並有瀏覽器測試
-- [ ] #5 verify:iteration 通過
+- [x] #1 repo 內沒有舊的狀態面板別名（git grep 無結果）
+- [x] #2 元件規則不再限定在主題檔，review.css 依頁面拆分，Borderloop 尺寸不變
+- [x] #3 390px 畫板工具列控制項完整可見
+- [x] #4 專案頁可顯示已歸檔並有瀏覽器測試
+- [x] #5 verify:iteration 通過
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+PR #51 merged (7a8976d, 2026-12-04). UXR-035 / spec §20. Visible change accepted by PM: Files controls follow the 6px component standard like Reader. .impeccable/config.json ignore is local only (gitignored).
+<!-- SECTION:NOTES:END -->

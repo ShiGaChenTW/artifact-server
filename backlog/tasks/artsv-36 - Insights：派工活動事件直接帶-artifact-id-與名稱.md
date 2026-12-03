@@ -1,9 +1,10 @@
 ---
 id: ARTSV-36
 title: Insights：派工活動事件直接帶 artifact id 與名稱
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-03T01:56:33Z'
+updated_date: '2026-12-03T18:09:58Z'
 labels:
   - enhancement
 dependencies: []

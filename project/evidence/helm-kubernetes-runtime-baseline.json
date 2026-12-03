@@ -1,7 +1,7 @@
 {
-  "clusterReadyMilliseconds": 24027.952709,
+  "clusterReadyMilliseconds": 34566.243167,
   "helmVersion": "v4.2.3+g43e8b7f",
-  "imageRevision": "7886d670d6d52167cca7421628e5cd8eaa9434e9",
+  "imageRevision": "f0b8360316286ab7de9c1d1ff4bbff38e5a17e37",
   "kindNodeImage": "kindest/node:v1.36.1@sha256:3489c7674813ba5d8b1a9977baea8a6e553784dab7b84759d1014dbd78f7ebd5",
   "kindVersion": "kind v0.32.0 go1.26.3 darwin/arm64",
   "kubernetesVersion": {
@@ -33,16 +33,16 @@
       "platform": "linux/arm64"
     }
   },
-  "measuredAt": "2026-12-02T14:10:18.345Z",
-  "providerReadyMilliseconds": 3263.205833,
+  "measuredAt": "2026-12-03T10:07:49.368Z",
+  "providerReadyMilliseconds": 2756.843249999998,
   "readBaseline": {
     "completedRequests": 40,
-    "elapsedMilliseconds": 64.74579099999391,
-    "p95Milliseconds": 62.9620419999992,
-    "requestsPerSecond": 617.8007771965248
+    "elapsedMilliseconds": 66.67129200001364,
+    "p95Milliseconds": 65.03987500001676,
+    "requestsPerSecond": 599.9583748878276
   },
-  "replacementMilliseconds": 6580.627250000005,
+  "replacementMilliseconds": 6334.57854100001,
   "replicas": 2,
-  "rolloutMilliseconds": 15357.875875000012,
-  "startupMilliseconds": 9945.092000000004
+  "rolloutMilliseconds": 16143.679583999998,
+  "startupMilliseconds": 10443.658333
 }

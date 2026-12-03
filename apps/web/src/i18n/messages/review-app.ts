@@ -8,14 +8,18 @@ export const reviewAppText = defineMessages({
       loading: "Loading…",
       loadMore: "Load more",
     },
+    title: {
+      noArtifact: "Review",
+    },
     gate: {
       loadingTitle: "Loading Artifact Server",
-      loadingDescription: "Opening the local artifact catalog.",
+      loadingDescription: "Checking your session and opening your workspace.",
       signIn: "Sign in",
       signInTitle: "Sign in required",
       signInDescription: "This installation requires an authenticated browser session.",
       tryAgain: "Try again",
       unavailableTitle: "Artifact Server unavailable",
+      unavailableDescription: "The server could not be reached or returned an error. Try again; if it keeps failing, check that the server is running.",
       startFailed: "Artifact Server could not start.",
     },
     home: {
@@ -103,6 +107,8 @@ export const reviewAppText = defineMessages({
         "Annotate: click an element or select text to comment; links and controls don't act. Press Escape to read.",
       readingNoComposer: "Comments can't be started while reading. Switch to Annotate to comment.",
       switchToAnnotate: "Switch to Annotate",
+      annotateOnDesktop: "Annotate on a desktop",
+      readingNoComposerPhone: "Comments can't be started on a phone. Annotate on a desktop.",
       toggleCommentsTitle: "Toggle comments (])",
       comments: "Comments",
       exitFullScreen: "Exit full screen",
@@ -128,9 +134,11 @@ export const reviewAppText = defineMessages({
       targetUnavailableTitle: "Review target unavailable",
       targetUnavailableDescription:
         "The project, artifact, or version named by this Review URL is unavailable.",
+      targetFailedTitle: "Could not load this artifact",
+      targetFailedDescription: "The server returned an error while reading it. Try again; if it keeps failing, check that the server is running.",
+      targetFailedRetry: "Try again",
       welcomeTitle: "Select an artifact",
       welcomeDescription: "Choose an artifact from the catalog to inspect its current immutable version.",
-      welcomeTagline: "Immutable artifact workspace",
     },
     footer: {
       previousArtifact: "Previous artifact",
@@ -221,6 +229,7 @@ export const reviewAppText = defineMessages({
       section: "Artifact activity",
       loading: "Loading activity…",
       empty: "No activity recorded.",
+      you: "You",
     },
     comparison: {
       unavailableTitle: "Comparison unavailable",
@@ -265,14 +274,18 @@ export const reviewAppText = defineMessages({
       loading: "載入中…",
       loadMore: "載入更多",
     },
+    title: {
+      noArtifact: "審閱",
+    },
     gate: {
       loadingTitle: "正在載入 Artifact Server",
-      loadingDescription: "正在開啟本機的 Artifact 目錄。",
+      loadingDescription: "正在確認登入狀態並開啟你的工作區。",
       signIn: "登入",
       signInTitle: "需要登入",
       signInDescription: "這台伺服器需要先在瀏覽器登入才能使用。",
       tryAgain: "再試一次",
       unavailableTitle: "無法使用 Artifact Server",
+      unavailableDescription: "無法連線到伺服器，或伺服器回應錯誤。請再試一次；如果一直失敗，請確認伺服器是否正常運作。",
       startFailed: "Artifact Server 無法啟動，請再試一次。",
     },
     home: {
@@ -360,6 +373,8 @@ export const reviewAppText = defineMessages({
         "標註：點選元素或選取文字即可留言，連結與控制項不會作用。按 Esc 切換到閱讀。",
       readingNoComposer: "閱讀時不能新增留言。切換到標註即可留言。",
       switchToAnnotate: "切換到標註",
+      annotateOnDesktop: "請在桌機標註",
+      readingNoComposerPhone: "手機上不能新增留言，請在桌機標註。",
       toggleCommentsTitle: "顯示或隱藏留言（]）",
       comments: "留言",
       exitFullScreen: "離開全螢幕",
@@ -385,9 +400,11 @@ export const reviewAppText = defineMessages({
       targetUnavailableTitle: "無法開啟審閱目標",
       targetUnavailableDescription:
         "找不到這個審閱網址指向的專案、Artifact 或版本，請從目錄重新選擇。",
+      targetFailedTitle: "無法載入這個 Artifact",
+      targetFailedDescription: "讀取時伺服器發生錯誤。請再試一次；如果一直失敗，請確認伺服器是否正常運作。",
+      targetFailedRetry: "再試一次",
       welcomeTitle: "選擇一個 Artifact",
       welcomeDescription: "從目錄選擇一個 Artifact，查看它目前不可變更的版本。",
-      welcomeTagline: "不可變更的 Artifact 工作區",
     },
     footer: {
       previousArtifact: "上一個 Artifact",
@@ -478,6 +495,7 @@ export const reviewAppText = defineMessages({
       section: "Artifact 活動",
       loading: "正在載入活動…",
       empty: "沒有活動紀錄。",
+      you: "你",
     },
     comparison: {
       unavailableTitle: "無法比較",

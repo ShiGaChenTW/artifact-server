@@ -331,7 +331,13 @@ export function ReviewFrame(): React.ReactNode {
     send({threadId, type: "as-review-select", v: reviewProtocolVersion});
   }, [send]);
 
-  const handleUnanchored = useCallback((threadIds: string[]): void => {
+  const handleUnanchored = useCallback((reported: string[]): void => {
+    // The viewer cannot place an annotation without a passage, so it reports
+    // whole-version comments too; those were never anchored and are not lost.
+    const placeable = new Set(reviewAnnotations.current
+      .filter(annotation => annotation.anchor !== null && (annotation.anchor.originalText !== "" || annotation.anchor.htmlAnchor !== null))
+      .map(annotation => annotation.threadId));
+    const threadIds = reported.filter(threadId => placeable.has(threadId));
     const unanchored = new Set(threadIds);
     unanchoredIdsRef.current = unanchored;
     setAnchorRects(current => current.filter(rect => !unanchored.has(rect.threadId)));

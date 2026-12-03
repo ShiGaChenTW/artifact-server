@@ -19,7 +19,8 @@ import {listThreadsOverApi} from "./comment-api.js";
  * Cross-page journeys through the reader redesign (ARTSV-6.9): each one starts
  * from published artifacts on a real server, real SQLite and real disk, moves
  * between the dashboard, Review and Files, and runs once on a 1440-pixel
- * desktop and once on a 390-pixel phone.
+ * desktop and once on a 390-pixel phone (the annotate journey on a 700-pixel
+ * window, since a phone offers Reading only).
  */
 
 const projectId = "prj_default";
@@ -298,8 +299,12 @@ function journeys(viewport: Viewport): void {
       await checkReaderDrawersAndStepping(page, english);
     });
 
-    test(`UXR-004-B CMT-019-B CMT-005-B PRS-004-B DSH-002-B: journey 3, annotate, reply, resolve and dispatch, then the dashboard counts change (${viewport.label})`, async () => {
+    // A phone offers Reading only (UXR-023), so the narrow annotate journey
+    // runs on a 700-pixel window, the narrowest that still annotates.
+    const annotateLabel = viewport.width <= 600 ? "narrow 700" : viewport.label;
+    test(`UXR-004-B CMT-019-B CMT-005-B PRS-004-B DSH-002-B: journey 3, annotate, reply, resolve and dispatch, then the dashboard counts change (${annotateLabel})`, async () => {
       const {page} = fixture;
+      if (viewport.width <= 600) await page.setViewportSize({height: viewport.height, width: 700});
       const published = (await publishNew(fixture.server, fixture.installation, {
         accessSetting: "account_required",
         content: html("Annotated report"),

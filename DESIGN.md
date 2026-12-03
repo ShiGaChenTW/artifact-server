@@ -1,327 +1,470 @@
 ---
 name: Artifact Server (fork)
-description: One workbench under one lamp, where only the artifact being read and the row being worked on are lit.
+description: A content-first reader, where the artifact lies as a paper sheet on a quiet whiteboard and the interface is ink, paper and one blue.
 colors:
-  bench-ground: "oklch(0.97 0.005 260)"
-  bench-raised: "oklch(1 0 0)"
-  bench-sunk: "oklch(0.945 0.008 260)"
-  bench-hover: "oklch(0.925 0.01 260)"
-  stage: "oklch(0.93 0.01 260)"
-  sheet: "oklch(1 0 0)"
-  ink: "oklch(0.18 0.02 260)"
-  ink-soft: "oklch(0.32 0.02 260)"
-  ink-muted: "oklch(0.45 0.02 260)"
-  rule: "oklch(0.9 0.01 260)"
-  rule-strong: "oklch(0.83 0.012 260)"
-  violet: "oklch(0.5 0.25 280)"
-  violet-ink: "oklch(1 0 0)"
-  violet-wash: "oklch(0.94 0.035 280)"
-  instrument-teal: "oklch(0.47 0.12 180)"
-  instrument-wash: "oklch(0.95 0.025 180)"
-  warn: "oklch(0.55 0.16 60)"
-  ok: "oklch(0.45 0.15 150)"
-  ok-wash: "oklch(0.95 0.03 150)"
-  bad: "oklch(0.5 0.2 25)"
-  bad-wash: "oklch(0.95 0.025 25)"
-  night-ground: "oklch(0.15 0.02 260)"
-  night-raised: "oklch(0.2 0.02 260)"
-  night-sunk: "oklch(0.12 0.02 260)"
-  night-hover: "oklch(0.25 0.02 260)"
-  night-stage: "oklch(0.175 0.02 260)"
-  night-ink: "oklch(0.92 0.01 260)"
-  night-ink-soft: "oklch(0.82 0.015 260)"
-  night-ink-muted: "oklch(0.7 0.02 260)"
-  night-rule: "oklch(0.26 0.02 260)"
-  night-rule-strong: "oklch(0.35 0.02 260)"
-  night-violet: "oklch(0.75 0.18 280)"
-  night-violet-ink: "oklch(0.15 0.02 260)"
-  night-violet-wash: "oklch(0.29 0.07 280)"
-  night-instrument-teal: "oklch(0.72 0.12 180)"
-  night-instrument-wash: "oklch(0.26 0.04 180)"
-  night-warn: "oklch(0.75 0.15 70)"
-  night-ok: "oklch(0.72 0.17 150)"
-  night-ok-wash: "oklch(0.26 0.05 150)"
-  night-bad: "oklch(0.68 0.19 25)"
-  night-bad-wash: "oklch(0.27 0.06 25)"
+  paper: "#F1F6F9"
+  surface: "#F8FBFD"
+  topbar: "#EDF3F7"
+  hover: "#E5EEF3"
+  stage: "#E1E9EF"
+  sheet: "#FFFFFF"
+  ink: "#0A2239"
+  ink-soft: "#2F4458"
+  muted: "#546676"
+  rule: "#D5DDE2"
+  rule-strong: "#C3CCD3"
+  rule-subtle: "#E0E6EB"
+  track: "#DCE5EB"
+  baltic: "#176087"
+  baltic-hover: "#124E6E"
+  baltic-ink: "#FFFFFF"
+  baltic-wash: "#DCEBF2"
+  ocean: "#1D84B5"
+  warn: "#8A5300"
+  ok: "#2D6A4F"
+  ok-wash: "#E6F1EC"
+  danger: "#9E2A2B"
+  danger-wash: "#EAE6E9"
+  ink-wash: "rgb(10 34 57 / 0.032)"
+  row-hover-wash: "rgb(23 96 135 / 0.055)"
+  selection-wash: "rgb(29 132 181 / 0.22)"
+  scrim: "rgb(10 34 57 / 0.32)"
+  board-dot: "rgb(140 152 166 / 0.22)"
+  board-line: "rgb(140 152 166 / 0.07)"
+  night-paper: "#0D1923"
+  night-surface: "#12202B"
+  night-topbar: "#0A141D"
+  night-hover: "#182A38"
+  night-stage: "#050B11"
+  night-ink: "#DFE8EF"
+  night-ink-soft: "#BCCAD6"
+  night-muted: "#93A6B6"
+  night-rule: "#223340"
+  night-rule-strong: "#2F4454"
+  night-rule-subtle: "#1A2A36"
+  night-track: "#1B2C3A"
+  night-baltic: "#5DAAD4"
+  night-baltic-hover: "#7BBCE0"
+  night-baltic-ink: "#061420"
+  night-baltic-wash: "#15303F"
+  night-cool: "#7FBFE0"
+  night-cool-wash: "#132C3B"
+  night-rail: "#53A2BE"
+  night-warn: "#E2B15C"
+  night-ok: "#7CC9A0"
+  night-ok-wash: "#12291F"
+  night-danger: "#EF8B82"
+  night-danger-wash: "#2E1716"
+  night-scrim: "rgb(2 6 10 / 0.6)"
 typography:
-  headline:
-    fontFamily: "Geist Variable, PingFang TC, Noto Sans TC, Microsoft JhengHei, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1.25rem"
+  page-title:
+    fontFamily: "Noticia Text, Noto Serif TC Variable, Songti TC, serif"
+    fontSize: "22px"
+    fontWeight: 700
+    lineHeight: 1.2
+    letterSpacing: "-0.01em"
+  reading-figure:
+    fontFamily: "Noticia Text, Noto Serif TC Variable, Songti TC, serif"
+    fontSize: "20px"
+    fontWeight: 700
+    lineHeight: 1.15
+    fontFeature: "\"tnum\""
+  storage-figure:
+    fontFamily: "Noticia Text, Noto Serif TC Variable, Songti TC, serif"
+    fontSize: "24px"
+    fontWeight: 700
+    lineHeight: 1.2
+    fontFeature: "\"tnum\""
+  section-title:
+    fontFamily: "Source Sans 3 Variable, Noto Sans TC Variable, PingFang TC, Microsoft JhengHei, sans-serif"
+    fontSize: "15.5px"
     fontWeight: 600
     lineHeight: 1.3
-    letterSpacing: "-0.02em"
-  title:
-    fontFamily: "Geist Variable, PingFang TC, Noto Sans TC, Microsoft JhengHei, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "0.875rem"
+    letterSpacing: "-0.01em"
+  card-title:
+    fontFamily: "Source Sans 3 Variable, Noto Sans TC Variable, PingFang TC, Microsoft JhengHei, sans-serif"
+    fontSize: "14.5px"
     fontWeight: 600
-    lineHeight: 1.2
+    lineHeight: 1.3
+    letterSpacing: "-0.01em"
   body:
-    fontFamily: "Geist Variable, PingFang TC, Noto Sans TC, Microsoft JhengHei, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "0.875rem"
+    fontFamily: "Source Sans 3 Variable, Noto Sans TC Variable, PingFang TC, Microsoft JhengHei, sans-serif"
+    fontSize: "14px"
     fontWeight: 400
-    lineHeight: 1.55
-  label:
-    fontFamily: "Geist Variable, PingFang TC, Noto Sans TC, Microsoft JhengHei, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "0.8125rem"
+    lineHeight: 1.45
+    fontFeature: "\"tnum\""
+  nav:
+    fontFamily: "Source Sans 3 Variable, Noto Sans TC Variable, PingFang TC, Microsoft JhengHei, sans-serif"
+    fontSize: "13.5px"
     fontWeight: 500
-    lineHeight: 1.5
-  meta:
-    fontFamily: "Geist Variable, PingFang TC, Noto Sans TC, Microsoft JhengHei, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "0.75rem"
+    lineHeight: 1.2
+  label:
+    fontFamily: "Source Sans 3 Variable, Noto Sans TC Variable, PingFang TC, Microsoft JhengHei, sans-serif"
+    fontSize: "13px"
+    fontWeight: 500
+    lineHeight: 1.2
+  table-head:
+    fontFamily: "Source Sans 3 Variable, Noto Sans TC Variable, PingFang TC, Microsoft JhengHei, sans-serif"
+    fontSize: "13px"
+    fontWeight: 400
+    lineHeight: 1.2
+  chip:
+    fontFamily: "Source Sans 3 Variable, Noto Sans TC Variable, PingFang TC, Microsoft JhengHei, sans-serif"
+    fontSize: "12px"
+    fontWeight: 500
+    lineHeight: 1
+  code:
+    fontFamily: "ui-monospace, SF Mono, Geist Mono Variable, Menlo, Consolas, Noto Sans TC Variable, monospace"
+    fontSize: "12px"
     fontWeight: 400
     lineHeight: 1.45
-  fact:
-    fontFamily: "Geist Mono Variable, PingFang TC, Noto Sans TC, ui-monospace, monospace"
-    fontSize: "0.75rem"
-    fontWeight: 400
-    lineHeight: 1.45
-    fontFeature: "\"tnum\", \"zero\""
 rounded:
+  rail: "1px"
   chip: "4px"
-  pill: "6px"
-  card: "8px"
+  control: "6px"
+  card: "6px"
 spacing:
   3xs: "2px"
   2xs: "4px"
-  xs: "8px"
-  sm: "12px"
-  md: "16px"
-  lg: "24px"
-  xl: "40px"
-  2xl: "64px"
-  3xl: "96px"
+  xs: "6px"
+  sm: "8px"
+  md: "12px"
+  lg: "16px"
+  xl: "20px"
+  2xl: "24px"
+  3xl: "48px"
 components:
+  topbar:
+    backgroundColor: "{colors.topbar}"
+    textColor: "{colors.muted}"
+    typography: "{typography.nav}"
+    padding: "0 20px"
+    height: "44px"
+  topbar-area-current:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
+    typography: "{typography.nav}"
+  page-head:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    typography: "{typography.page-title}"
+    padding: "0 24px"
+    height: "57px"
   button-primary:
-    backgroundColor: "{colors.violet}"
-    textColor: "{colors.violet-ink}"
+    backgroundColor: "{colors.baltic}"
+    textColor: "{colors.baltic-ink}"
     typography: "{typography.label}"
-    rounded: "{rounded.pill}"
+    rounded: "{rounded.control}"
     padding: "0 12px"
     height: "32px"
+  button-primary-hover:
+    backgroundColor: "{colors.baltic-hover}"
+    textColor: "{colors.baltic-ink}"
   button-ghost:
     backgroundColor: "transparent"
     textColor: "{colors.ink-soft}"
     typography: "{typography.label}"
-    rounded: "{rounded.pill}"
-    padding: "0 9px"
+    rounded: "{rounded.control}"
+    padding: "0 12px"
     height: "32px"
   button-ghost-hover:
-    backgroundColor: "{colors.bench-hover}"
+    backgroundColor: "{colors.hover}"
     textColor: "{colors.ink}"
-  button-toggle-pressed:
-    backgroundColor: "{colors.violet-wash}"
-    textColor: "{colors.violet}"
-  button-outline:
+  button-line:
     backgroundColor: "transparent"
     textColor: "{colors.ink-soft}"
-    rounded: "{rounded.pill}"
+    typography: "{typography.label}"
+    rounded: "{rounded.control}"
+    padding: "0 12px"
+    height: "32px"
+  button-dense:
+    typography: "{typography.label}"
+    rounded: "{rounded.control}"
+    padding: "0 10px"
+    height: "28px"
+  button-danger:
+    backgroundColor: "{colors.danger-wash}"
+    textColor: "{colors.danger}"
+    typography: "{typography.label}"
+    rounded: "{rounded.control}"
     padding: "0 12px"
     height: "32px"
   input:
-    backgroundColor: "{colors.bench-sunk}"
+    backgroundColor: "{colors.topbar}"
     textColor: "{colors.ink}"
     typography: "{typography.label}"
-    rounded: "{rounded.pill}"
+    rounded: "{rounded.control}"
     padding: "4px 12px"
     height: "32px"
-  tab:
-    backgroundColor: "transparent"
-    textColor: "{colors.ink-muted}"
+  segmented:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.muted}"
     typography: "{typography.label}"
-    padding: "2px 6px 0"
-    height: "48px"
-  tab-active:
-    textColor: "{colors.ink}"
-  catalog-row:
+    rounded: "{rounded.control}"
+    padding: "2px"
+    height: "32px"
+  segment-selected:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper}"
+    rounded: "{rounded.chip}"
+    padding: "0 11px"
+    height: "26px"
+  view-tab:
     backgroundColor: "transparent"
+    textColor: "{colors.muted}"
+    typography: "{typography.nav}"
+    rounded: "{rounded.control}"
+    padding: "0 12px"
+    height: "36px"
+  view-tab-current:
+    backgroundColor: "{colors.baltic-wash}"
     textColor: "{colors.ink}"
-    padding: "10px 14px"
-    height: "68px"
-  catalog-row-selected:
-    backgroundColor: "{colors.bench-hover}"
-  panel:
-    backgroundColor: "{colors.bench-raised}"
+  chip:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink-soft}"
+    typography: "{typography.chip}"
+    rounded: "{rounded.chip}"
+    padding: "0 6px"
+    height: "20px"
+  table-header:
+    backgroundColor: "transparent"
+    textColor: "{colors.muted}"
+    typography: "{typography.table-head}"
+    height: "36px"
+  card:
+    backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     rounded: "{rounded.card}"
-    padding: "20px"
-  pane-header:
-    backgroundColor: "{colors.bench-ground}"
-    height: "48px"
-  status-bar:
-    backgroundColor: "{colors.bench-ground}"
-    textColor: "{colors.ink-muted}"
-    typography: "{typography.fact}"
-    height: "28px"
+    padding: "16px"
+  board:
+    backgroundColor: "{colors.stage}"
+    padding: "24px"
+  board-sheet:
+    backgroundColor: "{colors.sheet}"
+    rounded: "{rounded.card}"
+    width: "1040px"
+  outline-card:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.card}"
+    padding: "10px"
+  version-rail:
+    backgroundColor: "{colors.ocean}"
+    rounded: "{rounded.rail}"
+    width: "2.5px"
+    height: "13px"
+  bottom-bar:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.muted}"
+    typography: "{typography.label}"
+    height: "36px"
 ---
 
 # Design System: Artifact Server (fork)
 
-> **Active palette (December 2, 2026, ARTSV-25).** The Reader palette, which the owner uses, now reproduces the reader direction's dashboard comp (方向一：內容先行閱讀器, November 25, 2026). For Reader, `apps/web/src/themes/reader.css` and `project/spec/review-refinements-spec.md` section 11 (UXR-027) are the source of truth: Source Sans 3 with Noto Sans TC for text, Noticia Text with Noto Serif TC for the page title and readings, ink `#0A2239` on paper `#F1F6F9`, Baltic `#176087` for links and the primary action, Ocean `#1D84B5` for focus, the current-area underline and the version rail, 6px controls, and facts in the text face with tabular figures. The workbench description below still applies to the other palettes.
-
 ## Overview
 
-**Creative North Star: "The Workbench Under One Lamp"**
+**Creative North Star: "The Content-First Reader"**
 
-The application is one workbench, and only the work under the lamp is lit: the artifact being read and the row being worked on. Everything else is the bench itself, a neutral near-black (or, by day, an off-white) laid out in a few tonal steps and divided by hairline rules. The third-party artifact sits on a dimmer stage like a white sheet under a soft pool of light; the interface frames it and never restyles it.
+Reader is the palette the owner uses every day, and it is this system's primary world. It reproduces the reader direction's dashboard comp (方向一：內容先行閱讀器, November 25, 2026): ink `#0A2239` on a cool paper, hairline rules, one Baltic blue for links and the one primary action, an Ocean blue for focus and "you are here", and a serif page title over a quiet humanist sans. The artifact is the content; the interface is paper and ink around it and never competes with it.
 
-Density is that of a desk tool used for long sessions on a large display. Panes meet at 1px seams rather than floating as cards; every screen shares the same 48px header row, the same text-button toolbar, the same underline tabs and the same status-bar height. The workspace, focus mode, the dashboard and settings read as one tool. Colour carries meaning, not decoration: violet is the person, teal is the machine.
+The source of truth is code and spec, in this order: `apps/web/src/themes/reader.css` (palette and the component standard), `apps/web/src/theme-tokens.css` (the role tokens every palette fills in), and `project/spec/review-refinements-spec.md` sections 11 to 15 (UXR-027 palette, UXR-028 page head, UXR-029 component standard, UXR-030 reading board). When this file and those disagree, the code and spec win and this file is stale.
 
-This world replaced the earlier Console system; nothing of that system carries over.
+Every page shares one top bar, one page head, one component standard and, in Review, one whiteboard on which the artifact lies as a paper sheet. Reading and Annotate are the same board; Annotate only adds the review layer. Density is a desk tool's: long sessions on a large display, in light and dark.
 
 **Key Characteristics:**
-- Neutral bench in four steps (ground, raised, sunk, hover) plus a separate stage, with no warm or cool cast.
-- Two signals only: violet for the person, the selection and the one primary action; teal for agents, times, versions and counts.
-- Geist for words, Geist Mono for every measured fact.
-- Flat panes joined by 1px rules; the only shadows belong to things that float over the bench.
-- Daylight and night are the same bench under different light; both themes are required.
+- Paper, surface and top-bar steps of one cool blue-grey, separated by hairlines at 12% and 7.5% ink, never by shadows on resting panes.
+- Two blues with fixed jobs: Baltic is the action and the link, Ocean is focus, the current place and the version rail.
+- Source Sans 3 for words and measured facts (tabular figures), Noticia Text only for the page title and readings, monospace only for code and keys.
+- One measured component standard: 32px controls (28px dense), 6px corners, 20px chips with 4px corners, 36px table headers.
+- Review is a whiteboard: a faint grid, a centred paper sheet with a per-mode display cap, at least 24px of board above it.
+- Light and dark are both required; the artifact itself is never recoloured.
 
 ## Colors
 
-A neutral bench with two signals: violet for people and choices, instrument teal for machines and measurements. Every token has a daylight value (`:root`) and a night value (`.dark` on `<html>`); `apps/web/src/themes/plannotator.css` is the source of truth (the Plannotator default theme: cool blue-grey on hue 260, violet primary, teal secondary, amber warn; a further theme adds `:root.theme-<name>` and `:root.theme-<name>.dark`).
+Ink on a cool paper with two blues: Baltic for what you act on, Ocean for where you are. Every token has a day value (`:root.theme-reader`) and a night value (`:root.theme-reader.dark`); keys prefixed `night-` are the night values.
 
 ### Primary
-- **Plannotator Violet** (`violet` by day, `night-violet` by night): the person, the current selection and the one primary action on a screen. It fills one button per screen, underlines the active tab, marks the selected catalog row with a 2px inset bar, tints a pressed toggle (on `violet-wash`), sets the focus outline and the text caret.
+- **Baltic** (`baltic`, night `night-baltic`): links, the one primary action per screen (filled button), the checkbox accent, the tinted wash under a current view tab (`baltic-wash`). Hover darkens to `baltic-hover` by day and lightens by night. Role token: `--color-accent`. It doubles as the instrument colour by day (`--color-cool`); by night the instrument lifts to `night-cool`.
 
 ### Secondary
-- **Instrument Teal** (`instrument-teal` / `night-instrument-teal`): agents, API keys acting, times, versions, counts and the single chart series. It is always set in Geist Mono when it is a value. `instrument-wash` backs a public-link pill and a primary status badge.
+- **Ocean** (`ocean`, night `night-rail`): the focus ring (`--color-focus`), the 2px underline under the current top-bar area and view tab, the 2.5 by 13px rail beside every version number, the text caret, and the text-selection wash (`selection-wash`). It marks position, never an action.
 
 ### Tertiary
-- **Ok Green and Bad Red** (`ok`, `bad` and their washes): diff additions and removals, success and error states, destructive buttons. Never decorative.
+- **Ok, Warn and Danger** (`ok`, `warn`, `danger` with their washes): success, caution and destructive or failed states, the failed tile on Home's review progress. Never decorative.
 
 ### Neutral
-- **Bench Ground** (`bench-ground` / `night-ground`): the canvas, pane backgrounds, pane headers and status bars.
-- **Bench Raised** (`bench-raised` / `night-raised`): panels, cards, popovers, the floating focus toolbar.
-- **Bench Sunk** (`bench-sunk` / `night-sunk`): fields, selects, quiet secondary fills.
-- **Bench Hover** (`bench-hover` / `night-hover`): hover fill, and the fill of a selected row.
-- **Stage** (`stage` / `night-stage`): the dimmer ground under the artifact, overlaid with the lamp gradient.
-- **Sheet** (`sheet`): the white artifact frame, white in both themes because the artifact is third-party light content.
-- **Ink, Ink Soft, Ink Muted**: primary text, secondary text and toolbar labels, metadata and inactive tabs.
-- **Rule and Rule Strong**: hairline seams between panes and rows; stronger outlines on secondary buttons, pills and the brand mark.
+- **Paper** (`paper`): the page ground and the page head.
+- **Surface** (`surface`): cards, panels, popovers, segmented tracks, secondary buttons.
+- **Top bar** (`topbar`): the band at the top of every page, one step off the paper, and the sunk fill of fields.
+- **Hover** (`hover`): hover fill on ghost buttons and rows; `ink-wash` is the fainter hover in the top bar and on view tabs; `row-hover-wash` is the faint blue on table rows.
+- **Stage** (`stage`, night `night-stage`): the ground under the artifact in Review. By day a sunk paper one step below the bar, so the white sheet reads as lit; by night the darkest ground (ARTSV-29).
+- **Sheet** (`sheet`): the artifact's own white page, white in both themes, because the artifact is third-party content.
+- **Ink, Ink Soft, Muted**: primary text; secondary text and ghost-button labels; metadata, table headers and inactive tabs. Muted is the comp's 68% ink made solid (5.6:1 on paper).
+- **Rule, Rule Strong, Rule Subtle, Track**: hairlines between panes and around cards; the line-button and segmented-track outline; the 7.5% hairline between table rows; progress tracks.
+- **Board Dot and Board Line** (`board-dot`, `board-line`): the whiteboard grid, the same translucent grey in every palette and both themes.
+- **Scrim** (`scrim`): behind drawers that overlay the preview on narrow screens and behind dialogs.
+
+### Other palettes
+Two other palettes fill the same role tokens; layout, type sizes and the component standard do not change with them.
+- **Borderloop** (`apps/web/src/themes/borderloop.css`): the second choice in the palette menu, indigo accent on `#F3F4F8`, with its own AA adjustments and the 3:1 control-boundary rule of UXR-018.
+- **Plannotator base** (`apps/web/src/themes/plannotator.css`): the token layer on plain `:root`, cool blue-grey on hue 260 with a violet primary and a teal instrument. It is the fallback every palette overrides, not a choice in the menu. The earlier "workbench under one lamp" world (violet for people, teal for machines, Geist and Geist Mono, a lamp gradient on a dark stage) described this layer; it no longer governs new work.
 
 ### Named Rules
-**The Two Signals Rule.** Violet means a person or a choice; teal means a machine or a measurement. Never swap them, never add a third signal colour, never use either as decoration.
+**The Two Blues Rule.** Baltic is something you act on; Ocean is where you are. A link, a primary button or a checked box is Baltic; a focus ring, a current-place underline or a version rail is Ocean. Never swap them and never add a third accent hue.
 
-**The One Violet Fill Rule.** One filled violet button per screen. On the comments tab that is the send-all dispatch at the head of the panel. Everything else in a toolbar is a text button.
+**The One Fill Rule.** One filled Baltic button per screen. Every other control is ghost, line, danger or text.
 
-**The Lamp Rule.** Light falls only on the stage: a radial gradient from above (`--stage-light`) over the stage colour, and the artifact sheet beneath it. Nothing else on the bench gets a gradient or glow.
+**The Solid Values Rule.** The comp's translucent colours are resolved to solid colours over the paper so contrast holds on every surface. The only translucent tokens are the washes listed above (hover, selection, scrim, board grid).
 
 ## Typography
 
-**Display Font:** Geist Variable (Han falls to PingFang TC, Noto Sans TC, Microsoft JhengHei)
-**Body Font:** Geist Variable (same stack)
-**Label/Mono Font:** Geist Mono Variable (Han falls to PingFang TC, Noto Sans TC)
+**Display Font:** Noticia Text (Han falls to Noto Serif TC, Songti TC)
+**Body Font:** Source Sans 3 Variable (Han falls to Noto Sans TC, PingFang TC, Microsoft JhengHei)
+**Label/Mono Font:** the body face with tabular figures for measured facts; a system monospace (`ui-monospace`, SF Mono, Geist Mono) for code, keys and shortcuts only.
 
-**Character:** A plain, exact grotesk for words and its mono sibling for facts, so a version id or a timestamp reads as a measurement rather than prose. Both are self-hosted through `@fontsource-variable`; there is no CJK webfont because the CSP serves fonts from self only, so Traditional Chinese (the default language) is set in the system face.
+**Character:** A calm humanist sans for everything you read and operate, with one serif voice reserved for the page's name and its headline figures, so a page reads like a well-set report rather than a console. Every face is self-hosted through Fontsource and the Han faces load one unicode-range slice at a time (CSP `font-src 'self'`).
 
 ### Hierarchy
-- **Headline** (600, 20px, 1.3): page title on dashboard and settings; the largest size in the product.
-- **Section** (500 to 600, 16px, 1.45): dialog titles, dashboard stat figures (in Geist Mono), phone-size search text.
-- **Title** (600, 14px, 1.2): panel and empty-state headings, the project name in the pane header, the brand label; row titles at 500.
-- **Body** (400, 14px, 1.55; 1.7 for Han text): running text, comments, descriptions.
-- **Label** (500, 13px, 1.5): buttons, tabs, toggles, field text.
-- **Meta** (400, 12px, 1.45): row metadata, captions, table headers.
-- **Fact** (Geist Mono 400, 12px, tabular and slashed-zero numerals): times, versions, counts, ids, file sizes, the status bar.
+- **Page title** (Noticia 700, 22px, -0.01em): the page head's one h1 on every page.
+- **Readings** (Noticia 700, 20px on the activity rail, 24px on the storage strip, tabular): the headline figures on Home.
+- **Section title** (Source Sans 600, 15.5px, -0.01em): every section heading under the page head.
+- **Card title** (Source Sans 600, 14.5px, -0.01em): card, panel, settings-section and empty-state headings.
+- **Body** (Source Sans 400, 14px, 1.45, tabular figures): running text, comments, table cells, descriptions.
+- **Navigation** (Source Sans 500, 13.5px; 600 when current): top-bar areas and view tabs.
+- **Label** (Source Sans 500, 13px): buttons, fields, segmented controls, version numbers (600). Table headers are 13px at 400 in muted ink.
+- **Chip and meta** (Source Sans 500, 12px): chips, tags, small metadata. Code and keys use the monospace at 12px.
 
-The scale is exactly 12, 13, 14, 16, 20, 24, shared by Tailwind (`@theme inline` in `index.css`) and the workspace stylesheet.
+### Type scale
+The only sizes are **12, 13, 13.5, 14, 14.5, 15.5, 20, 22 and 24px**. The Reader steps 13.5, 14.5, 15.5 and 22 are the primary ladder (navigation, card title, section title, page title); 12, 13 and 14 carry chips, controls and body; 20 and 24 are figures only.
+
+**The Retired Sizes Rule.** 11, 11.5 and 12.5px are retired. Any size off the scale moves to the nearest step: 11 and 11.5 become 12, 12.5 becomes 13 (table figures and activity times read with the 13px table text), and other strays (15, 16, 18px) move to 15.5 or 14.5 by role. Content rendered inside the artifact sheet keeps its own sizes; this scale is the interface's.
 
 ### Named Rules
-**The Measured Fact Rule.** Anything measured (a time, version, count, id, size) is set in Geist Mono with tabular numerals, and in instrument teal when it is the subject of the line.
+**The Text-Face Facts Rule.** Times, counts, sizes and versions are set in the text face with tabular figures, never in a monospace. Monospace means code, keys or shortcuts.
 
-**The Han Leading Rule.** Under `:lang(zh)` headings drop negative tracking and running text opens to 1.7 line height.
+**The One Serif Rule.** Only the page title and the readings use Noticia Text. Every h2 to h4 is the text face at 600.
+
+**The Absolute Time Rule.** A time in a table or list is absolute (date and time, in the interface's language), and hovering it shows the full timestamp. Relative time ("3 分鐘前") appears only in the 最近活動 (recent activity) summary.
 
 ## Layout
 
-The workspace is a full-height flex row of panes that meet at 1px seams: a catalog on the left (resizable, default 300px), the preview in the centre, an inspector on the right (resizable, default 360px). There is no permanent navigation sidebar in Review (the product spec forbids one); installation and settings links live in header menus. Every pane opens with a 48px header row (`--as-header-height`), and the preview and catalog close with a 28px status row (`--status-height`) of mono facts, so the rows line up across panes.
+**Shell.** Every page has the same top bar (`--as-bar-height`, 44px): the Artifact Server mark, a divider, the project selector, the areas 首頁, 檔案, 審閱, 專案, and on the right language, palette, theme, 設定, 登出, identical on every page. Under it is one page head (57px, 24px gutter, 12px below 760px, a rule inset to the gutter) that holds the page's only h1, its navigation and its controls. Home, Files and settings share one frame: a 1440px maximum on the same 24px gutter.
 
-Focus mode hides the headers and status bar and gives the whole viewport to the stage; its controls float in a dock at the edge and can collapse to a restore button.
+**Project selector.** The top bar shows the project selector on Review, Home, Files, Trash and Linked folders, and in settings only on tabs whose content belongs to a project. Settings tabs that are installation-wide hide it rather than show 所有專案.
 
-Dashboard and settings share one page shell: the same 48px header with the brand mark in the same place, then a single centred column (max 72rem) under an underline tab row. Six destinations do not earn a sidebar.
+**Review.** The preview fills the window; the catalog (left) and the comments and version information (right, sharing one side) are drawers that start closed. On a wide window an open drawer narrows the preview; at 760px and below it overlays the preview over the scrim and leaves at least 56px of it visible. A 36px bottom bar carries previous/next, the position, the path and file facts.
 
-Spacing steps are 2, 4, 8, 12, 16, 24, 40, 64, 96px. Inside panes the rhythm is tight (row padding about 10 by 14px, header gaps 4 to 8px); page shells use 24px gutters, 16px under 720px. Under 720px the catalog becomes a full-width drawer over a scrim. Breakpoints in use: 720px (phone), 40rem and 60rem (gutters), plus container queries on the preview and inspector.
+**The reading board.** Reading and Annotate render the same whiteboard: the grid (a dot every 24px, a line every 120px, scrolling with the board), the artifact sheet centred on it, the board controls (width, Centered/Free view, zoom, Fit width, Reset), and the floating outline card (文件目錄) that lists the artifact's headings and marks the current one. Annotate alone adds the context bar, the comment status card, the comment cards beside the sheet and the lines to their anchors. Full screen drops the board and gives the stage to the artifact.
+
+| Width mode | Layout width | Zoom limit | Display cap |
+|---|---|---|---|
+| Narrow (窄) | 560px | 150% | 840px |
+| Original (原始) | 780px | 133% | 1040px |
+| Wide (寬) | 1040px | 100% | 1040px |
+
+Zoom stops at the cap, Fit width returns to 100%, and past the cap the sheet stays centred while only the board around it grows. On a window narrower than a mode's layout width the sheet lays out at the available width less 48px of board.
+
+**Top spacing.** The top of the sheet always keeps at least 24px of visible board below the board controls (and below the context bar in Annotate, expanded or not), after Centered, Fit width, any zoom and any upward free-view move, at 390 to 2560px. The sheet is never flush with or clipped by the UI above it.
+
+**Phones.** Annotate is not offered on phone widths: the Reading/Annotate toggle is hidden and the place where it was says 請在桌機標註 (annotate on a desktop). Reading, the comment list and replies stay. At 760px and below the board controls are one sideways-scrolling row and the outline card sits above the sheet; the page itself never scrolls sideways at 390px.
+
+**Rhythm and breakpoints.** Spacing steps are 2, 4, 6, 8, 12, 16, 20, 24 and 48px: 6px between a control's icon and text and between top-bar items, 8 to 12px inside rows, 16px card padding, 20px top-bar padding, 24px page gutters and board padding. Breakpoints in use: 760px (drawers overlay, narrow board, 12px gutter), 1100px (Home's rail and storage panels stack under the main column), 1440px (frame maximum).
+
+### Named Rules
+**The 24px Board Rule.** No zoom, pan, width or mode leaves the sheet's top edge closer than 24px to the controls above it.
+
+**The Display Cap Rule.** Each width mode has a designed maximum display width (840, 1040, 1040px). Neither zoom nor Fit width may exceed it; a wider window grows the board, not the sheet.
 
 ## Elevation & Depth
 
-The bench is flat. Depth comes from tonal steps (ground, raised, sunk, hover) and 1px rules; `--shadow-card` is `none`. Shadows exist only for things that float over the bench or lie under the lamp.
+Reader is flat and ruled. Depth comes from the paper, surface and top-bar steps and from hairlines. Cards carry only the comp's one-pixel lift by day and none by night; things that float over the page carry the overlay shadow; in the dark theme layers separate with a border, never a shadow.
 
 ### Shadow Vocabulary
-- **Overlay** (`box-shadow: 0 12px 32px -8px var(--color-overlay-shadow), 0 2px 6px -2px var(--color-overlay-shadow)`): popovers, menus, the focus-mode toolbar and its restore button.
-- **Sheet** (`box-shadow: 0 -1px 0 color-mix(in oklab, var(--color-ink) 4%, transparent), 0 18px 48px -18px var(--color-overlay-shadow)`): the artifact frame on the stage, and nothing else.
+- **Card lift** (`box-shadow: 0 1px 0 rgb(10 34 57 / 0.05)`, light only): cards, panels, the files tree.
+- **Overlay** (`box-shadow: 0 1px 0 rgb(10 34 57 / 0.05), 0 8px 24px rgb(10 34 57 / 0.10)`; night `0 0 0 1px #2F4454`): popovers, menus, dialogs, drawers over the preview.
+- **Sheet** (`box-shadow: 0 -1px 0 color-mix(in oklab, var(--color-ink) 4%, transparent), 0 18px 48px -18px var(--color-overlay-shadow)`): the artifact frame, and nothing else.
+- **Board card glass** (surface at 72% with `backdrop-filter: blur(10px) saturate(1.2)`): the outline, status and comment cards floating on the board, so the grid and sheet stay faintly visible behind them.
 
 ### Named Rules
-**The Seams Not Cards Rule.** Panes meet at 1px seams; a pane never gets a shadow or a floating card treatment. Shadows are for overlays and the sheet only.
+**The Hairline Not Shadow Rule.** Panes, rows and table lines are separated by hairlines. A resting element never gets more than the one-pixel card lift.
 
 ## Shapes
 
-Three radii: 4px for chips, badges and checkboxes; 6px for buttons, fields, pills, toggles and the brand mark; 8px for panels, cards, the floating focus toolbar and the top corners of the artifact sheet (its bottom edge runs into the status bar). Tabs and catalog rows are square: they are part of the bench, not objects on it. Borders are 1px everywhere; the only 2px lines are the violet tab underline, the violet selected-row marker, presence rings and the focus outline.
+Four radii. 1px rounds the ends of the Ocean rails and underlines; 4px is for chips, tags, checkboxes and the segments inside a segmented track; 6px is for every button, field, view tab, segmented track, card, panel, board card and the sheet's corners. Nothing is a pill. Top-bar areas are square full-height links whose only mark is the underline. Borders are 1px; the only 2px lines are the Ocean underline, the focus ring and the inset underline of a current view tab.
+
+The board is the one textured surface: a dot grid with a fainter 120px line grid in a translucent neutral grey, identical in light and dark and in every palette. The sheet on it is a plain rectangle with 6px corners; the artifact inside keeps its own light or dark rule (UXR-021).
 
 ## Components
 
 ### Buttons
-Quiet text controls with one violet exception.
-- **Shape:** gently rounded (6px). Heights 24, 28, 32 and 36px (`xs`, `sm`, default, `lg`), with matching square icon sizes.
-- **Primary:** violet fill with violet ink, 13px medium. One per screen.
-- **Hover / Focus:** primary darkens by mixing 12 to 14% ink into violet; ghost and outline gain the hover fill and full ink. Focus is a 2px violet outline at 2px offset. Pressing moves the button down 1px. Disabled is 55% opacity.
-- **Ghost:** the toolbar default; transparent, soft ink, no border.
-- **Outline / Secondary:** transparent with a strong-rule border (outline), or a sunk fill (secondary).
-- **Destructive:** bad-red border and text on the bad wash.
-- **Pressed toggle:** violet wash fill with violet text, identical in the workspace toolbar, focus mode and shadcn `Toggle`.
+Quiet controls with one Baltic exception.
+- **Shape:** 6px corners, 32px tall (28px in a dense row: the bottom bar, the preview footer, a row action), 13px at 500, icon and text 6px apart; an icon button is square at the same height.
+- **Primary:** Baltic fill with white ink; one per screen.
+- **Hover / Focus:** primary darkens to Baltic hover; ghost takes the hover fill and full ink; line buttons keep their fill and tint their rule toward Baltic. Focus is a 2px Ocean outline at 1px offset, always visible from the keyboard.
+- **Ghost:** transparent, ink-soft label, no border; the toolbar default.
+- **Line:** transparent with the strong rule.
+- **Danger:** danger ink on the danger wash.
+- **Text button:** body-colour text, normal weight, underlined (Make current in the version list); disabled reads muted with a dotted underline.
+
+### Segmented control
+A 32px track on the surface with the strong rule and 2px padding; segments are 26px with 4px corners, muted 13px labels; the chosen segment is filled with ink and set in paper.
 
 ### Chips
-- **Style:** 12px text on a 6px-rounded pill; neutral pills carry only an inset strong-rule ring and muted text; a public-link pill takes instrument wash and teal text. Status badges (4px) come in neutral (sunk fill), primary (teal) and danger (red).
-- **State:** a count inside a filter trigger or a tab is teal Geist Mono.
+20px tall, 4px corners, 12px at 500, a hairline; status chips, kind tags and the version tag. Never a pill, never a decorative dot.
 
 ### Cards / Containers
-- **Corner Style:** 8px.
-- **Background:** bench raised.
-- **Shadow Strategy:** none (see Elevation).
-- **Border:** 1px rule.
-- **Internal Padding:** 20px (16px for the small size). Empty, loading and error states use the same panel at 24px padding with a 14px semibold heading.
+- **Corner Style:** 6px.
+- **Background:** surface.
+- **Shadow Strategy:** the card lift by day, none by night (see Elevation).
+- **Border:** 1px rule; a danger card keeps its red rule.
+- **Internal Padding:** 16px. Empty states are cards with a 14.5px card title.
 
 ### Inputs / Fields
-- **Style:** 32px tall (28px small), 6px radius, sunk fill, 1px border in muted ink, 13px text; native selects carry one centred chevron.
-- **Focus:** a 2px violet outline drawn inside the field.
-- **Error / Disabled:** bad-red border with a faint red ring; 55% opacity when disabled.
+- **Style:** 32px tall at every width, 6px corners, 13px text, a 1px muted-ink border on the sunk top-bar fill. A copy field is one 32px group with its button inside. Checkboxes are 16px in Baltic.
+- **Focus:** the 2px Ocean ring, drawn inside the field.
+- **Error / Disabled:** danger border and message under the field; disabled at reduced opacity.
 
 ### Navigation
-- **Tabs:** underline tabs. Transparent, muted 13px medium labels, a 2px transparent bottom border that turns violet on the active tab with full ink. In pane headers they fill the 48px row; the row scrolls and fades at its right edge when tabs overflow. Settings uses the same tabs as its navigation.
-- **Header row:** every screen starts with the same 48px row: the 32px brand mark (raised fill, strong-rule border, 6px) and the project or page name at the left, text actions at the right.
-- **Mobile:** the catalog becomes a full-width drawer over the scrim; headers keep their height.
+- **Top bar:** a band in the top-bar colour; areas are full-height links at 13.5px/500, the current one 600 in full ink with a 2px Ocean underline on the bar's bottom rule and no fill. Top-bar buttons are muted 13px with 6px corners and the ink-wash hover.
+- **View tabs** (Home, Files, settings): 36px, 6px corners, 13.5px/500; the current tab has the Baltic wash and an inset 2px Ocean underline.
+- **Page head:** the 22px serif title, then the page's tabs, then its controls on the right.
+- **Mobile:** at 390px the top-bar areas take a second row; drawers overlay the preview; nothing scrolls sideways.
 
-### Catalog Row (signature)
-The row under the lamp. A full-width, square row about 68px tall, separated by 1px rules, with a 14px medium title and a 12px meta line whose time is teal Geist Mono. Hover takes the hover fill. Selection takes the same neutral fill plus a 2px violet marker inset on the left edge, never a violet background.
+### Tables
+Every application table's header is 36px, 13px at 400 in muted ink, over a 1px ink rule. Rows are separated by subtle hairlines with 11px vertical padding and take the row-hover wash. Times in table cells follow the Absolute Time Rule.
 
-### Stage and Sheet (signature)
-The preview body is the stage colour under the lamp gradient, with 16 by 20px padding; the artifact frame sits on it as a white sheet with 8px top corners, a 1px rule and the sheet shadow. The frame keeps `color-scheme: light` in both themes.
+### Version rail (signature)
+Every version number (in Files, the version trigger, the version list) is 13px at 600 in ink with a 2.5 by 13px Ocean rail before it.
 
-### Status Bar
-A 28px row on the bench ground under a 1px rule, set in Geist Mono at 12px muted ink, carrying the artifact's facts and the reload control. The catalog's footer row matches its height.
+### Reading board (signature)
+The whiteboard described in Layout. Board controls follow the button and field standard (32px, 6px, 13px/500). The outline card floats on the board as glass; its entries are 32px rows and the current section is marked by an underline, not by weight. In Annotate the comment cards stack beside the sheet and connect to their anchors with thin ink lines.
 
-### Focus Toolbar
-In focus mode the controls float as one raised 8px capsule with the overlay shadow and 2px internal padding; its buttons are ghost text buttons, the active one takes the pressed-toggle treatment, and its comment count is teal mono. It slides off to the edge to collapse (220ms, expo-out) and leaves a restore button.
+### Dialogs and confirmation
+**The Undo-Over-Confirm Rule.** An action that cannot be undone (delete for good, revoke an API key) asks in a centred confirmation dialog over the scrim, with the destructive choice as a danger button. An action that can be undone (archive, move to trash) runs at once without asking and shows a notice with 復原 (Undo). No inline confirmation cards next to the trigger.
 
-### Comment Card
-A faintly raised block with a 1px rule ring; the selected card takes the violet wash and a violet-tinted ring. Its state tag is violet wash with violet text while open and neutral once resolved.
-
-### Agent Presence Ring
-A 2px ring in the agent's colour around the avatar: solid when idle, pulsing (2s) while working, a spinning conic arc (1.2s) while replying, hollow grey at 45% when disconnected. With reduced motion it becomes a static two-tone ring.
+### Loading
+**The One Mark Rule.** Every loading and full-page gate state uses the top bar's Artifact Server mark (the same `ArtifactMark` as in the top bar), never a lettered "A" box or a separate logo. Loading copy names what is loading without assuming which page is open.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** take every colour from `tokens.css` through its role (`--color-accent`, `--color-cool`, `--color-paper-*`), and define both the daylight and night value of any new token.
-- **Do** keep violet for the person, the selection and the one primary action, and teal for agents, times, versions and counts.
-- **Do** set every measured fact in Geist Mono with tabular numerals.
-- **Do** open every screen with the 48px header row and the brand mark in the same place, and close panes with the 28px status row.
-- **Do** use ghost text buttons in toolbars and the 2px violet underline for the active tab.
-- **Do** mark the selected row with the neutral hover fill and the 2px violet inset marker.
-- **Do** keep transitions short (120ms for colour, 200ms for state, 380ms at most) on the shared ease-out curve, and honour reduced motion.
+- **Do** take every colour from the role tokens (`--color-accent`, `--color-focus`, `--color-rail`, `--color-paper-*`) and define the day and night value of any new token in every palette file.
+- **Do** keep Baltic for links and the one primary action and Ocean for focus, the current place and the version rail.
+- **Do** use only the type scale 12, 13, 13.5, 14, 14.5, 15.5, 20, 22, 24px, and move 11, 11.5 and 12.5 to the nearest step.
+- **Do** draw every control in the component standard: 32px (28px dense), 6px corners, 13px/500; 20px chips; 36px table headers; 6px ruled cards.
+- **Do** show absolute times in tables with the full timestamp on hover; keep relative time for the 最近活動 summary.
+- **Do** confirm irreversible actions in a centred dialog and give reversible ones an Undo notice instead of a confirmation.
+- **Do** keep at least 24px of board above the artifact sheet and respect each width mode's display cap.
 - **Do** self-host every font and set styles through CSS files or the CSSOM; the CSP allows `style-src 'self'` and `font-src 'self'` only.
+- **Do** check every screen in both light and dark.
 
 ### Don't:
-- **Don't** add a second filled violet button to a screen, or fill a selected row with violet.
-- **Don't** add a permanent sidebar to Review; settings and dashboard share the one-column page shell.
-- **Don't** put shadows on panes, rows or resting panels; shadows belong to overlays and the artifact sheet.
-- **Don't** restyle or tint the artifact; it stays on its white sheet in both themes.
-- **Don't** load a CJK webfont or any font from a third-party host.
-- **Don't** introduce a third signal colour, a gradient outside the stage, or a type size outside 12, 13, 14, 16, 20, 24.
-- **Don't** ship a screen that works in only one of the two themes.
+- **Don't** add a second filled Baltic button to a screen, or use Ocean for an action.
+- **Don't** use pill badges, accent side tabs, boxed card rows, tracked-caps labels, decorative status dots or middle-dot-joined metadata strings.
+- **Don't** set measured facts in a monospace, or use the serif below the page title and readings.
+- **Don't** put shadows on panes, rows or table lines, or a shadow on anything in the dark theme.
+- **Don't** restyle or tint the artifact; it keeps its own colours on its sheet in both themes.
+- **Don't** offer Annotate on a phone; show 請在桌機標註 instead.
+- **Don't** show the project selector on a settings tab that has nothing to do with a project.
+- **Don't** load a font from a third-party host, or ship a screen that works in only one theme.

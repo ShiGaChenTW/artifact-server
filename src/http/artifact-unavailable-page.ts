@@ -13,18 +13,18 @@ interface UnavailablePageText {
   readonly title: string;
 }
 
-/** Product copy for the artifact-unavailable page (UXR-031). */
+/** Product copy for the artifact-unavailable page (UXR-033). */
 export const artifactUnavailablePageText = {
   en: {
-    body: "Only project members can open it. Sign in and open this link again. If you're already signed in and still can't see it, ask the owner for access.",
+    body: "Only project members can open it. Sign in to open it in Review. If you still can't see it, ask the owner for access.",
     home: "Go to home",
-    signIn: "Sign in",
+    signIn: "Sign in and open",
     title: "This artifact isn't public",
   },
   "zh-Hant": {
-    body: "只有專案成員可以開啟。請登入後再開一次這個連結；如果已經登入還是看不到，請向擁有者要求存取權。",
+    body: "只有專案成員可以開啟。登入後會帶你到它的審閱頁；如果還是看不到，請向擁有者要求存取權。",
     home: "回到首頁",
-    signIn: "登入",
+    signIn: "登入並開啟",
     title: "這個 Artifact 不公開",
   },
 } as const satisfies Record<UnavailablePageLanguage, UnavailablePageText>;

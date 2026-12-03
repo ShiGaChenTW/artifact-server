@@ -3283,7 +3283,7 @@ async function resolvePublicArtifactForBrowser(
 
 /**
  * Answer a browser that opened a stable artifact link it cannot read with the
- * self-contained unavailable page (UXR-031). The status stays the API's status;
+ * self-contained unavailable page (UXR-033). The status stays the API's status;
  * a private and an unknown artifact receive the same page.
  */
 function artifactUnavailablePageResponse(

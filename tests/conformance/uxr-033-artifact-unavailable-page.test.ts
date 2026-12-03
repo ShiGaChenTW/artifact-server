@@ -71,7 +71,7 @@ async function publishPrivate(
   return published.body;
 }
 
-describe("UXR-031 artifact unavailable page", () => {
+describe("UXR-033 artifact unavailable page", () => {
   let installation: TestInstallation;
   let server: RunningTestServer;
 
@@ -85,8 +85,8 @@ describe("UXR-031 artifact unavailable page", () => {
     await removeTestInstallation(installation);
   });
 
-  test("UXR-031-B: a browser opening a private artifact link gets the unavailable page in its language with the original status", async () => {
-    const published = await publishPrivate(server, installation, "uxr-031-b-private");
+  test("UXR-033-B: a browser opening a private artifact link gets the unavailable page in its language with the original status", async () => {
+    const published = await publishPrivate(server, installation, "uxr-033-b-private");
     const link = `${server.baseUrl}/artifacts/${published.artifact.id}`;
 
     const chinese = await navigate(link, "zh-TW,zh;q=0.9,en;q=0.8");
@@ -97,8 +97,8 @@ describe("UXR-031 artifact unavailable page", () => {
     expect(chinese.headers["content-security-policy"]).toContain("default-src 'none'");
     expect(chinese.body).toContain('<html lang="zh-Hant">');
     expect(chinese.body).toContain('<h1 id="title">這個 Artifact 不公開</h1>');
-    expect(chinese.body).toContain("只有專案成員可以開啟。請登入後再開一次這個連結；如果已經登入還是看不到，請向擁有者要求存取權。");
-    expect(chinese.body).toContain(`href="/review?artifact=${published.artifact.id}">登入</a>`);
+    expect(chinese.body).toContain("只有專案成員可以開啟。登入後會帶你到它的審閱頁；如果還是看不到，請向擁有者要求存取權。");
+    expect(chinese.body).toContain(`href="/review?artifact=${published.artifact.id}">登入並開啟</a>`);
     expect(chinese.body).toContain('href="/">回到首頁</a>');
     expect(chinese.body).toContain("@media (prefers-color-scheme: dark)");
 
@@ -106,8 +106,8 @@ describe("UXR-031 artifact unavailable page", () => {
     expect(english.status).toBe(401);
     expect(english.body).toContain('<html lang="en">');
     expect(english.body).toContain("This artifact isn&#39;t public");
-    expect(english.body).toContain("Only project members can open it. Sign in and open this link again. If you&#39;re already signed in and still can&#39;t see it, ask the owner for access.");
-    expect(english.body).toContain(">Sign in</a>");
+    expect(english.body).toContain("Only project members can open it. Sign in to open it in Review. If you still can&#39;t see it, ask the owner for access.");
+    expect(english.body).toContain(">Sign in and open</a>");
     expect(english.body).toContain(">Go to home</a>");
 
     const ranked = await navigate(link, "fr-FR, en;q=0.5, zh-Hant;q=0.8");
@@ -123,7 +123,7 @@ describe("UXR-031 artifact unavailable page", () => {
     const publicArtifact = await publishNew(server, installation, {
       accessSetting: "public_link",
       content: "<!doctype html><title>Public</title>",
-      idempotencyKey: "uxr-031-b-public-link",
+      idempotencyKey: "uxr-033-b-public-link",
     });
     const publicLink = await navigate(
       `${server.baseUrl}/artifacts/${publicArtifact.body.artifact.id}`,
@@ -132,7 +132,7 @@ describe("UXR-031 artifact unavailable page", () => {
     expect(publicLink.status).toBe(302);
 
     // Private-team mode: Sign in starts the existing login with Review as the return path.
-    const teamArtifact = await publishPrivate(server, installation, "uxr-031-b-team-mode");
+    const teamArtifact = await publishPrivate(server, installation, "uxr-033-b-team-mode");
     await server.stop();
     const provider = await startStubOidcProvider();
     try {
@@ -153,14 +153,14 @@ describe("UXR-031 artifact unavailable page", () => {
       const team = await navigate(`${server.baseUrl}/artifacts/${teamArtifact.artifact.id}`, "en");
       expect(team.status).toBe(401);
       const returnTo = new URLSearchParams({returnTo: `/review?artifact=${teamArtifact.artifact.id}`});
-      expect(team.body).toContain(`href="/auth/login?${returnTo.toString()}">Sign in</a>`);
+      expect(team.body).toContain(`href="/auth/login?${returnTo.toString()}">Sign in and open</a>`);
     } finally {
       await provider.stop();
     }
   });
 
-  test("UXR-031-F: API clients keep the JSON error, and the page reveals neither the artifact nor whether it exists", async () => {
-    const published = await publishPrivate(server, installation, "uxr-031-f-private");
+  test("UXR-033-F: API clients keep the JSON error, and the page reveals neither the artifact nor whether it exists", async () => {
+    const published = await publishPrivate(server, installation, "uxr-033-f-private");
     const link = `${server.baseUrl}/artifacts/${published.artifact.id}`;
 
     const apiRequests: readonly Readonly<Record<string, string>>[] = [

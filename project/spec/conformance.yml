@@ -5035,7 +5035,7 @@ requirements:
         tests: [DSH-009-B, DSH-009-F]
         result: pass
         run: project/evidence/local-foundation.json
-        recorded_at: "PLACEHOLDER"
+        recorded_at: "2026-12-03T18:14:28.168Z"
 
   # Fork-local interface language (ShiGaChenTW/artifact-server); not upstream.
   - id: LANG-001
@@ -5874,7 +5874,7 @@ requirements:
         tests: [UXR-001-B, UXR-001-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-03T03:13:14.223Z"
+        recorded_at: "2026-12-03T18:16:49.674Z"
 
   - id: UXR-002
     kind: behavior

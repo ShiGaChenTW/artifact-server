@@ -1,10 +1,10 @@
 ---
 id: ARTSV-18
 title: 專案頁：專案列表、狀態條件與檔案整理工具
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-01T08:47:03Z'
-updated_date: '2026-12-02T14:18:44Z'
+updated_date: '2026-12-03T10:56:55Z'
 labels:
   - projects
 dependencies:
@@ -39,4 +39,6 @@ Scott 2026-12-01。新頁 /review/projects：上方總數；左邊專案列表�
 - 範圍：檔案和資料夾都可以歸檔，資料夾整包歸檔比照垃圾桶的群組做法。
 - 專案狀態：待審閱 = 最近有新版本，還沒有人留言或看過；需處理 = 有未解決的留言串；專案已歸檔就顯示已歸檔；其他是正常。
 拆單：18.1 規格與 ledger → 18.2 核心與持久層 → 18.3 HTTP/MCP/CLI → 18.4 專案摘要 API → 18.5 /review/projects 頁 → 18.6 E2E 與驗證。
+
+All subtasks 18.1–18.6 merged; #45 (2af20b6) closed the series on 2026-12-03.
 <!-- SECTION:NOTES:END -->

@@ -4,10 +4,11 @@ title: verify:helm 在多個 worktree 同時跑會撞共用叢集
 status: To Do
 assignee: []
 created_date: '2026-12-03T03:13:52Z'
+updated_date: '2026-12-03T06:23:52Z'
 labels:
   - testing
 dependencies: []
-priority: low
+priority: high
 ordinal: 86000
 ---
 
@@ -22,3 +23,9 @@ ordinal: 86000
 - [ ] #1 兩個 worktree 同時跑 verify:helm 都會通過
 - [ ] #2 測試結束後清掉自己的 namespace，不影響別人
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-03 升為 high：B6 回報除了 helm 撞叢集，各 worker 用來等別人跑完的迴圈會比對指令列裡的 helm/verify 字樣，而等待迴圈自己的指令列也含這些字，彼此卡住。修法要一併提供一個可靠的叢集鎖（例如 flock 鎖檔）給 verify:helm 用。
+<!-- SECTION:NOTES:END -->

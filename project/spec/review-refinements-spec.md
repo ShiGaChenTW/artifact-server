@@ -543,6 +543,6 @@ Added December 3, 2026 (Backlog ARTSV-34.5, web UI consistency audit UI-02, UI-1
       behavior: {id: UXR-032-B, description: "With the API key list failing, API keys shows one error card with Try again and no empty state, and Try again after the failure clears shows the keys as a table; rotating and revoking each ask in a centered dialog whose Cancel leaves the key active and unrotated, while confirming rotation shows the new secret and marks the old key Revoked and confirming revocation marks the key Revoked; archiving a project asks nothing and its Undo notice unarchives it."}
       failure: {id: UXR-032-F, description: "With members and public links failing to load, each screen shows only its error card, never an empty table or No public links; a refused member admission keeps the dialog open with the entered name and shows the error; Make N private is absent until a public link is selected."}
     deployments: [local]
-    status: implementing
+    status: verified
     depends_on: [UXR-029, ADM-002, ADM-003, ADM-004, ADM-005, ADM-006]
 ```

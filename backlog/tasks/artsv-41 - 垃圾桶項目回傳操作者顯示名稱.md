@@ -1,9 +1,10 @@
 ---
 id: ARTSV-41
 title: 垃圾桶項目回傳操作者顯示名稱
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-03T08:52:05Z'
+updated_date: '2026-12-03T16:11:13Z'
 labels:
   - api
 dependencies: []
@@ -19,6 +20,12 @@ B2（ARTSV-34.3）回報：/api/v1/members 只開放給管理員，一般成員�
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 一般成員在垃圾桶看到操作者名稱
-- [ ] #2 API 金鑰刪的項目顯示金鑰名稱，不洩漏金鑰內容
+- [x] #1 一般成員在垃圾桶看到操作者名稱
+- [x] #2 API 金鑰刪的項目顯示金鑰名稱，不洩漏金鑰內容
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+PR #48 merged (MERGED 44c0c86, 2026-12-04). trashedByName over HTTP/MCP/CLI (UXR-037): member name, service key name (no secret), Local for local token, null → 未知成員. Non-admin proof is at API level; no browser test for the non-admin view.
+<!-- SECTION:NOTES:END -->

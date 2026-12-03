@@ -209,8 +209,13 @@ test.describe("UXR-034 Files, Trash and Linked folders", () => {
         await page.route(/\/api\/v1\/trash(?:\?|$)/u, async (route) => {
           const response = await route.fetch();
           // Every item names a principal this reader cannot resolve.
-          const body = z.object({items: z.array(z.object({trashedBy: z.string().nullable()}).loose())}).loose().parse(await response.json());
-          for (const item of body.items) item.trashedBy = "member_0000-unknown";
+          const body = z.object({
+            items: z.array(z.object({trashedBy: z.string().nullable(), trashedByName: z.string().nullable()}).loose()),
+          }).loose().parse(await response.json());
+          for (const item of body.items) {
+            item.trashedBy = "member_0000-unknown";
+            item.trashedByName = null;
+          }
           await route.fulfill({response, json: body});
         });
         await page.reload();

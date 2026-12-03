@@ -572,6 +572,7 @@ const trashedItemFields = {
   location: trashLocationSchema,
   trashedAt: z.string(),
   trashedBy: z.string().nullable(),
+  trashedByName: z.string().nullable(),
   trashGroupId: z.string().nullable(),
 };
 const trashedItemSchema = z.discriminatedUnion("kind", [

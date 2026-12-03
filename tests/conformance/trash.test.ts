@@ -44,6 +44,7 @@ const trashItemSchema = z.object({
   }),
   trashedAt: z.string(),
   trashedBy: z.string().nullable(),
+  trashedByName: z.string().nullable(),
   trashGroupId: z.string().nullable(),
 }).loose();
 const trashPage = z.object({items: z.array(trashItemSchema), nextCursor: z.string().nullable()});
@@ -504,6 +505,74 @@ describe("recoverable trash, recover and purge", () => {
     expect((await request(routeFor(artifact))).status).toBe(404);
   }, 30_000);
 
+  test("UXR-037-B: every reader sees who trashed an item by name on HTTP, MCP and CLI, an API key by its name", async () => {
+    const cookies = await signInAdministrator(running(), installation);
+    const ada = await admitMember(cookies, "Ada Lovelace", "ada@example.test");
+    const grace = await admitMember(cookies, "Grace Hopper", "grace@example.test");
+    const adaKey = await issueMemberKey(cookies, ada, ["artifact:manage:any", "artifact:read"], "Ada laptop");
+    const graceKey = await issueMemberKey(cookies, grace, ["artifact:read"], "Grace reader");
+    const botKey = await issueApiKey(running(), cookies, ["artifact:manage:any"], "Release bot");
+    const byMember = await publish("Member report");
+    const byBot = await publish("Bot report");
+    const byLocal = await publish("Local report");
+    const byPerson = await publish("Person report");
+    const botFolder = await createFolder("Bot folder");
+    expect((await keyed(adaKey, routeFor(byMember), "DELETE", {expectedCurrentVersionId: byMember.version.id})).status).toBe(200);
+    expect((await keyed(botKey, routeFor(byBot), "DELETE", {expectedCurrentVersionId: byBot.version.id})).status).toBe(200);
+    expect((await keyed(botKey, `${foldersPath}/${botFolder.id}?expectedRevision=1`, "DELETE")).status).toBe(200);
+    await trashArtifact(byLocal);
+    expect((await human(cookies, routeFor(byPerson), "DELETE", {expectedCurrentVersionId: byPerson.version.id})).status).toBe(200);
+    const administrator = z.object({principal: z.object({id: z.string(), displayName: z.string()}).loose()}).loose()
+      .parse(await (await fetch(`${running().baseUrl}/api/v1/session`, {headers: {Cookie: cookies.header}})).json()).principal;
+
+    // Grace is a member, not an administrator, reading through her own key.
+    const read = await keyed(graceKey, "/api/v1/trash");
+    expect(read.status).toBe(200);
+    const page = trashPage.parse(await read.json());
+    const named = new Map(page.items.map((item) => [item.id, item]));
+    expect(named.get(byMember.artifact.id)).toMatchObject({trashedBy: ada, trashedByName: "Ada Lovelace"});
+    expect(named.get(byBot.artifact.id)).toMatchObject({trashedByName: "Release bot"});
+    expect(named.get(botFolder.id)).toMatchObject({kind: "folder", trashedByName: "Release bot"});
+    expect(named.get(byLocal.artifact.id)).toMatchObject({trashedBy: "local-api-token", trashedByName: "Local"});
+    expect(named.get(byPerson.artifact.id)).toMatchObject({trashedBy: administrator.id, trashedByName: administrator.displayName});
+
+    expect((await tool("trash_list", {}, graceKey)).structuredContent).toEqual(page);
+    const tokenFile = path.join(installation.dataDirectory, "grace.key");
+    await writeFile(tokenFile, graceKey, {mode: 0o600});
+    expect(await cli(tokenFile, "trash", "ls")).toEqual(page);
+  }, 30_000);
+
+  test("UXR-037-F: an unnamed principal reads null and no surface returns any part of an API key's secret", async () => {
+    const cookies = await signInAdministrator(running(), installation);
+    const botKey = await issueApiKey(running(), cookies, ["artifact:manage:any"], "Cleanup bot");
+    const byBot = await publish("Bot report");
+    const orphan = await publish("Orphan report");
+    expect((await keyed(botKey, routeFor(byBot), "DELETE", {expectedCurrentVersionId: byBot.version.id})).status).toBe(200);
+    await trashArtifact(orphan);
+    // The principal that trashed this one is gone from every directory.
+    readDatabase((database) => database.prepare(
+      "UPDATE actions SET principal_id = 'member_0000-unknown' WHERE artifact_id = ? AND action = 'delete'",
+    ).run(orphan.artifact.id));
+
+    const page = await trash();
+    const named = new Map(page.items.map((item) => [item.id, item]));
+    expect(named.get(orphan.artifact.id)).toMatchObject({trashedBy: "member_0000-unknown", trashedByName: null});
+    expect(named.get(byBot.artifact.id)).toMatchObject({trashedByName: "Cleanup bot"});
+    const keyId = /^as_key_(key_[^_]+)_/u.exec(botKey)?.[1];
+    expect(keyId).toBeDefined();
+    const secret = botKey.slice(`as_key_${keyId ?? ""}_`.length);
+    const surfaces = [
+      JSON.stringify(page),
+      JSON.stringify((await tool("trash_list", {})).structuredContent),
+    ];
+    for (const surface of surfaces) {
+      expect(surface).not.toContain(botKey);
+      expect(surface).not.toContain(botKey.slice(0, 32));
+      expect(surface).not.toContain(secret);
+      expect(surface).not.toContain("as_key_");
+    }
+  }, 30_000);
+
   function running(): RunningTestServer {
     if (server === null) throw new Error("Start the fixture server first.");
     return server;
@@ -537,6 +606,29 @@ describe("recoverable trash, recover and purge", () => {
     const init: RequestInit = {headers: apiHeaders(installation, key), method};
     if (body !== undefined) init.body = JSON.stringify(body);
     return fetch(`${running().baseUrl}${route}`, init);
+  }
+
+  async function keyed(token: string, route: string, method = "GET", body?: Json) {
+    const init: RequestInit = {
+      headers: {Authorization: `Bearer ${token}`, "Content-Type": "application/json", "Idempotency-Key": randomUUID()},
+      method,
+    };
+    if (body !== undefined) init.body = JSON.stringify(body);
+    return fetch(`${running().baseUrl}${route}`, init);
+  }
+
+  async function admitMember(cookies: Cookies, displayName: string, email: string): Promise<string> {
+    const response = await human(cookies, "/api/v1/members", "POST", {displayName, email, role: "member"});
+    expect(response.status).toBe(201);
+    return z.object({member: z.object({id: z.string()})}).parse(await response.json()).member.id;
+  }
+
+  async function issueMemberKey(cookies: Cookies, memberId: string, capabilities: readonly string[], name: string) {
+    const response = await human(cookies, "/api/v1/api-keys", "POST", {
+      capabilities: [...capabilities], expiresAt: "2099-01-01T00:00:00.000Z", memberId, name,
+    });
+    expect(response.status).toBe(201);
+    return z.object({token: z.string()}).parse(await response.json()).token;
   }
 
   async function human(cookies: Cookies, route: string, method: string, body: Json) {

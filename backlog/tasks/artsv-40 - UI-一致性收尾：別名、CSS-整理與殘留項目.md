@@ -1,9 +1,10 @@
 ---
 id: ARTSV-40
 title: UI 一致性收尾：別名、CSS 整理與殘留項目
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-03T08:52:04Z'
+updated_date: '2026-12-03T15:27:55Z'
 labels:
   - web
 dependencies: []

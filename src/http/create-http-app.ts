@@ -3253,7 +3253,9 @@ function httpFailure(failure: ArtifactServerFailure) {
 
 /**
  * Resolve a stable artifact link. A browser navigation that cannot read the
- * artifact receives the unavailable page instead of the JSON failure.
+ * artifact publicly is sent to Review when its application session may read
+ * the artifact (UXR-036), and otherwise receives the unavailable page instead
+ * of the JSON failure (UXR-033).
  */
 async function resolvePublicArtifactForBrowser(
   context: Context<HttpEnvironment>,
@@ -3275,10 +3277,66 @@ async function resolvePublicArtifactForBrowser(
       && (error._tag === "ArtifactNotFound" || error._tag === "ContentSessionRequired")
       && isDocumentNavigation(context.req.raw.headers)
     ) {
+      const readable = await readableArtifactForSession(context, dependencies, artifactId);
+      if (readable !== null) return signedInReviewRedirect(readable.artifact.id);
       return artifactUnavailablePageResponse(context, dependencies, artifactId, httpFailure(error).status);
     }
     throw error;
   }
+}
+
+/**
+ * Read the artifact as the browser's application session, if it carries a
+ * valid one. Only the session cookie names the reader; an absent, malformed,
+ * expired or revoked session, or a reader the artifact refuses, answers null
+ * so the caller keeps the unavailable page and its status.
+ */
+async function readableArtifactForSession(
+  context: Context<HttpEnvironment>,
+  dependencies: HttpAppDependencies,
+  artifactId: string,
+): Promise<PublishedVersion | null> {
+  const parsedSession = sessionTokenSchema.safeParse(
+    getCookie(context, applicationCookieNames(dependencies).session),
+  );
+  if (!parsedSession.success) return null;
+  try {
+    return await runHttpApplicationEffect(
+      context,
+      dependencies,
+      Effect.gen(function*() {
+        const authentication = yield* AuthenticationService;
+        const {principal} = yield* authentication.authenticateApplicationSession(
+          Redacted.make(parsedSession.data, {label: "application-session"}),
+        );
+        const contentAccess = yield* ContentAccessService;
+        return yield* contentAccess.resolveReadableArtifact({artifactId, principal});
+      }),
+    );
+  } catch (error) {
+    if (error instanceof Error && isArtifactServerFailure(error) && httpFailure(error).status < 500) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+/** Review path for one artifact, shared by the redirect and the page's sign-in link. */
+function artifactReviewPath(artifactId: string): string {
+  return `/review?${new URLSearchParams({artifact: artifactId}).toString()}`;
+}
+
+/** Send a signed-in reader of a stable link to the artifact's Review (UXR-036). */
+function signedInReviewRedirect(artifactId: string): Response {
+  return new Response(null, {
+    headers: {
+      "Cache-Control": "private, no-store",
+      "Location": artifactReviewPath(artifactId),
+      "Referrer-Policy": "no-referrer",
+      "Vary": "Accept, Cookie, Sec-Fetch-Dest, Sec-Fetch-Mode",
+    },
+    status: 302,
+  });
 }
 
 /**
@@ -3292,7 +3350,7 @@ function artifactUnavailablePageResponse(
   artifactId: string,
   status: number,
 ): Response {
-  const reviewPath = `/review?${new URLSearchParams({artifact: artifactId}).toString()}`;
+  const reviewPath = artifactReviewPath(artifactId);
   const signInHref = dependencies.browserAccess.mode === browserAccessModes.privateTeam
     ? `/auth/login?${new URLSearchParams({returnTo: reviewPath}).toString()}`
     : reviewPath;
@@ -3306,7 +3364,7 @@ function artifactUnavailablePageResponse(
         "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
       "Content-Type": "text/html; charset=utf-8",
       "Referrer-Policy": "no-referrer",
-      "Vary": "Accept, Accept-Language, Sec-Fetch-Dest, Sec-Fetch-Mode",
+      "Vary": "Accept, Accept-Language, Cookie, Sec-Fetch-Dest, Sec-Fetch-Mode",
       "X-Content-Type-Options": "nosniff",
       "X-Robots-Tag": "noindex, nofollow",
     },

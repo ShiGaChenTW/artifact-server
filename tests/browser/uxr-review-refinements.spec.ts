@@ -149,8 +149,22 @@ test.describe("Review interface refinements", () => {
     await expect(attention.locator(".as-attention__total")).toHaveText("3 items");
     const group = page.locator("summary").filter({hasText: /3.*publish/iu});
     await expect(group).toHaveCount(1);
+    // A drawn chevron, not the browser's marker, opens the row and turns while open.
+    const chevron = group.locator("svg");
+    await expect(chevron).toHaveCount(1);
+    await expect(group).toHaveCSS("display", "flex");
+    await expect(chevron).toHaveCSS("rotate", "none");
     await group.click();
     await expect(group.locator("..").getByRole("link")).toHaveCount(3);
+    await expect(chevron).toHaveCSS("rotate", "90deg");
+    // Each dispatch row names the artifact its thread belongs to (UI-33).
+    const trail = page.getByRole("list", {name: "Activity trail"});
+    const failedRow = trail.locator(".as-activity__row").filter({hasText: /Dispatch on Feedback artifact failed/u});
+    await expect(failedRow).toHaveCount(1);
+    await expect(failedRow.getByRole("link", {name: "Feedback artifact"}))
+      .toHaveAttribute("href", new RegExp(`artifact=${review.artifact.id}`, "u"));
+    await expect(trail.getByText(/sent a dispatch on Feedback artifact/u)).toHaveCount(2);
+    await expect(trail).not.toContainText("an artifact");
     const axe = () => new AxeBuilder({page}).include("section.as-attention").include("section.as-readings")
       .withTags(["wcag2a", "wcag2aa"]).analyze();
     expect((await axe()).violations).toEqual([]);

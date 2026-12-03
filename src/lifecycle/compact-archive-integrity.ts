@@ -62,7 +62,33 @@ export function readCompactArchiveProblems(database: DatabaseSync): IntegrityPro
     problems.push(folderProblem("archive_group_mismatch", folderId,
       "An archive group spans more than one project."));
   }
+  problems.push(...readVersionViewProblems(database));
   return problems;
+}
+
+/**
+ * Check version views written by schema 19 (archive-spec.md section 11):
+ * every view row names a version of the artifact it names, in that
+ * artifact's current project.
+ */
+function readVersionViewProblems(database: DatabaseSync): IntegrityProblem[] {
+  const views = database.prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'version_views'")
+    .get() !== undefined;
+  if (!views) return [];
+  return artifactRows.parse(database.prepare(`
+    SELECT view.artifact_id AS artifactId, view.version_id AS versionId
+    FROM version_views view
+    LEFT JOIN versions version ON version.id = view.version_id AND version.artifact_id = view.artifact_id
+    LEFT JOIN artifacts artifact ON artifact.id = view.artifact_id
+    WHERE version.id IS NULL OR artifact.project_id IS NOT view.project_id
+    ORDER BY view.artifact_id, view.version_id, view.principal_id
+  `).all()).map((row) => ({
+    artifactId: row.artifactId,
+    code: "version_view_invalid" as const,
+    message: "A version view names a version of another artifact or a project the artifact is not in.",
+    path: null,
+    versionId: row.versionId,
+  }));
 }
 
 type ArchiveProblemCode = Extract<IntegrityProblem["code"], `archive_${string}`>;

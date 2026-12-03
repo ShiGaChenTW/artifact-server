@@ -270,6 +270,11 @@ describe("file and folder archive in the core and SQLite", () => {
     expect((await request(`${routeFor(artifact)}/recover`, "POST")).status).toBe(200);
     expect((await artifactJson(artifact)).artifact).toMatchObject({accessSetting: "account_required", archive: mark});
 
+    // Review still records a member's view of the archived version (archive-spec.md section 8.2).
+    await recordBrowserView(artifact);
+    expect(countRows("version_views")).toBe(1);
+    expect((await artifactJson(artifact)).artifact).toMatchObject({archive: mark});
+
     const record = await artifactJson(artifact);
     expect((await request(`${foldersPath}/${folder.id}`, "PATCH", {name: "Renamed", expectedRevision: folder.revision})).status).toBe(200);
     expect((await request(`${foldersPath}/${folder.id}`, "PATCH", {parentFolderId: parent.id, expectedRevision: folder.revision + 1})).status).toBe(200);
@@ -647,7 +652,7 @@ describe("file and folder archive in the core and SQLite", () => {
     expect(snapshot(["artifacts", "folders", "actions", "folder_actions"])).toEqual(before);
   }, 30_000);
 
-  test("ARV-007-B: migration leaves every item active, and a stopped backup restores archive marks and groups", async () => {
+  test("ARV-007-B: migration leaves every item active with no views, and a stopped backup restores archive marks, groups and version views", async () => {
     const folder = await createFolder("Reports");
     const artifact = await publish("Migrated report");
     await place(artifact, folder.id);
@@ -664,6 +669,7 @@ describe("file and folder archive in the core and SQLite", () => {
       expect({table, rows: rows.map(withoutArchiveColumns)}).toEqual({table, rows: legacy[table]});
       expect(rows.every((row) => row["archived_at"] === undefined || row["archived_at"] === null)).toBe(true);
     }
+    expect(countRows("version_views")).toBe(0);
 
     const archivedOne = await publish("Archived report");
     await archiveArtifact(archivedOne);
@@ -674,6 +680,9 @@ describe("file and folder archive in the core and SQLite", () => {
     const archivedTrashed = await publish("Archived and trashed");
     await archiveArtifact(archivedTrashed);
     expect((await request(routeFor(archivedTrashed), "DELETE", {expectedCurrentVersionId: archivedTrashed.version.id})).status).toBe(200);
+    await recordBrowserView(archivedOne);
+    await recordBrowserView(grouped);
+    expect(countRows("version_views")).toBe(2);
     const surfaces = async () => ({
       only: await serviceListIds("only"),
       detail: (await artifactJson(grouped)).artifact.archive,
@@ -682,7 +691,7 @@ describe("file and folder archive in the core and SQLite", () => {
     const surfacesBefore = await surfaces();
     await closeServices();
     await stop();
-    const backupTables = ["artifacts", "folders", "actions", "folder_actions", "idempotency_records"];
+    const backupTables = ["artifacts", "folders", "actions", "folder_actions", "idempotency_records", "version_views"];
     const backedUp = snapshot(backupTables);
     const restore = await createTestInstallation();
     try {
@@ -704,7 +713,7 @@ describe("file and folder archive in the core and SQLite", () => {
     }
   }, 60_000);
 
-  test("ARV-007-F: an interrupted archive migration leaves schema 17 usable and a rerun completes it; integrity reports each archive corruption", async () => {
+  test("ARV-007-F: an interrupted archive migration leaves schema 17 usable and a rerun completes it; integrity reports each archive corruption and each stray version view", async () => {
     const artifact = await publish("Interrupted report");
     await closeServices();
     await stop();
@@ -728,9 +737,16 @@ describe("file and folder archive in the core and SQLite", () => {
     const elsewhere = await publish("Elsewhere", "public_link", second);
     const archived = await archiveFolder(archivedFolder);
     const group = archived.folder.archive?.archiveGroupId ?? "";
+    const viewedHere = await publish("Viewed here");
+    const viewedMoved = await publish("Viewed then re-scoped");
+    await recordBrowserView(viewedHere);
+    await recordBrowserView(viewedMoved);
     await closeServices();
     await stop();
     withDatabase((database) => {
+      // One view names another artifact's version; another names a project its artifact is not in.
+      database.prepare("UPDATE version_views SET version_id = ? WHERE artifact_id = ?").run(elsewhere.version.id, viewedHere.artifact.id);
+      database.prepare("UPDATE version_views SET project_id = ? WHERE artifact_id = ?").run(second, viewedMoved.artifact.id);
       database.prepare("UPDATE folders SET archived_at = NULL, archived_by = NULL, archive_group_id = NULL WHERE id = ?").run(activeChild.id);
       database.prepare("UPDATE artifacts SET archived_at = NULL, archived_by = NULL, archive_group_id = NULL WHERE id = ?").run(activeArtifact.artifact.id);
       database.prepare(`
@@ -744,8 +760,24 @@ describe("file and folder archive in the core and SQLite", () => {
       {code: "archive_placement_invalid", folderId: activeChild.id, artifactId: "unknown"},
       {code: "archive_placement_invalid", folderId: undefined, artifactId: activeArtifact.artifact.id},
       {code: "archive_group_mismatch", folderId: archivedFolder.id, artifactId: "unknown"},
+      {code: "version_view_invalid", folderId: undefined, artifactId: viewedHere.artifact.id},
+      {code: "version_view_invalid", folderId: undefined, artifactId: viewedMoved.artifact.id},
     ]));
   }, 60_000);
+
+  /** Record a member's Review view of an artifact's published version through a browser session. */
+  async function recordBrowserView(artifact: PublishResponse): Promise<void> {
+    const cookies = await signInAdministrator(running(), installation);
+    const response = await fetch(`${running().baseUrl}${routeFor(artifact)}/versions/${artifact.version.id}/views`, {
+      body: JSON.stringify({projectId: artifact.artifact.projectId}),
+      headers: {
+        "Content-Type": "application/json", Cookie: cookies.header, Origin: running().baseUrl,
+        "Sec-Fetch-Mode": "cors", "Sec-Fetch-Site": "same-origin", "X-CSRF-Token": cookies.csrf,
+      },
+      method: "POST",
+    });
+    expect(response.status).toBe(204);
+  }
 
   function running(): RunningTestServer {
     if (server === null) throw new Error("Start the fixture server first.");

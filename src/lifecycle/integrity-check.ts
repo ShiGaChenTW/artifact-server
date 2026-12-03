@@ -116,7 +116,8 @@ export interface IntegrityProblem {
     | "project_scope_mismatch"
     | "trash_group_mismatch"
     | "trash_placement_invalid"
-    | "trash_state_invalid";
+    | "trash_state_invalid"
+    | "version_view_invalid";
   readonly message: string;
   readonly path: string | null;
   readonly versionId: string | null;

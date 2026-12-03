@@ -7,6 +7,8 @@ import {SqliteTrash} from "./sqlite-trash.js";
 import {SqliteFileCatalog} from "./sqlite-file-catalog.js";
 import {fileCatalogSqliteSchemaVersion, migrateSqliteFileCatalog} from "./sqlite-file-catalog-schema.js";
 import {descriptionSqliteSchemaVersion, migrateSqliteDescriptions} from "./sqlite-description-schema.js";
+import {migrateSqliteVersionViews, versionViewSqliteSchemaVersion} from "./sqlite-version-view-schema.js";
+import {SqliteVersionViews} from "./sqlite-version-views.js";
 import {archiveSqliteSchemaVersion, migrateSqliteArchive} from "./sqlite-archive-schema.js";
 import {
   refuseArchivedArtifactRow, refuseArchivedFolder, SqliteArchive, sqliteArchivedFilterClause, sqliteArtifactArchiveColumns, type WithArchiveMark, withArchiveMark,
@@ -586,6 +588,7 @@ export class SqliteArtifactRepository implements
   readonly fileCatalog: SqliteFileCatalog;
   readonly descriptions: SqliteDescriptions;
   readonly archive: SqliteArchive;
+  readonly versionViews: SqliteVersionViews;
 
   constructor(databasePath: string, installationId = "local", writeScanPage?: SqliteFolderLinks["applyScanPage"]) {
     this.#installationId = installationId;
@@ -627,6 +630,7 @@ export class SqliteArtifactRepository implements
       (operation) => this.#transaction(operation),
       (projectId, artifactId) => this.#readArtifactOrNull(projectId, artifactId),
     );
+    this.versionViews = new SqliteVersionViews(this.#database, (operation) => this.#transaction(operation));
   }
 
   createProject(command: ProjectRecord): Promise<ProjectRecord> {
@@ -5061,6 +5065,7 @@ export class SqliteArtifactRepository implements
       if (version < fileCatalogSqliteSchemaVersion) migrateSqliteFileCatalog(this.#database);
       if (version < descriptionSqliteSchemaVersion) migrateSqliteDescriptions(this.#database);
       if (version < archiveSqliteSchemaVersion) migrateSqliteArchive(this.#database);
+      if (version < versionViewSqliteSchemaVersion) migrateSqliteVersionViews(this.#database);
     });
   }
 

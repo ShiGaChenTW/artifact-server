@@ -173,6 +173,7 @@ describe("linked artifacts over the local HTTP boundary", () => {
         crossProjectMove: z.boolean(),
         trash: z.boolean(),
         archive: z.boolean(),
+        projectSummaries: z.boolean(),
         fileOverview: z.boolean(),
         batch: z.boolean(),
         linkedArtifacts: z.boolean(),

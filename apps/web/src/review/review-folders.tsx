@@ -63,11 +63,14 @@ export function ArtifactFolderLocation({
     return () => { current = false; };
   }, [artifact.projectId, folderId]);
   return (
+    // The same header and body insets as every other Details section (UI-38).
     <section className="as-inspector-section">
-      <h3>{folderText.location}</h3>
-      {error === null ? <FolderBreadcrumbs root={projectName} folders={path} />
-        : <p role="alert">{error}</p>}
-      <div className="as-inspector-actions">{children}</div>
+      <header><h2>{folderText.location}</h2></header>
+      <div className="as-inspector-section__body">
+        {error === null ? <FolderBreadcrumbs root={projectName} folders={path} />
+          : <p className="as-inspector-error" role="alert">{error}</p>}
+        <div className="as-inspector-actions">{children}</div>
+      </div>
     </section>
   );
 }

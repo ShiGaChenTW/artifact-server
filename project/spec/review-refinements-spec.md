@@ -546,3 +546,34 @@ Added December 3, 2026 (Backlog ARTSV-34.5, web UI consistency audit UI-02, UI-1
     status: verified
     depends_on: [UXR-029, ADM-002, ADM-003, ADM-004, ADM-005, ADM-006]
 ```
+
+## 18. Files, Trash and Linked folders
+
+<a id="files-trash-linked"></a>
+
+Added December 3, 2026 (Backlog ARTSV-34.3, web UI consistency audit batch B2: UI-04, UI-08, UI-14, UI-15, UI-19, UI-20, UI-28, UI-35, UI-36, UI-38, UI-43). Files, Trash, Linked folders and the projects page adopt the screen states of section 17, and their lists follow the same quiet rules as the settings tables.
+
+- **An empty project is not a filter miss (UI-04).** Choosing a project scopes the list; it is not a filter. A project with no files reads 還沒有檔案 (No files yet) and offers no Clear filters. Clear filters (清除篩選) appears only while a folder, kind, tag, linked state, date, search or Archived only narrows the list, and clearing keeps the project, the sort and whether archived files show.
+- **Loading shows no numbers (UI-08).** While the file list loads, the All tab shows no count, so nothing reads as zero files.
+- **One state at a time (UI-19, UI-20).** Files, Trash, Linked folders (its list of folders and the chosen folder's file list) and the projects page draw loading, empty and error as the shared cards of section 17. A failed read is one error card with Try again (再試一次), never an empty state beside it; a refresh that fails after a linked folder's file list is shown keeps the list and says why.
+- **The sort names its direction (UI-35).** The sort menu lists each order both ways, for example 最近更新：新到舊 (Last updated, newest first) or 名稱：A 到 Z (Name, A to Z). There is no separate Ascending or Descending button.
+- **Dates in the interface language (UI-36).** The two date filters are typed as YYYY-MM-DD with the placeholder 年-月-日 (YYYY-MM-DD in English) beside a calendar button that opens the browser's picker. The browser's own date field, which formats by the browser's locale (mm/dd/yyyy in an English browser), is never shown.
+- **Quiet rows (UI-43).** A file that is not linked shows a dash in the Linked column, named Not linked (沒有連結) for assistive technology, instead of repeating the words on every row. File names underline only on hover or focus. Table times are absolute and show the full date and time on hover (ARTSV-34 decision 3), in Files and in Trash.
+- **Who trashed it (UI-28).** Trash's Trashed by (操作者) column shows a display name: the reader's own, a registered agent's, or, for an administrator, any member's. A principal the reader cannot name reads 未知成員 (Unknown member); a raw principal ID is never shown. Naming every principal for every reader needs the trash API to return the actor's display name; until then a member who is not an administrator sees other members as Unknown member.
+- **Purge looks dangerous.** Purge (永久刪除) cannot be undone, so its typed confirmation ends with the danger button.
+- **Linked folders uses the shared controls (UI-14, UI-15).** The Pending / All / Skipped choice is the shared segmented control (section 14). Link a folder (連結資料夾) is the page's one filled button; Capture all pending is a line button and Capture N selected appears only once something is selected.
+- **Location reads like its neighbours (UI-38).** In version info's Details, the Location section has the same header and inset as Artifact, Version and the other sections.
+
+```yaml
+  - id: UXR-034
+    kind: behavior
+    behavior: Files, Trash and Linked folders show one shared loading, empty or error card at a time, an empty project reads as no files rather than a filter miss, loading shows no counts, the sort names its direction, date filters read in the interface language, rows stay quiet, Trash names who trashed an item, Linked folders uses the shared segmented control and one filled button, and the Details Location section keeps the section inset.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: files-trash-linked}
+    acceptance:
+      behavior: {id: UXR-034-B, description: "In Traditional Chinese an empty project's Files reads 還沒有檔案 with no Clear filters; while the list loads the All tab shows no count; the sort menu offers 最近更新：新到舊 and 名稱：A 到 Z / Z 到 A with no Descending button; the date filter shows 年-月-日 and no browser date field; an unlinked row shows a dash named 沒有連結, the name underlines only on hover and the time names the full instant on hover; Trash shows the reader's display name for an item they trashed and 未知成員 for an unknown principal, never the ID; Purge confirms with the danger button; Linked folders' filter is the shared segmented control, Link a folder is the only filled button and Capture N selected appears only after a selection; the Location section's heading has the same inset as the Artifact section's."}
+      failure: {id: UXR-034-F, description: "With the file list, the trash list, the linked folder list and one linked folder's file list each failing, the screen shows exactly one error card with Try again and no empty state, the All tab shows no count, and Try again after the failure clears shows the data or the empty state; at 390 pixels Files, Trash and Linked folders do not scroll sideways in either theme."}
+    deployments: [local]
+    status: verified
+    depends_on: [UXR-029, UXR-032, FOV-004, LFD-004]
+```

@@ -1,5 +1,5 @@
 import {
-  ArrowDown01Icon, ArrowRight01Icon, Folder01Icon, Search01Icon,
+  ArrowDown01Icon, ArrowRight01Icon, Calendar03Icon, Folder01Icon, Search01Icon,
 } from "@hugeicons/core-free-icons";
 import {HugeiconsIcon} from "@hugeicons/react";
 import {useCallback, useEffect, useMemo, useRef, useState} from "react";
@@ -9,7 +9,7 @@ import {
   api, type BatchItem, type BatchOperation, type FileFacets, type FileItem, fileKinds, type Folder,
   type Project, type Session,
 } from "@/api/client";
-import {ErrorPanel, StatePanel} from "@/components/product";
+import {EmptyState, ErrorState, LoadingState, StatusBadge} from "@/components/product";
 import {Button} from "@/components/ui/button";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -22,11 +22,13 @@ import {serverErrorMessage} from "@/i18n/messages/common";
 import {dashboardText} from "@/i18n/messages/dashboard";
 import {filesText} from "@/i18n/messages/files";
 import {folderText} from "@/i18n/messages/folders";
+import {projectsText} from "@/i18n/messages/projects";
 import {reviewAppText} from "@/i18n/messages/review-app";
 import {errorMessage, formatBytes, formatTimestamp, sourceFreshnessLabel} from "@/lib/presentation";
 import {HomeHead, readHomeScope, setHomeScopeQuery, writeHomeScope} from "../home/home-head.tsx";
 import {AppTopBar, TopBarProjectSelect} from "./app-shell.tsx";
 import {FileDescriptionLine} from "./file-description.tsx";
+import {fullDate} from "./projects-dates.ts";
 import {FolderDestinationPicker, visibleArtifactName} from "./review-folders.tsx";
 import {filesPath, linkedFoldersPath} from "./review-routes.ts";
 
@@ -34,6 +36,12 @@ const sorts = ["updated", "created", "name", "size", "comments"] as const;
 type Sort = (typeof sorts)[number];
 const linkedStates = ["any", "linked", "drifted", "missing", "not-linked"] as const;
 type LinkedState = (typeof linkedStates)[number];
+/** Archived files hide by default; the toggle includes them and the filter shows only them (archive-spec.md §10). */
+const archivedViews = ["exclude", "include", "only"] as const;
+type ArchivedView = (typeof archivedViews)[number];
+type Direction = "asc" | "desc";
+/** One sort choice carries its direction (UI-35): every sort reads both ways. */
+const sortChoices = sorts.flatMap((sort) => (["desc", "asc"] as const).map((direction) => ({sort, direction})));
 const maximumBatch = 100;
 
 /** Every filter lives in the URL so the page is refresh-safe and shareable. */
@@ -47,17 +55,18 @@ interface FileFilters {
   readonly updatedBefore: string;
   readonly search: string;
   readonly sort: Sort;
-  readonly direction: "asc" | "desc";
+  readonly direction: Direction;
+  readonly archived: ArchivedView;
 }
 
 const emptyFilters: FileFilters = {
   project: "", folder: "", kind: "", tag: "", linked: "any", updatedAfter: "", updatedBefore: "",
-  search: "", sort: "updated", direction: "desc",
+  search: "", sort: "updated", direction: "desc", archived: "exclude",
 };
 
 const projectFilesText = dashboardText.projectFiles;
 
-function readFilters(search: string): FileFilters {
+function readFilters(search: string, archiveAvailable: boolean): FileFilters {
   const query = new URLSearchParams(search);
   const text = (name: string) => query.get(name) ?? "";
   const sort = sorts.find((value) => value === query.get("sort")) ?? "updated";
@@ -72,7 +81,16 @@ function readFilters(search: string): FileFilters {
     search: text("search"),
     sort,
     direction: query.get("direction") === "asc" || (query.get("direction") === null && sort === "name") ? "asc" : "desc",
+    // Without the archive capability no archive view exists, whatever the URL says.
+    archived: archiveAvailable ? archivedViews.find((value) => value === query.get("archived")) ?? "exclude" : "exclude",
   };
+}
+
+/** Filters that narrow the list. The project and sort only scope or order it (UI-04). */
+function narrowed(filters: FileFilters): boolean {
+  return filters.folder !== "" || filters.kind !== "" || filters.tag.trim() !== "" || filters.linked !== "any"
+    || filters.updatedAfter !== "" || filters.updatedBefore !== "" || filters.search.trim() !== ""
+    || filters.archived === "only";
 }
 
 function dateOnly(value: string): string {
@@ -88,6 +106,7 @@ function pageQuery(filters: FileFilters): URLSearchParams {
     ["updatedBefore", filters.updatedBefore], ["search", filters.search],
     ["sort", filters.sort === "updated" ? "" : filters.sort],
     ["direction", filters.direction === (filters.sort === "name" ? "asc" : "desc") ? "" : filters.direction],
+    ["archived", filters.archived === "exclude" ? "" : filters.archived],
   ] as const;
   for (const [name, value] of values) if (value !== "") query.set(name, value);
   return query;
@@ -104,6 +123,7 @@ function apiQuery(filters: FileFilters): URLSearchParams {
   if (filters.updatedAfter !== "") query.set("updatedAfter", `${filters.updatedAfter}T00:00:00.000Z`);
   if (filters.updatedBefore !== "") query.set("updatedBefore", `${filters.updatedBefore}T00:00:00.000Z`);
   if (filters.search.trim() !== "") query.set("search", filters.search.trim());
+  if (filters.archived !== "exclude") query.set("archived", filters.archived);
   return query;
 }
 
@@ -132,6 +152,12 @@ interface BatchOutcome {
   readonly failures: readonly Failure[];
 }
 
+/** The status line after a batch; Undo reverses the items that changed. */
+interface Notice {
+  readonly text: string;
+  readonly undo?: () => Promise<void>;
+}
+
 type Dialogs =
   | {readonly kind: "move"}
   | {readonly kind: "tag"; readonly adding: boolean}
@@ -152,7 +178,7 @@ export function FilesPage({
   readonly session: Session;
   readonly theme: "dawn" | "moon";
 }) {
-  const [filters, setFilters] = useState(() => readFilters(window.location.search));
+  const [filters, setFilters] = useState(() => readFilters(window.location.search, session.capabilities.archive));
   // Files has no time window of its own (ARTSV-28); a window chosen on Home
   // rides along in the URL so the tab links keep it.
   const [insightWindow] = useState(() => readHomeScope().window);
@@ -166,9 +192,14 @@ export function FilesPage({
   const anchor = useRef<number | null>(null);
   const [dialog, setDialog] = useState<Dialogs | null>(null);
   const [pending, setPending] = useState(false);
-  const [notice, setNotice] = useState<{readonly text: string; readonly undo?: readonly FileItem[]} | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const [linkedPending, setLinkedPending] = useState<LinkedPending | null>(null);
   const canBatch = session.capabilities.batch;
+  const {principal} = session;
+  // Archive needs the deployment capability and artifact management (ARV-005, ARV-008-F).
+  const canManage = (principal.kind === "human" && principal.authorizedByPrincipalId === null)
+    || principal.capabilities.includes("artifact:manage:any");
+  const canArchive = canBatch && canManage && session.capabilities.archive;
   // The folder tree is a permanent column on a wide screen and a toggled
   // drawer on a narrow one.
   const wide = useWideViewport();
@@ -273,16 +304,18 @@ export function FilesPage({
     }
   };
 
-  const run = async (operation: BatchOperation, files: readonly FileItem[], parameters: BatchParameters) => {
+  /** Run one batch and report it; `reverse` names the operation Undo runs on the items that changed. */
+  const run = async (
+    operation: BatchOperation, files: readonly FileItem[], parameters: BatchParameters, reverse?: BatchOperation,
+  ): Promise<BatchOutcome | null> => {
     setPending(true);
     setNotice(null);
     try {
       const outcome = await runBatches(operation, files, parameters);
       setDialog(outcome.failures.length > 0 ? {kind: "result", operation, parameters, failures: outcome.failures} : null);
-      const succeeded = outcome.succeeded.length;
-      if (operation === "trash") setNotice({text: filesText.trashed(succeeded), undo: outcome.succeeded});
-      else if (operation === "recover") setNotice({text: filesText.recovered(succeeded)});
-      else setNotice({text: filesText.done(succeeded)});
+      const changed = outcome.succeeded;
+      const text = noticeText(operation, changed.length);
+      setNotice(reverse === undefined || changed.length === 0 ? {text} : {text, undo: async () => { await run(reverse, changed, {}); }});
       setAttempt((value) => value + 1);
       return outcome;
     } catch (caught) {
@@ -295,8 +328,11 @@ export function FilesPage({
 
   const total = facets?.total ?? items.length;
   const facetCount = (kind: string) => facets?.kinds.find((facet) => facet.kind === kind)?.count ?? 0;
-  const filtered = pageQuery({...filters, sort: emptyFilters.sort, direction: emptyFilters.direction}).toString() !== "";
+  const filtered = narrowed(filters);
   const selectedProject = projects.find(({id}) => id === filters.project) ?? null;
+  // Archive applies to the active rows; Unarchive appears only when every selected row is archived.
+  const selectedActive = selectedItems.filter((file) => !isArchived(file));
+  const allSelectedArchived = selectedItems.length > 0 && selectedActive.length === 0;
 
   return (
     <div className="as-page">
@@ -332,26 +368,25 @@ export function FilesPage({
                 <span className="as-visually-hidden">{filesText.sort}</span>
                 <NativeSelect
                   onChange={(event) => {
-                    const sort = sorts.find((value) => value === event.currentTarget.value) ?? "updated";
-                    change({sort, direction: sort === "name" ? "asc" : "desc"});
+                    const chosen = sortChoices.find(({sort, direction}) => `${sort}:${direction}` === event.currentTarget.value);
+                    if (chosen !== undefined) change(chosen);
                   }}
-                  value={filters.sort}
+                  value={`${filters.sort}:${filters.direction}`}
                 >
-                  {sorts.map((sort) => <NativeSelectOption key={sort} value={sort}>{filesText.sorts[sort]}</NativeSelectOption>)}
+                  {sortChoices.map(({sort, direction}) => (
+                    <NativeSelectOption key={`${sort}:${direction}`} value={`${sort}:${direction}`}>
+                      {filesText.sortChoices[sort][direction]}
+                    </NativeSelectOption>
+                  ))}
                 </NativeSelect>
               </label>
-              <button
-                aria-pressed={filters.direction === "asc"}
-                className="as-bar-button as-bar-button--line"
-                onClick={() => change({direction: filters.direction === "asc" ? "desc" : "asc"})}
-                type="button"
-              >
-                {filters.direction === "asc" ? filesText.ascending : filesText.descending}
-              </button>
             </>
           )}
           capabilities={session.capabilities}
-          counts={{files: total, linkedPending: linkedPending?.entries ?? 0}}
+          // While the list loads its count is unknown, so the tab shows none rather than 0 (UI-08).
+          counts={loaded.status === "ready"
+            ? {files: total, linkedPending: linkedPending?.entries ?? 0}
+            : {linkedPending: linkedPending?.entries ?? 0}}
           current="files"
           onScopeChange={() => undefined}
           scope={scope}
@@ -392,16 +427,43 @@ export function FilesPage({
               {facets?.tags.map(({tag}) => <option key={tag} value={tag} />)}
             </datalist>
           </label>
-          <label className="as-files-field">
-            <span>{filesText.updatedAfter}</span>
-            <Input className="w-36" onChange={(event) => change({updatedAfter: event.currentTarget.value})} type="date" value={filters.updatedAfter} />
-          </label>
-          <label className="as-files-field">
-            <span>{filesText.updatedBefore}</span>
-            <Input className="w-36" onChange={(event) => change({updatedBefore: event.currentTarget.value})} type="date" value={filters.updatedBefore} />
-          </label>
+          <DateFilter label={filesText.updatedAfter} onChange={(updatedAfter) => change({updatedAfter})} value={filters.updatedAfter} />
+          <DateFilter label={filesText.updatedBefore} onChange={(updatedBefore) => change({updatedBefore})} value={filters.updatedBefore} />
+          {session.capabilities.archive ? (
+            <div aria-label={filesText.archivedGroup} className="as-files-archived" role="group">
+              <button
+                aria-pressed={filters.archived !== "exclude"}
+                className="as-bar-button as-bar-button--line"
+                onClick={() => change({archived: filters.archived === "exclude" ? "include" : "exclude"})}
+                type="button"
+              >
+                {filesText.showArchived}
+              </button>
+              {filters.archived === "exclude" ? null : (
+                <button
+                  aria-pressed={filters.archived === "only"}
+                  className="as-bar-button as-bar-button--line"
+                  onClick={() => change({archived: filters.archived === "only" ? "include" : "only"})}
+                  type="button"
+                >
+                  {filesText.onlyArchived}
+                </button>
+              )}
+            </div>
+          ) : null}
           {filtered ? (
-            <button className="as-files-clear" onClick={() => { setSearchDraft(""); setFilters({...emptyFilters, sort: filters.sort, direction: filters.direction}); }} type="button">
+            <button
+              className="as-files-clear"
+              onClick={() => {
+                setSearchDraft("");
+                // Clearing keeps the project, the sort, and whether archived files show.
+                setFilters({
+                  ...emptyFilters, project: filters.project, sort: filters.sort, direction: filters.direction,
+                  archived: filters.archived === "exclude" ? "exclude" : "include",
+                });
+              }}
+              type="button"
+            >
               {filesText.clear}
             </button>
           ) : null}
@@ -434,16 +496,16 @@ export function FilesPage({
           <section className="as-files-list">
             <p aria-live="polite" className="as-files-status" role="status">
               {notice?.text}
-              {notice?.undo !== undefined && notice.undo.length > 0 ? (
+              {notice?.undo === undefined ? null : (
                 <button
                   className="as-bar-button as-bar-button--line"
                   disabled={pending}
-                  onClick={() => { const undo = notice.undo ?? []; void run("recover", undo, {}); }}
+                  onClick={() => { const undo = notice.undo; setNotice(null); if (undo !== undefined) void undo(); }}
                   type="button"
                 >
                   {filesText.undo}
                 </button>
-              ) : null}
+              )}
             </p>
             {canBatch && selectedItems.length > 0 ? (
               <div aria-label={filesText.selection} className="as-files-selection" role="toolbar">
@@ -456,18 +518,28 @@ export function FilesPage({
                 ) : null}
                 <Button disabled={pending} onClick={() => setDialog({kind: "tag", adding: true})} size="sm" type="button" variant="ghost">{filesText.addTag}</Button>
                 <Button disabled={pending} onClick={() => setDialog({kind: "tag", adding: false})} size="sm" type="button" variant="ghost">{filesText.removeTag}</Button>
+                {canArchive && !allSelectedArchived ? (
+                  <Button disabled={pending} onClick={() => void run("archive", selectedActive, {}, "unarchive")} size="sm" type="button" variant="ghost">
+                    {filesText.archive}
+                  </Button>
+                ) : null}
+                {canArchive && allSelectedArchived ? (
+                  <Button disabled={pending} onClick={() => void run("unarchive", selectedItems, {}, "archive")} size="sm" type="button" variant="ghost">
+                    {filesText.unarchive}
+                  </Button>
+                ) : null}
                 {session.capabilities.trash ? (
-                  <Button disabled={pending} onClick={() => void run("trash", selectedItems, {})} size="sm" type="button" variant="destructive">
+                  <Button disabled={pending} onClick={() => void run("trash", selectedItems, {}, "recover")} size="sm" type="button" variant="destructive">
                     {filesText.moveToTrash}
                   </Button>
                 ) : null}
                 <Button disabled={pending} onClick={() => setSelected(new Set())} size="sm" type="button" variant="ghost">{filesText.clearSelection}</Button>
               </div>
             ) : null}
-            {loaded.status === "loading" ? <StatePanel description={filesText.loading} title={filesText.title} />
-              : loaded.status === "failed" ? <ErrorPanel error={loaded.error} onRetry={() => setAttempt((value) => value + 1)} />
+            {loaded.status === "loading" ? <LoadingState description={filesText.loading} />
+              : loaded.status === "failed" ? <ErrorState error={loaded.error} onRetry={() => setAttempt((value) => value + 1)} />
               : loaded.items.length === 0 ? (
-                <StatePanel
+                <EmptyState
                   description={filtered ? filesText.emptyDescription : filesText.emptyInstallationDescription}
                   title={filtered ? filesText.empty : filesText.emptyInstallation}
                 />
@@ -483,6 +555,7 @@ export function FilesPage({
                   projectNames={projectNames}
                   selected={selected}
                   showProject={selectedProject === null}
+                  showArchived={filters.archived !== "exclude"}
                   sortLabel={filesText.sorts[filters.sort]}
                   title={selectedProject === null ? projectFilesText.allProjectsTitle : projectFilesText.title(selectedProject.name)}
                   total={total}
@@ -563,12 +636,84 @@ function batchItem(file: FileItem): BatchItem {
   return {kind: "artifact", projectId: file.projectId, artifactId: file.id, expectedCurrentVersionId: file.currentVersionId};
 }
 
+function isArchived(file: FileItem): boolean {
+  return file.archive !== undefined && file.archive !== null;
+}
+
+function noticeText(operation: BatchOperation, count: number): string {
+  switch (operation) {
+    case "trash": return filesText.trashed(count);
+    case "recover": return filesText.recovered(count);
+    case "archive": return filesText.archived(count);
+    case "unarchive": return filesText.unarchived(count);
+    default: return filesText.done(count);
+  }
+}
+
+/**
+ * A date filter that reads in the interface language (UI-36). The browser's
+ * date field formats by the browser's locale, so the typed field holds the
+ * locale-neutral YYYY-MM-DD and a calendar button opens the native picker.
+ */
+function DateFilter({label, onChange, value}: {
+  readonly label: string;
+  readonly onChange: (value: string) => void;
+  readonly value: string;
+}) {
+  const [draft, setDraft] = useState(value);
+  const picker = useRef<HTMLInputElement>(null);
+  useEffect(() => setDraft(value), [value]);
+  return (
+    <span className="as-files-field as-files-date">
+      <label className="contents">
+        <span>{label}</span>
+        <Input
+          autoComplete="off"
+          className="w-[7.5rem]"
+          inputMode="numeric"
+          maxLength={10}
+          onChange={(event) => {
+            const next = event.currentTarget.value;
+            setDraft(next);
+            if (next === "" || dateOnly(next) !== "") onChange(next);
+          }}
+          placeholder={filesText.datePlaceholder}
+          value={draft}
+        />
+      </label>
+      <button
+        aria-label={filesText.pickDate(label)}
+        className="as-icon-button as-files-date__pick"
+        onClick={() => {
+          try {
+            picker.current?.showPicker();
+          } catch {
+            picker.current?.focus();
+          }
+        }}
+        type="button"
+      >
+        <HugeiconsIcon aria-hidden="true" icon={Calendar03Icon} strokeWidth={1.6} />
+      </button>
+      <input
+        aria-hidden="true"
+        className="as-files-date__native"
+        onChange={(event) => onChange(event.currentTarget.value)}
+        tabIndex={-1}
+        type="date"
+        value={value}
+      />
+    </span>
+  );
+}
+
 function reviewHref(file: FileItem): string {
   return `/review?${new URLSearchParams({project: file.projectId, artifact: file.id})}`;
 }
 
 function FileTable({
-  canSelect, items, nextCursor, onKeyDown, onLoadMore, onSelectAll, onToggle, projectNames, selected, showProject, sortLabel, title, total,
+  canSelect, items, nextCursor, onKeyDown, onLoadMore, onSelectAll, onToggle, projectNames, selected, showArchived, showProject, sortLabel,
+  title, total,
 }: {
   readonly canSelect: boolean;
   readonly items: readonly FileItem[];
@@ -581,6 +726,8 @@ function FileTable({
   readonly selected: ReadonlySet<string>;
   /** The project column shows only when the list spans every project (ARTSV-28). */
   readonly showProject: boolean;
+  /** With archived files listed, each archived row carries the 已歸檔 mark. */
+  readonly showArchived: boolean;
   readonly sortLabel: string;
   readonly title: string;
   readonly total: number;
@@ -637,6 +784,9 @@ function FileTable({
                 <a href={reviewHref(item)} title={filesText.openInReview}>
                   {visibleArtifactName(item.name)}
                 </a>
+                {showArchived && isArchived(item) ? (
+                  <span className="as-files-archived-mark"><StatusBadge>{filesText.archivedMark}</StatusBadge></span>
+                ) : null}
                 {item.folderPath.length === 0 ? null : (
                   <span className="as-files-name__folder">{item.folderPath.map(({name}) => name).join("/")}</span>
                 )}
@@ -654,10 +804,15 @@ function FileTable({
                 {item.commentCount}
               </TableCell>
               <TableCell className="as-files-source as-files-col-source" data-source={item.linked ?? "not-linked"}>
-                {item.linked === null ? filesText.linkedStates["not-linked"] : sourceFreshnessLabel(item.linked)}
+                {/* An unlinked file shows a quiet dash instead of repeating "Not linked" on every row (UI-43). */}
+                {item.linked === null
+                  ? <span aria-label={filesText.linkedStates["not-linked"]} role="img">—</span>
+                  : sourceFreshnessLabel(item.linked)}
               </TableCell>
               <TableCell className="as-files-col-optional as-files-num">{formatBytes(item.size)}</TableCell>
-              <TableCell className="as-files-num">{formatTimestamp(item.updatedAt)}</TableCell>
+              <TableCell className="as-files-num">
+                <time dateTime={item.updatedAt} title={fullDate(item.updatedAt)}>{formatTimestamp(item.updatedAt)}</time>
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -953,6 +1108,10 @@ function ResultDialog({
   );
 }
 
+/** A plain-language reason for one refused item; archive refusals read the same as on the projects page (ARV-008-F). */
 function reason(failure: Failure): string {
-  return locale === "en" ? failure.message : serverErrorMessage(failure.code) ?? failure.message;
+  const known: Readonly<Partial<Record<string, string>>> = projectsText.reasons;
+  return known[failure.code]
+    ?? (locale === "en" ? undefined : serverErrorMessage(failure.code))
+    ?? (failure.message === "" ? projectsText.reasons.unknown : failure.message);
 }

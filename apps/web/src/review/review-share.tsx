@@ -204,7 +204,8 @@ export function ReviewShareControl({
                   <HugeiconsIcon icon={File01Icon} strokeWidth={1.8} />
                 </span>
                 <div>
-                  <h2>{details?.artifact.name ?? "Artifact"}</h2>
+                  {/* A long name stops at two lines; the full name is the tooltip (UI-30). */}
+                  <h2 className="line-clamp-2 break-words" title={details?.artifact.name}>{details?.artifact.name ?? "Artifact"}</h2>
                   <p>{shareText.exactVersion(selectedVersion?.version.number ?? null)}</p>
                 </div>
                 <button
@@ -230,7 +231,7 @@ export function ReviewShareControl({
                 </button>
                 <div>
                   <h2>{screen === "access" ? shareText.accessHeading : shareText.connectHeading}</h2>
-                  <p>{details?.artifact.name ?? shareText.noArtifact}</p>
+                  <p className="line-clamp-2 break-words" title={details?.artifact.name}>{details?.artifact.name ?? shareText.noArtifact}</p>
                 </div>
                 <button
                   aria-label={shareText.close}

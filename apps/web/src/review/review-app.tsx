@@ -17,6 +17,7 @@ import {
   useState,
 } from "react";
 import {
+  Alert02Icon,
   ArrowLeft01Icon,
   ArrowRight01Icon,
   ArrowRight02Icon,
@@ -78,6 +79,7 @@ import {readerText} from "@/i18n/messages/reader";
 import {descriptionText} from "@/i18n/messages/descriptions";
 import {AppTopBar, settingsLandingPath} from "./app-shell.tsx";
 import artifactServerAnimationUrl from "./assets/artifact-server.svg";
+import {ArtifactMark} from "./artifact-mark.tsx";
 import {
   useReviewComments,
   ReviewCommentsInspector,
@@ -412,21 +414,21 @@ export function ReviewApp() {
     setSessionState("loading");
     setError(null);
     try {
-      const [loadedAccessContext, initialSession] = await Promise.all([
-        api.accessContext(),
-        api.session().then(
-          (value) => ({kind: "authenticated" as const, value}),
-          (cause: unknown) => ({cause, kind: "failed" as const}),
-        ),
-      ]);
+      const loadedAccessContext = await api.accessContext();
       accessContextRef.current = loadedAccessContext;
+      // A first local visit has no session yet: sign in before asking, so the
+      // console never shows the expected 401 from a session probe (UI-46).
+      // The CSRF cookie is issued and cleared with the session cookie.
+      const initialSession = loadedAccessContext.accessMode === "local_owner" && !hasSessionCookie()
+        ? {cause: null, kind: "absent" as const}
+        : await probeSession();
       let loadedSession: Session;
       if (initialSession.kind === "authenticated") {
         loadedSession = initialSession.value;
       } else if (
         loadedAccessContext.accessMode === "local_owner"
-        && initialSession.cause instanceof ApiError
-        && initialSession.cause.status === 401
+        && (initialSession.kind === "absent"
+          || (initialSession.cause instanceof ApiError && initialSession.cause.status === 401))
       ) {
         await api.localOwnerSession();
         loadedSession = await api.session();
@@ -493,7 +495,7 @@ export function ReviewApp() {
   }, []);
 
   if (sessionState === "loading") {
-    return <ReviewGate description={reviewAppText.gate.loadingDescription} title={reviewAppText.gate.loadingTitle} />;
+    return <ReviewGate busy description={reviewAppText.gate.loadingDescription} title={reviewAppText.gate.loadingTitle} />;
   }
   if (sessionState === "unauthenticated") {
     const returnTo = `${window.location.pathname}${window.location.search}`;
@@ -512,8 +514,14 @@ export function ReviewApp() {
   if (error !== null) {
     return (
       <ReviewGate
-        action={<button className="as-button" onClick={() => void bootstrap()} type="button">{reviewAppText.gate.tryAgain}</button>}
-        description={displayError(error)}
+        action={(
+          <button className="as-button as-button--secondary" onClick={() => void bootstrap()} type="button">
+            <HugeiconsIcon aria-hidden="true" icon={RefreshIcon} strokeWidth={1.6} />
+            {reviewAppText.gate.tryAgain}
+          </button>
+        )}
+        description={reviewAppText.gate.unavailableDescription}
+        detail={displayError(error)}
         title={reviewAppText.gate.unavailableTitle}
       />
     );
@@ -645,7 +653,19 @@ function ArtifactReview({
   const [actionNextCursor, setActionNextCursor] = useState<string | null>(null);
   const [activityLoading, setActivityLoading] = useState(false);
   const [activityError, setActivityError] = useState<Error | null>(null);
-  const reviewMode = useReviewMode();
+  // A phone offers Reading only (ARTSV-34 #4, UXR-031): Annotate stays the
+  // stored choice for a wider window but is not offered or applied here.
+  const [phone, setPhone] = useState(() => window.matchMedia(phoneQuery).matches);
+  useEffect(() => {
+    const media = window.matchMedia(phoneQuery);
+    const update = () => setPhone(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  const storedReviewMode = useReviewMode();
+  const reviewMode = useMemo(() => phone
+    ? {annotate: false, change: (): void => undefined, mode: "reading" as const}
+    : storedReviewMode, [phone, storedReviewMode]);
   const commentsWidth = useStoredWidth(commentsWidthKey, commentsWidthBounds);
   const [boardZoomRequest, setBoardZoomRequest] = useState<{readonly id: number; readonly delta: number} | null>(null);
   const receiveBoardZoom = useCallback((delta: number) => setBoardZoomRequest((current) => ({id: (current?.id ?? 0) + 1, delta})), []);
@@ -668,6 +688,8 @@ function ArtifactReview({
   const [selectedVersion, setSelectedVersion] = useState<ArtifactVersion | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<Error | null>(null);
+  // Bumped by Try again: the same artifact read runs once more.
+  const [detailAttempt, setDetailAttempt] = useState(0);
   const [linkedThreadId, setLinkedThreadId] = useState(initialLocation.threadId ?? null);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("versions");
   const [keyboardDialog, setKeyboardDialog] = useState<"palette" | "shortcuts" | null>(null);
@@ -1013,7 +1035,7 @@ function ArtifactReview({
     return () => {
       current = false;
     };
-  }, [crossProjectMove, openMovedLocation, projectId, selectedArtifactId, session.principal.id]);
+  }, [crossProjectMove, detailAttempt, openMovedLocation, projectId, selectedArtifactId, session.principal.id]);
 
   const refreshLinkedDetails = useCallback(async (): Promise<void> => {
     if (selectedArtifactId === null || projectId === "") return;
@@ -1580,7 +1602,16 @@ function ArtifactReview({
     setHomeOpen(true);
   };
 
-  const previewName = visibleArtifactName(details?.artifact.name ?? selectedItem?.artifact.name ?? "Artifact Server");
+  // The page title names what is open; with nothing open it names the page,
+  // and while the name is on its way it says so instead of the brand (UI-25).
+  const loadedName = details?.artifact.name ?? selectedItem?.artifact.name;
+  const previewName = loadedName !== undefined
+    ? visibleArtifactName(loadedName)
+    : selectedArtifactId === null
+      ? reviewAppText.title.noArtifact
+      : reviewAppText.general.loading;
+  // A count read before the catalog arrives would claim it is empty (UI-08).
+  const catalogCounted = !listLoading || items.length > 0;
   const previewPath = selectedVersion === null ? null : selectedPath ?? selectedVersion.manifest.entryPath;
   const previewBytes = selectedVersion?.manifest.entries.reduce((sum, entry) => sum + entry.size, 0) ?? 0;
   const viewingCurrent = selectedVersion !== null && details !== null
@@ -1596,6 +1627,13 @@ function ArtifactReview({
   };
 
   const boardComparing = inspectorTab === "compare" && comparison !== null && sideBySide;
+  // The preview could not open its target: the card says why, so the banner
+  // that reports a failed action over a readable preview stays away.
+  const targetFailed = detailError !== null
+    && selectedVersion === null
+    && selectedArtifactId !== null
+    && !(detailLoading && details === null)
+    && !(!focusMode && boardComparing && comparison.from.artifactId === selectedArtifactId);
   useEffect(() => {setBoardOutline([]); setBoardRects([]);}, [boardComparing]);
   // Geometry belongs to the shown document. Naming the entry file it already
   // shows (as selecting a comment does) keeps the document, whose bridge only
@@ -1765,8 +1803,8 @@ function ArtifactReview({
             type="button"
           >
             <HugeiconsIcon aria-hidden="true" icon={LayoutLeftIcon} strokeWidth={1.6} />
-            {readerText.catalog.trigger}
-            <span className="as-bar-button__count">{catalogItems.length}</span>
+            <span className="as-button__label">{readerText.catalog.trigger}</span>
+            {catalogCounted ? <span className="as-bar-button__count">{catalogItems.length}</span> : null}
             <kbd aria-hidden="true">T</kbd>
           </button>
           <h1 title={previewName}>{previewName}</h1>
@@ -1803,6 +1841,9 @@ function ArtifactReview({
             </button>
           ) : null}
           <span className="as-titlebar__grow" />
+          {phone ? (
+            <p className="m-0 text-[13px] text-[var(--color-muted)]" role="note">{reviewAppText.focus.annotateOnDesktop}</p>
+          ) : (
           <div aria-label={reviewAppText.focus.modeGroup} className="as-segmented" role="group">
             <button
               aria-keyshortcuts="Escape"
@@ -1825,6 +1866,7 @@ function ArtifactReview({
               {reviewAppText.focus.annotate}
             </button>
           </div>
+          )}
           <ReviewShareControl
             details={details}
             key={`header-share-${details?.artifact.id ?? "empty"}`}
@@ -1843,7 +1885,7 @@ function ArtifactReview({
             type="button"
           >
             <HugeiconsIcon aria-hidden="true" icon={Comment01Icon} strokeWidth={1.6} />
-            {readerText.title.comments}
+            <span className="as-button__label">{readerText.title.comments}</span>
             <span className="as-bar-button__count">{openCommentCount}</span>
             <kbd aria-hidden="true">C</kbd>
           </button>
@@ -1909,6 +1951,20 @@ function ArtifactReview({
       )}
 
       <main className="as-workspace">
+        {/* At 760 pixels and below a drawer covers the preview over the scrim
+            (UI-41); a tap on the dimmed stage closes the top drawer. The scrim
+            itself is the drawer's shadow, so this layer stays transparent. */}
+        {!boardWide && !focusMode && (catalogOpen || rightDrawer !== null) ? (
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 z-[4]"
+            data-drawer-scrim=""
+            onClick={() => {
+              const lastDrawer = drawerOrderRef.current.at(-1);
+              if (lastDrawer !== undefined) setDrawer(lastDrawer, false, true);
+            }}
+          />
+        ) : null}
         {reviewMode.annotate && !focusMode && !boardComparing ? <BoardConnections rects={boardRects} selected={comments.selectedThreadId} /> : null}
         {focusMode ? null : (
           <aside
@@ -2132,7 +2188,7 @@ function ArtifactReview({
                   inert={focusControlsCollapsed}
                   role="toolbar"
                 >
-                  <button
+                  {phone ? null : <button
                     aria-pressed={reviewMode.annotate}
                     className="as-button as-focus-controls__button"
                     data-active={reviewMode.annotate}
@@ -2144,7 +2200,7 @@ function ArtifactReview({
                   >
                     <HugeiconsIcon aria-hidden="true" icon={Edit02Icon} strokeWidth={1.8} />
                     {reviewMode.annotate ? reviewAppText.focus.annotate : reviewAppText.focus.reading}
-                  </button>
+                  </button>}
                   <button
                     aria-controls="review-focus-comments"
                     aria-expanded={focusCommentsOpen}
@@ -2235,7 +2291,7 @@ function ArtifactReview({
                   <ReviewCommentsInspector
                     boardMode={reviewMode.annotate}
                     composing={reviewMode.annotate}
-                    onRequestAnnotate={() => reviewMode.change("annotate")}
+                    onRequestAnnotate={phone ? undefined : () => reviewMode.change("annotate")}
                     onBoardStats={setBoardStats}
                     onBoardPeople={setBoardPeople}
                     canComment={canComment}
@@ -2260,7 +2316,7 @@ function ArtifactReview({
             <ReviewBoard zoomRequest={boardZoomRequest} enabled={!focusMode} cardsVisible={boardCardsVisible}
               context={reviewMode.annotate ? <BoardContext people={boardPeople} version={selectedVersion} path={selectedPath} threads={comments.threads} versions={versions} onVersion={(id) => {setSelectedVersionId(id); setSelectedPath(null);}} /> : undefined}
               cards={<BoardCards outline={boardComparing ? [] : boardOutline} showStatus={reviewMode.annotate} stats={boardStats} onSpaceChange={setBoardCardsVisible} />}>
-            {detailError === null ? null : (
+            {detailError === null || targetFailed ? null : (
               <div className="as-preview-error" role="alert">{displayError(detailError)}</div>
             )}
             {!focusMode && inspectorTab === "compare" && comparison !== null && sideBySide
@@ -2269,11 +2325,27 @@ function ArtifactReview({
             ) : selectedArtifactId === null ? (
               <PreviewWelcome />
             ) : detailLoading && details === null ? (
-              <PreviewWelcome description={reviewAppText.preview.readingDescription} title={reviewAppText.preview.readingTitle} />
-            ) : detailError !== null && selectedVersion === null ? (
+              <PreviewWelcome description={reviewAppText.preview.readingDescription} title={reviewAppText.preview.readingTitle} tone="loading" />
+            ) : targetFailed && targetMissing(detailError) ? (
               <PreviewWelcome
                 description={reviewAppText.preview.targetUnavailableDescription}
                 title={reviewAppText.preview.targetUnavailableTitle}
+                tone="error"
+              />
+            ) : targetFailed ? (
+              // A failed read is an error, not a missing target (UXR-031):
+              // say so and offer the same read again.
+              <PreviewWelcome
+                action={(
+                  <button className="as-button as-button--secondary" onClick={() => setDetailAttempt((attempt) => attempt + 1)} type="button">
+                    <HugeiconsIcon aria-hidden="true" icon={RefreshIcon} strokeWidth={1.6} />
+                    {reviewAppText.preview.targetFailedRetry}
+                  </button>
+                )}
+                description={reviewAppText.preview.targetFailedDescription}
+                detail={detailError === null ? undefined : displayError(detailError)}
+                title={reviewAppText.preview.targetFailedTitle}
+                tone="error"
               />
             ) : (
               <ReviewPreview
@@ -2358,7 +2430,7 @@ function ArtifactReview({
                   <ReviewCommentsInspector
                     boardMode={reviewMode.annotate}
                     composing={reviewMode.annotate}
-                    onRequestAnnotate={() => reviewMode.change("annotate")}
+                    onRequestAnnotate={phone ? undefined : () => reviewMode.change("annotate")}
                     onBoardStats={setBoardStats}
                     onBoardPeople={setBoardPeople}
                     canComment={canComment}
@@ -2473,6 +2545,8 @@ function ArtifactReview({
                       loading={activityLoading}
                       nextCursor={actionNextCursor}
                       onLoadMore={() => void loadActions(actionNextCursor)}
+                      principalId={session.principal.id}
+                      principalName={session.principal.displayName}
                     />
                   ) : (
                     <ComparisonInspector
@@ -2535,12 +2609,12 @@ function ArtifactReview({
             {keyboardDialog === "shortcuts" ? <ReviewKeyboardShortcuts info={foldersAvailable} /> : (
               <ReviewCommandPalette
                 commands={[
-                  {label: refinementText.palette.switchVersion, run: () => {
+                  {label: refinementText.palette.switchVersion, shortcut: "V", run: () => {
                     exitFocusMode();
                     openDrawer("version");
                     setInspectorTab("versions");
                   }},
-                  {label: refinementText.palette.annotate, run: () => reviewMode.change("annotate")},
+                  ...(phone ? [] : [{label: refinementText.palette.annotate, shortcut: "Esc", run: () => reviewMode.change("annotate")}]),
                   {label: refinementText.palette.send, run: sendToAgent},
                   {label: refinementText.palette.compare, run: () => {
                     exitFocusMode();
@@ -2548,7 +2622,7 @@ function ArtifactReview({
                     setInspectorTab(comparison === null ? "versions" : "compare");
                   }},
                   {label: refinementText.palette.theme, run: onThemeChange},
-                  ...(foldersAvailable ? [{label: descriptionText.openPanel, run: () => {
+                  ...(foldersAvailable ? [{label: descriptionText.openPanel, shortcut: "I", run: () => {
                     exitFocusMode();
                     openDrawer("info");
                   }}] : []),
@@ -2580,7 +2654,7 @@ function ArtifactReview({
             <span className="as-bottombar__label">{readerText.bottom.previous}</span>
           </button>
           <span aria-label={readerText.bottom.position} aria-live="polite" className="as-bottombar__position" role="status">
-            {selectedIndex < 0 ? "0" : selectedIndex + 1} / {catalogItems.length}
+            {catalogCounted ? `${selectedIndex < 0 ? "0" : selectedIndex + 1} / ${catalogItems.length}` : "–"}
           </span>
           <button
             aria-keyshortcuts="ArrowRight J"
@@ -2733,7 +2807,7 @@ function DetailsInspector({
     : sourceDriftDescription(details.sourceBinding.status, "captured");
   return (
     <div className="as-inspector-stack">
-      <InspectorSection count={5} title={reviewAppText.details.artifactSection}>
+      <InspectorSection title={reviewAppText.details.artifactSection}>
         <InspectorRow label={reviewAppText.details.name} title={visibleArtifactName(details.artifact.name)} value={visibleArtifactName(details.artifact.name)} />
         <InspectorRow
           label={reviewAppText.details.access}
@@ -2744,7 +2818,7 @@ function DetailsInspector({
         <InspectorRow label={reviewAppText.details.projectId} mono title={details.artifact.projectId} value={details.artifact.projectId} />
       </InspectorSection>
       {placement}
-      <InspectorSection count={5} title={reviewAppText.details.versionSection}>
+      <InspectorSection title={reviewAppText.details.versionSection}>
         <InspectorRow label={reviewAppText.details.number} title={String(version.version.number)} value={String(version.version.number)} />
         <InspectorRow label={reviewAppText.details.saved} title={formatTimestamp(version.version.createdAt)} value={formatTimestamp(version.version.createdAt)} />
         <InspectorRow label={reviewAppText.details.entry} mono title={version.manifest.entryPath} value={version.manifest.entryPath} />
@@ -2757,7 +2831,7 @@ function DetailsInspector({
         onChange={onTagsChange}
       />
       {details.sourceBinding === undefined ? null : (
-        <InspectorSection count={2} title={reviewAppText.details.linkedSourceSection}>
+        <InspectorSection title={reviewAppText.details.linkedSourceSection}>
           <InspectorRow label={reviewAppText.details.state} value={sourceFreshnessLabel(details.sourceBinding.status)} />
           <InspectorRow label={reviewAppText.details.path} mono value={details.sourceBinding.path} />
           {linkedDriftDescription === null ? null : (
@@ -2778,7 +2852,7 @@ function DetailsInspector({
         </InspectorSection>
       )}
       {canManage ? (
-        <InspectorSection count={0} title={reviewAppText.details.dangerZone}>
+        <InspectorSection title={reviewAppText.details.dangerZone}>
           {trashAvailable
             ? <MoveToTrashButton onTrash={onTombstone} />
             : <TombstoneArtifactControl artifact={details.artifact} onConfirm={onTombstone} />}
@@ -2944,7 +3018,7 @@ function VersionsInspector({
   return (
     <div className="as-inspector-stack">
       {versions.length < 2 ? null : (
-        <InspectorSection count={2} title={reviewAppText.versions.compareSection}>
+        <InspectorSection title={reviewAppText.versions.compareSection}>
           <form
             className="as-compare-form"
             onSubmit={(event) => {
@@ -3006,19 +3080,49 @@ function VersionsInspector({
   );
 }
 
+/**
+ * Who did each action, by name where Review can know it: the signed-in person
+ * and the connected agents. Anyone else keeps the exact id (UI-39).
+ */
+function useActorNames(principalId: string, principalName: string | undefined): (id: string) => string | null {
+  const [agents, setAgents] = useState<ReadonlyMap<string, string>>(new Map());
+  useEffect(() => {
+    let current = true;
+    void (async () => {
+      try {
+        const presence = await api.agentPresence();
+        if (current) setAgents(new Map(presence.map((agent) => [agent.principalId, agent.displayName])));
+      } catch {
+        // Without presence the activity list keeps the exact ids.
+      }
+    })();
+    return () => {
+      current = false;
+    };
+  }, []);
+  return useCallback((id: string) => id === principalId
+    ? principalName ?? reviewAppText.activity.you
+    : agents.get(id) ?? null, [agents, principalId, principalName]);
+}
+
 function ActivityInspector({
   actions,
   error,
   loading,
   nextCursor,
   onLoadMore,
+  principalId,
+  principalName,
 }: {
   readonly actions: readonly ArtifactAction[];
   readonly error: Error | null;
+  readonly principalId: string;
+  readonly principalName: string | undefined;
   readonly loading: boolean;
   readonly nextCursor: string | null;
   readonly onLoadMore: () => void;
 }) {
+  const actorName = useActorNames(principalId, principalName);
   return (
     <div className="as-inspector-stack">
       <InspectorSection count={actions.length} title={reviewAppText.activity.section}>
@@ -3029,8 +3133,10 @@ function ActivityInspector({
           {actions.map((action) => (
             <li key={action.id}>
               <strong>{actionLabel(action.action)}</strong>
-              <time dateTime={action.createdAt}>{formatTimestamp(action.createdAt)}</time>
-              <code title={action.principalId}>{compactId(action.principalId)}</code>
+              <time dateTime={action.createdAt} title={formatTimestamp(action.createdAt)}>{formatTimestamp(action.createdAt)}</time>
+              {actorName(action.principalId) === null
+                ? <code title={action.principalId}>{compactId(action.principalId)}</code>
+                : <span title={action.principalId}>{actorName(action.principalId)}</span>}
             </li>
           ))}
         </ol>
@@ -3073,7 +3179,7 @@ function ComparisonInspector({
           {refinementText.compare.sideBySide}
         </button>
       </div>
-      <InspectorSection count={2} title={reviewAppText.comparison.title(comparison.from.number, comparison.to.number)}>
+      <InspectorSection title={reviewAppText.comparison.title(comparison.from.number, comparison.to.number)}>
         <div className="as-comparison-summary">
           <span>{reviewAppText.comparison.addedCount(comparison.added.length)}</span>
           <span>{reviewAppText.comparison.changedCount(comparison.changed.length)}</span>
@@ -3198,14 +3304,15 @@ function InspectorSection({
 }: {
   readonly action?: React.ReactNode;
   readonly children: React.ReactNode;
-  readonly count: number;
+  /** Only a list section counts its items; a fixed set of fields has no count (UI-24). */
+  readonly count?: number;
   readonly title: string;
 }) {
   return (
     <section className="as-inspector-section">
       <header>
         <h2>{title}</h2>
-        <span>{count}</span>
+        {count === undefined ? null : <span>{count}</span>}
         {action}
       </header>
       <div className="as-inspector-section__body">{children}</div>
@@ -3309,19 +3416,52 @@ function AccessPill({access}: {readonly access: ArtifactDetails["artifact"]["acc
   );
 }
 
+/** Ask for the current session, keeping a refusal as data instead of a throw. */
+function probeSession() {
+  return api.session().then(
+    (value) => ({kind: "authenticated" as const, value}),
+    (cause: unknown) => ({cause, kind: "failed" as const}),
+  );
+}
+
+/** Whether this browser holds a session: its CSRF cookie lives and dies with it. */
+function hasSessionCookie(): boolean {
+  return document.cookie.split(";").some((cookie) => /^(?:__Host-)?artifact_csrf=/u.test(cookie.trim()));
+}
+
+/** At this width and below Review is a phone layout and offers Reading only. */
+const phoneQuery = "(max-width: 600px)";
+
+/** Only a read the server answered with not found means the target is missing. */
+function targetMissing(error: Error | null): boolean {
+  return error instanceof ApiError && error.status === 404;
+}
+
 function PreviewWelcome({
+  action,
   description = reviewAppText.preview.welcomeDescription,
+  detail,
   title = reviewAppText.preview.welcomeTitle,
+  tone = "neutral",
 }: {
+  readonly action?: React.ReactNode;
   readonly description?: string;
+  readonly detail?: string | undefined;
   readonly title?: string;
+  readonly tone?: "error" | "loading" | "neutral";
 }) {
+  // Loading shows the product mark, the one loading sign the app uses (ARTSV-34 #9).
   return (
-    <div className="as-preview-welcome">
-      <span aria-hidden="true"><HugeiconsIcon icon={Link01Icon} strokeWidth={1.4} /></span>
+    <div className="as-preview-welcome" role={tone === "error" ? "alert" : tone === "loading" ? "status" : undefined}>
+      <span aria-hidden="true">
+        {tone === "loading"
+          ? <ArtifactMark className="animate-pulse motion-reduce:animate-none" />
+          : <HugeiconsIcon icon={tone === "error" ? Alert02Icon : Link01Icon} strokeWidth={1.4} />}
+      </span>
       <h2>{title}</h2>
-      <p>{reviewAppText.preview.welcomeTagline}</p>
       <small>{description}</small>
+      {detail === undefined ? null : <small className="break-all">{detail}</small>}
+      {action === undefined ? null : <div className="mt-4">{action}</div>}
     </div>
   );
 }
@@ -3343,22 +3483,31 @@ function InlineState({
   );
 }
 
+/**
+ * The full-screen card shown before the application can draw. It carries the
+ * top bar's own mark (not a letter tile), names no particular page, and keeps
+ * a server's technical message apart from the explanation (UI-29).
+ */
 function ReviewGate({
   action,
+  busy = false,
   description,
+  detail,
   title,
 }: {
   readonly action?: React.ReactNode;
+  readonly busy?: boolean;
   readonly description: string;
+  readonly detail?: string;
   readonly title: string;
 }) {
   return (
-    <main className="as-gate">
-      <section>
-        <span aria-hidden="true" className="as-gate__mark">A</span>
+    <main aria-busy={busy || undefined} className="as-gate">
+      <section role={busy ? "status" : undefined}>
+        <ArtifactMark className={busy ? "as-gate__brand animate-pulse motion-reduce:animate-none" : "as-gate__brand"} />
         <h1>{title}</h1>
-        <p>Artifact Server</p>
         <small>{description}</small>
+        {detail === undefined ? null : <small className="break-all font-mono">{detail}</small>}
         {action}
       </section>
     </main>

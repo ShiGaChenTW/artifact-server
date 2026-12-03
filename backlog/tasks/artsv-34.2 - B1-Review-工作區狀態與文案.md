@@ -1,10 +1,10 @@
 ---
 id: ARTSV-34.2
 title: B1 Review 工作區狀態與文案
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-03T01:17:24Z'
-updated_date: '2026-12-03T04:28:26Z'
+updated_date: '2026-12-03T06:43:25Z'
 labels: []
 dependencies: []
 parent_task_id: ARTSV-34
@@ -26,4 +26,6 @@ ordinal: 78000
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-03 Scott 決定 UI-40：審閱標記底色改對應 --as-action（review-preview.tsx），併入 #37。
+
+PR #37 merged（CI 全綠含 macOS）。journey 6 逾時根因：頂列 helper 在語言切換未穩定時選錯按鈕，已修。UI-38 屬 B2。
 <!-- SECTION:NOTES:END -->

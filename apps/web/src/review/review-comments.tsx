@@ -109,6 +109,15 @@ async function loadAllThreads(
     );
 }
 
+/**
+ * Only a comment written on a passage can lose its place: a whole-version
+ * comment (no anchor, or the page anchor) is never reported as missing.
+ */
+function anchoredToPassage(thread: CommentThread): boolean {
+  const parsed = reviewAnchorSchema.safeParse(thread.anchor);
+  return parsed.success && (parsed.data.originalText !== "" || parsed.data.htmlAnchor !== null);
+}
+
 function toAnnotation(thread: CommentThread): ReviewAnnotation {
   const parsed = reviewAnchorSchema.safeParse(thread.anchor);
   return {
@@ -602,7 +611,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   /** False while reading (UXR-023): no new thread can start; replies still can. */
   readonly composing?: boolean;
   readonly linkedThreadId?: string | null;
-  readonly onRequestAnnotate?: () => void;
+  readonly onRequestAnnotate?: (() => void) | undefined;
   readonly principalId: string;
   readonly onSendRequestHandled?: () => void;
   readonly sendRequested?: boolean;
@@ -626,7 +635,10 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   const unanchored = new Set(session.unanchoredIds);
   const [agents, setAgents] = useState<readonly AgentPresence[] | null>(null);
   const [agentError, setAgentError] = useState<Error | null>(null);
-  const [view, setView] = useState<CommentView>(linkedThreadId === null && !boardMode ? "open" : "all");
+  // Both layouts open on Open, the active review queue (artifact comments
+  // spec), and list the filters in one order (UI-23); a deep-linked thread
+  // opens on All so it is always in the list.
+  const [view, setView] = useState<CommentView>(linkedThreadId === null ? "open" : "all");
   const [sentThreads, setSentThreads] = useState<readonly CommentThread[]>([]);
   const [sentReplies, setSentReplies] = useState<ReadonlyMap<
     string,
@@ -639,16 +651,10 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   const [sentLoading, setSentLoading] = useState(false);
   const [resolvingAll, setResolvingAll] = useState(false);
   const [sentError, setSentError] = useState<Error | null>(null);
-  // Each layout opens on its own filter: switching between Reading and
-  // Annotate (UXR-023) starts the list where that layout starts it.
-  const shownBoardMode = useRef(boardMode);
+  // Switching between Reading and Annotate (UXR-023) keeps the chosen filter;
+  // Annotate has no Sent filter, so a Sent list falls back to Open.
   useEffect(() => {
-    if (shownBoardMode.current !== boardMode) {
-      shownBoardMode.current = boardMode;
-      setView(boardMode ? "all" : "open");
-      return;
-    }
-    if (boardMode && view === "sent") setView("all");
+    if (boardMode && view === "sent") setView("open");
   }, [boardMode, view]);
   const sendAllRef = useRef<HTMLDivElement>(null);
   const dispatchGeneration = useRef(0);
@@ -847,7 +853,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
         <p className="as-comments__error" role="alert">{displayError(sentError)}</p>
       )}
       <nav aria-label={text.filtersLabel} className="as-comments__filters">
-        {(boardMode ? ["all", "open", "awaiting", "resolved"] as const : ["open", "awaiting", "all", "resolved", "sent"] as const).map((candidate) => (
+        {(boardMode ? ["open", "awaiting", "all", "resolved"] as const : ["open", "awaiting", "all", "resolved", "sent"] as const).map((candidate) => (
           <button
             aria-pressed={view === candidate}
             className="as-button"
@@ -863,7 +869,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
       </nav>
       {canComment && !composing ? (
         <p className="as-comments__reading" data-reading-no-composer>
-          {reviewAppText.focus.readingNoComposer}{" "}
+          {onRequestAnnotate === undefined ? reviewAppText.focus.readingNoComposerPhone : reviewAppText.focus.readingNoComposer}{" "}
           {onRequestAnnotate === undefined ? null : (
             <button className="as-button as-button--ghost" onClick={onRequestAnnotate} type="button">
               {reviewAppText.focus.switchToAnnotate}
@@ -939,7 +945,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                         )}
                       </span>
                     </div>
-                    {view !== "sent" && unanchored.has(thread.id) ? (
+                    {view !== "sent" && unanchored.has(thread.id) && anchoredToPassage(thread) ? (
                       <small>{text.locationUnavailable}</small>
                     ) : null}
                     <div className="as-comment-card__actions">
@@ -953,7 +959,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                         </button>
                       ) : null}
                       {canComment && thread.state === "open" && (!boardMode || sendableThreads.some((candidate) => candidate.id === thread.id)) ? (
-                        <div className="as-comment-card__secondary">
+                        <div className="as-comment-card__secondary max-w-full shrink-0">
                           <SendToAgentControl
                             agents={agents}
                             buttonSize="xs"

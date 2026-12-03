@@ -4,6 +4,7 @@ title: test:coverage 下 FOV-003-B、LFD-004-F 偶發失敗
 status: To Do
 assignee: []
 created_date: '2026-12-03T03:22:14Z'
+updated_date: '2026-12-03T03:46:22Z'
 labels:
   - testing
 dependencies: []
@@ -22,3 +23,9 @@ ordinal: 87000
 - [ ] #1 找出兩者在 coverage 下失敗的原因
 - [ ] #2 修測試或程式，使 test:coverage 連續 5 次通過
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-03 也在 CI macOS portability（PR #37 rerun，job 143985913334）看到 FOV-003-B p95 預算失敗，不只 coverage。
+<!-- SECTION:NOTES:END -->

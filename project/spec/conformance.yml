@@ -5810,7 +5810,7 @@ requirements:
     owner: web-application
     source: {file: review-refinements-spec.md, anchor: contract}
     acceptance:
-      behavior: {id: UXR-001-B, description: "With one addressed open thread, one failed dispatch, and one artifact published after its last visit, the list shows three groups of 1 whose links open each item; three consecutive publishes by one actor show as one expandable row."}
+      behavior: {id: UXR-001-B, description: "With one addressed open thread, one failed dispatch, and one artifact published after its last visit, the list shows three groups of 1 whose links open each item; three consecutive publishes by one actor show as one expandable row opened by a drawn chevron; each dispatch row in the activity trail names the artifact its thread belongs to."}
       failure: {id: UXR-001-F, description: "With storage that throws, the new-versions group reads as unknown and the rest of the dashboard, readings included, still renders; groups with nothing in them are left out rather than shown as missing."}
     deployments: [local]
     status: verified
@@ -5820,7 +5820,7 @@ requirements:
         tests: [UXR-001-B, UXR-001-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-02T11:30:49.799Z"
+        recorded_at: "2026-12-03T03:13:14.223Z"
 
   - id: UXR-002
     kind: behavior
@@ -6183,7 +6183,7 @@ requirements:
     source: {file: review-refinements-spec.md, anchor: home}
     acceptance:
       behavior: {id: UXR-019-B, description: "Files opens the file list with no in-page project choice and no window, its head holding the search and sort; a 7-day window chosen on Home stays selected and in the URL across Home's tabs and a refresh; each tab is marked current under its area's heading; and the activity tab's artifact reading agrees with Files' All count."}
-      failure: {id: UXR-019-F, description: "With insights failing, Files still lists files, Home still lists what needs the reader, and the readings say Unavailable instead of zero; at 390 pixels the head and readings fit without sideways scrolling."}
+      failure: {id: UXR-019-F, description: "With insights failing, Files still lists files, Home still lists what needs the reader, and the readings say Unavailable instead of zero, with the retry in the right rail beside the activity column rather than across the page; at 390 pixels the head and readings fit without sideways scrolling."}
     deployments: [local]
     status: verified
     evidence:
@@ -6191,7 +6191,7 @@ requirements:
         tests: [UXR-019-B, UXR-019-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-02T11:30:49.799Z"
+        recorded_at: "2026-12-03T03:13:14.223Z"
     depends_on: [UXR-001, DSH-001, FOV-004]
   - id: UXR-022
     kind: behavior
@@ -6233,7 +6233,7 @@ requirements:
     owner: web-application
     source: {file: review-refinements-spec.md, anchor: home-files}
     acceptance:
-      behavior: {id: UXR-024-B, description: "Home lists exactly Activity, Overview, Storage and Files lists All with its count and Trash; Overview shows the project's five latest files newest first with name, version, kind, tags, comments, size and updated time and no project statistics table; switching the top-bar project or choosing All projects updates the list; View all opens Files for that project, a name opens Review, and the old Files, Trash, Activity, Overview and Storage URLs open their views with the right area marked."}
+      behavior: {id: UXR-024-B, description: "Home lists exactly Activity, Overview, Storage and Files lists All with its count and Trash; Overview shows the project's five latest files newest first with name, version, kind, tags as chips, comments, size and the absolute updated time (the full time on hover) and no project statistics table; switching the top-bar project or choosing All projects updates the list; View all opens Files for that project, a name opens Review, and the old Files, Trash, Activity, Overview and Storage URLs open their views with the right area marked."}
       failure: {id: UXR-024-F, description: "A project without files shows its empty state and no view-all link, a failed file read shows a retry that recovers instead of an empty list, an unknown project shows Project not found with no file list, and at 390 pixels in Traditional Chinese the list and tab rows fit without sideways scrolling; at 1440, 1024 and 390 pixels Storage's largest artifacts keep a long name inside the card with its size in view."}
     deployments: [local]
     status: verified
@@ -6242,7 +6242,7 @@ requirements:
         tests: [UXR-024-B, UXR-024-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-03T02:05:48.163Z"
+        recorded_at: "2026-12-03T03:13:14.223Z"
     depends_on: [UXR-019, UXR-022, FOV-004]
   - id: UXR-025
     kind: behavior

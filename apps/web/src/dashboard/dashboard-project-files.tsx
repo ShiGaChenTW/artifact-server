@@ -6,7 +6,8 @@ import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "@/c
 import {dashboardText} from "@/i18n/messages/dashboard";
 import {filesText} from "@/i18n/messages/files";
 import {folderText} from "@/i18n/messages/folders";
-import {formatBytes, formatRelativeTime, formatTimestamp} from "@/lib/presentation";
+import {intlLocale} from "@/i18n/locale";
+import {formatBytes, formatTimestamp} from "@/lib/presentation";
 import {homeTabHref, type HomeScope} from "../home/home-head.tsx";
 import {FileDescriptionLine} from "../review/file-description.tsx";
 import {visibleArtifactName} from "../review/review-folders.tsx";
@@ -15,6 +16,18 @@ import {artifactReviewHref} from "./dashboard-format.ts";
 import {Quiet, SectionCard} from "./dashboard-sections.tsx";
 
 const text = dashboardText.projectFiles;
+
+/**
+ * The complete moment behind a table time, for its hover title. Tables show
+ * the same absolute time Files shows; relative times stay in the activity
+ * summary (ARTSV-34 decision 3).
+ */
+function formatFullTimestamp(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? value
+    : new Intl.DateTimeFormat(intlLocale, {dateStyle: "full", timeStyle: "long"}).format(date);
+}
 
 /** How many of the latest files the Overview tab lists (ARTSV-17). */
 export const overviewFileCount = 5;
@@ -32,9 +45,8 @@ type Loaded =
  * page reads, so the figures agree with that page.
  */
 export function ProjectFilesSection({
-  now, projects, scope,
+  projects, scope,
 }: {
-  readonly now: number;
   readonly projects: readonly Project[];
   readonly scope: HomeScope;
 }) {
@@ -76,12 +88,12 @@ export function ProjectFilesSection({
         : null}
       {loaded.status === "ready" && loaded.items.length > 0 ? (
         <>
-          <Table className="as-page-table as-project-files">
+          <Table className="as-page-table as-files-table as-project-files">
             <caption className="as-visually-hidden">{text.caption}</caption>
             <TableHeader>
               <TableRow>
                 <TableHead scope="col">{filesText.columns.name}</TableHead>
-                {allProjects ? <TableHead scope="col">{text.project}</TableHead> : null}
+                {allProjects ? <TableHead className="as-files-col-project" scope="col">{text.project}</TableHead> : null}
                 <TableHead scope="col">{text.version}</TableHead>
                 <TableHead className="as-files-col-optional" scope="col">{filesText.columns.kind}</TableHead>
                 <TableHead className="as-files-col-optional" scope="col">{filesText.columns.tags}</TableHead>
@@ -99,14 +111,19 @@ export function ProjectFilesSection({
                     </a>
                     <FileDescriptionLine description={item.description} />
                   </TableCell>
-                  {allProjects ? <TableCell>{projectName(item.projectId, item.projectName)}</TableCell> : null}
+                  {allProjects ? <TableCell className="as-files-col-project">{projectName(item.projectId, item.projectName)}</TableCell> : null}
                   <TableCell><span className="as-files-version">v{item.currentVersionNumber}</span></TableCell>
                   <TableCell className="as-files-col-optional">{folderText.kinds[item.fileKind]}</TableCell>
-                  <TableCell className="as-files-col-optional max-w-[12rem] truncate">{item.tags.join(", ")}</TableCell>
+                  <TableCell className="as-files-col-optional max-w-[12rem] truncate">
+                    {item.tags.map((tag) => <span className="as-files-tag" key={tag}>{tag}</span>)}
+                  </TableCell>
                   <TableCell className="as-files-col-optional as-files-num">{item.commentCount}</TableCell>
                   <TableCell className="as-files-col-optional as-files-num">{formatBytes(item.size)}</TableCell>
-                  <TableCell className="as-files-num" title={formatTimestamp(item.updatedAt)}>
-                    {formatRelativeTime(item.updatedAt, now)}
+                  {/* On a phone the project column steps aside as on Files and the time may wrap. */}
+                  <TableCell className="as-files-num max-[760px]:whitespace-normal!">
+                    <time dateTime={item.updatedAt} title={formatFullTimestamp(item.updatedAt)}>
+                      {formatTimestamp(item.updatedAt)}
+                    </time>
                   </TableCell>
                 </TableRow>
               ))}

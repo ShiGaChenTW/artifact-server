@@ -5386,7 +5386,7 @@ requirements:
         tests: [ARV-001-B, ARV-001-F]
         result: pass
         run: project/evidence/local-foundation.json
-        recorded_at: "2026-12-03T02:27:49.953Z"
+        recorded_at: "2026-12-03T02:32:16.526Z"
 
   - id: ARV-002
     kind: behavior
@@ -5450,7 +5450,7 @@ requirements:
         tests: [ARV-005-B, ARV-005-F]
         result: pass
         run: project/evidence/local-foundation.json
-        recorded_at: "2026-12-03T02:27:49.953Z"
+        recorded_at: "2026-12-03T02:32:16.526Z"
 
   - id: ARV-006
     kind: behavior
@@ -5469,7 +5469,7 @@ requirements:
         tests: [ARV-006-B, ARV-006-F]
         result: pass
         run: project/evidence/local-foundation.json
-        recorded_at: "2026-12-03T02:27:49.953Z"
+        recorded_at: "2026-12-03T02:32:16.526Z"
 
   - id: ARV-007
     kind: behavior

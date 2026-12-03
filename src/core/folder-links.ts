@@ -64,6 +64,11 @@ export interface FolderLinkRecord {
    * (no watching, scheduled scans, or captures) until the folder is recovered.
    */
   readonly inTrash: boolean;
+  /**
+   * The linked folder is archived. An archived link is paused the same way
+   * until the folder is unarchived (archive-spec.md section 6.4).
+   */
+  readonly archived: boolean;
   readonly overLimitReason: OverLimitReason | null;
   readonly lastScanStartedAt: string | null;
   readonly lastScanCompletedAt: string | null;
@@ -161,8 +166,10 @@ export interface LinkedBindingSummary {
 }
 
 /** The state a reader sees for one link record. */
-export function folderLinkState(link: Pick<FolderLinkRecord, "inTrash" | "paused" | "status">): FolderLinkState {
-  return link.paused || link.inTrash ? "paused" : link.status;
+export function folderLinkState(
+  link: Pick<FolderLinkRecord, "inTrash" | "paused" | "status"> & {readonly archived?: boolean},
+): FolderLinkState {
+  return link.paused || link.inTrash || link.archived === true ? "paused" : link.status;
 }
 
 // Names that cannot be shown or addressed safely: control characters,

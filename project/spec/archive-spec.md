@@ -1,6 +1,6 @@
 # File and folder archive, and project status
 
-**Status:** Specified (ARTSV-18.1); no requirement below is implemented yet. ARV-001 through ARV-008 and PST-001 through PST-004 are `specified` in the ledger.
+**Status:** Core and SQLite implemented (ARTSV-18.2): ARV-003 is proved; ARV-001, ARV-002, ARV-004, ARV-005 and ARV-007 are `implementing`, each with its proof gap in the ledger. The HTTP, MCP, CLI and batch surfaces (ARV-006, ARTSV-18.3), project status and version views (PST-001 through PST-004, ARTSV-18.4) and the web application (ARV-008, ARTSV-18.5) are still `specified`. The section 13 ledger changes are applied.
 **Date:** December 2, 2026
 **Owner:** Artifact Server product engineering (fork-local; not proposed upstream)
 **Companion documents:** [File management](./file-management-spec.md) (folders, trash groups, batch, file overview), [Dashboard insights](./dashboard-insights-spec.md) (the per-project figures this page reuses), [Agent dispatch](./agent-dispatch-spec.md), [Optional Git handoff](./git-history-spec.md), [File descriptions](./file-descriptions-spec.md), [Conformance ledger](./conformance.yml), prototype `project/prototypes/artifact-server-ui-flow.fig` (screen 13, `/review/projects`)

@@ -6,6 +6,7 @@ import {
   ArtifactRepositoryFailure, CapabilityUnavailable, ContentBootstrapRejected, ContentSessionRequired,
   errorCodes, FolderLinkFailure, IdempotencyConflict, isArtifactServerFailure, SourceMoved,
   type ArtifactServerFailure,
+  ArchiveRefused,
 } from "../core/errors.js";
 import {
   builtInIgnorePatterns, type CaptureEntryResult, compileIgnoreRules, directoriesOverlap,
@@ -292,6 +293,14 @@ function makeLinkedFolderService(
         message: "The linked folder is in Trash. Recover the folder to resume the link.",
       });
     }
+    // An archived folder's link stays paused until the folder is unarchived (archive-spec.md section 6.4).
+    if (link.archived) {
+      return yield* new ArchiveRefused({
+        reason: "folder-archived",
+        archivedFolderId: link.folderId,
+        message: "The linked folder is archived. Unarchive the folder to resume the link.",
+      });
+    }
     return link;
   });
 
@@ -410,7 +419,7 @@ function makeLinkedFolderService(
         return yield* new FolderLinkFailure({reason: "not-found", message: "The folder link does not exist."});
       }
       // A scheduled scan queued before a pause or a trash never runs after it.
-      if (link.inTrash || (scheduled && link.paused)) return link;
+      if (link.inTrash || link.archived || (scheduled && link.paused)) return link;
       return yield* scanLink(link);
     });
     return yield* linkQueue.withPermits(1)(installationScans.withPermits(1)(scan)).pipe(
@@ -788,7 +797,9 @@ function makeLinkedFolderService(
     ));
     if (grant === null) return yield* sessionRequired;
     const link = yield* call(() => repository.findFolderLink(dependencies.installationId, grant.folderLinkId));
-    if (link === null || link.inTrash || link.projectId !== grant.projectId) return yield* sessionRequired;
+    if (link === null || link.inTrash || link.archived || link.projectId !== grant.projectId) {
+      return yield* sessionRequired;
+    }
     const entry = yield* requireUntrackedEntry(link, grant.entryId);
     const path = yield* verifyEntryPath(link, entry);
     const source = yield* call(() => dependencies.sources.openVerifiedSource(path));
@@ -807,7 +818,7 @@ function makeLinkedFolderService(
    */
   const indexerLinks = Effect.fn("LinkedFolderService.indexerLinks")(function*() {
     const links = yield* call(() => repository.listFolderLinks(dependencies.installationId, null));
-    return links.filter((link) => !link.inTrash);
+    return links.filter((link) => !link.inTrash && !link.archived);
   });
 
   /** After a process start, no link is trusted until its own scan passes (section 8). */

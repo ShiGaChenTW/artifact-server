@@ -1,3 +1,4 @@
+import type {ArchivedFilter} from "../core/archive.js";
 import {Context, DateTime, Effect, Layer, Option} from "effect";
 
 import {
@@ -29,6 +30,7 @@ export interface FileFilterInput {
   readonly updatedAfter: string | null;
   readonly updatedBefore: string | null;
   readonly search: string | null;
+  readonly archived?: ArchivedFilter | undefined;
 }
 
 export interface ListFilesInput extends FileFilterInput {
@@ -86,6 +88,7 @@ function fileCatalogOperations(
       updatedAfter,
       updatedBefore,
       search: normalizeArtifactSearchText(input.search ?? "") || null,
+      archived: input.archived ?? "exclude",
     };
     return resolved;
   });

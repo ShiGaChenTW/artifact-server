@@ -32,6 +32,7 @@ import {
   ApiClient, dispatchCreationSchema, dispatchEnvelopeSchema, issueApiKey, signInAdministrator,
 } from "../support/agent-dispatch.js";
 import {RecordingGitHistoryProvider} from "../support/git-history-provider.js";
+import {markArchived} from "../support/archive-marks.js";
 import {LinkedFolderClient, waitFor} from "../support/linked-folders.js";
 import {downgradeToSchemaTwelve} from "../support/schema-twelve.js";
 
@@ -113,7 +114,12 @@ describe("local folders and artifact placement", () => {
     await expectFailure(await request(foldersPath, "POST", {name: "Too deep", parentFolderId: parent.id}), 409, "FOLDER_LIMIT");
     expect((await request(`/api/v1/projects/${other}/archive`, "POST")).status).toBe(200);
     await expectFailure(await request(`/api/v1/projects/${other}/folders`, "POST", {name: "Archived"}), 409, "PROJECT_ARCHIVED");
+    // An archived folder refuses new children; it is hidden from the default listing.
+    const sealed = await createFolder("Sealed");
+    markArchived(installation, "folders", [sealed.id]);
+    await expectFailure(await request(foldersPath, "POST", {name: "Child", parentFolderId: sealed.id}), 409, "FOLDER_ARCHIVED");
     expect((await list("root")).folders).toEqual([root]);
+    expect((await list(sealed.id)).folders).toEqual([]);
   });
 
   test("FLD-002-B: folder rename and move preserve public bytes, comments, bindings and descendant identities", async () => {
@@ -159,6 +165,15 @@ describe("local folders and artifact placement", () => {
       expectFailure(await request(`${foldersPath}/${root.id}`, "PATCH", {parentFolderId, expectedRevision: 1}), 409, "FOLDER_CYCLE")));
     await expectFailure(await request(`${foldersPath}/${root.id}`, "PATCH", {parentFolderId: target.id, expectedRevision: 1}), 409, "NAME_CONFLICT");
     expect(dbSnapshot(["folders", "folder_actions"])).toEqual(before);
+
+    // An archived folder refuses rename and move, and refuses folders moved into it.
+    const sealed = await createFolder("Sealed");
+    markArchived(installation, "folders", [sealed.id]);
+    const sealedBefore = dbSnapshot(["folders", "folder_actions"]);
+    await expectFailure(await request(`${foldersPath}/${sealed.id}`, "PATCH", {name: "Renamed", expectedRevision: 1}), 409, "FOLDER_ARCHIVED");
+    await expectFailure(await request(`${foldersPath}/${sealed.id}`, "PATCH", {parentFolderId: target.id, expectedRevision: 1}), 409, "FOLDER_ARCHIVED");
+    await expectFailure(await request(`${foldersPath}/${child.id}`, "PATCH", {parentFolderId: sealed.id, expectedRevision: 1}), 409, "FOLDER_ARCHIVED");
+    expect(dbSnapshot(["folders", "folder_actions"])).toEqual(sealedBefore);
   });
 
   test("FLD-003-B: moving and renaming an artifact preserve versions, tokens, comments and delivery", async () => {
@@ -381,6 +396,22 @@ describe("local folders and artifact placement", () => {
     });
     await expectFailure(await locate(artifact.artifact.id, publisherKey), 404, "ARTIFACT_NOT_FOUND");
     await expectFailure(await locate("art_missing", installation.apiToken), 404, "ARTIFACT_NOT_FOUND");
+
+    // Archived artifacts and folders, and active folders holding archived artifacts, stay in their project.
+    const shelved = await publish();
+    markArchived(installation, "artifacts", [shelved.artifact.id]);
+    await refused(() => move(shelved), "ARTIFACT_ARCHIVED");
+    const sealed = await createFolder("Sealed");
+    markArchived(installation, "folders", [sealed.id]);
+    const moveFolder = (folderId: string) => request(`${foldersPath}/${folderId}/move-to-project`, "POST", {
+      toProjectId: destination, toParentFolderId: null, expectedRevision: 1,
+    });
+    await refused(() => moveFolder(sealed.id), "FOLDER_ARCHIVED");
+    const carrier = await createFolder("Carrier");
+    const carried = await publish();
+    expect((await request(`${routeFor(carried)}/move?projectId=${defaultProject}`, "POST", {toFolderId: carrier.id, expectedCurrentVersionId: carried.version.id})).status).toBe(200);
+    markArchived(installation, "artifacts", [carried.artifact.id]);
+    await refused(() => moveFolder(carrier.id), "ARTIFACT_ARCHIVED");
 
     const bulk = await createFolder("Bulk");
     const template = await publish();

@@ -18,6 +18,7 @@ import {
   type UploadExpired,
   type UploadIncomplete,
   type UploadNotFound,
+  type ArchiveRefused,
 } from "../core/errors.js";
 import type { Principal } from "../core/identity.js";
 import type {
@@ -89,6 +90,7 @@ type CommitNewFailure =
   | SourceReadinessFailure;
 
 type CommitVersionFailure =
+  | ArchiveRefused
   | ArtifactNotFound
   | IdempotencyConflict
   | ProjectArchived
@@ -137,6 +139,7 @@ export interface PublishArtifactDependencies {
 
 /** Expected failures produced by the publication application service. */
 export type PublishArtifactFailure =
+  | ArchiveRefused
   | InvalidArtifactName
   | InvalidArtifactTags
   | InvalidIdempotencyKey

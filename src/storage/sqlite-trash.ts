@@ -8,6 +8,7 @@ import {
 import {maximumFolderDepth} from "../core/folders.js";
 import type {ArtifactRecord} from "../core/model.js";
 import type {TrashRepository} from "../core/ports.js";
+import {nearestArchivedFolder} from "./sqlite-archive.js";
 import type {
   ArtifactPurge, ArtifactRecovery, FolderPurge, FolderRecovery, ListTrash,
   PurgeTrash, RecoverTrash, TrashedItem, TrashLocation, TrashPage, TrashWrite,
@@ -61,12 +62,14 @@ const artifactRecoverySchema = z.object({
   artifact: artifactRecordSchema,
   placement: placementSchema,
   previousAccessSetting: accessSchema,
+  archivedFolderId: z.string().optional(),
 });
 const folderRecoverySchema = z.object({
   folder: folderSchema,
   placement: placementSchema,
   recoveredArtifactCount: z.number().int().nonnegative(),
   previouslyPublicArtifactIds: z.array(z.string()),
+  archivedFolderId: z.string().optional(),
 });
 const artifactPurgeSchema = z.object({
   artifact: z.object({id: z.string(), projectId: z.string(), name: z.string(), purgedAt: z.string()}),
@@ -211,6 +214,14 @@ export class SqliteTrash implements TrashRepository {
         access_setting = 'account_required', folder_id = ?
       WHERE project_id = ? AND id = ?
     `).run(folderLive ? current.folderId : null, command.projectId, artifactId);
+    // Invariant A1: an artifact recovered into an archived folder joins its archive group.
+    const archivedFolder = folderLive ? nearestArchivedFolder(this.database, command.projectId, current.folderId) : null;
+    if (archivedFolder !== null) {
+      this.database.prepare(`
+        UPDATE artifacts SET archived_at = ?, archived_by = ?, archive_group_id = ?
+        WHERE project_id = ? AND id = ? AND archived_at IS NULL
+      `).run(command.createdAt, command.principalId, archivedFolder.archiveGroupId, command.projectId, artifactId);
+    }
     this.insertAction(command, artifactId, current.currentVersionId, "recover");
     const artifact = this.readArtifact(command.projectId, artifactId);
     if (artifact === null) throw new ArtifactNotFound({message: "The artifact does not exist."});
@@ -218,6 +229,7 @@ export class SqliteTrash implements TrashRepository {
       artifact,
       placement: current.folderId === null || folderLive ? "original" as const : "root" as const,
       previousAccessSetting: current.accessSetting,
+      archivedFolderId: archivedFolder?.id,
     };
     this.insertIdempotency(command, artifactId, current.currentVersionId, "recover", current.accessSetting, result);
     return {...result, replayed: false};
@@ -252,6 +264,17 @@ export class SqliteTrash implements TrashRepository {
       ORDER BY id
     `).all(command.projectId, group));
     for (const artifact of artifacts) this.insertAction(command, artifact.id, artifact.currentVersionId, "recover");
+    // Invariant A1: a group recovered into an archived folder joins its archive
+    // group; members archived on their own keep the mark they had.
+    const archivedFolder = parentLive ? nearestArchivedFolder(this.database, command.projectId, parent) : null;
+    if (archivedFolder !== null) {
+      for (const table of ["artifacts", "folders"] as const) {
+        this.database.prepare(`
+          UPDATE ${table} SET archived_at = ?, archived_by = ?, archive_group_id = ?
+          WHERE project_id = ? AND trash_group_id = ? AND purged_at IS NULL AND archived_at IS NULL
+        `).run(command.createdAt, command.principalId, archivedFolder.archiveGroupId, command.projectId, group);
+      }
+    }
     this.database.prepare(`
       UPDATE artifacts SET deleted_at = NULL, trash_group_id = NULL, access_setting = 'account_required'
       WHERE project_id = ? AND trash_group_id = ? AND purged_at IS NULL
@@ -278,6 +301,7 @@ export class SqliteTrash implements TrashRepository {
       previouslyPublicArtifactIds: artifacts
         .filter(({accessSetting}) => accessSetting === "public_link")
         .map(({id}) => id),
+      archivedFolderId: archivedFolder?.id,
     };
     this.insertFolderAction(command, folder.id, "recover", result);
     return result;

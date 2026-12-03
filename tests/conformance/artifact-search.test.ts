@@ -1,6 +1,7 @@
 import {afterEach, beforeEach, describe, expect, test} from "vitest";
 import {z} from "zod";
 
+import {markArchived} from "../support/archive-marks.js";
 import {
   apiHeaders,
   createTestInstallation,
@@ -73,6 +74,17 @@ describe("project-wide artifact search", () => {
       projectId: otherProjectId,
       tags: ["find me"],
     });
+
+    const archived = await publishNew(server, installation, {
+      accessSetting: "account_required",
+      content: "archived search result",
+      idempotencyKey: "artifact-search-archived",
+      name: "Archived Design Review",
+      projectId: "prj_default",
+      tags: ["find me"],
+    });
+    // Archived artifacts are excluded from search unless requested (archive-spec.md section 5).
+    markArchived(installation, "artifacts", [archived.body.artifact.id]);
 
     const byName = await search(server, installation, "  DESIGN   REVIEW ");
     expect(byName.artifacts.map(({artifact}) => artifact.id)).toEqual([

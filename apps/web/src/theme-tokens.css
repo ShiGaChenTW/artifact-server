@@ -41,3 +41,22 @@
   --sidebar-border: var(--color-rule);
   --sidebar-ring: var(--color-focus);
 }
+
+/*
+ * The type scale (ARTSV-34 decision 2): the Reader steps, and nothing between
+ * them. 12px is the floor for captions, kbd and counts; 13px is every control
+ * and table figure; 13.5px nav and tabs; 14px body; 14.5px a card's title;
+ * 15.5px a section heading; 20px a reading; 22px the page title; 24px a
+ * storage figure. The retired 11, 11.5 and 12.5px sizes fold into 12 and 13.
+ */
+:root {
+  --type-caption: 12px;
+  --type-control: 13px;
+  --type-label: 13.5px;
+  --type-body: 14px;
+  --type-card-title: 14.5px;
+  --type-section: 15.5px;
+  --type-reading: 20px;
+  --type-title: 22px;
+  --type-figure: 24px;
+}

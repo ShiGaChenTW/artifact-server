@@ -5,6 +5,8 @@ import type {
 } from "../core/ports.js";
 import {type ArtifactDescriptionService, artifactDescriptionLayer} from "../application/artifact-descriptions.js";
 import {type TrashService, trashLayer} from "../application/trash.js";
+import {type ArchiveService, archiveLayer} from "../application/archive.js";
+import type {ArchiveRepository} from "../core/archive.js";
 import {type FileCatalogService, fileCatalogLayer} from "../application/file-catalog.js";
 import {type BatchService, batchLayer} from "../application/batch.js";
 import {createHash, randomUUID, timingSafeEqual} from "node:crypto";
@@ -95,6 +97,7 @@ import {
 import {
   AgentDispatchNotFound,
   AgentNotFound,
+  ArchiveRefused,
   ArtifactNotFound,
   ArtifactMutationConflict,
   ArtifactRepositoryFailure,
@@ -177,6 +180,8 @@ export interface ApplicationAdapters {
   readonly fileCatalog?: FileCatalogRepository;
   /** Present only where file descriptions are stored (DSC-001); absent, writes answer description-unavailable. */
   readonly descriptions?: ArtifactDescriptionRepository;
+  /** Present only where files and folders can be archived (ARV-001); absent, archive answers capability-unavailable. */
+  readonly archive?: ArchiveRepository;
   readonly externalApiBearerVerifier: BearerCredentialVerifier | null;
   readonly externalMcpBearerVerifier: BearerCredentialVerifier | null;
   readonly externalMcpOAuthVerifier: ExternalMcpBearerVerifier | null;
@@ -271,6 +276,7 @@ export function createApplicationLayer(
   | ArtifactDescriptionService
   | FolderService
   | TrashService
+  | ArchiveService
   | FileCatalogService
   | BatchService
   | AuthorizationService
@@ -1221,6 +1227,9 @@ export function createApplicationLayer(
   const trashServiceLayer = trashLayer(adapters.trash, adapters.clock).pipe(
     Layer.provideMerge(Layer.mergeAll(authorizationLayer, projectLayer)),
   );
+  const archiveServiceLayer = archiveLayer(adapters.archive, adapters.clock, adapters.ids).pipe(
+    Layer.provideMerge(Layer.mergeAll(authorizationLayer, projectLayer)),
+  );
   const linkedFolders = adapters.linkedFolders;
   const linkedFolderLayer = linked === undefined || linkedFolders === undefined
     ? disabledLinkedFolderLayer
@@ -1247,6 +1256,7 @@ export function createApplicationLayer(
     authenticationLayer,
     foldersLayer,
     trashServiceLayer,
+    archiveServiceLayer,
     linkedFolderLayer,
     fileCatalogServiceLayer,
     descriptionServiceLayer,
@@ -1371,6 +1381,7 @@ function credentialsEqual(actualToken: string, expectedToken: string): boolean {
 }
 
 function classifyLinkedCommitFailure(cause: unknown) {
+  if (cause instanceof ArchiveRefused) return cause;
   if (
     cause instanceof IdempotencyConflict || cause instanceof ProjectArchived
   ) return cause;
@@ -1378,6 +1389,7 @@ function classifyLinkedCommitFailure(cause: unknown) {
 }
 
 function classifyCapturedCommitFailure(cause: unknown) {
+  if (cause instanceof ArchiveRefused) return cause;
   if (
     cause instanceof ArtifactNotFound ||
     cause instanceof IdempotencyConflict ||
@@ -1390,6 +1402,7 @@ function classifyCapturedCommitFailure(cause: unknown) {
 }
 
 function classifyRelinkFailure(cause: unknown) {
+  if (cause instanceof ArchiveRefused) return cause;
   if (
     cause instanceof ArtifactNotFound || cause instanceof IdempotencyConflict
   ) return cause;
@@ -1424,6 +1437,7 @@ function classifyCommitNewFailure(cause: unknown) {
 }
 
 function classifyCommitVersionFailure(cause: unknown) {
+  if (cause instanceof ArchiveRefused) return cause;
   if (
     cause instanceof ArtifactNotFound ||
     cause instanceof IdempotencyConflict ||
@@ -1520,6 +1534,7 @@ function classifyDispatchFailure(
   cause: unknown,
 ): AgentDispatchRepositoryFailure {
   if (
+    cause instanceof ArchiveRefused ||
     cause instanceof AgentDispatchNotFound ||
     cause instanceof AgentNotFound ||
     cause instanceof DispatchStateConflict ||

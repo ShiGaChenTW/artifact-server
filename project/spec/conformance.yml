@@ -6342,7 +6342,7 @@ requirements:
         tests: [UXR-031-B, UXR-031-F]
         result: pass
         run: project/evidence/local-foundation.json
-        recorded_at: "2026-12-03T00:00:00.000Z"
+        recorded_at: "2026-12-03T03:43:47.961Z"
     depends_on: [AUTH-003, UXR-029]
   - id: DSC-001
     kind: behavior

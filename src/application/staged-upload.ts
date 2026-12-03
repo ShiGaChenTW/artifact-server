@@ -1,6 +1,7 @@
 import { Context, DateTime, Effect, Layer } from "effect";
 
 import {
+  type ArchiveRefused,
   type ArtifactRepositoryFailure,
   type AuthorizationDenied,
   StagingStorageFailure,
@@ -54,6 +55,8 @@ export interface CreateStagedUploadCommand {
   readonly principal: Principal;
   readonly projectId?: string | null;
   readonly routingMode?: RoutingMode;
+  /** The artifact a new version is meant for; an archived one refuses the upload here, not at commit. */
+  readonly artifactId?: string | null;
 }
 
 /** Input for streaming one file into a staged upload slot. */
@@ -92,7 +95,7 @@ export interface CommitStagedUploadCommand {
 export interface StagedUploadRepositoryPort {
   createStagedUpload(
     command: CreateStagedUpload,
-  ): Effect.Effect<StagedUpload, ArtifactRepositoryFailure | ProjectArchived>;
+  ): Effect.Effect<StagedUpload, ArchiveRefused | ArtifactRepositoryFailure | ProjectArchived>;
   findStagedUpload(
     projectId: string,
     uploadId: string,
@@ -240,7 +243,7 @@ function makeStagedUploadService(
         routingMode: command.routingMode ?? "static",
       });
       const created = yield* dependencies.clock.now;
-      return yield* dependencies.uploads.createStagedUpload({
+      const upload: CreateStagedUpload = {
         createdAt: DateTime.formatIso(created),
         expiresAt: DateTime.formatIso(
           DateTime.addDuration(created, uploadLifetimeMilliseconds),
@@ -253,7 +256,11 @@ function makeStagedUploadService(
         manifest,
         principalId: command.principal.id,
         projectId: project.id,
-      });
+      };
+      const target = command.artifactId ?? null;
+      return yield* dependencies.uploads.createStagedUpload(
+        target === null ? upload : {...upload, targetArtifactId: target},
+      );
     },
   );
 

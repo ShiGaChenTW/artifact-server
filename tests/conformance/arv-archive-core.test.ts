@@ -3,6 +3,9 @@ import {cp, mkdir, realpath, writeFile} from "node:fs/promises";
 import path from "node:path";
 import {DatabaseSync, type SQLOutputValue} from "node:sqlite";
 
+import {
+  CLIENT_CAPABILITIES_META_KEY, CLIENT_INFO_META_KEY, PROTOCOL_VERSION_META_KEY,
+} from "@modelcontextprotocol/server";
 import {Effect, ManagedRuntime} from "effect";
 import {afterEach, beforeEach, describe, expect, test} from "vitest";
 import {z} from "zod";
@@ -24,11 +27,14 @@ import {SqliteArtifactInsightsStore} from "../../src/storage/sqlite-artifact-ins
 import {SqliteArtifactRepository} from "../../src/storage/sqlite-artifact-repository.js";
 import {SqliteIdentityRepository} from "../../src/storage/sqlite-identity-repository.js";
 import {requiredSqliteSchemaVersion} from "../../src/storage/sqlite-schema.js";
-import {ApiClient} from "../support/agent-dispatch.js";
+import {browserLoginKinds, privateTeamBrowserAccess} from "../../src/core/browser-access.js";
+import {OidcIdentityProvider} from "../../src/identity/oidc-identity-provider.js";
+import {ApiClient, issueApiKey, signInAdministrator} from "../support/agent-dispatch.js";
+import {startStubOidcProvider} from "../support/stub-oidc-provider.js";
 import {LinkedFolderClient, waitFor} from "../support/linked-folders.js";
-import {publishNew, publishVersion, type PublishResponse} from "../support/publishing.js";
+import {parsePublishResponse, publishNew, publishVersion, type PublishResponse} from "../support/publishing.js";
 import {
-  apiHeaders, createTestInstallation, fetchVersion, removeTestInstallation,
+  apiHeaders, createTestInstallation, fetchVersion, removeTestInstallation, reserveLoopbackPort,
   startTestServer, type RunningTestServer, type TestInstallation,
 } from "../support/runtime-harness.js";
 import {downgradeToSchemaSeventeen} from "../support/schema-seventeen.js";
@@ -65,6 +71,8 @@ const versionsResult = z.object({versions: z.array(z.object({version: z.object({
 const projectResult = z.object({project: z.object({id: z.string()})});
 const dispatchResult = z.object({dispatch: z.object({id: z.string(), state: z.string()}).loose()}).loose();
 const threadResult = z.object({thread: z.object({id: z.string()})});
+const toolEnvelope = z.object({result: z.object({isError: z.boolean().optional(), structuredContent: z.json()})});
+const batchResult = z.object({results: z.array(z.object({status: z.string(), error: z.object({code: z.string()}).loose().optional()}).loose())});
 const archiveRows = z.array(z.object({
   id: z.string(),
   archived_at: z.string().nullable(),
@@ -176,6 +184,31 @@ describe("file and folder archive in the core and SQLite", () => {
     expect(actions.filter(({action}) => action === "archive" || action === "unarchive")).toHaveLength(2);
     expect(await versions(artifact)).toEqual(versionsBefore);
     expect(await artifactJson(artifact)).toEqual(detailBefore);
+
+    // The same archive over HTTP, read back by MCP artifact_get with identical IDs and listed by the archived option.
+    const overHttp = await request(`${routeFor(artifact)}/archive`, "POST", {expectedCurrentVersionId: artifact.version.id});
+    expect(overHttp.status).toBe(200);
+    const httpMark = markSchema.parse(artifactResult.parse(await overHttp.json()).artifact.archive);
+    expect(await tool("artifact_get", {artifactId: artifact.artifact.id})).toMatchObject({structuredContent: {
+      artifact: {id: artifact.artifact.id, currentVersionId: artifact.version.id, archive: httpMark},
+      current: {version: {id: artifact.version.id}},
+    }});
+    expect(pageIds(artifactPage.parse(await (await request("/api/v1/artifacts?archived=only")).json()))).toEqual(hidden);
+    expect(pageIds(artifactPage.parse(await (await request("/api/v1/artifacts?search=report&archived=only")).json()))).toEqual(hidden);
+    expect(pageIds(artifactPage.parse(await (await request("/api/v1/artifacts?archived=include")).json())))
+      .toEqual([artifact.artifact.id, visible.artifact.id].toSorted());
+    expect(filePage.parse(await (await request("/api/v1/files?archived=only")).json()).items.map(({id}) => id)).toEqual(hidden);
+    expect(facetsResult.parse(await (await request("/api/v1/files/facets?archived=include")).json()).facets.total).toBe(2);
+    expect(pageIds(folderPage.parse(await (await request(`${foldersPath}/${folder.id}?archived=only`)).json()))).toEqual(hidden);
+    expect(pageIds(folderPage.parse(await (await request(`${foldersPath}/${folder.id}`)).json()))).toEqual([]);
+    expect(z.object({artifacts: z.array(z.object({id: z.string()}).loose())}).parse(
+      (await tool("artifact_list", {archived: "only"})).structuredContent,
+    ).artifacts.map(({id}) => id)).toEqual(hidden);
+    const backOverHttp = await request(`${routeFor(artifact)}/unarchive`, "POST", {expectedCurrentVersionId: artifact.version.id});
+    expect(backOverHttp.status).toBe(200);
+    await expect(backOverHttp.json()).resolves.toMatchObject({changed: true});
+    expect(await artifactJson(artifact)).toEqual(detailBefore);
+    expect(await versions(artifact)).toEqual(versionsBefore);
   });
 
   test("ARV-001-F: stale, conflicting, hidden and archived-project archive requests write nothing, a repeat is unchanged, and reads never expose the mark", async () => {
@@ -258,8 +291,16 @@ describe("file and folder archive in the core and SQLite", () => {
     const current = next.body.version.id;
     await place({...artifact, version: next.body.version}, shelf.id);
     const thread = await addComment({...artifact, version: next.body.version});
+    const settled = await addComment({...artifact, version: next.body.version});
+    expect((await request(`${routeFor(artifact)}/comments/${settled}`, "PATCH", {state: "resolved"})).status).toBe(200);
+    const linked = await linkFile("locked-source.html");
     expect((await archiveArtifact(artifact, {expectedCurrentVersionId: current})).changed).toBe(true);
-    const tables = ["artifacts", "versions", "actions", "comment_threads", "comment_replies", "folders", "folder_actions", "idempotency_records"];
+    expect((await archiveArtifact(linked)).changed).toBe(true);
+    const tables = [
+      "artifacts", "versions", "actions", "comment_threads", "comment_replies", "folders", "folder_actions",
+      "idempotency_records",
+    ];
+    const uploadsBefore = snapshot(["staged_uploads"]);
     const before = snapshot(tables);
     const route = routeFor(artifact);
     const guard = {expectedCurrentVersionId: current};
@@ -271,6 +312,12 @@ describe("file and folder archive in the core and SQLite", () => {
       [`${route}/tags`, "PATCH", {...guard, tags: ["late"]}],
       [`${route}/access`, "PATCH", {...guard, accessSetting: "public_link"}],
       [`${route}/description`, "PUT", {...guard, idempotencyKey: randomUUID(), short: "Late"}],
+      [`${route}/description/confirm`, "POST", {...guard, idempotencyKey: randomUUID()}],
+      ["/api/v1/uploads", "POST", {artifactId: artifact.artifact.id, entryPath: "index.html", files: [declaredFile()], projectId: defaultProject}],
+      [`${route}/comments/${thread}`, "PATCH", {body: "Edited body"}],
+      [`${route}/comments/${settled}`, "PATCH", {state: "open"}],
+      [`${routeFor(linked)}/capture`, "POST", {expectedCurrentVersionId: linked.version.id}],
+      [`${routeFor(linked)}/source`, "PUT", {path: path.join(source.dataDirectory, "locked-source.html"), expectedSha256: "a".repeat(64)}],
       [`${route}/versions/${current}/comments`, "POST", {body: "Late comment"}],
       [`${route}/comments/${thread}/replies`, "POST", {body: "Late reply"}],
       [`${route}/comments/${thread}`, "PATCH", {state: "resolved"}],
@@ -281,6 +328,12 @@ describe("file and folder archive in the core and SQLite", () => {
       // eslint-disable-next-line no-await-in-loop
       await expectArchived(await request(target, method, body), "ARTIFACT_ARCHIVED", target);
     }
+    expect(await tool("artifact_create_upload", {
+      artifactId: artifact.artifact.id, entryPath: "index.html", files: [declaredFile()], projectId: defaultProject,
+    })).toMatchObject({isError: true, structuredContent: {error: {code: "ARTIFACT_ARCHIVED", archivedAt: expect.any(String)}}});
+    // Naming the artifact refuses the upload before anything is staged.
+    expect(snapshot(["staged_uploads"])).toEqual(uploadsBefore);
+    // A client that does not name it up front is still refused at commit.
     await expect(publishVersion(running(), installation, {
       artifactId: artifact.artifact.id, content: "<p>third</p>", expectedCurrentVersionId: current,
       idempotencyKey: randomUUID(), projectId: defaultProject,
@@ -291,6 +344,20 @@ describe("file and folder archive in the core and SQLite", () => {
       agentId: agent.id, idempotencyKey: randomUUID(), projectId: defaultProject, threadIds: [thread],
     }), "ARTIFACT_ARCHIVED", "dispatch send");
     expect(snapshot(tables)).toEqual(before);
+
+    // In a batch the archived item fails with its code and the other item still moves.
+    const companion = await publish("Companion report");
+    const batch = await request("/api/v1/batch", "POST", {
+      operation: "move", idempotencyKey: randomUUID(), params: {toFolderId: shelf.id},
+      items: [
+        {kind: "artifact", projectId: defaultProject, artifactId: artifact.artifact.id, expectedCurrentVersionId: current},
+        {kind: "artifact", projectId: defaultProject, artifactId: companion.artifact.id, expectedCurrentVersionId: companion.version.id},
+      ],
+    });
+    expect(batch.status).toBe(200);
+    expect(batchResult.parse(await batch.json()).results.map(({status, error}) => [status, error?.code ?? null])).toEqual([
+      ["refused", "ARTIFACT_ARCHIVED"], ["ok", null],
+    ]);
 
     const vault = await createFolder("Vault");
     const loose = await publish("Loose report");
@@ -406,10 +473,22 @@ describe("file and folder archive in the core and SQLite", () => {
     const link = await client.linkOk(directory, {key: randomUUID(), name: "Linked"});
     const linkedFolder = await folderRecord(link.folderId);
     await archiveFolder(linkedFolder);
-    expect(await client.get(link.id)).toMatchObject({state: "paused", paused: false});
+    expect(await client.get(link.id)).toMatchObject({state: "paused", paused: false, archived: true});
     expect((await client.inventory(link.id)).map(({relativePath}) => relativePath)).toEqual(["a.md"]);
     await unarchiveFolder(linkedFolder);
-    expect(await waitFor(() => client.get(link.id), (current) => current.state === "active")).toMatchObject({state: "active"});
+    expect(await waitFor(() => client.get(link.id), (current) => current.state === "active")).toMatchObject({state: "active", archived: false});
+
+    // A link the owner paused before archive stays paused after unarchive.
+    const ownerPaused = path.join(await realpath(source.dataDirectory), "owner-paused-link");
+    await mkdir(ownerPaused);
+    await writeFile(path.join(ownerPaused, "b.md"), "# b\n");
+    const pausedLink = await client.linkOk(ownerPaused, {key: randomUUID(), name: "Owner paused"});
+    expect(await client.update(pausedLink.id, {expectedRevision: pausedLink.revision, paused: true})).toMatchObject({paused: true});
+    const pausedFolder = await folderRecord(pausedLink.folderId);
+    expect((await request(`${foldersPath}/${pausedFolder.id}/archive`, "POST", {expectedRevision: pausedFolder.revision})).status).toBe(200);
+    expect(await client.get(pausedLink.id)).toMatchObject({state: "paused", paused: true, archived: true});
+    expect((await request(`${foldersPath}/${pausedFolder.id}/unarchive`, "POST", {expectedRevision: pausedFolder.revision})).status).toBe(200);
+    expect(await client.get(pausedLink.id)).toMatchObject({state: "paused", paused: true, archived: false});
   }, 30_000);
 
   test("ARV-004-F: held dispatches, cross-project moves and archived linked folders refuse with nothing changed, and an agent reply on an archived held thread fails cleanly", async () => {
@@ -514,7 +593,59 @@ describe("file and folder archive in the core and SQLite", () => {
     }))));
     expect(listed).toMatchObject({_tag: known._tag});
     expect(snapshot(["artifacts", "folders", "actions", "folder_actions"])).toEqual(before);
-  });
+
+    // Over HTTP a read-only key is refused, and an anonymous caller on a private-team server is asked to sign in.
+    const readKey = await issueApiKey(running(), await signInAdministrator(running(), installation), ["artifact:read"], "archive reader");
+    const asReader = (route: string, body: Json) => fetch(`${running().baseUrl}${route}`, {
+      method: "POST",
+      body: JSON.stringify(body),
+      headers: {Authorization: `Bearer ${readKey}`, "Content-Type": "application/json", "Idempotency-Key": randomUUID()},
+    });
+    expect((await asReader(`${routeFor(artifact)}/archive`, {expectedCurrentVersionId: artifact.version.id})).status).toBe(403);
+    expect((await asReader(`${foldersPath}/${folder.id}/archive`, {expectedRevision: folder.revision})).status).toBe(403);
+    expect(snapshot(["artifacts", "folders", "actions", "folder_actions"])).toEqual(before);
+    // A private-team server starts on its own data directory; the bootstrap identity cannot change on this one.
+    const team = await createTestInstallation();
+    const provider = await startStubOidcProvider({clientId: "archive-anonymous-test"});
+    let teamServer: RunningTestServer | null = null;
+    try {
+      const port = await reserveLoopbackPort();
+      const applicationOrigin = `http://127.0.0.1:${port}`;
+      teamServer = await startTestServer(team, {
+        port,
+        applicationOrigin,
+        browserAccess: privateTeamBrowserAccess(browserLoginKinds.oidc),
+        interactiveIdentityProvider: new OidcIdentityProvider({
+          clientId: provider.clientId, clientSecret: null, issuer: provider.issuer,
+          redirectUri: `${applicationOrigin}/auth/callback`, scopes: "openid email profile",
+        }),
+      });
+      const teamArtifact = (await publishNew(teamServer, team, {
+        accessSetting: "account_required", content, name: "Team report", idempotencyKey: randomUUID(), projectId: defaultProject,
+      })).body;
+      const teamRows = () => {
+        const database = new DatabaseSync(path.join(team.dataDirectory, "artifact-server.db"));
+        try {
+          return database.prepare("SELECT * FROM artifacts ORDER BY rowid").all();
+        } finally {
+          database.close();
+        }
+      };
+      const rowsBefore = teamRows();
+      const anonymous = await fetch(`${teamServer.baseUrl}${routeFor(teamArtifact)}/archive`, {
+        method: "POST",
+        body: JSON.stringify({expectedCurrentVersionId: teamArtifact.version.id, idempotencyKey: randomUUID()}),
+        headers: {"Content-Type": "application/json"},
+      });
+      expect(anonymous.status).toBe(401);
+      expect(teamRows()).toEqual(rowsBefore);
+    } finally {
+      await provider.stop();
+      if (teamServer !== null) await teamServer.stop();
+      await removeTestInstallation(team);
+    }
+    expect(snapshot(["artifacts", "folders", "actions", "folder_actions"])).toEqual(before);
+  }, 30_000);
 
   test("ARV-007-B: migration leaves every item active, and a stopped backup restores archive marks and groups", async () => {
     const folder = await createFolder("Reports");
@@ -626,7 +757,7 @@ describe("file and folder archive in the core and SQLite", () => {
     server = null;
   }
 
-  /** The archive operations have no HTTP route yet (ARTSV-18.3), so tests call the shared service on the same database. */
+  /** Service-layer principals (members, keys, delegates, other installations) run through the shared service on the same database. */
   function services(): ApplicationRuntime {
     if (runtime !== null) return runtime;
     const databasePath = path.join(installation.dataDirectory, "artifact-server.db");
@@ -779,6 +910,42 @@ describe("file and folder archive in the core and SQLite", () => {
     return fetch(`${running().baseUrl}${route}`, init);
   }
 
+  async function tool(name: string, args: Json) {
+    const protocol = "2026-07-28";
+    const response = await fetch(`${running().baseUrl}/mcp`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${installation.apiToken}`,
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+        "MCP-Protocol-Version": protocol,
+        "Mcp-Method": "tools/call",
+        "Mcp-Name": name,
+      },
+      body: JSON.stringify({
+        id: randomUUID(), jsonrpc: "2.0", method: "tools/call",
+        params: {
+          name, arguments: args,
+          _meta: {
+            [CLIENT_CAPABILITIES_META_KEY]: {},
+            [CLIENT_INFO_META_KEY]: {name: "archive-core-tests", version: "1"},
+            [PROTOCOL_VERSION_META_KEY]: protocol,
+          },
+        },
+      }),
+    });
+    expect(response.status).toBe(200);
+    return toolEnvelope.parse(await response.json()).result;
+  }
+
+  async function linkFile(name: string): Promise<PublishResponse> {
+    const sourcePath = path.join(source.dataDirectory, name);
+    await writeFile(sourcePath, content);
+    const response = await request("/api/v1/artifacts/link", "POST", {path: sourcePath, projectId: defaultProject});
+    expect(response.status).toBe(201);
+    return parsePublishResponse(await response.json());
+  }
+
   async function createFolder(name: string, parentFolderId: string | null = null): Promise<Folder> {
     const response = await request(foldersPath, "POST", {name, parentFolderId});
     expect(response.status).toBe(201);
@@ -875,6 +1042,10 @@ interface ArchiveOptions {
   readonly idempotencyKey?: string;
   readonly principal?: Principal;
   readonly projectId?: string;
+}
+
+function declaredFile() {
+  return {mediaType: "text/html", path: "index.html", sha256: "a".repeat(64), size: 10};
 }
 
 function pageIds(page: {readonly artifacts: readonly {readonly artifact: {readonly id: string}}[]}): string[] {

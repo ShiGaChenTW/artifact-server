@@ -24,9 +24,11 @@ import {
   type StagingStorageFailure,
   type ArchiveRefused,
 } from "../core/errors.js";
+import { refuseArchivedArtifact } from "../core/archive.js";
 import type { Principal } from "../core/identity.js";
 import {
   accessSettings,
+  type ArtifactRecord,
   type ArtifactVersion,
   type PublishedVersion,
   type SourceBindingRecord,
@@ -175,6 +177,11 @@ export type LinkedPublicationRepository = Pick<
     artifactId: string,
     versionId: string,
   ) => Effect.Effect<ArtifactVersion | null, ArtifactRepositoryFailure>;
+  /** The artifact record with its archive mark, read before an explicit capture or relink. */
+  readonly findArtifact: (
+    projectId: string,
+    artifactId: string,
+  ) => Effect.Effect<ArtifactRecord | null, ArtifactRepositoryFailure>;
 };
 
 /** Locations and roots fixed by the local deployment's configuration. */
@@ -737,6 +744,15 @@ function makeLinkedArtifactService(
     }
   });
 
+  /**
+   * Capture and relink are writes even when the source is unchanged, so an
+   * archived artifact refuses them before any source work (archive-spec.md section 4.3).
+   */
+  const refuseArchivedTarget = Effect.fnUntraced(function*(projectId: string, artifactId: string) {
+    const artifact = yield* dependencies.publication.findArtifact(projectId, artifactId);
+    if (artifact !== null) yield* refuseArchivedArtifact(artifact);
+  });
+
   const captureArtifact = Effect.fn("LinkedArtifactService.captureArtifact")(
     function*(command: CaptureArtifactCommand) {
       yield* authorization.requireVersionPublication(command.principal);
@@ -745,6 +761,7 @@ function makeLinkedArtifactService(
         command.projectId,
       );
       const binding = yield* requireBinding(project.id, command.artifactId);
+      yield* refuseArchivedTarget(project.id, command.artifactId);
       const observation = yield* runEngine(() =>
         dependencies.engine.refreshFreshness(binding.path, binding.fingerprint)
       );
@@ -786,6 +803,7 @@ function makeLinkedArtifactService(
         command.projectId,
       );
       const binding = yield* requireBinding(project.id, command.artifactId);
+      yield* refuseArchivedTarget(project.id, command.artifactId);
       const current = yield* dependencies.publication.findCurrentVersion(
         project.id,
         command.artifactId,
@@ -860,6 +878,7 @@ function makeLinkedArtifactService(
         command.projectId,
       );
       yield* requireBinding(project.id, command.artifactId);
+      yield* refuseArchivedTarget(project.id, command.artifactId);
       const idempotencyKey = yield* parseIdempotencyKey(command.idempotencyKey);
       const canonical = yield* runLadder(command.path);
       const capture = yield* runEngine(() =>

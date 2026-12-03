@@ -7,6 +7,8 @@ import {
   setDescriptionSchema, withDescription, withNestedDescriptions,
 } from "./description-protocol.js";
 import {TrashService} from "../application/trash.js";
+import {ArchiveService} from "../application/archive.js";
+import {archivedFilters} from "../core/archive.js";
 import {FileCatalogService} from "../application/file-catalog.js";
 import {BatchService} from "../application/batch.js";
 import {
@@ -207,10 +209,20 @@ const declaredFileSchema = z.object({
   size: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
 }).strict();
 const createUploadSchema = z.object({
+  artifactId: z.string().min(1).max(200).optional(),
   entryPath: z.string().min(1).max(1_024),
   files: z.array(declaredFileSchema).min(1).max(maximumDeclaredFiles),
   projectId: projectIdSchema.optional(),
   routingMode: z.enum(["static", "spa"]).default("static"),
+}).strict();
+const artifactArchiveSchema = z.object({
+  projectId: projectIdSchema.optional(),
+  expectedCurrentVersionId: z.string().min(1).max(200),
+  idempotencyKey: z.string().min(16).max(200).optional(),
+}).strict();
+const folderArchiveSchema = z.object({
+  expectedRevision: folderRevisionSchema,
+  idempotencyKey: z.string().min(16).max(200).optional(),
 }).strict();
 const commitUploadSchema = z.object({
   target: z.discriminatedUnion("kind", [
@@ -393,6 +405,7 @@ const pageQuerySchema = z.object({
   search: z.string().max(200).optional(),
 });
 const artifactPageQuerySchema = pageQuerySchema.extend({
+  archived: z.enum(archivedFilters).default("exclude"),
   comments: z.enum(["all", "with", "without"]).default("all"),
   sort: z.enum(["comments", "newest"]).default("newest"),
   tags: z.array(z.string().max(200)).max(20).default([]),
@@ -532,6 +545,8 @@ export interface HttpAppDependencies {
   readonly descriptions?: boolean;
   /** Advertises recoverable trash, recover, and purge (ADR 0030). */
   readonly trash?: boolean;
+  /** Advertises file and folder archive (archive-spec.md section 9); absent, the routes answer 501. */
+  readonly archive?: boolean;
   readonly mcpOAuthResource?: McpOAuthResourceConfiguration;
   readonly readiness?: ReadinessProbe;
   readonly runtimeLifecycle?: RuntimeLifecycle;
@@ -605,6 +620,7 @@ export function createHttpApp(
     folders: dependencies.folders === true,
     descriptions: dependencies.descriptions === true,
     trash: dependencies.trash === true,
+    archive: dependencies.archive === true,
     mode: dependencies.trustedApplicationOrigin === null ? "local" : "remote",
     oauthResource: dependencies.mcpOAuthResource?.resource ?? null,
   });
@@ -1076,6 +1092,7 @@ export function createHttpApp(
         folders: dependencies.folders === true,
         crossProjectMove: dependencies.folders === true,
         trash: dependencies.trash === true,
+        archive: dependencies.archive === true,
         fileOverview: dependencies.folders === true,
         batch: dependencies.folders === true,
       },
@@ -1687,6 +1704,7 @@ export function createHttpApp(
     });
     const {page, descriptions} = await runHttpApplicationEffect(context, dependencies, Effect.gen(function*() {
       const contents = yield* FolderService.use((service) => service.list({
+        archived: query.archived,
         comments: query.comments,
         cursor: decodeFolderCursor(query.cursor ?? null),
         folderId: folderLocationSchema.parse(context.req.param("folderId")),
@@ -1796,6 +1814,40 @@ export function createHttpApp(
     ));
     return context.json(purge);
   });
+
+  const archiveUnavailable = (context: Context<HttpEnvironment>, next: Next) =>
+    dependencies.archive === true ? next() : context.json({
+      error: {code: errorCodes.capabilityUnavailable, message: "Archive and unarchive are unavailable on this deployment."},
+    }, 501);
+  const archiveArtifactRoute = (operation: "archive" | "unarchive") => async (context: Context<HttpEnvironment>) => {
+    const body = artifactArchiveSchema.parse(await context.req.json());
+    const command = {
+      principal: context.get("principal"),
+      projectId: body.projectId ?? requestedProjectId(context),
+      idempotencyKey: body.idempotencyKey ?? requiredIdempotencyKey(context.req.header("idempotency-key")),
+      artifactId: z.string().min(1).max(200).parse(context.req.param("artifactId")),
+      expectedCurrentVersionId: body.expectedCurrentVersionId,
+    };
+    return context.json(await runHttpApplicationEffect(context, dependencies, ArchiveService.use((service) =>
+      operation === "archive" ? service.archiveArtifact(command) : service.unarchiveArtifact(command))));
+  };
+  const archiveFolderRoute = (operation: "archive" | "unarchive") => async (context: Context<HttpEnvironment>) => {
+    const body = folderArchiveSchema.parse(await context.req.json());
+    const command = {
+      principal: context.get("principal"),
+      projectId: projectIdSchema.parse(context.req.param("projectId")),
+      idempotencyKey: body.idempotencyKey ?? requiredIdempotencyKey(context.req.header("idempotency-key")),
+      folderId: folderIdSchema.parse(context.req.param("folderId")),
+      expectedRevision: body.expectedRevision,
+    };
+    return context.json(await runHttpApplicationEffect(context, dependencies, ArchiveService.use((service) =>
+      operation === "archive" ? service.archiveFolder(command) : service.unarchiveFolder(command))));
+  };
+
+  app.post("/api/v1/artifacts/:artifactId/archive", archiveUnavailable, boundedJsonBody, archiveArtifactRoute("archive"));
+  app.post("/api/v1/artifacts/:artifactId/unarchive", archiveUnavailable, boundedJsonBody, archiveArtifactRoute("unarchive"));
+  app.post(`${folderRoute}/archive`, archiveUnavailable, boundedJsonBody, archiveFolderRoute("archive"));
+  app.post(`${folderRoute}/unarchive`, archiveUnavailable, boundedJsonBody, archiveFolderRoute("unarchive"));
 
   const fileOverviewUnavailable = (context: Context<HttpEnvironment>, next: Next) =>
     dependencies.folders === true ? next() : context.json({
@@ -1911,6 +1963,7 @@ export function createHttpApp(
       Effect.gen(function*() {
         const artifacts = yield* ArtifactManagementService.use((management) =>
           management.listArtifacts({
+            archived: query.archived,
             comments: query.comments,
             cursor: decodePageCursor(query.cursor),
             limit: query.limit,
@@ -2489,6 +2542,7 @@ export function createHttpApp(
       dependencies,
       StagedUploadService.use((stagedUploads) =>
         stagedUploads.createUpload({
+          artifactId: body.artifactId ?? null,
           entryPath: body.entryPath,
           files: body.files,
           principal: context.get("principal"),

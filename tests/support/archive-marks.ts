@@ -4,9 +4,9 @@ import {DatabaseSync} from "node:sqlite";
 import type {TestInstallation} from "./runtime-harness.js";
 
 /**
- * Seed archive marks the way a schema-18 archive writes them. The archive
- * routes arrive with ARTSV-18.3, so HTTP-only conformance tests mark items
- * directly; the service-level behavior is proved in arv-archive-core.test.ts.
+ * Seed archive marks the way a schema-18 archive writes them, for tests of
+ * other features that only need an archived fixture; the archive operations
+ * themselves are proved in arv-archive-core and arv-archive-surfaces tests.
  */
 export function markArchived(
   installation: TestInstallation,

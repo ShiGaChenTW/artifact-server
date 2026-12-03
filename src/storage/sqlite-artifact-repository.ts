@@ -2445,6 +2445,9 @@ export class SqliteArtifactRepository implements
     return Promise.resolve().then(() =>
       this.#transaction(() => {
         this.#assertProjectActive(command.projectId);
+        if (command.targetArtifactId !== undefined) {
+          refuseArchivedArtifactRow(this.#database, command.projectId, command.targetArtifactId);
+        }
         this.#database
           .prepare(
             `INSERT INTO staged_uploads (

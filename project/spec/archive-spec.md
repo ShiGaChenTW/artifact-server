@@ -1,6 +1,6 @@
 # File and folder archive, and project status
 
-**Status:** Core, SQLite and surfaces implemented (ARTSV-18.2, ARTSV-18.3): ARV-001, ARV-003 and ARV-005 are proved; ARV-006 is `behavior_verified` (the web application part waits for ARTSV-18.5); ARV-002, ARV-004 and ARV-007 are `implementing`, each with its proof gap in the ledger. Project status and version views (PST-001 through PST-004, ARTSV-18.4) and the web application (ARV-008, ARTSV-18.5) are still `specified`. The section 13 ledger changes are applied.
+**Status:** Core, SQLite and surfaces implemented (ARTSV-18.2, ARTSV-18.3); version views and project summaries implemented on SQLite (ARTSV-18.4). ARV-001, ARV-002, ARV-003, ARV-005, ARV-007, PST-002 and PST-003 are proved; ARV-006 is `behavior_verified` (the web application part waits for ARTSV-18.5); ARV-004 and PST-001 are `implementing`, each with its proof gap in the ledger (PST-001 waits for the Review page to call the view API). PST-004 and the web application (ARV-008, ARTSV-18.5) are still `specified`. The section 13 ledger changes are applied.
 **Date:** December 2, 2026
 **Owner:** Artifact Server product engineering (fork-local; not proposed upstream)
 **Companion documents:** [File management](./file-management-spec.md) (folders, trash groups, batch, file overview), [Dashboard insights](./dashboard-insights-spec.md) (the per-project figures this page reuses), [Agent dispatch](./agent-dispatch-spec.md), [Optional Git handoff](./git-history-spec.md), [File descriptions](./file-descriptions-spec.md), [Conformance ledger](./conformance.yml), prototype `project/prototypes/artifact-server-ui-flow.fig` (screen 13, `/review/projects`)
@@ -261,7 +261,7 @@ Each row and its source:
 | 未解決留言串 (list: 留言) | `openThreads` | **New definition:** open threads on *active* artifacts only, the figure behind 需處理. It differs from insights `overview.projects[].openThreads`, which also counts archived artifacts' threads; the row also reports `archivedOpenThreads` so the two reconcile. |
 | 已儲存 | `logicalBytes` | Existing: same row (DSH-006). Declared bytes of retained versions, trashed, purged and archived included. |
 | 進行中派工, 失敗派工 | `inProgressDispatches`, `failedDispatches` | Existing: same row (DSH-006). |
-| Git 歷史 | `gitHistory.state` | Existing: `GET /api/v1/projects/:projectId/git-history` (ADM-002). `unavailable` where no Git provider is configured. |
+| Git 歷史 | `gitHistory.state` | Existing: `GET /api/v1/projects/:projectId/git-history` (ADM-002), derived by the same rule. Where no Git provider is configured that read answers `disabled`, so the summary does too. |
 | 已歸檔檔案 | `archivedArtifacts` | **New:** live (not trashed) archived artifacts. |
 | — | `awaitingReviewArtifacts` | **New** (section 8.1). |
 | 專案 | `projectId`, `name`, `archivedAt`, `createdAt` | Existing: `GET /api/v1/projects`. |

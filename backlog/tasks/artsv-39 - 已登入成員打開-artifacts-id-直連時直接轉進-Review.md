@@ -1,10 +1,10 @@
 ---
 id: ARTSV-39
 title: 已登入成員打開 /artifacts/<id> 直連時直接轉進 Review
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-03T06:23:52Z'
-updated_date: '2026-12-03T15:27:55Z'
+updated_date: '2026-12-03T16:11:13Z'
 labels:
   - web
 dependencies: []
@@ -20,6 +20,12 @@ ordinal: 88000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 已登入且有權限的成員打開直連直接進 Review
-- [ ] #2 沒有權限或未登入仍看到無權限頁，API 請求行為不變
+- [x] #1 已登入且有權限的成員打開直連直接進 Review
+- [x] #2 沒有權限或未登入仍看到無權限頁，API 請求行為不變
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+PR #48 merged (MERGED 44c0c86, 2026-12-04). UXR-036 (spec §21): session-cookie-only 302 to Review; otherwise UXR-033 page unchanged. 'Session without read access' cannot occur today (no per-project permissions); proved via expired/forged session, unknown and trashed artifacts.
+<!-- SECTION:NOTES:END -->

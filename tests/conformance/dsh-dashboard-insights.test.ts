@@ -105,6 +105,7 @@ const activitySchema = z.object({
       principalId: z.string(),
     }).nullable(),
     artifactId: z.string().nullable(),
+    artifactName: z.string().nullable(),
     id: z.string(),
     kind: z.string(),
     occurredAt: z.string(),
@@ -504,6 +505,68 @@ describe("dashboard insights", () => {
       {length: 4},
       () => ({code: "INVALID_INPUT", status: 422}),
     ));
+  });
+
+  /** The activity row of the fixture's one dispatch, read across every page. */
+  async function readDispatchSent(): Promise<ActivityEvent> {
+    const events = await readAllActivity(`?projectId=${alphaId}&window=all`, 100);
+    const sent = events.filter((event) => event.kind === "dispatch.sent");
+    expect(sent).toHaveLength(1);
+    const [only] = sent;
+    if (only === undefined) throw new Error("The dispatch row is missing.");
+    return only;
+  }
+
+  test("DSH-009-B: a dispatch row names the artifact its bundled thread belongs to, by its current name", async () => {
+    expect.hasAssertions();
+    expect(await readDispatchSent()).toMatchObject({
+      artifactId: alphaShared.artifact.id,
+      artifactName: "Alpha copy",
+      projectId: alphaId,
+      versionNumber: null,
+    });
+
+    const renamed = await step(() => client.fetch(
+      `/api/v1/artifacts/${alphaShared.artifact.id}/name?projectId=${alphaId}`,
+      {
+        body: JSON.stringify({expectedCurrentVersionId: alphaShared.version.id, name: "Alpha copy, renamed"}),
+        idempotencyKey: "dashboard-insights-alpha-shared-rename",
+        method: "PATCH",
+      },
+    ));
+    await requireStatus(renamed, 200, "Renaming the dispatched artifact");
+    expect(await readDispatchSent()).toMatchObject({
+      artifactId: alphaShared.artifact.id,
+      artifactName: "Alpha copy, renamed",
+    });
+  });
+
+  test("DSH-009-F: a dispatch row whose artifact is in the trash names no artifact until it is recovered", async () => {
+    expect.hasAssertions();
+    const trashed = await step(() => client.fetch(
+      `/api/v1/artifacts/${alphaShared.artifact.id}?projectId=${alphaId}`,
+      {
+        body: JSON.stringify({expectedCurrentVersionId: alphaShared.version.id}),
+        idempotencyKey: "dashboard-insights-alpha-shared-trash",
+        method: "DELETE",
+      },
+    ));
+    await requireStatus(trashed, 200, "Trashing the dispatched artifact");
+    expect(await readDispatchSent()).toMatchObject({artifactId: null, artifactName: null});
+
+    // Beta's activity never borrows Alpha's dispatch or its artifact.
+    const betaEvents = await readAllActivity(`?projectId=${betaId}&window=all`, 100);
+    expect(betaEvents.some((event) => event.kind.startsWith("dispatch."))).toBe(false);
+
+    const recovered = await step(() => client.fetch(
+      `/api/v1/artifacts/${alphaShared.artifact.id}/recover?projectId=${alphaId}`,
+      {body: JSON.stringify({}), idempotencyKey: "dashboard-insights-alpha-shared-recover", method: "POST"},
+    ));
+    await requireStatus(recovered, 200, "Recovering the dispatched artifact");
+    expect(await readDispatchSent()).toMatchObject({
+      artifactId: alphaShared.artifact.id,
+      artifactName: "Alpha copy",
+    });
   });
 
   test("DSH-005-B: an administrator session and a key that may read artifacts can both read the dashboard", async () => {

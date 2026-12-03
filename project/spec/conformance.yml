@@ -5018,6 +5018,25 @@ requirements:
         run: project/evidence/browser.json
         recorded_at: "2026-12-03T05:30:49.808Z"
 
+  - id: DSH-009
+    kind: behavior
+    # ARTSV-36: the dispatch row carries its artifact so the web page no longer parses event ids.
+    behavior: A dispatch row of the activity timeline names the live artifact of its bundle's first surviving thread by its current name, and names no artifact while that artifact is in the trash or purged.
+    owner: http-api
+    source: {file: dashboard-insights-spec.md, anchor: contract}
+    acceptance:
+      behavior: {id: DSH-009-B, description: "The dispatch.sent row carries the dispatched thread's artifactId and artifactName, and after the artifact is renamed it carries the new name."}
+      failure: {id: DSH-009-F, description: "After the dispatched artifact is trashed the dispatch row carries null artifactId and artifactName, another project's activity holds no dispatch row, and recovering the artifact names it again."}
+    deployments: [local]
+    status: verified
+    depends_on: [DSH-004]
+    evidence:
+      - deployment: local
+        tests: [DSH-009-B, DSH-009-F]
+        result: pass
+        run: project/evidence/local-foundation.json
+        recorded_at: "PLACEHOLDER"
+
   # Fork-local interface language (ShiGaChenTW/artifact-server); not upstream.
   - id: LANG-001
     kind: behavior

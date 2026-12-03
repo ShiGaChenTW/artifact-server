@@ -144,6 +144,26 @@ const actionKinds = `CASE action.action
   WHEN 'comment_delete' THEN 'comment.deleted'
 END`;
 
+/**
+ * The artifact a dispatch row names: the owner of the first bundled thread, in
+ * bundle order, that still exists on a live artifact of the dispatch's
+ * project. A thread deleted after delivery is skipped, and an artifact in the
+ * trash or purged is never named, so the row falls back to no artifact rather
+ * than reveal or link to one the reader can no longer open.
+ */
+const dispatchArtifactId = `(
+  SELECT thread.artifact_id
+  FROM json_each(dispatch.thread_ids_json) bundled
+  INNER JOIN comment_threads thread ON thread.id = bundled.value
+    AND thread.installation_id = dispatch.installation_id
+    AND thread.project_id = dispatch.project_id
+  INNER JOIN artifacts owner ON owner.id = thread.artifact_id
+    AND owner.project_id = dispatch.project_id
+    AND owner.deleted_at IS NULL
+  ORDER BY bundled.key
+  LIMIT 1
+)`;
+
 /** One dispatch transition column projected as an activity row. */
 const dispatchTransition = (
   suffix: string,
@@ -164,10 +184,11 @@ const dispatchTransition = (
       'dispatch.${suffix}' AS kind,
       dispatch.${column} AS occurredAt,
       dispatch.project_id AS projectId,
-      NULL AS artifactId, NULL AS artifactName, NULL AS versionNumber,
+      artifact.id AS artifactId, artifact.name AS artifactName, NULL AS versionNumber,
       ${actorSql}
     FROM agent_dispatches dispatch
     INNER JOIN projects project ON project.id = dispatch.project_id
+    LEFT JOIN artifacts artifact ON artifact.id = ${dispatchArtifactId}
     WHERE ${scope} AND dispatch.installation_id = project.installation_id
       AND dispatch.${column} IS NOT NULL`;
 };

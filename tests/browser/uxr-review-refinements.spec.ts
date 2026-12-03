@@ -157,7 +157,7 @@ test.describe("Review interface refinements", () => {
     await group.click();
     await expect(group.locator("..").getByRole("link")).toHaveCount(3);
     await expect(chevron).toHaveCSS("rotate", "90deg");
-    // Each dispatch row names the artifact its thread belongs to (UI-33).
+    // Each dispatch row names the artifact its thread belongs to, carried by the event (UI-33, ARTSV-36).
     const trail = page.getByRole("list", {name: "Activity trail"});
     const failedRow = trail.locator(".as-activity__row").filter({hasText: /Dispatch on Feedback artifact failed/u});
     await expect(failedRow).toHaveCount(1);

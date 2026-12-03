@@ -145,6 +145,66 @@ isolated run described above, and it passed on the M5 Max. If continuous
 traffic during scans becomes a real workload, run the reconciliation off the
 main event loop entirely, not only the page writes.
 
+### Absolute budgets beside the parallel suite (ARTSV-38)
+
+FOV-003-B failed intermittently with `folderTrash` over its 2 s budget: once
+in a local `pnpm test:coverage` run and once on the 3-vCPU `macos-15` runner
+in `pnpm test` (job 143985913334). The same file passed when run alone. Folder
+trash rewrites 10,000 rows in one SQLite transaction, and its p95 over five
+samples is the slowest sample. Coverage instrumentation alone does not explain
+the failures. On the Apple M5 Max (Node.js 24.15.0, December 3, 2026), 20
+iterations measured 365 / 388 ms p50 / p95 without coverage and 406 / 447 ms
+with `NODE_V8_COVERAGE`, about 15% slower. A 5× slowdown needs CPU and disk
+contention. The smoke file previously ran beside every other test file: on
+the macOS runner it took 129 s, while other test files spawned CLI
+processes and synced SQLite.
+
+The budgets are unchanged. Vitest now runs
+`tests/smoke/file-management-performance.test.ts` as its own
+`isolated-timing` project, with `sequence.groupOrder: 1`, after the rest of
+the suite. The test is still timed in `pnpm test`, `pnpm test:coverage`, and
+`pnpm smoke`, but no longer while the parallel suite is running. Alone, the
+file takes about 45 s on the M5 Max. Five consecutive local
+`pnpm test:coverage` runs passed in 76.9–84.6 s, close to the 84–86 s
+recorded before the change. On a 3-vCPU runner the file is on the critical
+path, so expect the macOS job to take longer.
+
+## CLI and MCP stdio startup (ARTSV-35)
+
+`tests/cli/mcp-onboarding.test.ts` "stdio reuses one service and preserves
+modern discovery" took 18.7–30.1 s on the `macos-15` runner. It reached the
+30 s limit in run 47003568901. The same test took about 6 s locally. Two
+causes multiplied each other:
+
+1. Every `artifactserver` command loaded the complete server program,
+   including the local runtime, lifecycle, Git history, and storage modules,
+   before commander chose a subcommand. Through `tsx` on the M5 Max this took
+   0.65–0.70 s of wall time. Loading only the MCP onboarding module took
+   0.25–0.30 s.
+2. With MCP SDK 2.0 a modern-era stdio `connect()` runs `server/discover` in a
+   disposable sibling process with the same command
+   (`negotiateStdioViaSibling` in `@modelcontextprotocol/client`), then starts
+   the real session process. Each modern connection therefore starts the CLI
+   twice. The test starts seven CLI processes: two modern connections
+   (four processes), one legacy connection, `doctor`, and the managed
+   `start` service.
+
+`main.ts` now loads only `mcp-onboarding-commands` for `mcp`, `connect`,
+`disconnect`, and `doctor`. Every other command, including the managed
+`start`, still loads the complete program from `cli-program.ts`. Help text and
+command order are unchanged. Measured on the M5 Max with the same test and
+phase marks:
+
+| Run | Before | After |
+| --- | ---: | ---: |
+| Test alone (two runs before, three after) | 5.3–5.6 s | 2.8–3.0 s |
+| Inside the full parallel `vitest run` (one run each) | 9.7 s | 5.0 s |
+| Second modern connection: `connect()` plus first `listTools` | 1.48–1.49 s | 0.65–0.67 s |
+
+Real stdio clients start the same bridge for every session, so they get the
+same reduction in startup time. macOS runner timings are recorded with
+ARTSV-35.
+
 ## Measured baseline
 
 Machine: Apple M5 Max, Node.js 24.15.0, local APFS storage.

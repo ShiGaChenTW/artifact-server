@@ -4,6 +4,7 @@ import {
   type ViewerHandle,
 } from "@plannotator/ui/components/html-viewer";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import {withReaderBridge} from "./reader-bridge.ts";
 import {withComparisonScroll} from "./comparison-scroll.ts";
@@ -262,7 +263,10 @@ export function ReviewFrame(): React.ReactNode {
       }
       window.cancelAnimationFrame(focusFrame.current);
       if (message.threadId !== null && previousFocus.current === message.threadId) {
-        setSelectedThreadId(null);
+        // Commit the cleared selection before the next frame re-selects the
+        // thread; batched together the two updates cancel out and the viewer
+        // never scrolls back to the mark (UXR-004-B).
+        flushSync(() => setSelectedThreadId(null));
         focusFrame.current = window.requestAnimationFrame(() => setSelectedThreadId(message.threadId));
       } else {
         setSelectedThreadId(message.threadId);

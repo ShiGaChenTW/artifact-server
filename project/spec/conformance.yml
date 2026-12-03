@@ -5484,7 +5484,7 @@ requirements:
         tests: [ARV-006-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-03T08:29:00.690Z"
+        recorded_at: "2026-12-03T08:36:22.796Z"
 
   - id: ARV-007
     kind: behavior
@@ -5521,7 +5521,7 @@ requirements:
         tests: [ARV-008-B, ARV-008-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-03T08:29:00.690Z"
+        recorded_at: "2026-12-03T08:36:22.796Z"
 
   - id: PST-001
     kind: behavior
@@ -6427,7 +6427,7 @@ requirements:
         tests: [UXR-034-B, UXR-034-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-03T08:29:00.690Z"
+        recorded_at: "2026-12-03T08:36:22.796Z"
   - id: DSC-001
     kind: behavior
     behavior: An artifact carries an optional short description (1-30 characters, one line) and long description (1-200 characters), set, changed and cleared over HTTP, MCP and CLI under the current-version guard, returned by every artifact read with its author and anchor version, matched by file search on the short text, and never changing a version, content token, comment or link.

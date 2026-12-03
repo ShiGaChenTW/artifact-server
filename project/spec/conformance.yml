@@ -368,7 +368,7 @@ requirements:
         tests: [ART-009-B, ART-009-F]
         result: pass
         run: project/evidence/local-foundation.json
-        recorded_at: "2026-12-03T00:11:31.440Z"
+        recorded_at: "2026-12-03T01:22:06.580Z"
       - deployment: local
         tests: [ART-009-B, ART-009-F]
         result: pass
@@ -4889,7 +4889,7 @@ requirements:
         tests: [DSH-001-B, DSH-001-F]
         result: pass
         run: project/evidence/local-foundation.json
-        recorded_at: "2026-12-03T00:11:31.440Z"
+        recorded_at: "2026-12-03T01:22:06.580Z"
 
   - id: DSH-002
     kind: behavior
@@ -5049,7 +5049,7 @@ requirements:
         tests: [FLD-001-B, FLD-001-F]
         result: pass
         run: project/evidence/local-foundation.json
-        recorded_at: "2026-12-03T00:11:31.440Z"
+        recorded_at: "2026-12-03T01:22:06.580Z"
 
   - id: FLD-002
     kind: behavior
@@ -5067,7 +5067,7 @@ requirements:
         tests: [FLD-002-B, FLD-002-F]
         result: pass
         run: project/evidence/local-foundation.json
-        recorded_at: "2026-12-03T00:11:31.440Z"
+        recorded_at: "2026-12-03T01:22:06.580Z"
 
   - id: FLD-003
     kind: behavior
@@ -5103,7 +5103,7 @@ requirements:
         tests: [FLD-004-B, FLD-004-F]
         result: pass
         run: project/evidence/local-foundation.json
-        recorded_at: "2026-12-03T00:11:31.440Z"
+        recorded_at: "2026-12-03T01:22:06.580Z"
 
   - id: FLD-005
     kind: behavior
@@ -5213,7 +5213,7 @@ requirements:
         tests: [TRS-002-B, TRS-002-F]
         result: pass
         run: project/evidence/local-foundation.json
-        recorded_at: "2026-12-03T00:11:31.440Z"
+        recorded_at: "2026-12-03T01:22:06.580Z"
 
   - id: TRS-003
     kind: security
@@ -5285,7 +5285,7 @@ requirements:
         tests: [FOV-001-B, FOV-001-F]
         result: pass
         run: project/evidence/local-foundation.json
-        recorded_at: "2026-12-03T00:11:31.440Z"
+        recorded_at: "2026-12-03T01:22:06.580Z"
 
   - id: FOV-002
     kind: constraint
@@ -5414,7 +5414,7 @@ requirements:
         tests: [ARV-003-B, ARV-003-F]
         result: pass
         run: project/evidence/local-foundation.json
-        recorded_at: "2026-12-03T00:11:31.440Z"
+        recorded_at: "2026-12-03T01:22:06.580Z"
 
   - id: ARV-004
     kind: behavior

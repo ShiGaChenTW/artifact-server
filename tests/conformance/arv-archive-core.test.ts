@@ -215,8 +215,14 @@ describe("file and folder archive in the core and SQLite", () => {
     const body = await raw.text();
     expect(body).toBe(content);
     expect([...raw.headers.keys()].join(" ")).not.toMatch(/archiv/iu);
-    const shared = await fetch(artifact.links.artifact, {redirect: "follow"});
+    // The stable link answers on the application origin; its target is read through
+    // the loopback Host header, since *.localhost does not resolve on every platform.
+    const shared = await fetch(artifact.links.artifact, {redirect: "manual"});
+    expect(shared.headers.get("location")).toBe(artifact.links.version);
+    expect([...shared.headers.keys()].join(" ")).not.toMatch(/archiv/iu);
     expect(await shared.text()).not.toMatch(/archiv/iu);
+    const sharedTarget = await fetchVersion(running(), artifact.links.version);
+    expect(await sharedTarget.text()).toBe(content);
   });
 
   test("ARV-002-B: an archived artifact still turns its public link off, goes to trash and back, unarchives, and follows its active folder's rename and move", async () => {

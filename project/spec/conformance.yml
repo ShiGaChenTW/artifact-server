@@ -2592,7 +2592,7 @@ requirements:
         tests: [ADM-002-B, ADM-002-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-03T01:35:35.126Z"
+        recorded_at: "2026-12-03T03:12:47.748Z"
 
   - id: ADM-003
     kind: security
@@ -2611,7 +2611,7 @@ requirements:
         tests: [ADM-003-B, ADM-003-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-03T01:35:35.126Z"
+        recorded_at: "2026-12-03T03:12:47.748Z"
 
   - id: ADM-004
     kind: security
@@ -2630,7 +2630,7 @@ requirements:
         tests: [ADM-004-B, ADM-004-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-03T01:35:35.126Z"
+        recorded_at: "2026-12-03T03:12:47.748Z"
 
   - id: ADM-005
     kind: security
@@ -2649,7 +2649,7 @@ requirements:
         tests: [ADM-005-B, ADM-005-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-03T01:35:35.126Z"
+        recorded_at: "2026-12-03T03:12:47.748Z"
 
   - id: ADM-006
     kind: behavior
@@ -2668,7 +2668,7 @@ requirements:
         tests: [ADM-006-B, ADM-006-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-03T01:35:35.126Z"
+        recorded_at: "2026-12-03T03:12:47.748Z"
 
   - id: ADM-007
     kind: behavior
@@ -2687,7 +2687,7 @@ requirements:
         tests: [ADM-007-B, ADM-007-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-03T01:35:35.126Z"
+        recorded_at: "2026-12-03T03:12:47.748Z"
 
   - id: DSP-001
     kind: behavior
@@ -6165,7 +6165,7 @@ requirements:
         tests: [UXR-022-B, UXR-022-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-03T01:35:35.126Z"
+        recorded_at: "2026-12-03T03:12:47.748Z"
     depends_on: [UXR-019, ADM-002]
   - id: UXR-023
     kind: behavior
@@ -6309,7 +6309,7 @@ requirements:
     owner: web-application
     source: {file: review-refinements-spec.md, anchor: screen-states}
     acceptance:
-      behavior: {id: UXR-031-B, description: "With the API key list failing, API keys shows one error card with Try again and no empty state, and Try again after the failure clears shows the keys as a table; revoking asks in a centered dialog whose Cancel keeps the key active and whose confirmation marks it Revoked; archiving a project asks nothing and its Undo notice unarchives it."}
+      behavior: {id: UXR-031-B, description: "With the API key list failing, API keys shows one error card with Try again and no empty state, and Try again after the failure clears shows the keys as a table; rotating and revoking each ask in a centered dialog whose Cancel leaves the key active and unrotated, while confirming rotation shows the new secret and marks the old key Revoked and confirming revocation marks the key Revoked; archiving a project asks nothing and its Undo notice unarchives it."}
       failure: {id: UXR-031-F, description: "With members and public links failing to load, each screen shows only its error card, never an empty table or No public links; a refused member admission keeps the dialog open with the entered name and shows the error; Make N private is absent until a public link is selected."}
     deployments: [local]
     status: verified
@@ -6318,7 +6318,7 @@ requirements:
         tests: [UXR-031-B, UXR-031-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-03T01:35:35.126Z"
+        recorded_at: "2026-12-03T03:12:47.748Z"
     depends_on: [UXR-029, ADM-002, ADM-003, ADM-004, ADM-005, ADM-006]
   - id: DSC-001
     kind: behavior

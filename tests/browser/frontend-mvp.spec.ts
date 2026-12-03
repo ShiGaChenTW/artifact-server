@@ -1432,6 +1432,7 @@ test.describe("Artifact Server frontend MVP", () => {
       const keyRow = keysTable.getByRole("row").filter({hasText: "Browser workflow key"});
       await expect(keyRow.getByText("comment:write", {exact: true})).toBeVisible();
       await keyRow.getByRole("button", {name: "Rotate"}).click();
+      await fixture.page.getByRole("dialog").getByRole("button", {name: "Rotate", exact: true}).click();
       await expect(fixture.page.locator("code").filter({hasText: "as_key_"})).toBeVisible();
       await fixture.page.getByRole("button", {name: "I stored it"}).click();
       await expect(keyRow.filter({hasText: "Revoked"})).toHaveCount(1);

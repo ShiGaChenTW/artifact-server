@@ -61,6 +61,7 @@ export function ApiKeysScreen() {
   const [issued, setIssued] = useState<IssuedApiKey | null>(null);
   const [issueOpen, setIssueOpen] = useState(false);
   const [revoking, setRevoking] = useState<ManagedApiKey | null>(null);
+  const [rotating, setRotating] = useState<ManagedApiKey | null>(null);
   const [loadError, setLoadError] = useState<Error | null>(null);
   const [actionError, setActionError] = useState<Error | null>(null);
   const [issueError, setIssueError] = useState<Error | null>(null);
@@ -133,9 +134,12 @@ export function ApiKeysScreen() {
     setPending(true);
     setActionError(null);
     try {
-      setIssued(await api.rotateApiKey(keyId));
+      const replacement = await api.rotateApiKey(keyId);
+      setRotating(null);
+      setIssued(replacement);
       await load();
     } catch (caught) {
+      setRotating(null);
       setActionError(caught instanceof Error ? caught : new Error(settingsText.apiKeys.rotateFailed));
     } finally {
       setPending(false);
@@ -332,7 +336,7 @@ export function ApiKeysScreen() {
                               <div className="flex justify-end gap-2">
                                 <Button
                                   disabled={pending}
-                                  onClick={() => void rotate(apiKey.id)}
+                                  onClick={() => setRotating(apiKey)}
                                   size="xs"
                                   type="button"
                                   variant="outline"
@@ -360,6 +364,17 @@ export function ApiKeysScreen() {
               </div>
             )}
 
+      {/* Rotation ends the old key at once and cannot be undone, so it confirms (ARTSV-34 decision 5). */}
+      <ConfirmDialog
+        confirmLabel={settingsText.apiKeys.rotate}
+        description={settingsText.apiKeys.rotateDescription}
+        onConfirm={() => { if (rotating !== null) void rotate(rotating.id); }}
+        onOpenChange={(open) => { if (!open) setRotating(null); }}
+        open={rotating !== null}
+        pending={pending}
+        pendingLabel={settingsText.apiKeys.rotating}
+        title={settingsText.apiKeys.rotateTitle}
+      />
       <ConfirmDialog
         confirmLabel={settingsText.apiKeys.revokeApiKey}
         description={revoking === null ? "" : settingsText.apiKeys.revokeDescription(revoking.name)}

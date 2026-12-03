@@ -103,7 +103,7 @@ The page supports these existing operations:
 
 Archiving explains that new artifacts and versions stop while existing reads,
 links, and immutable history remain. Archive is reversible, so it does not ask
-first; actions that cannot be undone (revoking a key, deactivating a member,
+first; actions that cannot be undone (rotating or revoking a key, deactivating a member,
 making links private) confirm in a centered dialog with Cancel (December 3,
 2026, ARTSV-34 decision 5; review-refinements-spec section 16). The current project in Review may stay
 selected after archive, but creation and publication affordances must reflect
@@ -144,7 +144,8 @@ An administrator can:
   capabilities, status, and expiration;
 - issue a key for an active member or service principal with one or more
   explicit capabilities and a required future expiration;
-- rotate an active key;
+- rotate an active key after confirmation, since the old key stops working at
+  once;
 - revoke an active key after confirmation.
 
 The complete secret is displayed once after issue or rotation. Closing that

@@ -195,6 +195,9 @@ export const settingsText = defineMessages({
       active: "Active",
       revoked: "Revoked",
       rotate: "Rotate",
+      rotateTitle: "Rotate this key?",
+      rotateDescription: "The old key stops working immediately. Integrations that use it need the new key.",
+      rotating: "Rotating…",
       revoke: "Revoke",
       revokeTitle: "Revoke API key",
       revokeDescription: (name: string) =>
@@ -500,6 +503,9 @@ export const settingsText = defineMessages({
       active: "有效",
       revoked: "已撤銷",
       rotate: "輪替",
+      rotateTitle: "輪替這把金鑰？",
+      rotateDescription: "舊金鑰會立即失效，使用它的整合需要換上新金鑰。",
+      rotating: "輪替中…",
       revoke: "撤銷",
       revokeTitle: "撤銷 API 金鑰",
       revokeDescription: (name: string) =>

@@ -50,7 +50,7 @@ test.describe("UXR-031 Screen states", () => {
     await stopBrowserFixture(fixture);
   });
 
-  test("UXR-031-B: a failed key list is one error card, revoke confirms with Cancel, and archive offers Undo instead of asking", async () => {
+  test("UXR-031-B: a failed key list is one error card, rotate and revoke confirm with Cancel, and archive offers Undo instead of asking", async () => {
     const {page, server} = fixture;
     await issueKey(fixture, "State key");
 
@@ -70,8 +70,26 @@ test.describe("UXR-031 Screen states", () => {
     await expect(row.getByText("Active", {exact: true})).toBeVisible();
     await expect(stateCards(page)).toHaveCount(0);
 
+    // Rotating ends the old key at once, so it asks first: Cancel rotates nothing, the confirmation rotates.
+    await row.getByRole("button", {name: "Rotate"}).click();
+    const rotateDialog = page.getByRole("dialog");
+    await expect(rotateDialog.getByRole("heading", {name: "Rotate this key?"})).toBeVisible();
+    await rotateDialog.getByRole("button", {name: "Cancel"}).click();
+    await expect(rotateDialog).toHaveCount(0);
+    await expect(keys.getByRole("row").filter({hasText: "State key"})).toHaveCount(1);
+    await expect(row.getByText("Active", {exact: true})).toBeVisible();
+    await expect(page.locator("code").filter({hasText: "as_key_"})).toHaveCount(0);
+    await row.getByRole("button", {name: "Rotate"}).click();
+    await page.getByRole("dialog").getByRole("button", {name: "Rotate", exact: true}).click();
+    await expect(page.locator("code").filter({hasText: "as_key_"})).toBeVisible();
+    await page.getByRole("button", {name: "I stored it"}).click();
+    const stateRows = keys.getByRole("row").filter({hasText: "State key"});
+    await expect(stateRows).toHaveCount(2);
+    await expect(stateRows.filter({hasText: "Revoked"})).toHaveCount(1);
+    const activeRow = stateRows.filter({hasText: "Active"});
+
     // Revoking cannot be undone, so it asks in a centered dialog; Cancel keeps the key.
-    await row.getByRole("button", {name: "Revoke"}).click();
+    await activeRow.getByRole("button", {name: "Revoke"}).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByRole("heading", {name: "Revoke API key"})).toBeVisible();
     const box = await dialog.boundingBox();
@@ -79,10 +97,10 @@ test.describe("UXR-031 Screen states", () => {
     expect(Math.abs((box?.x ?? 0) + (box?.width ?? 0) / 2 - (viewport?.width ?? 0) / 2)).toBeLessThanOrEqual(2);
     await dialog.getByRole("button", {name: "Cancel"}).click();
     await expect(dialog).toHaveCount(0);
-    await expect(row.getByText("Active", {exact: true})).toBeVisible();
-    await row.getByRole("button", {name: "Revoke"}).click();
+    await expect(activeRow.getByText("Active", {exact: true})).toBeVisible();
+    await activeRow.getByRole("button", {name: "Revoke"}).click();
     await page.getByRole("dialog").getByRole("button", {name: "Revoke API key"}).click();
-    await expect(row.getByText("Revoked", {exact: true})).toBeVisible();
+    await expect(stateRows.filter({hasText: "Revoked"})).toHaveCount(2);
 
     // Archive is undone by unarchive: it acts at once and its notice offers Undo.
     await page.goto(`${server.baseUrl}/review/settings/projects/prj_default`);

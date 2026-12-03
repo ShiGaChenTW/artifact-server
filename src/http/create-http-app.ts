@@ -8,6 +8,7 @@ import {
 } from "./description-protocol.js";
 import {TrashService} from "../application/trash.js";
 import {ArchiveService} from "../application/archive.js";
+import {ProjectStatusService} from "../application/project-status.js";
 import {archivedFilters} from "../core/archive.js";
 import {FileCatalogService} from "../application/file-catalog.js";
 import {BatchService} from "../application/batch.js";
@@ -220,6 +221,9 @@ const artifactArchiveSchema = z.object({
   projectId: projectIdSchema.optional(),
   expectedCurrentVersionId: z.string().min(1).max(200),
   idempotencyKey: z.string().min(16).max(200).optional(),
+}).strict();
+const versionViewSchema = z.object({
+  projectId: projectIdSchema.optional(),
 }).strict();
 const folderArchiveSchema = z.object({
   expectedRevision: folderRevisionSchema,
@@ -548,6 +552,8 @@ export interface HttpAppDependencies {
   readonly trash?: boolean;
   /** Advertises file and folder archive (archive-spec.md section 9); absent, the routes answer 501. */
   readonly archive?: boolean;
+  /** Advertises project summaries and version views (archive-spec.md section 8); absent, the routes answer 501. */
+  readonly projectSummaries?: boolean;
   readonly mcpOAuthResource?: McpOAuthResourceConfiguration;
   readonly readiness?: ReadinessProbe;
   readonly runtimeLifecycle?: RuntimeLifecycle;
@@ -1094,6 +1100,7 @@ export function createHttpApp(
         crossProjectMove: dependencies.folders === true,
         trash: dependencies.trash === true,
         archive: dependencies.archive === true,
+        projectSummaries: dependencies.projectSummaries === true,
         fileOverview: dependencies.folders === true,
         batch: dependencies.folders === true,
       },
@@ -1849,6 +1856,36 @@ export function createHttpApp(
   app.post("/api/v1/artifacts/:artifactId/unarchive", archiveUnavailable, boundedJsonBody, archiveArtifactRoute("unarchive"));
   app.post(`${folderRoute}/archive`, archiveUnavailable, boundedJsonBody, archiveFolderRoute("archive"));
   app.post(`${folderRoute}/unarchive`, archiveUnavailable, boundedJsonBody, archiveFolderRoute("unarchive"));
+
+  // Review records a view once it displays an exact version (archive-spec.md section 8.2).
+  app.post("/api/v1/artifacts/:artifactId/versions/:versionId/views", boundedJsonBody, async (context) => {
+    const text = await context.req.text();
+    const body = versionViewSchema.parse(text.trim() === "" ? {} : JSON.parse(text));
+    await runHttpApplicationEffect(context, dependencies, ProjectStatusService.use((service) =>
+      service.recordVersionView({
+        artifactId: z.string().min(1).max(200).parse(context.req.param("artifactId")),
+        browserSession: context.get("authenticationMethod") === "session",
+        principal: context.get("principal"),
+        projectId: body.projectId ?? requestedProjectId(context),
+        versionId: z.string().min(1).max(200).parse(context.req.param("versionId")),
+      })));
+    return context.body(null, 204);
+  });
+
+  app.get("/api/v1/project-summaries", async (context) => {
+    z.object({}).strict().parse(context.req.query());
+    return context.json(await runHttpApplicationEffect(context, dependencies, ProjectStatusService.use((service) =>
+      service.listProjectSummaries({principal: context.get("principal")}))));
+  });
+
+  app.get("/api/v1/projects/:projectId/summary", async (context) => {
+    z.object({}).strict().parse(context.req.query());
+    return context.json(await runHttpApplicationEffect(context, dependencies, ProjectStatusService.use((service) =>
+      service.readProjectSummary({
+        principal: context.get("principal"),
+        projectId: projectIdSchema.parse(context.req.param("projectId")),
+      }))));
+  });
 
   const fileOverviewUnavailable = (context: Context<HttpEnvironment>, next: Next) =>
     dependencies.folders === true ? next() : context.json({

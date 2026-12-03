@@ -9,6 +9,7 @@ import {HomeHead, useHomeScope, useInsights} from "../home/home-head.tsx";
 import {AppTopBar, TopBarProjectSelect} from "../review/app-shell.tsx";
 import {dashboardTabFor} from "../review/review-routes.ts";
 import {ActivitySection} from "./dashboard-activity.tsx";
+import {useAttention} from "./dashboard-attention.tsx";
 import {dashboardWindows} from "./dashboard-format.ts";
 import {ProjectFilesSection} from "./dashboard-project-files.tsx";
 import {AttentionList, ReadingsCard, RecentArtifacts} from "./dashboard-home.tsx";
@@ -40,6 +41,10 @@ export function DashboardPage({
     [projects],
   );
   const windowLabel = dashboardWindows.find((option) => option.value === scope.window)?.label ?? "";
+  const projectIds = useMemo(() => projects.map((project) => project.id), [projects]);
+  // One load feeds both the attention list and the activity trail's dispatch names.
+  const attention = useAttention(principalId, scope.projectId, projectIds);
+  const retryInsights = () => setAttempt((value) => value + 1);
 
   return (
     <div className="as-page">
@@ -70,8 +75,9 @@ export function DashboardPage({
           <div className="as-dashboard__panel">
             <div className="as-dashboard__grid as-home-grid">
               <div className="as-dashboard__main">
-                <AttentionList principalId={principalId} projectId={scope.projectId} projects={projects} />
+                <AttentionList state={attention} />
                 <ActivitySection
+                  dispatchArtifacts={attention.attention?.dispatchArtifacts ?? null}
                   now={now}
                   projectId={scope.projectId}
                   projectNames={projectNames}
@@ -87,20 +93,23 @@ export function DashboardPage({
                     <RecentArtifacts insights={state.insights} now={now} projectNames={projectNames} scope={scope} />
                   </>
                 ) : null}
+                {/* A failed insights load stays in the rail it emptied, so the
+                    page keeps its two columns (UI-07). */}
+                {state.status === "failed" ? <DashboardFailure error={state.error} onRetry={retryInsights} /> : null}
               </aside>
             </div>
           </div>
         ) : null}
         {tab !== "activity" && state.status === "loading" ? <DashboardSkeleton /> : null}
-        {state.status === "failed"
-          ? <DashboardFailure error={state.error} onRetry={() => setAttempt((value) => value + 1)} />
+        {tab !== "activity" && state.status === "failed"
+          ? <DashboardFailure error={state.error} onRetry={retryInsights} />
           : null}
         {tab === "overview" && state.status === "ready" ? (
           <div className="as-dashboard__panel">
             <div className="as-dashboard__grid as-overview-grid">
               <div className="as-dashboard__main">
                 {filesCapabilities.fileOverview
-                  ? <ProjectFilesSection now={now} projects={projects} scope={scope} />
+                  ? <ProjectFilesSection projects={projects} scope={scope} />
                   : null}
                 <MostOpenThreadsSection insights={state.insights} />
               </div>

@@ -1,6 +1,6 @@
 # File and folder archive, and project status
 
-**Status:** Core, SQLite and surfaces implemented (ARTSV-18.2, ARTSV-18.3): ARV-001, ARV-003 and ARV-005 are proved; ARV-006 is `behavior_verified` (the web application part waits for ARTSV-18.5); ARV-002, ARV-004 and ARV-007 are `implementing`, each with its proof gap in the ledger. Project status and version views (PST-001 through PST-004, ARTSV-18.4) and the web application (ARV-008, ARTSV-18.5) are still `specified`. The section 13 ledger changes are applied.
+**Status:** Core, SQLite and surfaces implemented (ARTSV-18.2, ARTSV-18.3); version views and project summaries implemented on SQLite (ARTSV-18.4). ARV-001, ARV-002, ARV-003, ARV-005, ARV-007, PST-002 and PST-003 are proved; ARV-006 is `behavior_verified` (the web application part waits for ARTSV-18.5); ARV-004 and PST-001 are `implementing`, each with its proof gap in the ledger (PST-001 waits for the Review page to call the view API). The projects page (ARTSV-18.5 phase one) proves PST-004 (`verified`) and the page's part of ARV-008, which stays `implementing` until the Files toggle and the Review read-only banner (phase two) are built. The section 13 ledger changes are applied.
 **Date:** December 2, 2026
 **Owner:** Artifact Server product engineering (fork-local; not proposed upstream)
 **Companion documents:** [File management](./file-management-spec.md) (folders, trash groups, batch, file overview), [Dashboard insights](./dashboard-insights-spec.md) (the per-project figures this page reuses), [Agent dispatch](./agent-dispatch-spec.md), [Optional Git handoff](./git-history-spec.md), [File descriptions](./file-descriptions-spec.md), [Conformance ledger](./conformance.yml), prototype `project/prototypes/artifact-server-ui-flow.fig` (screen 13, `/review/projects`)
@@ -205,7 +205,7 @@ An active artifact is **awaiting review** when all three hold, evaluated at the 
 
 1. Its current version `V` was created at or after `T − 168 hours` (seven days, rolling, not aligned to calendar days). "Recent" means exactly this window; it is not configurable in this slice. **[Decision needed]** (Q5).
 2. No version view of `V` exists (section 8.2).
-3. No comment thread on `V` and no reply in a thread on `V` was written by a direct human member. Agent replies do not count.
+3. No comment thread on `V` and no reply in a thread on `V` was written by a direct human member. Agent replies do not count, and neither do comments written with the local API token: it is a service principal, not a member.
 
 Notes:
 
@@ -239,7 +239,7 @@ export interface VersionView {
 
 - One row per `(versionId, principalId)`; the first view is kept and later views change nothing.
 - **Recorded by** `POST /api/v1/artifacts/:artifactId/versions/:versionId/views` `{projectId?}` → `204`. Review calls it once the preview of that exact version is displayed in Reading or Annotate, never on prefetch, hover or a catalog load. There is no MCP tool and no CLI command: agents do not review.
-- **Who counts:** only a direct human member with a browser session and artifact read. A service key, an agent, a principal acting for another, and a public-link visitor are refused with `AUTHORIZATION_DENIED` and nothing is recorded.
+- **Who counts:** only a direct human member with a browser session and artifact read. A request without an identity, such as a public-link visitor's, is refused with `401 AUTHENTICATION_REQUIRED`. A request with an identity that is not a direct human member's browser session (a service key, the local API token, an agent, a principal acting for another, or a member's bearer key) is refused with `403 AUTHORIZATION_DENIED`. Nothing is recorded in either case.
 - A view of a trashed artifact answers not-found. A view of an archived artifact is recorded (it is a read-side record).
 - It is not an artifact action and does not appear in dashboard activity.
 - A cross-project move re-scopes the artifact's view rows with it, in the same transaction. Purge leaves them in place. Compact backup and restore carry them (one more table in the same SQLite file).
@@ -261,7 +261,7 @@ Each row and its source:
 | 未解決留言串 (list: 留言) | `openThreads` | **New definition:** open threads on *active* artifacts only, the figure behind 需處理. It differs from insights `overview.projects[].openThreads`, which also counts archived artifacts' threads; the row also reports `archivedOpenThreads` so the two reconcile. |
 | 已儲存 | `logicalBytes` | Existing: same row (DSH-006). Declared bytes of retained versions, trashed, purged and archived included. |
 | 進行中派工, 失敗派工 | `inProgressDispatches`, `failedDispatches` | Existing: same row (DSH-006). |
-| Git 歷史 | `gitHistory.state` | Existing: `GET /api/v1/projects/:projectId/git-history` (ADM-002). `unavailable` where no Git provider is configured. |
+| Git 歷史 | `gitHistory.state` | Existing: `GET /api/v1/projects/:projectId/git-history` (ADM-002), derived by the same rule. Where no Git provider is configured that read answers `disabled`, so the summary does too. |
 | 已歸檔檔案 | `archivedArtifacts` | **New:** live (not trashed) archived artifacts. |
 | — | `awaitingReviewArtifacts` | **New** (section 8.1). |
 | 專案 | `projectId`, `name`, `archivedAt`, `createdAt` | Existing: `GET /api/v1/projects`. |
@@ -366,7 +366,7 @@ These entries state behavior that archive changes. They are not edited by this s
 | ARV-006 | HTTP, MCP, CLI and batch give the same records, codes and actions; capability advertised. | Without the capability, routes answer 501 and tools return the same code. | http-api |
 | ARV-007 | Backup and restore keep marks, groups and view rows; migration adds them. | Integrity finds A1 violations, mixed-project groups and stray view rows. | database-adapters |
 | ARV-008 | Files toggle and filter, selection bar, Review read-only banner. | Per-item failures named; no affordance when absent; no horizontal overflow at 390 px. | web-application |
-| PST-001 | A browser-session member's view of a version is recorded once. | Keys, agents, delegated principals and public visitors are refused; trashed artifacts are not-found. | artifact-core |
+| PST-001 | A browser-session member's view of a version is recorded once. | Keys, agents and delegated principals are refused with 403; callers without an identity, such as public visitors, with 401; trashed artifacts are not-found. | artifact-core |
 | PST-002 | Status computed by priority and the 168-hour rule. | Archived and trashed artifacts, agent replies and prefetch never change the status. | project-core |
 | PST-003 | Project summaries return the figures of section 8.3, equal to their sources. | Authority, unknown project, malformed input and absent capability answer their codes; queries are bounded. | http-api |
 | PST-004 | The projects page shows status and figures. | Loading, failure and empty states never show zeros. | web-application |

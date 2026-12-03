@@ -89,7 +89,8 @@ test.describe("Reader layout", () => {
     await checkWidth(1440);
     await checkWidth(1920);
     await checkWidth(2560);
-    await checkWidth(600);
+    // 700 is the narrowest width that still annotates; a phone offers Reading only (UXR-023).
+    await checkWidth(700);
     await page.getByRole("button", {name: "Reading", exact: true}).click();
     expect(await frame.evaluate((element, previous) => element === previous, original)).toBe(true);
     await page.getByRole("button", {name: "Annotate", exact: true}).click();

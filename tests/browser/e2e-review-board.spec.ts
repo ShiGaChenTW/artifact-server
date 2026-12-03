@@ -121,7 +121,7 @@ test.describe("Review board", () => {
     await page.screenshot({animations: "disabled", path: "test-results/board/board-light-desktop.png"});
     await page.getByRole("button", {name: "Use dark theme", exact: true}).click();
     await page.screenshot({animations: "disabled", path: "test-results/board/board-dark-desktop.png"});
-    await page.setViewportSize({width: 390, height: 844});
+    await page.setViewportSize({width: 700, height: 844});
     await page.locator("#review-comments-drawer").getByRole("button", {name: "Close comments", exact: true}).click();
     await page.getByRole("button", {name: "Collapse context", exact: true}).click();
     await page.screenshot({animations: "disabled", path: "test-results/board/board-dark-narrow.png"});
@@ -249,7 +249,7 @@ test.describe("Review board", () => {
     const {page} = fixture;
     await publishNew(fixture.server, fixture.installation, {accessSetting: "account_required", content, idempotencyKey: "board-report-second1", name: "Second board report"});
     await page.reload();
-    await page.setViewportSize({width: 390, height: 844});
+    await page.setViewportSize({width: 700, height: 844});
     await page.getByRole("button", {name: "Annotate", exact: true}).click();
     const artifact = new URL(page.url()).searchParams.get("artifact");
     const counts = page.locator(".as-board-cards dl");
@@ -284,7 +284,7 @@ test.describe("Review board", () => {
   test("UXR-012-F UXR-013-F UXR-014-F UXR-015-F UXR-016-F: narrow board and storage failure recover", async () => {
     const {page} = fixture;
     await page.emulateMedia({reducedMotion: "reduce"});
-    await page.setViewportSize({width: 390, height: 844});
+    await page.setViewportSize({width: 700, height: 844});
     await page.getByRole("button", {name: "Annotate", exact: true}).click();
     await expect(page.locator("#review-comments-drawer")).toBeHidden();
     await page.getByRole("button", {name: "Expand context", exact: true}).click();
@@ -317,10 +317,12 @@ test.describe("Review board", () => {
   });
 });
 
-test.describe("Review board on a touch phone", () => {
+// A phone (600 pixels and below) offers Reading only (UXR-031); the narrow
+// Annotate layout is proved on a narrow touch screen above that width.
+test.describe("Review board on a narrow touch screen", () => {
   let fixture: BrowserFixture;
   test.beforeEach(async ({browser}) => {
-    fixture = await startBrowserFixture(browser, {hasTouch: true, isMobile: true, viewport: {width: 390, height: 844}});
+    fixture = await startBrowserFixture(browser, {hasTouch: true, isMobile: true, viewport: {width: 700, height: 844}});
     await localLogin(fixture);
     await publishNew(fixture.server, fixture.installation, {accessSetting: "account_required", content, idempotencyKey: "board-touch-00001", name: "Board report"});
     await fixture.page.goto(`${fixture.server.baseUrl}/review?project=prj_default`);
@@ -328,7 +330,7 @@ test.describe("Review board on a touch phone", () => {
   });
   test.afterEach(async () => {await stopBrowserFixture(fixture);});
 
-  test("UXR-013-F UXR-015-F: expanded context on a coarse-pointer phone keeps a readable preview", async () => {
+  test("UXR-013-F UXR-015-F: expanded context on a narrow coarse-pointer screen keeps a readable preview", async () => {
     const {page} = fixture;
     expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
     await page.getByRole("button", {name: "Annotate", exact: true}).click();

@@ -1,9 +1,10 @@
 ---
 id: ARTSV-39
 title: 已登入成員打開 /artifacts/<id> 直連時直接轉進 Review
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-03T06:23:52Z'
+updated_date: '2026-12-03T15:27:55Z'
 labels:
   - web
 dependencies: []

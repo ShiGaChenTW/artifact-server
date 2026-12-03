@@ -1,9 +1,10 @@
 ---
 id: ARTSV-41
 title: 垃圾桶項目回傳操作者顯示名稱
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-03T08:52:05Z'
+updated_date: '2026-12-03T15:27:55Z'
 labels:
   - api
 dependencies: []

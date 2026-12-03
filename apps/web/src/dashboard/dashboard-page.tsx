@@ -76,7 +76,6 @@ export function DashboardPage({
               <div className="as-dashboard__main">
                 <AttentionList state={attention} />
                 <ActivitySection
-                  dispatchArtifacts={attention.attention?.dispatchArtifacts ?? null}
                   now={now}
                   projectId={scope.projectId}
                   projectNames={projectNames}

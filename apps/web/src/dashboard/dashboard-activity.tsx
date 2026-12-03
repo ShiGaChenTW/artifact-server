@@ -7,7 +7,6 @@ import {EmptyState, ErrorState, LoadingState} from "@/components/product";
 import {Button} from "@/components/ui/button";
 import {dashboardText} from "@/i18n/messages/dashboard";
 import {formatRelativeTime, formatTimestamp} from "@/lib/presentation";
-import type {DispatchArtifact} from "./dashboard-attention.tsx";
 import {activityActorLabel, activityGroupLabel, activityLabel, artifactReviewHref} from "./dashboard-format.ts";
 
 const text = dashboardText.activity;
@@ -24,15 +23,12 @@ type ActivityState =
 
 /** Newest-first durable changes for the selected scope and window. */
 export function ActivitySection({
-  dispatchArtifacts,
   now,
   projectId,
   projectNames,
   window,
   windowLabel,
 }: {
-  /** Each dispatch's artifact, or null while the attention load is unknown. */
-  readonly dispatchArtifacts: ReadonlyMap<string, DispatchArtifact> | null;
   readonly now: number;
   readonly projectId: string | null;
   readonly projectNames: ReadonlyMap<string, string>;
@@ -103,7 +99,7 @@ export function ActivitySection({
                     {groupActivity(state.events).map(([first, ...repeated]) => {
                       const row = (event: InsightActivityEvent) => (
                         <ActivityRow
-                          event={withDispatchArtifact(event, dispatchArtifacts)}
+                          event={event}
                           key={event.id}
                           now={now}
                           projectName={projectId === null ? projectNames.get(event.projectId) ?? null : null}
@@ -151,31 +147,6 @@ export function ActivitySection({
       </div>
     </section>
   );
-}
-
-/**
- * The dispatch an activity row reports, read from the row's id
- * (`dispatch:<dispatch id>:<change>`), or null for any other row.
- */
-function activityDispatchId(event: InsightActivityEvent): string | null {
-  if (!event.kind.startsWith("dispatch.")) return null;
-  const [source, dispatchId] = event.id.split(":");
-  return source === "dispatch" && dispatchId !== undefined && dispatchId !== "" ? dispatchId : null;
-}
-
-/**
- * A dispatch row with its artifact filled in from the dispatch's threads
- * (UI-33). The trail names "an artifact" only when no thread can be read.
- */
-function withDispatchArtifact(
-  event: InsightActivityEvent,
-  dispatchArtifacts: ReadonlyMap<string, DispatchArtifact> | null,
-): InsightActivityEvent {
-  if (event.artifactId !== null || dispatchArtifacts === null) return event;
-  const dispatchId = activityDispatchId(event);
-  const artifact = dispatchId === null ? undefined : dispatchArtifacts.get(dispatchId);
-  if (artifact === undefined || artifact.projectId !== event.projectId) return event;
-  return {...event, artifactId: artifact.artifactId, artifactName: artifact.artifactName};
 }
 
 function groupActivity(events: readonly InsightActivityEvent[]): [InsightActivityEvent, ...InsightActivityEvent[]][] {

@@ -5528,12 +5528,12 @@ requirements:
         tests: [PST-001-B, PST-001-F]
         result: pass
         run: project/evidence/local-foundation.json
-        recorded_at: "2026-12-03T03:43:40.928Z"
+        recorded_at: "2026-12-03T07:00:35.769Z"
       - deployment: local
         tests: [PST-001-B, PST-001-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-03T06:54:47.504Z"
+        recorded_at: "2026-12-03T07:02:19.943Z"
 
   - id: PST-002
     kind: behavior

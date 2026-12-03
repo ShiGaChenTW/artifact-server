@@ -86,7 +86,7 @@ export const reviewPartsText = defineMessages({
       sendAllOpenTo: (count: number, name: string) => `Send all open (${count}) to ${name}`,
       send: "Send…",
       sendTo: (name: string) => `Send to ${name}`,
-      readOnly: "Comments are read-only for this account or archived project.",
+      readOnly: "Comments are read-only for this account, an archived file or an archived project.",
       filtersLabel: "Comment filters",
       filter: {
         open: "Open",
@@ -296,7 +296,7 @@ export const reviewPartsText = defineMessages({
       sendAllOpenTo: (count: number, name: string) => `把全部未解決（${count}）交給 ${name}`,
       send: "交給…",
       sendTo: (name: string) => `交給 ${name}`,
-      readOnly: "這個帳號或已歸檔的專案只能查看留言，無法新增或變更。",
+      readOnly: "這個帳號、已歸檔的檔案或已歸檔的專案只能查看留言，無法新增或變更。",
       filtersLabel: "留言篩選",
       filter: {
         open: "未解決",

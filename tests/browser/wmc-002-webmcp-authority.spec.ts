@@ -107,7 +107,7 @@ test.describe("WMC-002 WebMCP authority", () => {
       await page.reload();
       await openDrawer(page, "comments");
       await expect(
-        page.getByText("Comments are read-only for this account or archived project."),
+        page.getByText("Comments are read-only for this account, an archived file or an archived project."),
       ).toBeVisible();
       // Exact matching keeps the read-only assertion separate from the
       // always-available "Resolved" list filter.

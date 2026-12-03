@@ -4,7 +4,7 @@ title: test:coverage 下 FOV-003-B、LFD-004-F 偶發失敗
 status: To Do
 assignee: []
 created_date: '2026-12-03T03:22:14Z'
-updated_date: '2026-12-03T03:46:22Z'
+updated_date: '2026-12-03T07:17:56Z'
 labels:
   - testing
 dependencies: []
@@ -28,4 +28,6 @@ ordinal: 87000
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-03 也在 CI macOS portability（PR #37 rerun，job 143985913334）看到 FOV-003-B p95 預算失敗，不只 coverage。
+
+2026-12-03 另一個偶發：CI 瀏覽器測試 UXR-004-B（uxr-review-refinements.spec.ts:285，按 Enter 後 iframe 內 #target toBeInViewport 10 秒內 ratio 0），PR #41 第一次跑失敗、整個 workflow 重跑通過。
 <!-- SECTION:NOTES:END -->

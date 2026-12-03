@@ -5009,9 +5009,15 @@ requirements:
       behavior: {id: DSH-008-B, description: "In English and Traditional Chinese, light and dark themes, and at 390 pixels without horizontal page scroll, every project row shows its figures, marks, and IDs for same-name projects; keyboard-reached links open the project's dashboard with the same window and its Files list, and a refresh keeps both."}
       failure: {id: DSH-008-F, description: "While loading the page is busy with no figures, a failed read shows an error with retry, an unknown project shows Project not found, and an installation without projects shows its own empty state, never a table of zeros."}
     deployments: [local]
-    status: specified
+    status: behavior_verified
+    proof_gap: "tests/browser/pst-004-projects-page.spec.ts proves on /review/projects (ARTSV-18.5) one row per project with its figures and status word, IDs for same-name projects, keyboard-reached links to the project's dashboard and Files list that keep the project across a refresh, and the loading, failure with retry, unknown-project and no-projects states without zeros, in both languages, both themes and at 390 pixels. Not yet proved: in-window figures and keeping a dashboard window, because the project summary API (archive-spec.md section 8.3) reports no window and the page offers none; the PM decides whether DSH-008 keeps the window."
     depends_on: [DSH-006]
-    evidence: []
+    evidence:
+      - deployment: local
+        tests: [DSH-008-B, DSH-008-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "RECORDED_AT"
 
   # Fork-local interface language (ShiGaChenTW/artifact-server); not upstream.
   - id: LANG-001
@@ -5466,7 +5472,7 @@ requirements:
       failure: {id: ARV-006-F, description: "The same refused write answers the same code (ARTIFACT_ARCHIVED, FOLDER_ARCHIVED, ARCHIVE_TOO_LARGE, DISPATCH_HELD, PROJECT_ARCHIVED) on HTTP, MCP and the CLI with a non-zero exit; where the capability is absent the routes answer 501 CAPABILITY_UNAVAILABLE, the tools return the same code, artifact_capabilities omits archive, and the web application shows no archive affordance."}
     deployments: [local]
     status: behavior_verified
-    proof_gap: "tests/conformance/arv-archive-surfaces.test.ts proves archive, unarchive and the archived option through HTTP, MCP, the CLI and HTTP, MCP and CLI batches with identical records, actions and replayed batch results; the five refusal codes on HTTP, MCP and the CLI (non-zero exit); and, without the capability, 501 CAPABILITY_UNAVAILABLE on the four routes, the same code from the four tools and the CLI, capabilities.archive false over HTTP and no archive key in artifact_capabilities. Not yet proved: the web application showing no archive affordance where the capability is absent (ARV-008-F, ARTSV-18.5)."
+    proof_gap: "tests/conformance/arv-archive-surfaces.test.ts proves archive, unarchive and the archived option through HTTP, MCP, the CLI and HTTP, MCP and CLI batches with identical records, actions and replayed batch results; the five refusal codes on HTTP, MCP and the CLI (non-zero exit); and, without the capability, 501 CAPABILITY_UNAVAILABLE on the four routes, the same code from the four tools and the CLI, capabilities.archive false over HTTP and no archive key in artifact_capabilities. The projects page shows no archive affordance without the capability (tests/browser/pst-004-projects-page.spec.ts); not yet proved: the same on Files and Review (ARV-008-F, ARTSV-18.5 phase two)."
     depends_on: [ARV-001, ARV-003, FLD-007]
     evidence:
       - deployment: local
@@ -5502,7 +5508,8 @@ requirements:
       behavior: {id: ARV-008-B, description: "In a browser, select two files and archive them; observe them leave the list with an undo toast; turn on 顯示已歸檔 and observe them marked 已歸檔 with the toggle kept across a reload; open one in Review and observe the read-only banner without Annotate, comment, rename, move, tag, description or send actions; unarchive it from the banner and observe it back in the list."}
       failure: {id: ARV-008-F, description: "A batch with a dispatch-held item and an item below an archived folder lists each failure with a plain-language reason; a reader without management sees no archive or unarchive action; an absent capability renders no archive affordance; at 390 pixels the page does not scroll sideways."}
     deployments: [local]
-    status: specified
+    status: implementing
+    proof_gap: "The projects page part is built and tested in tests/browser/pst-004-projects-page.spec.ts: archive from the selection bar leaves the list with Undo, a batch with a dispatch-held item and an item below an archived folder names each failure in plain words, a reader without management and a deployment without the archive capability see no archive action, and the page does not scroll sideways at 390 pixels. Not yet built: the Files page 顯示已歸檔 toggle and 已歸檔 filter (review-files.tsx) and the Review read-only banner with unarchive (review-app.tsx), ARTSV-18.5 phase two."
     depends_on: [ARV-006, FOV-004]
     evidence: []
 
@@ -5565,9 +5572,14 @@ requirements:
       behavior: {id: PST-004-B, description: "In Traditional Chinese and English, light and dark themes, and at 390 pixels without horizontal page scroll, the list shows 正常, 待審閱, 需處理 and 已歸檔 rows with the reason on hover or focus, and the selected project's panel shows Artifact／版本, 最後發布, 未解決留言串, 已儲存, 進行中派工, 失敗派工, Git 歷史 and 已歸檔檔案 equal to the summary."}
       failure: {id: PST-004-F, description: "While loading no figures or status are shown, a failed read shows an error with retry, an installation without projects shows its own empty state, and an absent capability shows no status words, never a table of zeros."}
     deployments: [local]
-    status: specified
+    status: verified
     depends_on: [PST-003, DSH-008]
-    evidence: []
+    evidence:
+      - deployment: local
+        tests: [PST-004-B, PST-004-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "RECORDED_AT"
 
   - id: LFD-001
     kind: constraint
@@ -6199,7 +6211,7 @@ requirements:
     owner: web-application
     source: {file: review-refinements-spec.md, anchor: top-bar}
     acceptance:
-      behavior: {id: UXR-022-B, description: "Review, Files, Home, the settings projects list and another settings page all list Home, Files, Review, Projects, after the project selector wherever one is shown (a settings page about the installation, such as MCP, shows none); choosing a project in the top bar filters Files and Home, survives moving to Home and Review, and Projects opens the settings projects list marked current; every one of those pages ends its top bar with Settings then Sign out, and Sign out from Home ends the session."}
+      behavior: {id: UXR-022-B, description: "Review, Files, Home, the settings projects list and another settings page all list Home, Files, Review, Projects, after the project selector wherever one is shown (a settings page about the installation, such as MCP, shows none); choosing a project in the top bar filters Files and Home, survives moving to Home and Review, and Projects opens the projects page marked current while the settings projects list marks Settings; every one of those pages ends its top bar with Settings then Sign out, and Sign out from Home ends the session."}
       failure: {id: UXR-022-F, description: "A deep link to an unknown project shows Project not found with the unknown value kept in the selector, and choosing All projects recovers; at 390 pixels the top bar keeps one row without sideways scrolling, and on Review and Home its More menu holds Settings, the palette and Sign out, which the bar itself no longer shows."}
     deployments: [local]
     status: verified

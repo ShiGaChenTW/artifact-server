@@ -13,18 +13,15 @@ import {reviewAppText} from "@/i18n/messages/review-app";
 import {settingsText} from "@/i18n/messages/settings";
 import {PaletteSelect} from "./palette-select.tsx";
 import {ArtifactMark} from "./artifact-mark.tsx";
-import {dashboardPath, filesPath, parseSettingsRoute} from "./review-routes.ts";
+import {dashboardPath, filesPath, isProjectsPagePath, parseSettingsRoute, projectsPagePath} from "./review-routes.ts";
 
 /** The application area a page belongs to, marked current in the top bar (UXR-022). */
 export type AppArea = "files" | "home" | "projects" | "review" | "settings";
 
-/** The canonical settings page that lists active and archived projects (ADM-002). */
-export const projectsPath = "/review/settings/projects";
-
 /**
- * Where Settings opens when the page names no project settings page. Projects
- * has its own top-bar area, so Settings starts at the next settings tab instead
- * of reopening the projects list it shares with Projects.
+ * Where Settings opens when the page names no project settings page. The
+ * settings projects list (ADM-002) stays one Settings tab away; Settings
+ * starts at the next settings tab.
  */
 export const settingsLandingPath = "/review/settings/mcp";
 
@@ -73,19 +70,21 @@ function withProject(path: string, projectId: string | null | undefined): string
  * a More menu (ARTSV-34, UI-10).
  */
 export function AppTopBar({
-  area, capabilities, leading, onBrandClick, onThemeChange, projectControl, projectId, reviewHref, settingsHref, status, theme,
+  area: requestedArea, capabilities, leading, onBrandClick, onThemeChange, projectControl, projectId, reviewHref, settingsHref, status, theme,
 }: AppTopBarProps) {
   const themeLabel = theme === "moon" ? reviewAppText.catalog.useLightTheme : reviewAppText.catalog.useDarkTheme;
   const themeIcon = theme === "moon" ? Sun03Icon : Moon02Icon;
   const reviewLink = reviewHref ?? withProject("/review", projectId);
+  // Projects is its own page (ARTSV-18.5); the settings projects list that
+  // still names itself Projects belongs to Settings.
+  const area = requestedArea === "projects" && !isProjectsPagePath(window.location.pathname) ? "settings" : requestedArea;
   const current = (target: AppArea) => area === target ? "page" as const : undefined;
-  // Until the Projects page exists (ARTSV-18), Projects is the settings projects list, so Settings stays marked there.
-  const settingsCurrent = area === "projects" ? "true" as const : current("settings");
+  const settingsCurrent = current("settings");
   const settingsLink = settingsHref ?? settingsLandingPath;
   // Settings pages about the installation (MCP, WebMCP, members, API keys,
   // public links) choose no project; only the projects list and one project's
   // settings keep the selector (ARTSV-34 decision 7).
-  const showProject = (area !== "settings" && area !== "projects")
+  const showProject = area !== "settings"
     || ["project", "projects"].includes(parseSettingsRoute(window.location.pathname).kind);
   return (
     <header className="as-topbar">
@@ -101,7 +100,7 @@ export function AppTopBar({
           ? <a aria-current={current("files")} href={withProject(filesPath, projectId)}>{readerText.nav.files}</a>
           : null}
         <a aria-current={current("review")} href={reviewLink}>{readerText.nav.review}</a>
-        <a aria-current={current("projects")} href={projectsPath}>{readerText.nav.projects}</a>
+        <a aria-current={current("projects")} href={withProject(projectsPagePath, projectId)}>{readerText.nav.projects}</a>
       </nav>
       {leading}
       <span className="as-topbar__grow" />

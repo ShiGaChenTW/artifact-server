@@ -1,5 +1,5 @@
 import {randomUUID} from "node:crypto";
-import {cp, mkdir, realpath, writeFile} from "node:fs/promises";
+import {cp, mkdir, realpath, rename, writeFile} from "node:fs/promises";
 import path from "node:path";
 import {DatabaseSync, type SQLOutputValue} from "node:sqlite";
 
@@ -37,6 +37,7 @@ import {
   apiHeaders, createTestInstallation, fetchVersion, removeTestInstallation, reserveLoopbackPort,
   startTestServer, type RunningTestServer, type TestInstallation,
 } from "../support/runtime-harness.js";
+import {availableHealthProbe, configuredGitHistory, RecordingGitHistoryProvider} from "../support/git-history-provider.js";
 import {downgradeToSchemaSeventeen} from "../support/schema-seventeen.js";
 
 const defaultProject = "prj_default";
@@ -73,6 +74,9 @@ const dispatchResult = z.object({dispatch: z.object({id: z.string(), state: z.st
 const threadResult = z.object({thread: z.object({id: z.string()})});
 const toolEnvelope = z.object({result: z.object({isError: z.boolean().optional(), structuredContent: z.json()})});
 const batchResult = z.object({results: z.array(z.object({status: z.string(), error: z.object({code: z.string()}).loose().optional()}).loose())});
+const relinkSuggestions = z.object({suggestions: z.array(z.object({
+  artifactId: z.string(), expectedSha256: z.string(), toEntryId: z.string(), toRelativePath: z.string(),
+}).loose())});
 const archiveRows = z.array(z.object({
   id: z.string(),
   archived_at: z.string().nullable(),
@@ -449,7 +453,7 @@ describe("file and folder archive in the core and SQLite", () => {
     ).get(bulk.id))).toEqual({count: 10_001});
   }, 30_000);
 
-  test("ARV-004-B: archive survives trash and recover, recovery into an archived folder archives the item, and an archived linked folder pauses", async () => {
+  test("ARV-004-B: archive survives trash and recover, recovery into an archived folder archives the item, an archived linked folder pauses, and Git history keeps issuing clone tokens with an unchanged mirror", async () => {
     const group = await createFolder("Group");
     const grouped = await publish("Grouped report");
     await place(grouped, group.id);
@@ -494,9 +498,11 @@ describe("file and folder archive in the core and SQLite", () => {
     expect(await client.get(pausedLink.id)).toMatchObject({state: "paused", paused: true, archived: true});
     expect((await request(`${foldersPath}/${pausedFolder.id}/unarchive`, "POST", {expectedRevision: pausedFolder.revision})).status).toBe(200);
     expect(await client.get(pausedLink.id)).toMatchObject({state: "paused", paused: true, archived: false});
+
+    await expectGitHistoryUntouchedByArchive();
   }, 30_000);
 
-  test("ARV-004-F: held dispatches, cross-project moves and archived linked folders refuse with nothing changed, and an agent reply on an archived held thread fails cleanly", async () => {
+  test("ARV-004-F: held dispatches, cross-project moves and archived linked folders (relink included) refuse with nothing changed, and an agent reply on an archived held thread fails cleanly", async () => {
     const client = new ApiClient(running(), installation.apiToken);
     const agent = await client.registerAgent({connectionKey: "archive-held", displayName: "archive", workingDirectory: "/work/archive"});
     const holder = await createFolder("Holder");
@@ -562,6 +568,8 @@ describe("file and folder archive in the core and SQLite", () => {
     const failed = await client.reportFailed(dispatchId, agent.id, "The artifact is archived.");
     expect(failed.status).toBe(200);
     expect(dispatchResult.parse(await failed.json()).dispatch.state).toBe("failed");
+
+    await expectRelinkRefusedWhileArchived();
   }, 30_000);
 
   test("ARV-005-B: direct members and manage-any keys archive and unarchive, and a read key lists archived items", async () => {
@@ -1043,6 +1051,106 @@ describe("file and folder archive in the core and SQLite", () => {
     } finally {
       database.close();
     }
+  }
+
+  /**
+   * On a Git-enabled installation: enabling history backfills an archived
+   * artifact, clone tokens are still issued for archived artifacts, and
+   * neither archive nor unarchive adds a commit or changes the mirror.
+   */
+  async function expectGitHistoryUntouchedByArchive(): Promise<void> {
+    const gitInstallation = await createTestInstallation();
+    const provider = new RecordingGitHistoryProvider();
+    const gitServer = await startTestServer(gitInstallation, {
+      gitHistory: configuredGitHistory(), gitHistoryHealthProbe: availableHealthProbe, gitHistoryProvider: provider,
+    });
+    try {
+      const call = (route: string, method: string, body: Json = null) => fetch(`${gitServer.baseUrl}${route}`, {
+        method,
+        body: method === "GET" ? null : JSON.stringify(body ?? {}),
+        headers: {Authorization: `Bearer ${gitInstallation.apiToken}`, "Content-Type": "application/json", "Idempotency-Key": randomUUID()},
+      });
+      const gitHistorySession = z.object({capabilities: z.object({gitHistory: z.object({providerState: z.string()}).loose()}).loose()}).loose();
+      await expect.poll(async () => gitHistorySession.parse(await (await call("/api/v1/session", "GET")).json())
+        .capabilities.gitHistory.providerState, {timeout: 5_000}).toBe("available");
+      const publishOne = async (name: string) => (await publishNew(gitServer, gitInstallation, {
+        accessSetting: "account_required", content: `${name} content`, idempotencyKey: randomUUID(), name, projectId: defaultProject,
+      })).body;
+      const archiveCall = (operation: "archive" | "unarchive", published: PublishResponse) =>
+        call(`/api/v1/artifacts/${published.artifact.id}/${operation}?projectId=${defaultProject}`, "POST", {
+          expectedCurrentVersionId: published.version.id,
+        });
+      const shelved = await publishOne("Shelved before history");
+      const archivedLater = await publishOne("Archived after history");
+      expect((await archiveCall("archive", shelved)).status).toBe(200);
+
+      // Enabling Git history backfills an archived artifact like any other live artifact.
+      expect((await call(`/api/v1/projects/${defaultProject}/git-history`, "PUT", {confirmEstimate: true, enabled: true})).status).toBe(200);
+      await expect.poll(() => provider.commitCalls, {timeout: 8_000}).toBe(2);
+      expect(provider.commits.get(shelved.artifact.id)?.has(shelved.version.id)).toBe(true);
+
+      expect((await archiveCall("archive", archivedLater)).status).toBe(200);
+      const mirror = () => [shelved, archivedLater].map(({artifact}) => ({
+        artifactId: artifact.id,
+        commits: [...(provider.commits.get(artifact.id)?.entries() ?? [])].map(([versionId, {commitId}]) => ({commitId, versionId})),
+        repository: provider.repositories.get(artifact.id),
+      }));
+      const mirrorBefore = mirror();
+      for (const archived of [shelved, archivedLater]) {
+        // eslint-disable-next-line no-await-in-loop
+        const clone = await call(`/api/v1/projects/${defaultProject}/artifacts/${archived.artifact.id}/history/clone-token`, "POST", {ttlSeconds: 60});
+        expect(clone.status).toBe(201);
+        // eslint-disable-next-line no-await-in-loop
+        expect(await clone.json()).toMatchObject({defaultBranch: "main", remote: `https://git.example.test/${archived.artifact.id}`});
+      }
+      expect(provider.issueCredentialCalls).toBe(2);
+
+      // A later active publish proves the mirror worker ran after archive; it commits only the new version.
+      const later = await publishOne("Active after archive");
+      await expect.poll(() => provider.commitCalls, {timeout: 8_000}).toBe(3);
+      expect(provider.commitRequests.at(-1)?.metadata.versionId).toBe(later.version.id);
+      expect(mirror()).toEqual(mirrorBefore);
+
+      // Unarchive is not a version either.
+      expect((await archiveCall("unarchive", archivedLater)).status).toBe(200);
+      expect(mirror()).toEqual(mirrorBefore);
+      expect(provider.commitCalls).toBe(3);
+      expect(provider.deleteCalls).toBe(0);
+    } finally {
+      await gitServer.stop();
+      await removeTestInstallation(gitInstallation);
+    }
+  }
+
+  /** Accepting a relink suggestion on an archived linked folder is refused, and works again after unarchive. */
+  async function expectRelinkRefusedWhileArchived(): Promise<void> {
+    const directory = path.join(await realpath(source.dataDirectory), "relink-link");
+    await mkdir(path.join(directory, "moved"), {recursive: true});
+    await writeFile(path.join(directory, "report.md"), "# report body that keeps its size\n");
+    const links = new LinkedFolderClient(running(), installation.apiToken);
+    const link = await links.linkOk(directory, {key: randomUUID(), name: "Relink"});
+    const [captured] = await links.captureOk(link.id, {all: true});
+    await rename(path.join(directory, "report.md"), path.join(directory, "moved", "report.md"));
+    await links.scan(link.id);
+    const suggestions = relinkSuggestions.parse(await (await links.request(`/api/v1/folder-links/${link.id}/relink-suggestions`)).json());
+    const [suggestion] = suggestions.suggestions;
+    expect(suggestion).toMatchObject({artifactId: captured?.artifactId, toRelativePath: "moved/report.md"});
+    const accept = {
+      artifactId: suggestion?.artifactId ?? "", entryId: suggestion?.toEntryId ?? "", expectedSha256: suggestion?.expectedSha256 ?? "",
+    };
+
+    const folder = await folderRecord(link.folderId);
+    await archiveFolder(folder);
+    const tables = ["artifacts", "folders", "actions", "folder_actions", "folder_inventory"];
+    const before = snapshot(tables);
+    await expectArchived(await links.request(`/api/v1/folder-links/${link.id}/relink`, "POST", accept), "FOLDER_ARCHIVED", "relink", {
+      archivedFolderId: link.folderId,
+    });
+    expect(snapshot(tables)).toEqual(before);
+
+    await unarchiveFolder(folder);
+    await waitFor(() => links.get(link.id), (current) => current.state === "active");
+    expect((await links.request(`/api/v1/folder-links/${link.id}/relink`, "POST", accept)).status).toBe(200);
   }
 
   function snapshot(tables: readonly string[]) {

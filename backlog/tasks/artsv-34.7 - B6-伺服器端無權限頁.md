@@ -1,10 +1,10 @@
 ---
 id: ARTSV-34.7
 title: B6 伺服器端無權限頁
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-03T01:17:29Z'
-updated_date: '2026-12-03T03:26:36Z'
+updated_date: '2026-12-03T15:21:44Z'
 labels: []
 dependencies: []
 parent_task_id: ARTSV-34
@@ -26,4 +26,6 @@ ordinal: 83000
 
 <!-- SECTION:NOTES:BEGIN -->
 決定 8：PM 草擬無權限頁中英文案，放在 PR 給 Scott 審。
+
+PR #41 merged as 15ebaed (2026-12-03) after Scott approved the copy. Unavailable page is spec §19 / UXR-033 verified. Signed-in member redirect is ARTSV-39.
 <!-- SECTION:NOTES:END -->

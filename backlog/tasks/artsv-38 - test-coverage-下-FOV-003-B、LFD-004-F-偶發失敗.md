@@ -1,10 +1,10 @@
 ---
 id: ARTSV-38
 title: test:coverage 下 FOV-003-B、LFD-004-F 偶發失敗
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-03T03:22:14Z'
-updated_date: '2026-12-03T15:27:55Z'
+updated_date: '2026-12-03T16:43:37Z'
 labels:
   - testing
 dependencies: []
@@ -20,8 +20,8 @@ ordinal: 87000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 找出兩者在 coverage 下失敗的原因
-- [ ] #2 修測試或程式，使 test:coverage 連續 5 次通過
+- [x] #1 找出兩者在 coverage 下失敗的原因
+- [x] #2 修測試或程式，使 test:coverage 連續 5 次通過
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -30,4 +30,6 @@ ordinal: 87000
 2026-12-03 也在 CI macOS portability（PR #37 rerun，job 143985913334）看到 FOV-003-B p95 預算失敗，不只 coverage。
 
 2026-12-03 另一個偶發：CI 瀏覽器測試 UXR-004-B（uxr-review-refinements.spec.ts:285，按 Enter 後 iframe 內 #target toBeInViewport 10 秒內 ratio 0），PR #41 第一次跑失敗、整個 workflow 重跑通過。
+
+PR #49 merged (MERGED ede33b0, 2026-12-04). LFD-004-F: indexer's first rescan (~230ms after link) raced the test's path swap; test now waits for that rescan. FOV-003-B: contention with parallel files, not coverage (+15% only); budget unchanged, timing file runs alone after the suite (vitest project isolated-timing). test:coverage 5/5 passed. UXR-004-B root cause (batched null→id reselect in review-frame.tsx) fixed in PR #50. Details: project/performance/FINDINGS.md.
 <!-- SECTION:NOTES:END -->

@@ -41,7 +41,6 @@ export function TrashPage({
   const [notice, setNotice] = useState<string | null>(null);
   const [dialog, setDialog] = useState<Dialogs | null>(null);
   const projectNames = useMemo(() => new Map(projects.map(({id, name}) => [id, name])), [projects]);
-  const principalNames = usePrincipalNames();
 
   useEffect(() => {
     let current = true;
@@ -143,7 +142,6 @@ export function TrashPage({
               onPurge={(item) => setDialog({kind: "purge", item})}
               onRecover={(item) => void recover(item)}
               pending={pending}
-              principalNames={principalNames}
               projectNames={projectNames}
             />
           )}
@@ -159,38 +157,8 @@ export function TrashPage({
   );
 }
 
-/**
- * Display names for the principals this reader can see: the reader, the
- * registered agents, and every member when the reader administers the
- * installation. A trash item carries only the principal ID (UI-28).
- */
-function usePrincipalNames(): ReadonlyMap<string, string> {
-  const [names, setNames] = useState<ReadonlyMap<string, string>>(new Map());
-  useEffect(() => {
-    let current = true;
-    void (async () => {
-      const next = new Map<string, string>();
-      try {
-        const {principal} = await api.session();
-        if (principal.displayName !== undefined) next.set(principal.id, principal.displayName);
-        const [agents, members] = await Promise.allSettled([
-          api.agents(),
-          principal.membershipRole === "administrator" ? api.members() : Promise.resolve([]),
-        ]);
-        if (members.status === "fulfilled") for (const {id, displayName} of members.value) next.set(id, displayName);
-        if (agents.status === "fulfilled") for (const {principalId, displayName} of agents.value) next.set(principalId, displayName);
-      } catch {
-        // Names are a courtesy; the column falls back to Unknown member.
-      }
-      if (current) setNames(next);
-    })();
-    return () => { current = false; };
-  }, []);
-  return names;
-}
-
 function TrashTable({
-  items, nextCursor, onLoadMore, onPurge, onRecover, pending, principalNames, projectNames,
+  items, nextCursor, onLoadMore, onPurge, onRecover, pending, projectNames,
 }: {
   readonly items: readonly TrashedItem[];
   readonly nextCursor: string | null;
@@ -198,7 +166,6 @@ function TrashTable({
   readonly onPurge: (item: TrashedItem) => void;
   readonly onRecover: (item: TrashedItem) => void;
   readonly pending: string | null;
-  readonly principalNames: ReadonlyMap<string, string>;
   readonly projectNames: ReadonlyMap<string, string>;
 }) {
   const [loadingMore, setLoadingMore] = useState(false);
@@ -230,7 +197,7 @@ function TrashTable({
                 <time dateTime={item.trashedAt} title={fullDate(item.trashedAt)}>{formatTimestamp(item.trashedAt)}</time>
               </TableCell>
               <TableCell>
-                {item.trashedBy === null ? trashText.unknownMember : principalNames.get(item.trashedBy) ?? trashText.unknownMember}
+                {item.trashedByName ?? trashText.unknownMember}
               </TableCell>
               <TableCell>
                 <div className="flex justify-end gap-2">

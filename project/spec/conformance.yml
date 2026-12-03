@@ -6449,6 +6449,40 @@ requirements:
         run: project/evidence/local-foundation.json
         recorded_at: "2026-12-03T06:44:54.555Z"
     depends_on: [AUTH-003, UXR-029]
+  - id: UXR-036
+    kind: behavior
+    behavior: A browser navigation to a non-public artifact's stable link that carries a valid application session for a reader of the artifact is redirected to the artifact's Review, while every other request keeps the unavailable page or JSON error and its status.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: stable-link-review}
+    acceptance:
+      behavior: {id: UXR-036-B, description: "A document navigation with a valid session to a private artifact's stable link answers 302 to /review?artifact=<id>, private and no-store, varying on Cookie, also without Fetch Metadata; the same link without the session keeps the 401 page; a public artifact still redirects to its version."}
+      failure: {id: UXR-036-F, description: "A forged, short, renamed or revoked session cookie, a bearer token and query parameters keep the 401 page byte for byte; a signed-in reader gets the signed-out 404 page for an unknown and a trashed artifact; fetch, iframe, JSON, any and no-Accept requests with a valid session keep the 401 CONTENT_NOT_PUBLIC JSON."}
+    deployments: [local]
+    status: verified
+    depends_on: [UXR-033, AUTH-003]
+    evidence:
+      - deployment: local
+        tests: [UXR-036-B, UXR-036-F]
+        result: pass
+        run: project/evidence/local-foundation.json
+        recorded_at: "2026-12-03T15:36:20.000Z"
+  - id: UXR-037
+    kind: behavior
+    behavior: Every trash item returns the display name of the principal that trashed it to every reader that may list the trash, over HTTP, MCP and CLI, naming a member by display name and a service API key by its name without any part of its secret, and the web Trash page shows that name or Unknown member.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: files-trash-linked}
+    acceptance:
+      behavior: {id: UXR-037-B, description: "A member who is not an administrator lists the trash and sees another member's display name for that member's item, a service key's name for its artifact and folder, Local for the local token and the administrator's name for the administrator's item; trash_list and trash ls return the same page."}
+      failure: {id: UXR-037-F, description: "An item whose actor matches no member, key or deployment principal returns trashedByName null with its principal ID unchanged; neither the HTTP nor the MCP trash list contains the key's token, its prefix, its secret or the as_key_ marker."}
+    deployments: [local]
+    status: verified
+    depends_on: [TRS-004, UXR-034]
+    evidence:
+      - deployment: local
+        tests: [UXR-037-B, UXR-037-F]
+        result: pass
+        run: project/evidence/local-foundation.json
+        recorded_at: "2026-12-03T15:36:20.000Z"
   - id: DSC-001
     kind: behavior
     behavior: An artifact carries an optional short description (1-30 characters, one line) and long description (1-200 characters), set, changed and cleared over HTTP, MCP and CLI under the current-version guard, returned by every artifact read with its author and anchor version, matched by file search on the short text, and never changing a version, content token, comment or link.

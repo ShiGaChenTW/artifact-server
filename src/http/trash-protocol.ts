@@ -1,7 +1,7 @@
 import {z} from "zod";
 
 import {InvalidPagination} from "../core/errors.js";
-import {maximumTrashPageSize, type TrashCursor, type TrashPage} from "../core/trash.js";
+import {maximumTrashPageSize, type NamedTrashPage, type TrashCursor} from "../core/trash.js";
 
 export const trashPageQuerySchema = z.object({
   cursor: z.string().max(1_024).optional(),
@@ -22,7 +22,7 @@ export function decodeTrashCursor(cursor: string | null): TrashCursor | null {
   }
 }
 
-export function trashPageResponse(page: TrashPage) {
+export function trashPageResponse(page: NamedTrashPage) {
   return {
     items: page.items,
     nextCursor: page.nextCursor === null

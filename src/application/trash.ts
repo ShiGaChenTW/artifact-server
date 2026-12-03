@@ -2,14 +2,14 @@ import {createHash} from "node:crypto";
 import {Context, DateTime, Effect, Layer} from "effect";
 
 import {
-  ArtifactRepositoryFailure, AuthorizationDenied, CapabilityUnavailable, InvalidPagination,
-  isArtifactServerFailure,
+  ArtifactRepositoryFailure, AuthorizationDenied, CapabilityUnavailable, type IdentityRepositoryFailure,
+  InvalidPagination, isArtifactServerFailure,
 } from "../core/errors.js";
 import {hasCapability, isDirectHumanPrincipal, type Principal, principalCapabilities} from "../core/identity.js";
 import type {Clock, TrashRepository} from "../core/ports.js";
 import {
   type ArtifactPurge, type ArtifactRecovery, type FolderPurge, type FolderRecovery,
-  maximumTrashPageSize, type PurgeTrash, type RecoverTrash, type TrashCursor,
+  maximumTrashPageSize, type NamedTrashPage, type PurgeTrash, type RecoverTrash, type TrashCursor,
 } from "../core/trash.js";
 import {AuthorizationService} from "./authorization.js";
 import {folderLabel} from "./folders.js";
@@ -38,22 +38,34 @@ export type PurgeInput =
   | {readonly kind: "artifact"; readonly artifactId: string; readonly confirmation: string}
   | {readonly kind: "folder"; readonly folderId: string; readonly confirmation: string};
 
+/**
+ * Names the principals that trash items, for every reader of the trash
+ * (UXR-037): members by display name, service API keys by key name, never by
+ * any part of the key's secret.
+ */
+export interface TrashActorNames {
+  readonly names: (
+    installationId: string,
+  ) => Effect.Effect<ReadonlyMap<string, string>, IdentityRepositoryFailure>;
+}
+
 /** Lists, recovers, and purges trashed artifacts and folder trash groups (ADR 0030). */
 export class TrashService extends Context.Service<TrashService, ReturnType<typeof trashOperations>>()(
   "artifact-server/TrashService",
 ) {}
 
-export function trashLayer(repository: TrashRepository | undefined, clock: Clock) {
+export function trashLayer(repository: TrashRepository | undefined, clock: Clock, actorNames: TrashActorNames) {
   return Layer.effect(TrashService, Effect.gen(function*() {
     const authorization = yield* AuthorizationService;
     const projects = yield* ProjectManagementService;
-    return TrashService.of(trashOperations(repository, clock, authorization, projects));
+    return TrashService.of(trashOperations(repository, clock, actorNames, authorization, projects));
   }));
 }
 
 function trashOperations(
   repository: TrashRepository | undefined,
   clock: Clock,
+  actorNames: TrashActorNames,
   authorization: AuthorizationService["Service"],
   projects: ProjectManagementService["Service"],
 ) {
@@ -68,12 +80,22 @@ function trashOperations(
     for (const projectId of command.projectIds) {
       yield* projects.getProject({principal: command.principal, projectId});
     }
-    return yield* repositoryCall("listTrash", () => repository.listTrash({
+    const page = yield* repositoryCall("listTrash", () => repository.listTrash({
       installationId: command.principal.installationId,
       projectIds: command.projectIds.length === 0 ? null : command.projectIds,
       cursor: command.cursor,
       limit: command.limit,
     }));
+    const names = page.items.some((item) => item.trashedBy !== null)
+      ? yield* actorNames.names(command.principal.installationId)
+      : new Map<string, string>();
+    return {
+      items: page.items.map((item) => ({
+        ...item,
+        trashedByName: item.trashedBy === null ? null : names.get(item.trashedBy) ?? null,
+      })),
+      nextCursor: page.nextCursor,
+    } satisfies NamedTrashPage;
   });
 
   const recover = Effect.fn("TrashService.recover")(function*(command: TrashWriteCommand, input: RecoverInput) {

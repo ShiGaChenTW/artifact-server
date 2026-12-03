@@ -1,6 +1,6 @@
 /** Operations one batch may apply to every item (FLD-005). */
 export const batchOperations = [
-  "move", "trash", "recover", "purge", "tag-add", "tag-remove", "capture",
+  "move", "trash", "recover", "purge", "tag-add", "tag-remove", "capture", "archive", "unarchive",
 ] as const;
 
 export type BatchOperation = (typeof batchOperations)[number];

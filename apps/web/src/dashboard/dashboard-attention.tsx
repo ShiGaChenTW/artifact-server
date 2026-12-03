@@ -15,8 +15,21 @@ export interface AttentionItem {
   readonly version?: number;
 }
 
+/** The artifact a dispatch's threads belong to, as the activity trail names it. */
+export interface DispatchArtifact {
+  readonly artifactId: string;
+  readonly artifactName: string;
+  readonly projectId: string;
+}
+
 export interface Attention {
   readonly addressed: readonly AttentionItem[];
+  /**
+   * Each dispatch's artifact by dispatch id, read from its first thread. The
+   * activity trail's dispatch rows carry no artifact, so they look it up here
+   * (UI-33).
+   */
+  readonly dispatchArtifacts: ReadonlyMap<string, DispatchArtifact>;
   readonly failed: readonly AttentionItem[];
   readonly versions: readonly AttentionItem[] | null;
 }
@@ -56,7 +69,8 @@ async function loadProjectAttention(
   const groups = await mapReviewItems(artifacts, async ({artifact, commentCount}) => {
     const visitedAt = visits?.[`${principalId}:${artifact.id}`];
     const [threads, versionList] = await Promise.all([
-      commentCount === 0 || wantedThreads.size === 0
+      // Every dispatched thread is read, so each dispatch can name its artifact.
+      commentCount === 0 || latestByThread.size === 0
         ? [] : listArtifactThreads(projectId, artifact.id, null),
       visitedAt === undefined ? [] : api.versions(projectId, artifact.id),
     ]);
@@ -68,8 +82,24 @@ async function loadProjectAttention(
         version: version.number,
       }] : [],
     );
-    return {name: artifact.name, threads: threads.filter((thread) => wantedThreads.has(thread.id)), versions};
+    return {
+      dispatched: threads.filter((thread) => latestByThread.has(thread.id)),
+      name: artifact.name,
+      threads: threads.filter((thread) => wantedThreads.has(thread.id)),
+      versions,
+    };
   });
+  const threadArtifacts = new Map<string, DispatchArtifact>();
+  for (const {dispatched, name} of groups) {
+    for (const thread of dispatched) {
+      threadArtifacts.set(thread.id, {artifactId: thread.artifactId, artifactName: name, projectId});
+    }
+  }
+  const dispatchArtifacts = new Map<string, DispatchArtifact>();
+  for (const dispatch of dispatches) {
+    const artifact = dispatch.threadIds.map((id) => threadArtifacts.get(id)).find((found) => found !== undefined);
+    if (artifact !== undefined) dispatchArtifacts.set(dispatch.id, artifact);
+  }
   const threadItems = new Map<string, AttentionItem>();
   const addressed: AttentionItem[] = [];
   for (const {name, threads} of groups) {
@@ -87,7 +117,12 @@ async function loadProjectAttention(
       label: thread?.label ?? dispatch.failureReason ?? dispatch.agentDisplayName,
     };
   });
-  return {addressed, failed, versions: visits === null ? null : groups.flatMap((group) => group.versions)};
+  return {
+    addressed,
+    dispatchArtifacts,
+    failed,
+    versions: visits === null ? null : groups.flatMap((group) => group.versions),
+  };
 }
 
 /** What needs the reader, loaded for one scope; null while unknown or unreadable. */
@@ -111,6 +146,7 @@ export function useAttention(principalId: string, projectId: string | null, proj
         if (!current) return;
         setAttention({
           addressed: projects.flatMap((project) => project.addressed),
+          dispatchArtifacts: new Map(projects.flatMap((project) => [...project.dispatchArtifacts])),
           failed: projects.flatMap((project) => project.failed),
           versions: visits === null ? null : projects.flatMap((project) => project.versions ?? []),
         });

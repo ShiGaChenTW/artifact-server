@@ -316,6 +316,7 @@ interface PublicationOperationIdentity {
 }
 
 interface CreateUploadRequestBody {
+  artifactId?: string;
   readonly entryPath: string;
   readonly files: readonly {
     readonly mediaType: string;
@@ -323,7 +324,7 @@ interface CreateUploadRequestBody {
     readonly sha256: string;
     readonly size: number;
   }[];
-  readonly projectId?: string;
+  projectId?: string;
   readonly routingMode: "spa" | "static";
 }
 
@@ -435,6 +436,7 @@ export const publishPreparedPath = Effect.fn(
       config.apiToken,
       publication,
       prepared.projectId,
+      prepared.target.kind === "new_version" ? prepared.target.artifactId : undefined,
     );
     yield* validateUploadPlan(serverOrigin, publication, upload);
     yield* Effect.forEach(
@@ -752,6 +754,7 @@ const createUpload = Effect.fn("FilePublicationClient.createUpload")(
     apiToken: Redacted.Redacted,
     prepared: PreparedPublication,
     projectId: string | undefined,
+    artifactId: string | undefined,
   ): Effect.fn.Return<
     typeof createUploadResponseSchema.Type,
     FilePublicationProtocolError,
@@ -763,16 +766,10 @@ const createUpload = Effect.fn("FilePublicationClient.createUpload")(
       sha256: file.sha256,
       size: file.size,
     }));
-    const body: CreateUploadRequestBody = projectId === undefined ? {
-      entryPath: prepared.entryPath,
-      files,
-      routingMode: prepared.routingMode,
-    } : {
-      entryPath: prepared.entryPath,
-      files,
-      projectId,
-      routingMode: prepared.routingMode,
-    };
+    // A new version names its artifact up front, so an archived one is refused before any byte moves.
+    const body: CreateUploadRequestBody = {entryPath: prepared.entryPath, files, routingMode: prepared.routingMode};
+    if (artifactId !== undefined) body.artifactId = artifactId;
+    if (projectId !== undefined) body.projectId = projectId;
     const request = yield* jsonRequest(
       HttpClientRequest.post(new URL("/api/v1/uploads", serverOrigin)),
       apiToken,

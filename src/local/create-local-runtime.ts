@@ -383,6 +383,7 @@ export async function createLocalRuntime(
       folders: foldersAvailable,
       descriptions: applicationAdapters.descriptions !== undefined,
       trash: foldersAvailable,
+      archive: applicationAdapters.archive !== undefined,
       trustedApplicationOrigin: config.applicationOrigin ?? null,
       webAssets: createNodeWebAssetStore(config.webAssetsRoot),
     };

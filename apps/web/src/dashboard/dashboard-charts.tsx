@@ -1,4 +1,4 @@
-import {Area, AreaChart, Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis} from "recharts";
+import {Area, AreaChart, Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis, type YAxisTickContentProps} from "recharts";
 
 import type {Insights} from "@/api/client";
 import {
@@ -105,6 +105,43 @@ export function GrowthChart({
   );
 }
 
+/** The tag axis width in pixels; a longer tag is shortened to fit it. */
+const tagAxisWidth = 120;
+
+/**
+ * Width budget for one tag label, in half-em units: a CJK character takes two
+ * and anything else one. Fifteen fits the axis at the chart's 12px type with
+ * room for the gap before the bar and the ellipsis.
+ */
+const tagLabelUnits = 15;
+
+/** A tag cut to the axis width, ending in an ellipsis when it was cut (UI-31). */
+export function fitTagLabel(tag: string): string {
+  let units = 0;
+  let fitted = "";
+  for (const character of tag) {
+    const width = /[\u2E80-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFFEF]/u.test(character) ? 2 : 1;
+    if (units + width > tagLabelUnits) return `${fitted}…`;
+    units += width;
+    fitted += character;
+  }
+  return fitted;
+}
+
+/**
+ * One tag on the axis: shortened from the right so the start of the name
+ * stays readable, with the whole tag on hover. The bar's tooltip also names it.
+ */
+function TagTick({className, fill, payload, x, y}: YAxisTickContentProps) {
+  const tag = String(payload.value);
+  return (
+    <g transform={`translate(${String(x)},${String(y)})`}>
+      <title>{tag}</title>
+      <text className={className} dy="0.32em" fill={fill} textAnchor="end">{fitTagLabel(tag)}</text>
+    </g>
+  );
+}
+
 /** Live artifacts per tag, largest first, each bar labelled with its count. */
 export function TagChart({tags}: {readonly tags: readonly TagCount[]}) {
   return (
@@ -125,9 +162,10 @@ export function TagChart({tags}: {readonly tags: readonly TagCount[]}) {
         <YAxis
           axisLine={false}
           dataKey="tag"
+          tick={TagTick}
           tickLine={false}
           type="category"
-          width={120}
+          width={tagAxisWidth}
         />
         <ChartTooltip
           content={({activeIndex}) => {

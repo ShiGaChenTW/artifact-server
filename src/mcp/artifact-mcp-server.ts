@@ -17,6 +17,8 @@ import {
 } from "../http/file-catalog-protocol.js";
 import {decodeTrashCursor, trashPageResponse} from "../http/trash-protocol.js";
 import {maximumTrashPageSize} from "../core/trash.js";
+import {ArchiveService} from "../application/archive.js";
+import {archivedFilters} from "../core/archive.js";
 import {LinkedFolderService, type UpdateFolderLinkCommand} from "../application/linked-folders.js";
 import {
   captureResultOutputSchema, folderLinkIdSchema, folderLinkOutputSchema, folderLinkProjection,
@@ -175,7 +177,17 @@ const declaredFileSchema = z.object({
   sha256: z.string().regex(/^[a-f0-9]{64}$/u),
   size: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
 }).strict();
+/** The archive mark an archived artifact or folder carries on every exact read (archive-spec.md section 5). */
+const archiveMarkSchema = z.object({
+  archivedAt: z.string(),
+  archivedByPrincipalId: z.string(),
+  archiveGroupId: z.string(),
+  archivedFolderId: z.string().optional(),
+}).strict();
+/** Present only on an archived record, and only where the deployment can archive. */
+const archiveField = archiveMarkSchema.nullable().optional();
 const artifactRecordSchema = z.object({
+  archive: archiveField,
   folderId: z.string().nullable().optional(),
   fileKind: z.string().optional(),
   currentVersionCreatedAt: z.string().optional(),
@@ -199,6 +211,7 @@ const folderRecordSchema = z.object({
   revision: folderRevisionSchema,
   createdAt: z.string(),
   updatedAt: z.string(),
+  archive: archiveField,
 });
 const folderWriteResult = z.object({folder: folderRecordSchema});
 const placementWriteResult = z.object({artifact: artifactRecordSchema.pick({
@@ -463,6 +476,8 @@ export interface ArtifactMcpServerDependencies {
   /** Advertises and enables the description tools; true only where the description store is wired. */
   readonly descriptions?: boolean;
   readonly trash?: boolean;
+  /** Advertises and enables artifact_archive, artifact_unarchive, folder_archive and folder_unarchive. */
+  readonly archive?: boolean;
   readonly mode: "local" | "remote";
   readonly requestId: string;
 }
@@ -696,6 +711,7 @@ export function createArtifactMcpServer(
         }),
         crossProjectMove: z.object({available: z.boolean()}),
         trash: z.object({available: z.boolean(), purge: z.literal("human-only")}),
+        archive: z.object({available: z.literal(true), filter: z.array(z.enum(archivedFilters))}).optional(),
         fileOverview: z.object({available: z.boolean(), maximumPageSize: z.number().int()}),
         batch: z.object({
           available: z.boolean(),
@@ -710,8 +726,8 @@ export function createArtifactMcpServer(
       }),
       annotations: readOnlyAnnotations,
     },
-    () => successResult(
-      {
+    () => {
+      const report = {
         ...capabilities(
           dependencies.mode,
           dependencies.linkedArtifacts === true,
@@ -721,8 +737,13 @@ export function createArtifactMcpServer(
           dependencies.descriptions === true,
         ),
         linkedFolders: {available: linkedFoldersAvailable},
-      },
-      "Artifact Server publishes actual files through an upload plan. It does not accept inline HTML, CSS, JavaScript, or base64 content."),
+      };
+      const summary = "Artifact Server publishes actual files through an upload plan. It does not accept inline HTML, CSS, JavaScript, or base64 content.";
+      // Omitted, not false, where the deployment cannot archive (ARV-006-F).
+      return dependencies.archive === true
+        ? successResult({...report, archive: {available: true, filter: [...archivedFilters]}}, summary)
+        : successResult(report, summary);
+    },
   );
 
   registerNudgedTool(
@@ -974,6 +995,7 @@ export function createArtifactMcpServer(
       comments: z.enum(["all", "with", "without"]).default("all"),
       sort: z.enum(["newest", "comments"]).default("newest"),
       tags: z.array(z.string().max(200)).max(20).default([]),
+      archived: z.enum(archivedFilters).default("exclude"),
     }).strict(),
     outputSchema: z.object({
       breadcrumbs: z.array(folderRecordSchema),
@@ -1113,6 +1135,50 @@ export function createArtifactMcpServer(
     (service) => service.recover({...input, principal: identity.principal}, {kind: "folder", folderId, name}),
   ))));
 
+  const archiveNote = "Archive keeps every link, version, comment and read working and only hides the item from default lists; " +
+    "unarchive undoes it. Writes to an archived item answer ARTIFACT_ARCHIVED or FOLDER_ARCHIVED until it is unarchived.";
+  const artifactArchiveInput = z.object({
+    ...artifactPlacementFields, expectedCurrentVersionId: expectedVersionSchema,
+  }).strict();
+  const folderArchiveInput = z.object({
+    ...folderWriteFields, folderId: folderIdSchema, expectedRevision: folderRevisionSchema,
+  }).strict();
+  const artifactArchiveOutput = z.object({artifact: artifactRecordSchema, changed: z.boolean()});
+  const folderArchiveOutput = z.object({
+    folder: folderRecordSchema, changed: z.boolean(), artifactCount: z.number().int().nonnegative(),
+  });
+
+  for (const operation of ["archive", "unarchive"] as const) {
+    registerNudgedTool(`artifact_${operation}`, {
+      title: operation === "archive" ? "Archive an artifact" : "Unarchive an artifact",
+      description: `${operation === "archive" ? "Archive" : "Unarchive"} one artifact using its current version ID. ${archiveNote}`,
+      inputSchema: artifactArchiveInput,
+      outputSchema: artifactArchiveOutput,
+      annotations: idempotentWriteAnnotations,
+    }, async (input) => toolResult(async () => {
+      if (dependencies.archive !== true) throw archiveUnavailable();
+      const command = {...input, principal: identity.principal};
+      return runMcpApplicationEffect(dependencies, ArchiveService.use((service) =>
+        operation === "archive" ? service.archiveArtifact(command) : service.unarchiveArtifact(command)));
+    }));
+  }
+  for (const operation of ["archive", "unarchive"] as const) {
+    registerNudgedTool(`folder_${operation}`, {
+      title: operation === "archive" ? "Archive a folder" : "Unarchive a folder",
+      description: `${operation === "archive"
+        ? "Archive a folder and every live item in it as one group (up to 10,000 artifacts)"
+        : "Unarchive a folder and exactly the items archived with it"}, using the folder's current revision. ${archiveNote}`,
+      inputSchema: folderArchiveInput,
+      outputSchema: folderArchiveOutput,
+      annotations: idempotentWriteAnnotations,
+    }, async (input) => toolResult(async () => {
+      if (dependencies.archive !== true) throw archiveUnavailable();
+      const command = {...input, principal: identity.principal};
+      return runMcpApplicationEffect(dependencies, ArchiveService.use((service) =>
+        operation === "archive" ? service.archiveFolder(command) : service.unarchiveFolder(command)));
+    }));
+  }
+
   registerNudgedTool("artifact_rename", {
     title: "Rename an artifact",
     description: "Change an artifact label without creating a version.",
@@ -1174,6 +1240,7 @@ export function createArtifactMcpServer(
     createdAt: z.string(),
     updatedAt: z.string(),
     description: artifactDescriptionField,
+    archive: archiveMarkSchema.optional(),
   });
   const countSchema = z.number().int().nonnegative();
 
@@ -1181,6 +1248,7 @@ export function createArtifactMcpServer(
     title: "Search files across projects",
     description: "List non-trashed artifacts across readable projects, newest change first by default, " +
       "filtered by project, folder subtree, file kind, tag, linked state, created or updated time, and name. " +
+      "Archived artifacts are hidden unless archived is include or only. " +
       "Values of one filter combine with OR; different filters combine with AND. Facet counts describe the same filters.",
     inputSchema: z.object({...fileListFields, includeFacets: z.boolean().default(true)}).strict(),
     outputSchema: z.object({
@@ -1243,8 +1311,10 @@ export function createArtifactMcpServer(
     {
       title: "List artifacts",
       description:
-        "Find artifacts visible to the caller. Use tag for exact normalized-tag filtering and nextCursor to continue a large result set.",
+        "Find artifacts visible to the caller. Use tag for exact normalized-tag filtering and nextCursor to continue a large result set. " +
+        "Archived artifacts are hidden unless archived is include or only.",
       inputSchema: z.object({
+        archived: z.enum(archivedFilters).default("exclude"),
         cursor: z.string().max(1_024).nullable().default(null),
         limit: z.number().int().min(1).max(maximumListedArtifacts).default(50),
         projectId: optionalProjectIdSchema,
@@ -1262,16 +1332,18 @@ export function createArtifactMcpServer(
           tags: z.array(z.string()),
           versionCount: z.number().int().positive(),
           description: artifactDescriptionField,
+          archive: archiveField,
         })),
         nextCursor: z.string().nullable(),
       }),
       annotations: readOnlyAnnotations,
     },
-    async ({cursor, limit, projectId, tag}) => toolResult(async () => {
+    async ({archived, cursor, limit, projectId, tag}) => toolResult(async () => {
       const page = await runMcpApplicationEffect(
         dependencies,
         ArtifactManagementService.use((management) =>
           management.listArtifacts({
+            archived,
             cursor: decodePageCursor(cursor),
             limit,
             principal: identity.principal,
@@ -1283,17 +1355,22 @@ export function createArtifactMcpServer(
       );
       const descriptions = await readDescriptions(page.items);
       return {
-        artifacts: page.items.map((artifact) => withDescription({
-          accessSetting: artifact.accessSetting,
-          browserUrl: artifactBrowserUrl(applicationUrl, artifact.id),
-          createdAt: artifact.createdAt,
-          currentVersionId: artifact.currentVersionId,
-          id: artifact.id,
-          name: artifact.name,
-          projectId: artifact.projectId,
-          tags: [...artifact.tags],
-          versionCount: artifact.versionCount,
-        }, descriptions)),
+        artifacts: page.items.map((artifact) => {
+          const item = {
+            accessSetting: artifact.accessSetting,
+            browserUrl: artifactBrowserUrl(applicationUrl, artifact.id),
+            createdAt: artifact.createdAt,
+            currentVersionId: artifact.currentVersionId,
+            id: artifact.id,
+            name: artifact.name,
+            projectId: artifact.projectId,
+            tags: [...artifact.tags],
+            versionCount: artifact.versionCount,
+          };
+          // An unarchived item carries no archive field, matching every other read.
+          const archive = artifact.archive ?? null;
+          return withDescription(archive === null ? item : {...item, archive}, descriptions);
+        }),
         nextCursor: encodePageCursor(page.nextCursor),
       };
     }),
@@ -1591,8 +1668,10 @@ export function createArtifactMcpServer(
     {
       title: "Begin a file upload",
       description:
-        "Begin publishing actual files. Supply relative paths, byte sizes, SHA-256 fingerprints, media types, and the entry file. Upload each file to its returned URL, then call artifact_commit_upload. Do not send file bytes through MCP.",
+        "Begin publishing actual files. Supply relative paths, byte sizes, SHA-256 fingerprints, media types, and the entry file. Upload each file to its returned URL, then call artifact_commit_upload. Do not send file bytes through MCP. " +
+        "For a new version, pass artifactId so an archived artifact is refused before any upload.",
       inputSchema: z.object({
+        artifactId: artifactIdSchema.nullable().default(null),
         entryPath: z.string().min(1).max(1_024),
         files: z.array(declaredFileSchema).min(1).max(maximumDeclaredFiles),
         projectId: optionalProjectIdSchema,
@@ -1620,11 +1699,12 @@ export function createArtifactMcpServer(
       }).strict(),
       annotations: additiveWriteAnnotations,
     },
-    async ({entryPath, files, projectId, routingMode}) => toolResult(async () => {
+    async ({artifactId, entryPath, files, projectId, routingMode}) => toolResult(async () => {
       const upload = await runMcpApplicationEffect(
         dependencies,
         StagedUploadService.use((uploads) =>
           uploads.createUpload({
+            artifactId,
             entryPath,
             files,
             principal: identity.principal,
@@ -2912,6 +2992,10 @@ function agentInstructions(mode: "local" | "remote"): string {
       ? "This is a local MCP connection, but the MCP protocol still carries metadata rather than file bytes. Use the bundled Artifact Server skill or CLI to upload a local path."
       : "This is a remote MCP connection. The server cannot read paths on the agent's computer; use the returned upload plan or the bundled Artifact Server skill.",
   ].join("\n");
+}
+
+function archiveUnavailable(): CapabilityUnavailable {
+  return new CapabilityUnavailable({message: "Archive and unarchive are unavailable on this deployment."});
 }
 
 function capabilities(

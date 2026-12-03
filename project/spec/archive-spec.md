@@ -1,6 +1,6 @@
 # File and folder archive, and project status
 
-**Status:** Core and SQLite implemented (ARTSV-18.2): ARV-003 is proved; ARV-001, ARV-002, ARV-004, ARV-005 and ARV-007 are `implementing`, each with its proof gap in the ledger. The HTTP, MCP, CLI and batch surfaces (ARV-006, ARTSV-18.3), project status and version views (PST-001 through PST-004, ARTSV-18.4) and the web application (ARV-008, ARTSV-18.5) are still `specified`. The section 13 ledger changes are applied.
+**Status:** Core, SQLite and surfaces implemented (ARTSV-18.2, ARTSV-18.3): ARV-001, ARV-003 and ARV-005 are proved; ARV-006 is `behavior_verified` (the web application part waits for ARTSV-18.5); ARV-002, ARV-004 and ARV-007 are `implementing`, each with its proof gap in the ledger. Project status and version views (PST-001 through PST-004, ARTSV-18.4) and the web application (ARV-008, ARTSV-18.5) are still `specified`. The section 13 ledger changes are applied.
 **Date:** December 2, 2026
 **Owner:** Artifact Server product engineering (fork-local; not proposed upstream)
 **Companion documents:** [File management](./file-management-spec.md) (folders, trash groups, batch, file overview), [Dashboard insights](./dashboard-insights-spec.md) (the per-project figures this page reuses), [Agent dispatch](./agent-dispatch-spec.md), [Optional Git handoff](./git-history-spec.md), [File descriptions](./file-descriptions-spec.md), [Conformance ledger](./conformance.yml), prototype `project/prototypes/artifact-server-ui-flow.fig` (screen 13, `/review/projects`)
@@ -282,9 +282,14 @@ All surfaces return the same records, codes and action history (the FLD-007 pari
 | Archive folder | `POST /api/v1/projects/:projectId/folders/:folderId/archive` `{expectedRevision, idempotencyKey}` | `folder_archive` | `artifactserver archive -r <folder>` |
 | Unarchive folder | `POST /api/v1/projects/:projectId/folders/:folderId/unarchive` `{expectedRevision, idempotencyKey}` | `folder_unarchive` | `artifactserver unarchive -r <folder>` |
 | Batch | `POST /api/v1/batch` with `operation: "archive" \| "unarchive"` | `batch_apply` | `artifactserver batch archive\|unarchive --items <file>` |
+| Begin a new version | `POST /api/v1/uploads` `{artifactId?, …}` | `artifact_create_upload` `{artifactId?, …}` | `artifactserver publish --artifact <id>` (sends `artifactId`) |
 | List archived | `archived=include\|only` on the lists in section 5 | `archived` on `file_search`, `artifact_list`, `folder_list` | `--archived include\|only` on `files` and `ls` |
 | Record a view | `POST /api/v1/artifacts/:artifactId/versions/:versionId/views` | — | — |
 | Project summaries | `GET /api/v1/project-summaries`, `GET /api/v1/projects/:projectId/summary` | — | — |
+
+Naming `artifactId` when creating an upload for a new version is optional; when it names an archived artifact the upload is refused with `ARTIFACT_ARCHIVED` before anything is staged (owner decision, 2026-12-03). A client that omits it is still refused at commit. Staged uploads have no folder target, so publishing into an archived folder is refused where it can happen: linked-folder capture (`FOLDER_ARCHIVED`).
+
+`artifact_capabilities` reports `archive: {available: true, filter: ["exclude", "include", "only"]}` only where archive is implemented and omits the key elsewhere; the HTTP session capabilities carry `archive: true | false`. Archived records carry `archive: {archivedAt, archivedByPrincipalId, archiveGroupId, archivedFolderId?}` on exact reads, folder and artifact lists and file overview items; active records omit it on every surface, MCP `artifact_list` included.
 
 Error codes, identical on every surface (HTTP status in brackets; MCP returns the same code in its error; the CLI prints the code and exits non-zero):
 

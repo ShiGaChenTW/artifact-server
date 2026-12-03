@@ -1,6 +1,7 @@
 import {z} from "zod";
 
 import type {ListFilesInput} from "../application/file-catalog.js";
+import {archivedFilters} from "../core/archive.js";
 import {batchOperations, maximumBatchItems} from "../core/batch.js";
 import {InvalidPagination, isArtifactServerFailure} from "../core/errors.js";
 import {
@@ -27,6 +28,7 @@ export const fileFilterFields = {
   updatedAfter: instantSchema.nullable().default(null),
   updatedBefore: instantSchema.nullable().default(null),
   search: z.string().max(500).nullable().default(null),
+  archived: z.enum(archivedFilters).default("exclude"),
 };
 
 export const fileListFields = {
@@ -57,6 +59,7 @@ export function parseFileQuery(query: {
     updatedAfter: optional("updatedAfter"),
     updatedBefore: optional("updatedBefore"),
     search: optional("search"),
+    archived: query.single["archived"] ?? "exclude",
     sort: query.single["sort"] ?? "updated",
     direction: query.single["direction"],
     cursor: optional("cursor"),

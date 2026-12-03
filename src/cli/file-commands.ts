@@ -4,6 +4,7 @@ import {readFile} from "node:fs/promises";
 import {type Command, Option} from "commander";
 import {z} from "zod";
 
+import {archivedFilters} from "../core/archive.js";
 import {batchOperations} from "../core/batch.js";
 import {fileKinds, fileLinkFilters, fileSorts} from "../core/file-catalog.js";
 import {type CliServerConnectionOptions, resolveCliServerConnection} from "./cli-server-connection.js";
@@ -26,6 +27,7 @@ interface FilesOptions extends CliServerConnectionOptions {
   readonly cursor?: string;
   readonly limit?: string;
   readonly facets?: boolean;
+  readonly archived?: string;
 }
 
 interface BatchOptions extends CliServerConnectionOptions {
@@ -82,7 +84,8 @@ export function configureFileCommands(program: Command, profileDirectory: string
     .addOption(new Option("--direction <direction>", "sort direction").choices(["asc", "desc"]))
     .option("--cursor <cursor>", "continue a paged listing")
     .option("--limit <count>", "page size, 1..100")
-    .option("--facets", "print the facet counts for these filters instead of a page"))
+    .option("--facets", "print the facet counts for these filters instead of a page")
+    .addOption(new Option("--archived <mode>", "archived files: exclude (default), include, or only").choices(archivedFilters)))
     .action(async (options: FilesOptions) => {
       const connection = await resolveCliServerConnection(options, "folders");
       const query = new URLSearchParams();
@@ -102,6 +105,7 @@ export function configureFileCommands(program: Command, profileDirectory: string
         direction: options.direction,
         cursor: options.cursor,
         limit: options.limit,
+        archived: options.archived,
       };
       for (const [name, value] of Object.entries(single)) if (value !== undefined) query.set(name, value);
       await printRequest(connection, `/api/v1/files${options.facets === true ? "/facets" : ""}?${query}`);

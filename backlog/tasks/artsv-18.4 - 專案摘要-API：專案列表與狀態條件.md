@@ -1,9 +1,10 @@
 ---
 id: ARTSV-18.4
 title: 專案摘要 API：專案列表與狀態條件
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-02T14:18:46Z'
+updated_date: '2026-12-03T03:26:36Z'
 labels: []
 dependencies:
   - ARTSV-18.1

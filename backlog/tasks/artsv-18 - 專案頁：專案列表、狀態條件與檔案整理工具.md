@@ -4,7 +4,7 @@ title: 專案頁：專案列表、狀態條件與檔案整理工具
 status: Done
 assignee: []
 created_date: '2026-12-01T08:47:03Z'
-updated_date: '2026-12-03T10:56:55Z'
+updated_date: '2026-12-03T15:28:00Z'
 labels:
   - projects
 dependencies:
@@ -24,10 +24,10 @@ Scott 2026-12-01。新頁 /review/projects：上方總數；左邊專案列表�
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 規格定義檔案歸檔（與垃圾桶的差異、可見範圍、還原）並補 ledger 條目
-- [ ] #2 專案列表與狀態條件數字和伺服器一致
-- [ ] #3 勾選檔案可移到專案、歸檔、移到垃圾桶；加入檔案可從其他專案移入，版本與留言一起帶走
-- [ ] #4 HTTP、MCP、CLI 提供相同的歸檔操作；正常與失敗測試通過，verify:iteration 通過
+- [x] #1 規格定義檔案歸檔（與垃圾桶的差異、可見範圍、還原）並補 ledger 條目
+- [x] #2 專案列表與狀態條件數字和伺服器一致
+- [x] #3 勾選檔案可移到專案、歸檔、移到垃圾桶；加入檔案可從其他專案移入，版本與留言一起帶走
+- [x] #4 HTTP、MCP、CLI 提供相同的歸檔操作；正常與失敗測試通過，verify:iteration 通過
 <!-- AC:END -->
 
 ## Implementation Notes

@@ -1078,6 +1078,7 @@ export function createArtifactMcpServer(
     }),
     trashedAt: z.string(),
     trashedBy: z.string().nullable(),
+    trashedByName: z.string().nullable(),
     trashGroupId: z.string().nullable(),
     accessSetting: accessSettingSchema.optional(),
     currentVersionId: z.string().optional(),

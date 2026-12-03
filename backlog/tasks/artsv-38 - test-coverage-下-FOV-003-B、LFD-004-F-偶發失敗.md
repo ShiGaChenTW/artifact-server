@@ -1,10 +1,10 @@
 ---
 id: ARTSV-38
 title: test:coverage 下 FOV-003-B、LFD-004-F 偶發失敗
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-03T03:22:14Z'
-updated_date: '2026-12-03T07:17:56Z'
+updated_date: '2026-12-03T15:27:55Z'
 labels:
   - testing
 dependencies: []

@@ -1,9 +1,10 @@
 ---
 id: ARTSV-35
 title: CI：macOS 上 mcp-onboarding stdio 測試逼近 30 秒逾時
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-03T01:41:14Z'
+updated_date: '2026-12-03T15:27:55Z'
 labels:
   - bug
 dependencies: []

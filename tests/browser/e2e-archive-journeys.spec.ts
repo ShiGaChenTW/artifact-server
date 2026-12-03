@@ -251,7 +251,7 @@ test.describe("ARTSV-18.6 archive and project status journeys", () => {
     });
     expect(alone.status).toBe(200);
 
-    // The folder is archived as one group (HTTP, as an agent or the CLI would; the web application offers no folder archive).
+    // The folder is archived as one group (over HTTP, as an agent or the CLI would; UXR-039 covers the Files page entry).
     const folderRevision = async (key: string): Promise<number> => {
       const read = await call(fixture, `/api/v1/projects/${projectId}/folders/${folder.id}`, key);
       const {breadcrumbs} = z.object({breadcrumbs: z.array(z.object({id: z.string(), revision: z.number()}).loose())}).loose().parse(await read.json());

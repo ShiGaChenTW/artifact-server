@@ -6519,6 +6519,23 @@ requirements:
         result: pass
         run: project/evidence/local-foundation.json
         recorded_at: "2026-12-03T15:36:20.000Z"
+  - id: UXR-039
+    kind: behavior
+    behavior: Files' folder tree lets a reader who may manage artifacts archive or unarchive a folder with its contents from the folder's menu, acting at once with an Undo notice that runs the reverse, explaining each refusal in plain Chinese or English, and offering no folder menu without management or without the archive capability.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: folder-archive-files}
+    acceptance:
+      behavior: {id: UXR-039-B, description: "Archive folder removes the folder and its files from the default lists and the server marks it archived; the notice's Undo unarchives it; with Show archived the folder is listed marked Archived and Unarchive folder clears the mark, its Undo archiving it again; in Traditional Chinese the menu reads 歸檔資料夾 and 解除歸檔 and the notice offers 復原, at 1440 and 390 pixels without a sideways scroll."}
+      failure: {id: UXR-039-F, description: "Archiving a folder with a dispatch-held file and a folder of more than 10,000 files, and unarchiving a folder below an archived folder, each show their plain-language reason in English and Chinese with no Undo and leave the folder unchanged on the server; a reader without artifact management and a deployment without the archive capability see no folder menu; at 390 pixels nothing scrolls sideways."}
+    deployments: [local]
+    status: verified
+    depends_on: [ARV-003, ARV-008, UXR-032, UXR-034]
+    evidence:
+      - deployment: local
+        tests: [UXR-039-B, UXR-039-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-03T18:16:35.000Z"
   - id: DSC-001
     kind: behavior
     behavior: An artifact carries an optional short description (1-30 characters, one line) and long description (1-200 characters), set, changed and cleared over HTTP, MCP and CLI under the current-version guard, returned by every artifact read with its author and anchor version, matched by file search on the short text, and never changing a version, content token, comment or link.

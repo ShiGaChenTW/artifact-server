@@ -685,3 +685,39 @@ Added December 3, 2026 (Backlog ARTSV-39, from ARTSV-34.7). A signed-in member w
     status: verified
     depends_on: [UXR-033, AUTH-003]
 ```
+
+## 23. Folder archive on the Files page
+
+<a id="folder-archive-files"></a>
+
+Added December 4, 2026 (Backlog ARTSV-42, from ARTSV-18.6). The owner decided on December 2, 2026 that files and folders can both be archived, but a whole folder could only be archived over HTTP, MCP and the CLI. Files now offers it in the folder tree. This is a web entry point to the existing folder archive and unarchive operations (archive-spec.md §4.2, ARV-003); it adds no server behavior.
+
+- **Where (UXR-039).** Each folder row in Files' folder tree ends in a folder menu (資料夾「名稱」的操作, Actions for folder name). An active folder's menu offers 歸檔資料夾 (Archive folder); an archived folder's offers 解除歸檔 (Unarchive folder). Archived folders are listed in the tree only while 顯示已歸檔 is on, and then carry the 已歸檔 mark, as archived rows do.
+- **Who sees it.** Only a reader who may manage artifacts (a direct human member, or a key holding the manage-any-artifact capability; archive-spec.md §7), on a deployment whose session reports the archive capability, in a project that is not archived. Anyone else sees the tree without folder menus.
+- **Acts at once, with Undo.** Archive and unarchive need no confirmation, because each is undone by the other (section 17). The bottom notice names the folder and offers 復原 (Undo), which runs the reverse operation; the list and the tree read again after each.
+- **Refusals in plain words.** A refused operation changes nothing, offers no Undo, and the bottom notice says why, chosen by the server's error code:
+
+| Code | 中文 | English |
+|---|---|---|
+| `DISPATCH_HELD` | 這個資料夾裡有檔案的留言正在派工給 Agent。等派工完成或標為失敗後再歸檔。 | An agent is working on comments in this folder. Archive it once the dispatch finishes or is marked failed. |
+| `ARCHIVE_TOO_LARGE` | 這個資料夾裡超過 10,000 個檔案，無法一次歸檔。請改為逐一歸檔它的子資料夾。 | This folder holds more than 10,000 files, too many to archive at once. Archive its subfolders one at a time. |
+| `FOLDER_ARCHIVED` | 上層資料夾已歸檔，請改為解除上層資料夾的歸檔。 | A folder above this one is archived. Unarchive that folder instead. |
+| `PROJECT_ARCHIVED` | 這個專案已歸檔，請先解除專案的歸檔。 | Its project is archived. Unarchive the project first. |
+| `FOLDER_REVISION_CONFLICT` | 資料夾剛剛有變更，請重新載入後再試一次。 | The folder changed a moment ago. Reload and try again. |
+| `FOLDER_NOT_FOUND` | 這個資料夾已不存在。 | This folder no longer exists. |
+
+Any other failure uses the shared server error text.
+
+```yaml
+  - id: UXR-039
+    kind: behavior
+    behavior: Files' folder tree lets a reader who may manage artifacts archive or unarchive a folder with its contents from the folder's menu, acting at once with an Undo notice that runs the reverse, explaining each refusal in plain Chinese or English, and offering no folder menu without management or without the archive capability.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: folder-archive-files}
+    acceptance:
+      behavior: {id: UXR-039-B, description: "Archive folder removes the folder and its files from the default lists and the server marks it archived; the notice's Undo unarchives it; with Show archived the folder is listed marked Archived and Unarchive folder clears the mark, its Undo archiving it again; in Traditional Chinese the menu reads 歸檔資料夾 and 解除歸檔 and the notice offers 復原, at 1440 and 390 pixels without a sideways scroll."}
+      failure: {id: UXR-039-F, description: "Archiving a folder with a dispatch-held file and a folder of more than 10,000 files, and unarchiving a folder below an archived folder, each show their plain-language reason in English and Chinese with no Undo and leave the folder unchanged on the server; a reader without artifact management and a deployment without the archive capability see no folder menu; at 390 pixels nothing scrolls sideways."}
+    deployments: [local]
+    status: verified
+    depends_on: [ARV-003, ARV-008, UXR-032, UXR-034]
+```

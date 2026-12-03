@@ -276,6 +276,18 @@
   outline-offset: -2px;
 }
 
+/* A folder's menu (Archive folder, Unarchive) sits at the end of its row (UXR-039). */
+.as-files-tree__menu {
+  color: var(--color-muted);
+  flex: none;
+  height: 24px;
+  min-width: 24px;
+}
+
+.as-files-tree__node [data-slot="badge"] {
+  flex: none;
+}
+
 .as-files-list {
   display: flex;
   flex-direction: column;

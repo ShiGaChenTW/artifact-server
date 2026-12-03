@@ -1,14 +1,16 @@
 import type {DatabaseSync} from "node:sqlite";
 import {z} from "zod";
 
+import {folderArchived} from "../core/archive.js";
 import {
-  ArtifactNotFound, FolderFailure, IdempotencyConflict, ProjectMoveRefused, PublishConflict,
+  ArchiveRefused, ArtifactNotFound, FolderFailure, IdempotencyConflict, ProjectMoveRefused, PublishConflict,
 } from "../core/errors.js";
 import {
   type ArtifactLocation, type ArtifactPlacement, type ArtifactProjectMove, type FolderProjectMove,
   type FolderRecord, maximumFolderDepth, maximumProjectFolders, maximumProjectMoveArtifacts,
   type ProjectMoveWrite,
 } from "../core/folders.js";
+import {archivedArtifactsIn, refuseArchivedArtifactRow, refuseArchivedFolder} from "./sqlite-archive.js";
 
 /**
  * The project-immutability triggers guard every ordinary write path. A
@@ -79,7 +81,11 @@ export class SqliteProjectMoves {
         });
       }
       if (command.toFolderId !== null) this.folders.folder(destination, command.toFolderId);
-      this.rewrite(command, [{...artifact, folderId: command.toFolderId}]);
+      // FLD-004 refusals come first; then archived items stay where they are (archive-spec.md section 6.2).
+      this.rewrite(command, [{...artifact, folderId: command.toFolderId}], () => {
+        refuseArchivedArtifactRow(this.database, command.projectId, command.artifactId);
+        refuseArchivedFolder(this.database, command.toProjectId, command.toFolderId);
+      });
       const result = this.placement(command.toProjectId, command.artifactId);
       this.database.prepare(`
         INSERT INTO idempotency_records (
@@ -151,7 +157,7 @@ export class SqliteProjectMoves {
         UPDATE folders SET parent_folder_id = NULL, revision = revision + 1, updated_at = ?
         WHERE project_id = ? AND trashed_at IS NOT NULL AND parent_folder_id IN (SELECT value FROM json_each(?))
       `).run(command.createdAt, command.projectId, folderIds);
-      this.rewrite(command, artifacts);
+      this.rewrite(command, artifacts, () => this.refuseArchivedSubtree(command, folderIds));
       this.moveFolderLinks(command, folderIds);
       // One statement re-parents the subtree root as it changes scope, so the
       // sibling-name index never sees it under its old parent in the destination.
@@ -253,10 +259,33 @@ export class SqliteProjectMoves {
     return depth;
   }
 
+  /**
+   * An archived folder, an active folder holding archived artifacts, and an
+   * archived destination all refuse a cross-project move (archive-spec.md section 6.2).
+   */
+  private refuseArchivedSubtree(command: FolderProjectMove, folderIds: string): void {
+    const archivedFolder = z.object({id: z.string(), archivedAt: z.string()}).optional().parse(this.database.prepare(`
+      SELECT id, archived_at AS archivedAt FROM folders
+      WHERE project_id = ? AND archived_at IS NOT NULL AND id IN (SELECT value FROM json_each(?))
+      ORDER BY id = ? DESC, id LIMIT 1
+    `).get(command.projectId, folderIds, command.folderId));
+    if (archivedFolder !== undefined) throw folderArchived(archivedFolder.id, archivedFolder.archivedAt);
+    const archived = archivedArtifactsIn(this.database, command.projectId, folderIds);
+    if (archived > 0) {
+      throw new ArchiveRefused({
+        reason: "artifact-archived",
+        archivedArtifactCount: archived,
+        message: `The folder holds ${archived} archived artifact(s). Unarchive them before moving the folder to another project.`,
+      });
+    }
+    refuseArchivedFolder(this.database, command.toProjectId, command.toParentFolderId);
+  }
+
   /** Refuse, then rewrite every row that copies the moved artifacts' project scope. */
-  private rewrite(command: ProjectMoveWrite, artifacts: readonly MovedArtifact[]): void {
+  private rewrite(command: ProjectMoveWrite, artifacts: readonly MovedArtifact[], refuseArchived: () => void): void {
     const ids = JSON.stringify(artifacts.map(({id}) => id));
     this.assertMovable(command, ids);
+    refuseArchived();
     const triggers = triggerSchema.parse(this.database.prepare(`
       SELECT name, sql FROM sqlite_schema WHERE type = 'trigger' AND name IN (?, ?, ?)
     `).all(...scopeTriggerNames));

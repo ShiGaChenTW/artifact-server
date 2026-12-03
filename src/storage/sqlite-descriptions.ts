@@ -9,6 +9,7 @@ import {
   ArtifactNotFound, DescriptionFailure, IdempotencyConflict, ProjectArchived, ProjectNotFound, PublishConflict,
 } from "../core/errors.js";
 import type {ArtifactDescriptionRepository} from "../core/ports.js";
+import {refuseArchivedArtifactRow} from "./sqlite-archive.js";
 
 const descriptionSchema = z.object({
   artifactId: z.string(),
@@ -67,6 +68,7 @@ export class SqliteDescriptions implements ArtifactDescriptionRepository {
         }
         return resultSchema.parse(JSON.parse(recorded.result));
       }
+      refuseArchivedArtifactRow(this.database, command.projectId, command.artifactId);
       if (currentVersionId !== command.expectedCurrentVersionId) {
         throw new PublishConflict({currentVersionId, message: `The artifact moved to version ${currentVersionId}.`});
       }

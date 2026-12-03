@@ -142,6 +142,9 @@ export class SqliteFileCatalog implements FileCatalogRepository {
       "a.deleted_at IS NULL",
       "a.current_version_created_at IS NOT NULL",
     ];
+    if (filters.archived !== "include") {
+      clauses.push(filters.archived === "only" ? "a.archived_at IS NOT NULL" : "a.archived_at IS NULL");
+    }
     const parameters = new Map<string, SQLInputValue>([["installationId", filters.installationId]]);
     if (filters.projectIds.length > 0) {
       clauses.push("a.project_id IN (SELECT value FROM json_each(:projectIds))");

@@ -17,6 +17,7 @@ import {OidcIdentityProvider} from "../../src/identity/oidc-identity-provider.js
 import {checkCompactIntegrity} from "../../src/lifecycle/integrity-check.js";
 import {requiredSqliteSchemaVersion} from "../../src/storage/sqlite-schema.js";
 import {ApiClient, issueApiKey, signInAdministrator} from "../support/agent-dispatch.js";
+import {markArchived} from "../support/archive-marks.js";
 import {parsePublishResponse, publishNew, publishVersion, type PublishResponse} from "../support/publishing.js";
 import {
   apiHeaders, createTestInstallation, fetchVersion, removeTestInstallation, reserveLoopbackPort,
@@ -210,6 +211,20 @@ describe("recoverable trash, recover and purge", () => {
     const rooted = artifactRecovery.parse(await (await request(`${routeFor(orphan)}/recover`, "POST")).json());
     expect(rooted).toMatchObject({artifact: {id: orphan.artifact.id, folderId: null}, placement: "root"});
     expect((await trash()).items).toEqual([]);
+
+    // Recovering into a folder archived meanwhile archives the item with that folder's group.
+    const shelf = await createFolder("Shelf");
+    const shelved = await publish("Shelved report");
+    await place(shelved, shelf.id);
+    await trashArtifact(shelved);
+    markArchived(installation, "folders", [shelf.id], "agp_shelf");
+    const intoArchived = await request(`${routeFor(shelved)}/recover`, "POST");
+    expect(intoArchived.status).toBe(200);
+    expect(await intoArchived.json()).toMatchObject({
+      artifact: {id: shelved.artifact.id, folderId: shelf.id, archive: {archiveGroupId: "agp_shelf", archivedFolderId: shelf.id}},
+      placement: "original",
+      archivedFolderId: shelf.id,
+    });
 
     // A cross-project folder move carries only the live subtree. Trash stays in
     // the source project: a trashed item directly inside the moved folder drops

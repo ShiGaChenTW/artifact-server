@@ -14,6 +14,10 @@ import {
 import type {ArtifactPage} from "../core/model.js";
 import {maximumTrashGroupArtifacts} from "../core/trash.js";
 import type {ArtifactPlacementRepository, FolderRepository, ListArtifacts} from "../core/ports.js";
+import {
+  nearestArchivedFolder, refuseArchivedArtifactRow, refuseArchivedFolder, sqliteArchivedFilterClause,
+  sqliteFolderArchiveColumns, withArchiveMark,
+} from "./sqlite-archive.js";
 import {SqliteProjectMoves} from "./sqlite-project-moves.js";
 
 const folderSchema = z.object({
@@ -31,6 +35,13 @@ const folderSchema = z.object({
 const folderColumns = `id, installation_id AS installationId, project_id AS projectId,
   parent_folder_id AS parentFolderId, name, name_key AS nameKey, revision,
   created_at AS createdAt, updated_at AS updatedAt`;
+
+const listedFolderSchema = folderSchema.extend({
+  archivedAt: z.string().nullable(),
+  archivedBy: z.string().nullable(),
+  archiveGroupId: z.string().nullable(),
+  archivedFolderId: z.string().nullable(),
+});
 
 const placementSchema = z.object({
   id: z.string(),
@@ -95,15 +106,21 @@ export class SqliteFolders implements FolderRepository, ArtifactPlacementReposit
     const breadcrumbs = this.ancestors(command, command.folderId);
     const cursor = command.cursor;
     const after = cursor?.kind === "folder" ? cursor.nameKey : "";
-    const folders = cursor?.kind === "artifact" ? [] : z.array(folderSchema).parse(
-      this.database.prepare(`SELECT ${folderColumns} FROM folders
+    // Opening an archived folder by ID lists its (archived) contents; elsewhere
+    // the default hides archived items (archive-spec.md section 5).
+    const archived = command.archived === undefined || command.archived === "exclude"
+      ? nearestArchivedFolder(this.database, command.projectId, command.folderId) === null ? "exclude" : "include"
+      : command.archived;
+    const folders = cursor?.kind === "artifact" ? [] : z.array(listedFolderSchema).parse(
+      this.database.prepare(`SELECT ${folderColumns}, ${sqliteFolderArchiveColumns("folders")} FROM folders
         WHERE project_id = ? AND installation_id = ? AND parent_folder_id IS ?
           AND trashed_at IS NULL AND name_key > ? AND (? IS NULL OR instr(name_key, ?) > 0)
+          ${sqliteArchivedFilterClause(archived, "folders")}
         ORDER BY name_key LIMIT ?`).all(
         command.projectId, command.installationId, command.folderId, after,
         command.search ?? null, command.search ?? null, command.limit + 1,
       ),
-    );
+    ).map((folder) => withArchiveMark(folder));
     const lastFolder = folders[command.limit - 1];
     if (lastFolder !== undefined && folders.length > command.limit) {
       return {
@@ -116,6 +133,7 @@ export class SqliteFolders implements FolderRepository, ArtifactPlacementReposit
     if (command.foldersOnly === true) return {breadcrumbs, folders, artifacts: [], nextCursor: null};
     const artifacts = this.listArtifacts({
       ...command,
+      archived,
       cursor: cursor?.kind === "artifact" ? cursor.position : null,
       limit: Math.max(1, command.limit - folders.length),
     }, command.folderId);
@@ -151,6 +169,7 @@ export class SqliteFolders implements FolderRepository, ArtifactPlacementReposit
         throw new FolderFailure({reason: "revision", current, message: "The folder changed. Reload it and try again."});
       }
       if (change.kind === "delete") return this.trashFolder(command, current, change.trashGroupId);
+      refuseArchivedFolder(this.database, command.projectId, current.id);
       return this.updateFolder(command, current, change);
     });
   }
@@ -167,6 +186,7 @@ export class SqliteFolders implements FolderRepository, ArtifactPlacementReposit
       throw new IdempotencyConflict({message: "The folder ID has already been used."});
     }
     this.checkDestination(command, change.id, change.parentFolderId, 1);
+    refuseArchivedFolder(this.database, command.projectId, change.parentFolderId);
     this.checkName(command.projectId, change.parentFolderId, change.label.nameKey, change.id);
     const {count} = countSchema.parse(this.database.prepare(
       "SELECT COUNT(*) AS count FROM folders WHERE project_id = ?",
@@ -192,6 +212,7 @@ export class SqliteFolders implements FolderRepository, ArtifactPlacementReposit
     const label = change.label ?? current;
     if (parent !== current.parentFolderId) {
       this.checkDestination(command, current.id, parent, this.subtreeHeight(command.projectId, current.id));
+      refuseArchivedFolder(this.database, command.projectId, parent);
     }
     this.checkName(command.projectId, parent, label.nameKey, current.id);
     this.database.prepare(`
@@ -274,6 +295,7 @@ export class SqliteFolders implements FolderRepository, ArtifactPlacementReposit
         FROM idempotency_records WHERE project_id = ? AND idempotency_key = ?
       `).get(command.projectId, command.idempotencyKey);
       if (existing !== undefined) return readReplay(replaySchema.parse(existing), command, placementSchema);
+      refuseArchivedArtifactRow(this.database, command.projectId, command.artifactId);
       if (current.currentVersionId !== command.expectedCurrentVersionId) {
         throw new PublishConflict({
           currentVersionId: current.currentVersionId,
@@ -290,6 +312,7 @@ export class SqliteFolders implements FolderRepository, ArtifactPlacementReposit
   private updatePlacement(command: ArtifactWrite, change: ArtifactPlacementChange): void {
     if (change.kind === "move") {
       if (change.toFolderId !== null) this.folder(command, change.toFolderId);
+      refuseArchivedFolder(this.database, command.projectId, change.toFolderId);
       this.database.prepare("UPDATE artifacts SET folder_id = ? WHERE project_id = ? AND id = ?")
         .run(change.toFolderId, command.projectId, command.artifactId);
     } else {

@@ -14,6 +14,7 @@ import {
   MutableClock,
   signInAdministrator,
 } from "../support/agent-dispatch.js";
+import {markArchived} from "../support/archive-marks.js";
 import {publishNew, publishVersion, type PublishResponse} from "../support/publishing.js";
 import {
   apiHeaders,
@@ -327,6 +328,16 @@ describe("dashboard insights", () => {
     expect(everything.overview.artifactCount).toBe(3);
     expect(everything.overview.versionsInWindow).toBe(4);
     expect(everything.overview.untaggedArtifactCount).toBe(1);
+
+    // Archiving keeps every count but takes the artifact out of the most-recent list.
+    markArchived(installation, "artifacts", [alphaFirst.artifact.id]);
+    const archived = await readInsights(`?projectId=${alphaId}`);
+    expect(archived.overview.recentArtifacts).toEqual([
+      expect.objectContaining({artifactId: alphaShared.artifact.id, latestVersionNumber: 1}),
+    ]);
+    const {recentArtifacts: _before, ...countsBefore} = insights.overview;
+    const {recentArtifacts: _after, ...countsAfter} = archived.overview;
+    expect(countsAfter).toEqual(countsBefore);
   });
 
   test("DSH-001-F: deleted artifacts and other projects never reach a project's overview, and an unknown project is refused", async () => {

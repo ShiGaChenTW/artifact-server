@@ -20,6 +20,9 @@ export const errorCodes = {
   artifactInTrash: "ARTIFACT_IN_TRASH",
   purgeConfirmationMismatch: "PURGE_CONFIRMATION_MISMATCH",
   trashTooLarge: "TRASH_TOO_LARGE",
+  artifactArchived: "ARTIFACT_ARCHIVED",
+  folderArchived: "FOLDER_ARCHIVED",
+  archiveTooLarge: "ARCHIVE_TOO_LARGE",
   agentNotFound: "AGENT_NOT_FOUND",
   artifactNotFound: "ARTIFACT_NOT_FOUND",
   artifactMutationConflict: "ARTIFACT_MUTATION_CONFLICT",
@@ -119,6 +122,22 @@ export class TrashFailure extends Schema.TaggedError<TrashFailure>()(
     reason: Schema.Literals([
       "not-in-trash", "artifact-in-trash", "dispatch-held", "confirmation-mismatch", "too-large",
     ]),
+  },
+) {}
+
+/**
+ * An archive-related refusal (archive-spec.md sections 4.2 and 4.3): a write
+ * on an archived artifact or folder, an oversized folder group, or an archive
+ * blocked by a held dispatch. Nothing is written when it is raised.
+ */
+export class ArchiveRefused extends Schema.TaggedError<ArchiveRefused>()(
+  "ArchiveRefused",
+  {
+    ...messageField,
+    reason: Schema.Literals(["artifact-archived", "folder-archived", "too-large", "dispatch-held"]),
+    archivedAt: Schema.optional(Schema.String),
+    archivedFolderId: Schema.optional(Schema.String),
+    archivedArtifactCount: Schema.optional(Schema.Number),
   },
 ) {}
 
@@ -505,6 +524,8 @@ export class ArtifactRepositoryFailure extends Schema.TaggedError<ArtifactReposi
       "moveArtifactToProject",
       "moveFolderToProject",
       "locateArtifact",
+      "archive",
+      "unarchive",
       "listTrash",
       "recoverTrash",
       "purgeTrash",
@@ -594,6 +615,7 @@ const artifactServerFailureSchema = Schema.Union([
   DescriptionFailure,
   ProjectMoveRefused,
   TrashFailure,
+  ArchiveRefused,
   AgentDispatchNotFound,
   AgentNotFound,
   ArtifactNotFound,

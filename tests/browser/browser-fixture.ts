@@ -122,3 +122,22 @@ export async function chooseAnnotate(page: Page): Promise<void> {
   if (await annotate.getAttribute("aria-pressed") !== "true") await annotate.click();
   await expect(annotate).toHaveAttribute("aria-pressed", "true");
 }
+
+/**
+ * Click one of the top bar's trailing controls (language, theme, Settings,
+ * Sign out). Above phone width they sit in the bar; on a phone the bar keeps
+ * one row and they sit in its More menu (ARTSV-34), which this opens first.
+ */
+export async function clickTopBarControl(
+  page: Page,
+  role: "button" | "link",
+  name: string,
+): Promise<void> {
+  const direct = page.locator(".as-topbar").getByRole(role, {exact: true, name});
+  if (await direct.isVisible()) {
+    await direct.click();
+    return;
+  }
+  await page.locator(".as-topbar .as-topbar__more").getByRole("button").click();
+  await page.locator(".as-topbar-menu").getByRole(role, {exact: true, name}).click();
+}

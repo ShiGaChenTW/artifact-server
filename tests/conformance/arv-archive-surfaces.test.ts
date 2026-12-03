@@ -170,6 +170,17 @@ describe("archive through HTTP, MCP, the CLI and batch", () => {
       operation: "archive", items, idempotencyKey: archiveKey,
     })));
     expect(archiveBatch.results.map(({status}) => status)).toEqual(["ok", "ok"]);
+    // MCP artifact_list carries the archive field only on archived items, as every other read does.
+    const listed = z.object({artifacts: z.array(z.object({id: z.string()}).loose())}).parse(
+      await toolOk("artifact_list", {archived: "include"}),
+    ).artifacts;
+    expect(listed.map((entry) => ({id: entry.id, hasArchive: "archive" in entry})).toSorted((a, b) => a.id.localeCompare(b.id)))
+      .toEqual([byHttp, byMcp, byCli, batchArtifact].map(({artifact}) => ({
+        id: artifact.id, hasArchive: artifact.id === batchArtifact.artifact.id,
+      })).toSorted((a, b) => a.id.localeCompare(b.id)));
+    expect(listed.find((entry) => entry.id === batchArtifact.artifact.id)).toMatchObject({
+      archive: {archivedByPrincipalId: tokenPrincipal},
+    });
     expect(batchResult.parse(await okJson(await request("/api/v1/batch", "POST", {
       operation: "archive", items, idempotencyKey: archiveKey,
     })))).toEqual(archiveBatch);

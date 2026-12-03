@@ -1355,18 +1355,22 @@ export function createArtifactMcpServer(
       );
       const descriptions = await readDescriptions(page.items);
       return {
-        artifacts: page.items.map((artifact) => withDescription({
-          accessSetting: artifact.accessSetting,
-          browserUrl: artifactBrowserUrl(applicationUrl, artifact.id),
-          createdAt: artifact.createdAt,
-          currentVersionId: artifact.currentVersionId,
-          id: artifact.id,
-          name: artifact.name,
-          projectId: artifact.projectId,
-          tags: [...artifact.tags],
-          versionCount: artifact.versionCount,
-          archive: artifact.archive ?? null,
-        }, descriptions)),
+        artifacts: page.items.map((artifact) => {
+          const item = {
+            accessSetting: artifact.accessSetting,
+            browserUrl: artifactBrowserUrl(applicationUrl, artifact.id),
+            createdAt: artifact.createdAt,
+            currentVersionId: artifact.currentVersionId,
+            id: artifact.id,
+            name: artifact.name,
+            projectId: artifact.projectId,
+            tags: [...artifact.tags],
+            versionCount: artifact.versionCount,
+          };
+          // An unarchived item carries no archive field, matching every other read.
+          const archive = artifact.archive ?? null;
+          return withDescription(archive === null ? item : {...item, archive}, descriptions);
+        }),
         nextCursor: encodePageCursor(page.nextCursor),
       };
     }),

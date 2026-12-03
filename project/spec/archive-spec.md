@@ -289,7 +289,7 @@ All surfaces return the same records, codes and action history (the FLD-007 pari
 
 Naming `artifactId` when creating an upload for a new version is optional; when it names an archived artifact the upload is refused with `ARTIFACT_ARCHIVED` before anything is staged (owner decision, 2026-12-03). A client that omits it is still refused at commit. Staged uploads have no folder target, so publishing into an archived folder is refused where it can happen: linked-folder capture (`FOLDER_ARCHIVED`).
 
-`artifact_capabilities` reports `archive: {available: true, filter: ["exclude", "include", "only"]}` only where archive is implemented and omits the key elsewhere; the HTTP session capabilities carry `archive: true | false`. Archived records carry `archive: {archivedAt, archivedByPrincipalId, archiveGroupId, archivedFolderId?}` on exact reads, folder and artifact lists and file overview items; active records omit it (MCP `artifact_list` reports `archive: null`).
+`artifact_capabilities` reports `archive: {available: true, filter: ["exclude", "include", "only"]}` only where archive is implemented and omits the key elsewhere; the HTTP session capabilities carry `archive: true | false`. Archived records carry `archive: {archivedAt, archivedByPrincipalId, archiveGroupId, archivedFolderId?}` on exact reads, folder and artifact lists and file overview items; active records omit it on every surface, MCP `artifact_list` included.
 
 Error codes, identical on every surface (HTTP status in brackets; MCP returns the same code in its error; the CLI prints the code and exits non-zero):
 

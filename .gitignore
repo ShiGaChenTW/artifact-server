@@ -15,3 +15,6 @@ project/performance/results/
 .DS_Store
 deploy/pulumi/*/Pulumi.*.yaml
 !deploy/pulumi/*/Pulumi.*.example.yaml
+
+# Local impeccable design-hook settings
+.impeccable/

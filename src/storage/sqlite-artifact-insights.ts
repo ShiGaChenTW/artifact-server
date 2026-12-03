@@ -376,7 +376,7 @@ export class SqliteArtifactInsightsStore {
           SELECT MAX(version.number) FROM versions version
           WHERE version.artifact_id = artifact.id
         )
-      WHERE ${scope} AND artifact.deleted_at IS NULL
+      WHERE ${scope} AND artifact.deleted_at IS NULL AND artifact.archived_at IS NULL
       ORDER BY latest.created_at DESC, artifact.id DESC
       LIMIT ?
     `).all(...scoped, limit));

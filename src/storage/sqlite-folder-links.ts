@@ -15,6 +15,7 @@ import type {
   ApplyScanPage, CreateFolderLink, EntryLiveGrant, EntryLiveGrantWrite, FinishScan,
   FolderLinkRepository, ListInventory, UpdateFolderLink,
 } from "../core/ports.js";
+import {refuseArchivedFolder} from "./sqlite-archive.js";
 
 const linkRowSchema = z.object({
   id: z.string(),
@@ -27,6 +28,7 @@ const linkRowSchema = z.object({
   status: z.enum(["active", "unavailable", "over-limit"]),
   paused: z.number().int(),
   inTrash: z.number().int(),
+  archived: z.number().int(),
   overLimitReason: z.enum(["entries", "ignore-file"]).nullable(),
   lastScanStartedAt: z.string().nullable(),
   lastScanCompletedAt: z.string().nullable(),
@@ -42,6 +44,7 @@ const linkRowSchema = z.object({
 const linkColumns = `id, installation_id AS installationId, project_id AS projectId,
   folder_id AS folderId, path, root_device AS rootDevice, ignore_json AS ignoreJson, status, paused,
   EXISTS (SELECT 1 FROM folders f WHERE f.id = folder_links.folder_id AND f.trashed_at IS NOT NULL) AS inTrash,
+  EXISTS (SELECT 1 FROM folders f WHERE f.id = folder_links.folder_id AND f.archived_at IS NOT NULL) AS archived,
   over_limit_reason AS overLimitReason, last_scan_started_at AS lastScanStartedAt,
   last_scan_completed_at AS lastScanCompletedAt,
   (SELECT COUNT(*) FROM folder_inventory i WHERE i.folder_link_id = folder_links.id
@@ -165,6 +168,7 @@ export class SqliteFolderLinks implements FolderLinkRepository {
       if (folder === undefined) {
         throw new FolderFailure({reason: "not-found", message: "The folder does not exist."});
       }
+      refuseArchivedFolder(this.database, command.projectId, command.folderId);
       const existing = z.array(z.object({path: z.string(), folderId: z.string()})).parse(this.database.prepare(
         "SELECT path, folder_id AS folderId FROM folder_links WHERE installation_id = ?",
       ).all(command.installationId));
@@ -683,11 +687,12 @@ export class SqliteFolderLinks implements FolderLinkRepository {
 }
 
 function toLinkRecord(row: z.infer<typeof linkRowSchema>): FolderLinkRecord {
-  const {ignoreJson, inTrash, paused, ...rest} = row;
+  const {ignoreJson, inTrash, archived, paused, ...rest} = row;
   return {
     ...rest,
     ignore: z.array(z.string()).parse(JSON.parse(ignoreJson)),
     inTrash: inTrash === 1,
+    archived: archived === 1,
     paused: paused === 1,
   };
 }

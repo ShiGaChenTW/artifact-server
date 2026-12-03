@@ -7,6 +7,10 @@ import {SqliteTrash} from "./sqlite-trash.js";
 import {SqliteFileCatalog} from "./sqlite-file-catalog.js";
 import {fileCatalogSqliteSchemaVersion, migrateSqliteFileCatalog} from "./sqlite-file-catalog-schema.js";
 import {descriptionSqliteSchemaVersion, migrateSqliteDescriptions} from "./sqlite-description-schema.js";
+import {archiveSqliteSchemaVersion, migrateSqliteArchive} from "./sqlite-archive-schema.js";
+import {
+  refuseArchivedArtifactRow, refuseArchivedFolder, SqliteArchive, sqliteArchivedFilterClause, sqliteArtifactArchiveColumns, type WithArchiveMark, withArchiveMark,
+} from "./sqlite-archive.js";
 import {SqliteDescriptions} from "./sqlite-descriptions.js";
 
 import { DatabaseSync } from "node:sqlite";
@@ -177,6 +181,7 @@ const uploadStatusSchema = z.enum([
 ]);
 const routingModeSchema = z.enum([routingModes.static, routingModes.spa]);
 const artifactActionKindSchema = z.enum([
+  artifactActionKinds.archive,
   artifactActionKinds.capture,
   artifactActionKinds.changeAccess,
   artifactActionKinds.changeTags,
@@ -195,6 +200,7 @@ const artifactActionKindSchema = z.enum([
   artifactActionKinds.purge,
   artifactActionKinds.recover,
   artifactActionKinds.rename,
+  artifactActionKinds.unarchive,
 ]);
 const sourceFreshnessSchema = z.enum([
   sourceFreshnessStates.inSync,
@@ -266,6 +272,10 @@ const artifactActionRowSchema = z.object({
   versionId: z.string(),
 });
 const artifactRowSchema = z.object({
+  archivedAt: z.string().nullable().optional(),
+  archivedBy: z.string().nullable().optional(),
+  archiveGroupId: z.string().nullable().optional(),
+  archivedFolderId: z.string().nullable().optional(),
   folderId: z.string().nullable().optional(),
   currentVersionCreatedAt: z.string().nullable().transform((date) => date ?? undefined).optional(),
   fileKind: z.string().nullable().transform((kind) => kind ?? undefined).optional(),
@@ -575,6 +585,7 @@ export class SqliteArtifactRepository implements
   readonly folderLinks: SqliteFolderLinks;
   readonly fileCatalog: SqliteFileCatalog;
   readonly descriptions: SqliteDescriptions;
+  readonly archive: SqliteArchive;
 
   constructor(databasePath: string, installationId = "local", writeScanPage?: SqliteFolderLinks["applyScanPage"]) {
     this.#installationId = installationId;
@@ -611,6 +622,11 @@ export class SqliteArtifactRepository implements
     );
     this.fileCatalog = new SqliteFileCatalog(this.#database);
     this.descriptions = new SqliteDescriptions(this.#database, (operation) => this.#transaction(operation));
+    this.archive = new SqliteArchive(
+      this.#database,
+      (operation) => this.#transaction(operation),
+      (projectId, artifactId) => this.#readArtifactOrNull(projectId, artifactId),
+    );
   }
 
   createProject(command: ProjectRecord): Promise<ProjectRecord> {
@@ -1252,6 +1268,9 @@ export class SqliteArtifactRepository implements
   commitLinkedArtifact(command: CommitLinkedArtifact): Promise<PublishedVersion> {
     return Promise.resolve().then(() =>
       this.#transaction(() => {
+        if (command.folderId !== undefined) {
+          refuseArchivedFolder(this.#database, command.projectId, command.folderId);
+        }
         const published = this.#applyNewArtifactCommit(command, command.binding);
         if (command.folderId !== undefined && !published.replayed) {
           this.#database
@@ -1334,6 +1353,7 @@ export class SqliteArtifactRepository implements
         if (this.#hasRelinkAction(command)) {
           return this.#readSourceBinding(command.projectId, command.artifactId);
         }
+        refuseArchivedArtifactRow(this.#database, command.projectId, command.artifactId);
         this.#writeSourceBinding(
           command.projectId,
           command.artifactId,
@@ -1468,6 +1488,8 @@ export class SqliteArtifactRepository implements
     if (current === null) {
       throw new ArtifactNotFound({message: "The artifact does not exist."});
     }
+    // New versions and captures stop while the artifact is archived (archive-spec.md section 4.3).
+    refuseArchivedArtifactRow(this.#database, command.projectId, command.artifactId);
     if (current.currentVersionId !== command.expectedCurrentVersionId) {
       throw new PublishConflict({
         message: `The artifact moved to version ${current.currentVersionId}.`,
@@ -1933,6 +1955,7 @@ export class SqliteArtifactRepository implements
             current_version_id AS currentVersionId,
             created_at AS createdAt,
             deleted_at AS deletedAt,
+            ${sqliteArtifactArchiveColumns("artifacts")},
             (
               SELECT COUNT(*) FROM comment_threads
               WHERE comment_threads.project_id = artifacts.project_id
@@ -1947,6 +1970,7 @@ export class SqliteArtifactRepository implements
           WHERE project_id = ?
             AND deleted_at IS NULL
             ${folderFilter}
+            ${sqliteArchivedFilterClause(command.archived, "artifacts")}
             AND (
               ? IS NULL
               OR instr(search_name, ?) > 0
@@ -2754,7 +2778,8 @@ export class SqliteArtifactRepository implements
           access_setting AS accessSetting,
           current_version_id AS currentVersionId,
           created_at AS createdAt,
-          deleted_at AS deletedAt
+          deleted_at AS deletedAt,
+          ${sqliteArtifactArchiveColumns("artifacts")}
          FROM artifacts
          WHERE project_id = ? AND id = ? AND deleted_at IS NULL`,
       )
@@ -2778,7 +2803,8 @@ export class SqliteArtifactRepository implements
           access_setting AS accessSetting,
           current_version_id AS currentVersionId,
           created_at AS createdAt,
-          deleted_at AS deletedAt
+          deleted_at AS deletedAt,
+          ${sqliteArtifactArchiveColumns("artifacts")}
          FROM artifacts
          WHERE project_id = ? AND id = ?`,
       )
@@ -2788,12 +2814,12 @@ export class SqliteArtifactRepository implements
   }
 
   #withTags(artifact: z.infer<typeof artifactRowSchema>): ArtifactRecord {
-    return {...artifact, tags: this.#readTags(artifact.id)};
+    return {...withArchiveMark(artifact), tags: this.#readTags(artifact.id)};
   }
 
   #withTagsForArtifacts<Artifact extends z.infer<typeof artifactRowSchema>>(
     artifacts: readonly Artifact[],
-  ): readonly (Artifact & Pick<ArtifactRecord, "tags">)[] {
+  ): readonly (WithArchiveMark<Artifact> & Pick<ArtifactRecord, "tags">)[] {
     if (artifacts.length === 0) return [];
     const tagsByArtifact = new Map<string, string[]>();
     for (const artifact of artifacts) tagsByArtifact.set(artifact.id, []);
@@ -2810,7 +2836,7 @@ export class SqliteArtifactRepository implements
       tagsByArtifact.get(row.artifactId)?.push(row.tag);
     }
     return artifacts.map((artifact) => ({
-      ...artifact,
+      ...withArchiveMark(artifact),
       tags: tagsByArtifact.get(artifact.id) ?? [],
     }));
   }
@@ -3997,6 +4023,11 @@ export class SqliteArtifactRepository implements
                 "The bundle references a comment thread that is already dispatched.",
             });
           }
+          // Threads of an archived artifact cannot be sent (archive-spec.md section 6.3).
+          const owner = z.object({artifactId: z.string()}).parse(this.#database.prepare(
+            "SELECT artifact_id AS artifactId FROM comment_threads WHERE id = ?",
+          ).get(threadId));
+          refuseArchivedArtifactRow(this.#database, command.projectId, owner.artifactId);
         }
         this.#database
           .prepare(
@@ -5026,6 +5057,7 @@ export class SqliteArtifactRepository implements
       if (version < folderLinkSchemaVersion) migrateSqliteFolderLinks(this.#database);
       if (version < fileCatalogSqliteSchemaVersion) migrateSqliteFileCatalog(this.#database);
       if (version < descriptionSqliteSchemaVersion) migrateSqliteDescriptions(this.#database);
+      if (version < archiveSqliteSchemaVersion) migrateSqliteArchive(this.#database);
     });
   }
 

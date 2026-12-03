@@ -1,4 +1,5 @@
 import {
+  type ArchiveRefused,
   type ArtifactServerFailure,
   errorCodes,
 } from "../core/errors.js";
@@ -33,6 +34,13 @@ const trashFailureStatus = {
   "too-large": {code: errorCodes.trashTooLarge, status: 409},
 } as const;
 
+const archiveRefusedStatus = {
+  "artifact-archived": errorCodes.artifactArchived,
+  "folder-archived": errorCodes.folderArchived,
+  "too-large": errorCodes.archiveTooLarge,
+  "dispatch-held": errorCodes.dispatchHeld,
+} as const;
+
 const folderLinkFailureStatus = {
   "not-found": {code: errorCodes.folderLinkNotFound, status: 404},
   "entry-not-found": {code: errorCodes.inventoryEntryNotFound, status: 404},
@@ -62,6 +70,8 @@ export function artifactServerFailureResponse(failure: ArtifactServerFailure) {
       return {code: projectMoveStatus[failure.reason], message: failure.message, status: 409};
     case "TrashFailure":
       return {...trashFailureStatus[failure.reason], message: failure.message};
+    case "ArchiveRefused":
+      return archiveRefusedResponse(failure);
     case "AgentNotFound":
       return {code: errorCodes.agentNotFound, message: failure.message, status: 404};
     case "AgentDispatchNotFound":
@@ -186,4 +196,22 @@ export function artifactServerFailureResponse(failure: ArtifactServerFailure) {
 
 function casesHandled(value: never): never {
   throw new Error(`Unhandled Artifact Server failure: ${String(value)}`);
+}
+
+/** The 409 an archive refusal answers, with only the archive details the refusal carries. */
+interface ArchiveRefusedBody {
+  code: (typeof archiveRefusedStatus)[ArchiveRefused["reason"]];
+  message: string;
+  status: 409;
+  archivedAt?: string;
+  archivedFolderId?: string;
+  archivedArtifactCount?: number;
+}
+
+function archiveRefusedResponse(failure: ArchiveRefused): ArchiveRefusedBody {
+  const response: ArchiveRefusedBody = {code: archiveRefusedStatus[failure.reason], message: failure.message, status: 409};
+  if (failure.archivedAt !== undefined) response.archivedAt = failure.archivedAt;
+  if (failure.archivedFolderId !== undefined) response.archivedFolderId = failure.archivedFolderId;
+  if (failure.archivedArtifactCount !== undefined) response.archivedArtifactCount = failure.archivedArtifactCount;
+  return response;
 }

@@ -64,6 +64,8 @@ export interface ArtifactRecovery {
   readonly placement: RecoveryPlacement;
   readonly previousAccessSetting: AccessSetting;
   readonly replayed: boolean;
+  /** Set when recovery returned the artifact into an archived folder, which archives it (archive-spec.md 6.1). */
+  readonly archivedFolderId?: string | undefined;
 }
 
 export interface FolderRecovery {
@@ -71,6 +73,8 @@ export interface FolderRecovery {
   readonly placement: RecoveryPlacement;
   readonly recoveredArtifactCount: number;
   readonly previouslyPublicArtifactIds: readonly string[];
+  /** Set when recovery returned the folder into an archived folder, which archives its group. */
+  readonly archivedFolderId?: string | undefined;
 }
 
 export interface ArtifactPurge {

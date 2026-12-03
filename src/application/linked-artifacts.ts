@@ -22,6 +22,7 @@ import {
   type SourceMissing,
   type SourceUnreadable,
   type StagingStorageFailure,
+  type ArchiveRefused,
 } from "../core/errors.js";
 import type { Principal } from "../core/identity.js";
 import {
@@ -121,6 +122,7 @@ export interface LinkedBindingRepository {
     command: CommitCapturedVersion,
   ) => Effect.Effect<
     PublishedVersion,
+    | ArchiveRefused
     | ArtifactNotFound
     | IdempotencyConflict
     | ProjectArchived
@@ -131,7 +133,7 @@ export interface LinkedBindingRepository {
     command: CommitLinkedArtifact,
   ) => Effect.Effect<
     PublishedVersion,
-    IdempotencyConflict | ProjectArchived | ArtifactRepositoryFailure
+    ArchiveRefused | IdempotencyConflict | ProjectArchived | ArtifactRepositoryFailure
   >;
   readonly findSourceBinding: (
     projectId: string,
@@ -144,7 +146,7 @@ export interface LinkedBindingRepository {
     command: RelinkSourceBinding,
   ) => Effect.Effect<
     SourceBindingRecord,
-    ArtifactNotFound | IdempotencyConflict | ArtifactRepositoryFailure
+    ArchiveRefused | ArtifactNotFound | IdempotencyConflict | ArtifactRepositoryFailure
   >;
 }
 
@@ -196,6 +198,7 @@ export interface LinkedArtifactDependencies {
 
 /** Expected failures produced by linked-artifact operations. */
 export type LinkedArtifactFailure =
+  | ArchiveRefused
   | ArtifactNotFound
   | AuthorizationDenied
   | CapabilityUnavailable

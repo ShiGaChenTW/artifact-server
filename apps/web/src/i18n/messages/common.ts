@@ -56,7 +56,7 @@ export const commonText = defineMessages({
       sessionExpired: "登入已逾時，請重新登入後繼續。",
       forbidden: "你已登入，但沒有執行這個操作的權限。",
       artifactChanged: "這個 Artifact 在你開啟後已有變更，請重新載入後再試一次。",
-      projectArchived: "這個專案已封存。既有的 Artifact 仍可查看，但無法新增內容。",
+      projectArchived: "這個專案已歸檔。既有的 Artifact 仍可查看，但無法新增內容。",
     },
     access: {
       accountRequired: "需要帳號",
@@ -160,7 +160,7 @@ const serverErrorText = new Map(Object.entries({
   FOLDER_LINK_REVISION_CONFLICT: "這個連結已有變更，請重新載入後再試一次。",
   FOLDER_LINK_IN_TRASH: "這個連結的資料夾在垃圾桶裡。從垃圾桶復原資料夾後，連結才會繼續。",
   PUBLISH_CONFLICT: "這個 Artifact 在你開啟後已有變更，請重新載入後再試一次。",
-  PROJECT_ARCHIVED: "這個專案已封存。既有的 Artifact 仍可查看，但無法新增內容。",
+  PROJECT_ARCHIVED: "這個專案已歸檔。既有的 Artifact 仍可查看，但無法新增內容。",
   PROJECT_CONFLICT: "已經有同名的專案。",
   PROJECT_NOT_FOUND: "找不到這個專案。",
   PROJECT_SELECTION_REQUIRED: "請先選擇一個專案。",

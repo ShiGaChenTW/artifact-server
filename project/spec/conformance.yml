@@ -6327,6 +6327,23 @@ requirements:
         run: project/evidence/browser.json
         recorded_at: "2026-12-03T02:05:48.163Z"
     depends_on: [UXR-012, UXR-014, UXR-015, UXR-023]
+  - id: UXR-031
+    kind: behavior
+    behavior: A browser navigation to an artifact's stable link that it cannot read gets a self-contained Reader-styled page in Chinese or English, with the original status and with Sign in and Go to home actions, while API clients keep the JSON error; a private and an unknown artifact get the same page.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: unavailable-page}
+    acceptance:
+      behavior: {id: UXR-031-B, description: "A document navigation to a private artifact's stable link returns 401 text/html in Chinese for zh-TW and English for en-US, ranked by quality, English otherwise; Sign in opens the artifact's Review, through /auth/login with that return path in private-team mode; a public artifact still redirects."}
+      failure: {id: UXR-031-F, description: "No Accept header, JSON, any, fetch-mode, iframe and text/html;q=0 requests keep the 401 CONTENT_NOT_PUBLIC JSON and an unknown ID keeps 404 ARTIFACT_NOT_FOUND; the page holds no artifact name, version, content token, project or credential and loads nothing; an unknown ID returns 404 with the same page; a hostile ID is escaped."}
+    deployments: [local]
+    status: verified
+    evidence:
+      - deployment: local
+        tests: [UXR-031-B, UXR-031-F]
+        result: pass
+        run: project/evidence/local-foundation.json
+        recorded_at: "2026-12-03T00:00:00.000Z"
+    depends_on: [AUTH-003, UXR-029]
   - id: DSC-001
     kind: behavior
     behavior: An artifact carries an optional short description (1-30 characters, one line) and long description (1-200 characters), set, changed and cleared over HTTP, MCP and CLI under the current-version guard, returned by every artifact read with its author and anchor version, matched by file search on the short text, and never changing a version, content token, comment or link.

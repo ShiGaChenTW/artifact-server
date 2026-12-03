@@ -3,6 +3,14 @@
  * HTML entry file.
  */
 export function permitsSpaEntryFallback(headers: Headers): boolean {
+  return isDocumentNavigation(headers);
+}
+
+/**
+ * Decide whether a request is a browser opening a page (a top-level document
+ * navigation that accepts HTML) rather than an API, fetch, or embedded load.
+ */
+export function isDocumentNavigation(headers: Headers): boolean {
   if (!acceptsHtml(headers.get("accept"))) return false;
   const destination = headers.get("sec-fetch-dest");
   if (destination !== null && destination.toLowerCase() !== "document") {

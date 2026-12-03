@@ -489,3 +489,37 @@ Added December 3, 2026 (Backlog ARTSV-33). Reading used to be a dark stage with 
     status: verified
     depends_on: [UXR-012, UXR-014, UXR-015, UXR-023]
 ```
+
+## 16. Artifact unavailable page
+
+<a id="unavailable-page"></a>
+
+Added December 3, 2026 (Backlog ARTSV-34.7, audit UI-06). A browser that opened an artifact's stable link (`/artifacts/<id>`) without public access was shown the raw JSON error (`CONTENT_NOT_PUBLIC`). The owner asked for a page instead, with the English copy recorded here alongside the Chinese.
+
+- **Who gets the page (UXR-031).** Only a top-level browser navigation: the request accepts `text/html` and, when the browser sends Fetch Metadata, `Sec-Fetch-Dest` is `document` and `Sec-Fetch-Mode` is `navigate`. Fetch, frame, API, CLI and MCP clients keep the JSON error and its code. The status does not change: 401 for a private artifact, 404 for an unknown one (the stable link has always told these apart by status; the page does not narrow that, and it adds nothing to it).
+- **One page for both.** A private and an unknown artifact receive the same document, byte for byte apart from the requested ID in the Sign in link. The page never names the artifact, its project, version or content token, and carries no credential.
+- **Self-contained.** The server renders static HTML with inline CSS and no script, font, image or other request; its Content-Security-Policy allows only inline styles. It is `private, no-store` and `noindex`.
+- **Look.** The Reader palette (paper, sheet card with a 1-pixel rule and 6-pixel corners, Baltic accent), the page-title face at 22 pixels, body text at 14.5 and a 32-pixel primary button; dark colours follow `prefers-color-scheme`. At 390 pixels it does not scroll sideways.
+- **Language.** The highest-ranked Chinese (`zh-*`) or English range in `Accept-Language` chooses the copy; anything else is English.
+- **Actions.** Sign in opens the artifact's Review (`/review?artifact=<id>`): in private-team mode through the existing login with that Review as the return path; in local-owner mode Review establishes the owner session itself. Go to home opens `/`.
+
+| | 中文 | English |
+|---|---|---|
+| Title | 這個 Artifact 不公開 | This artifact isn't public |
+| Body | 只有專案成員可以開啟。請登入後再開一次這個連結；如果已經登入還是看不到，請向擁有者要求存取權。 | Only project members can open it. Sign in and open this link again. If you're already signed in and still can't see it, ask the owner for access. |
+| Primary | 登入 | Sign in |
+| Secondary | 回到首頁 | Go to home |
+
+```yaml
+  - id: UXR-031
+    kind: behavior
+    behavior: A browser navigation to an artifact's stable link that it cannot read gets a self-contained Reader-styled page in Chinese or English, with the original status and with Sign in and Go to home actions, while API clients keep the JSON error; a private and an unknown artifact get the same page.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: unavailable-page}
+    acceptance:
+      behavior: {id: UXR-031-B, description: "A document navigation to a private artifact's stable link returns 401 text/html in Chinese for zh-TW and English for en-US, ranked by quality, English otherwise; Sign in opens the artifact's Review, through /auth/login with that return path in private-team mode; a public artifact still redirects."}
+      failure: {id: UXR-031-F, description: "No Accept header, JSON, any, fetch-mode, iframe and text/html;q=0 requests keep the 401 CONTENT_NOT_PUBLIC JSON and an unknown ID keeps 404 ARTIFACT_NOT_FOUND; the page holds no artifact name, version, content token, project or credential and loads nothing; an unknown ID returns 404 with the same page; a hostile ID is escaped."}
+    deployments: [local]
+    status: verified
+    depends_on: [AUTH-003, UXR-029]
+```

@@ -1427,12 +1427,22 @@ test.describe("Artifact Server frontend MVP", () => {
         sessionStorageKeys: ["artifact-review-return-url"],
       });
 
-      const keyCard = fixture.page.getByRole("article").filter({hasText: "Browser workflow key"});
-      await expect(keyCard.getByText("comment:write", {exact: true})).toBeVisible();
-      await keyCard.getByRole("button", {name: "Rotate"}).click();
+      // API keys are rows of the same table as members and projects (ARTSV-34 decision 6).
+      const keysTable = fixture.page.getByRole("table", {name: "Managed API keys"});
+      const keyRow = keysTable.getByRole("row").filter({hasText: "Browser workflow key"});
+      await expect(keyRow.getByText("comment:write", {exact: true})).toBeVisible();
+      await keyRow.getByRole("button", {name: "Rotate"}).click();
+      await fixture.page.getByRole("dialog").getByRole("button", {name: "Rotate", exact: true}).click();
       await expect(fixture.page.locator("code").filter({hasText: "as_key_"})).toBeVisible();
       await fixture.page.getByRole("button", {name: "I stored it"}).click();
-      await expect(keyCard.getByText("Revoked", {exact: true})).toBeVisible();
+      await expect(keyRow.filter({hasText: "Revoked"})).toHaveCount(1);
+      // Revoking the replacement confirms first; it cannot be undone.
+      const activeRow = keysTable.getByRole("row").filter({hasText: "Browser workflow key"}).filter({hasText: "Active"});
+      await activeRow.getByRole("button", {name: "Revoke"}).click();
+      await fixture.page.getByRole("dialog").getByRole("button", {name: "Revoke API key"}).click();
+      await expect(fixture.page.getByRole("dialog")).toHaveCount(0);
+      await expect(keysTable.getByRole("row").filter({hasText: "Browser workflow key"}).filter({hasText: "Active"})).toHaveCount(0);
+      await expect(keyRow.filter({hasText: "Revoked"})).toHaveCount(2);
 
       await fixture.page.goto(
         `${fixture.server.baseUrl}/review?project=prj_default&artifact=${first.body.artifact.id}`,
@@ -1473,7 +1483,7 @@ test.describe("Artifact Server frontend MVP", () => {
 
       await localLogin(fixture);
       await fixture.page.goto(`${fixture.server.baseUrl}/review/settings/public-links`);
-      await expect(fixture.page.getByRole("heading", {name: "Public links"})).toBeVisible();
+      await expect(fixture.page.getByRole("heading", {exact: true, name: "Public links"})).toBeVisible();
       const firstRow = fixture.page.getByRole("row").filter({hasText: "First public link"});
       await expect(firstRow.getByText("Default", {exact: true})).toBeVisible();
       const crossProjectRow = fixture.page.getByRole("row").filter({
@@ -1483,6 +1493,8 @@ test.describe("Artifact Server frontend MVP", () => {
         crossProjectRow.getByText("Public links project", {exact: true}),
       ).toBeVisible();
       await expect(fixture.page.getByRole("button", {name: "Select all (3)"})).toBeVisible();
+      // No standing disabled primary: the bulk action waits for a selection (audit UI-15).
+      await expect(fixture.page.getByRole("button", {name: /^Make \d+ private$/u})).toHaveCount(0);
       await expect(fixture.page.getByText("Version 1", {exact: true})).toHaveCount(3);
       const accessibility = await new AxeBuilder({page: fixture.page})
         .withTags(["wcag2a", "wcag2aa"])
@@ -1620,19 +1632,18 @@ test.describe("Artifact Server frontend MVP", () => {
       await fixture.page.getByLabel("Project name").fill("Default renamed");
       await fixture.page.getByRole("button", {name: "Save name"}).click();
       await expect(fixture.page.getByRole("heading", {name: "Default renamed"})).toBeVisible();
+      // Archive is reversible, so it asks nothing and offers Undo (ARTSV-34 decision 5).
       await fixture.page.getByRole("button", {name: "Archive project"}).click();
-      await fixture.page.getByRole("button", {name: "Archive project", exact: true}).last().click();
+      await expect(fixture.page.getByRole("dialog")).toHaveCount(0);
       await expect(
         fixture.page.getByLabel("Project lifecycle").getByRole("button", {name: "Unarchive project"}),
       ).toBeVisible();
-      await closeTopDialog(fixture.page);
       await fixture.page.getByLabel("Project lifecycle").getByRole("button", {name: "Unarchive project"}).click();
-      await fixture.page.getByRole("button", {name: "Unarchive project", exact: true}).last().click();
+      await expect(fixture.page.getByRole("dialog")).toHaveCount(0);
       await expect(
         fixture.page.getByLabel("Project lifecycle").getByRole("button", {name: "Archive project"}),
       ).toBeVisible();
-      await closeTopDialog(fixture.page);
-      await expect(fixture.page.getByRole("dialog")).toHaveCount(0);
+      await fixture.page.getByRole("status").getByRole("button", {name: "Dismiss"}).click();
       const accessibility = await new AxeBuilder({page: fixture.page})
         .withTags(["wcag2a", "wcag2aa"])
         .analyze();

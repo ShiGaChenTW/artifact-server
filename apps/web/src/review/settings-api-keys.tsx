@@ -7,7 +7,15 @@ import {
   type ManagedApiKey,
   type PrincipalCapability,
 } from "@/api/client";
-import { ErrorPanel, PageHeader, StatePanel, StatusBadge } from "@/components/product";
+import {
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  PageHeader,
+  resolveListState,
+  StatusBadge,
+} from "@/components/product";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -23,7 +31,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { settingsText } from "@/i18n/messages/settings";
-import { formatTimestamp } from "@/lib/presentation";
+import { errorMessage, formatTimestamp } from "@/lib/presentation";
 
 const capabilities: readonly {
   readonly description: string;
@@ -52,8 +60,12 @@ export function ApiKeysScreen() {
   const [members, setMembers] = useState<readonly InstallationMember[]>([]);
   const [issued, setIssued] = useState<IssuedApiKey | null>(null);
   const [issueOpen, setIssueOpen] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [revoking, setRevoking] = useState<ManagedApiKey | null>(null);
+  const [rotating, setRotating] = useState<ManagedApiKey | null>(null);
+  const [loadError, setLoadError] = useState<Error | null>(null);
+  const [actionError, setActionError] = useState<Error | null>(null);
+  const [issueError, setIssueError] = useState<Error | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [pending, setPending] = useState(false);
   const [name, setName] = useState("");
   const [expiration, setExpiration] = useState("");
@@ -63,8 +75,7 @@ export function ApiKeysScreen() {
   >([]);
 
   const load = async () => {
-    setLoading(true);
-    setError(null);
+    setLoadError(null);
     try {
       const [loadedKeys, loadedMembers] = await Promise.all([
         api.apiKeys(),
@@ -72,10 +83,9 @@ export function ApiKeysScreen() {
       ]);
       setApiKeys(loadedKeys);
       setMembers(loadedMembers);
+      setLoaded(true);
     } catch (caught) {
-      setError(caught instanceof Error ? caught : new Error(settingsText.apiKeys.listFailed));
-    } finally {
-      setLoading(false);
+      setLoadError(caught instanceof Error ? caught : new Error(settingsText.apiKeys.listFailed));
     }
   };
 
@@ -89,9 +99,17 @@ export function ApiKeysScreen() {
       : current.filter((candidate) => candidate !== capability));
   };
 
+  const resetIssueForm = () => {
+    setName("");
+    setExpiration("");
+    setMemberId("");
+    setSelectedCapabilities([]);
+    setIssueError(null);
+  };
+
   const issue = async () => {
     setPending(true);
-    setError(null);
+    setIssueError(null);
     try {
       const expirationDate = new Date(expiration);
       const result = await api.issueApiKey(
@@ -102,13 +120,11 @@ export function ApiKeysScreen() {
       );
       setIssueOpen(false);
       setIssued(result);
-      setName("");
-      setExpiration("");
-      setMemberId("");
-      setSelectedCapabilities([]);
+      resetIssueForm();
       await load();
     } catch (caught) {
-      setError(caught instanceof Error ? caught : new Error(settingsText.apiKeys.issueFailed));
+      // The form stays open with what was entered, so the issue can be retried.
+      setIssueError(caught instanceof Error ? caught : new Error(settingsText.apiKeys.issueFailed));
     } finally {
       setPending(false);
     }
@@ -116,12 +132,15 @@ export function ApiKeysScreen() {
 
   const rotate = async (keyId: string) => {
     setPending(true);
-    setError(null);
+    setActionError(null);
     try {
-      setIssued(await api.rotateApiKey(keyId));
+      const replacement = await api.rotateApiKey(keyId);
+      setRotating(null);
+      setIssued(replacement);
       await load();
     } catch (caught) {
-      setError(caught instanceof Error ? caught : new Error(settingsText.apiKeys.rotateFailed));
+      setRotating(null);
+      setActionError(caught instanceof Error ? caught : new Error(settingsText.apiKeys.rotateFailed));
     } finally {
       setPending(false);
     }
@@ -129,22 +148,39 @@ export function ApiKeysScreen() {
 
   const revoke = async (keyId: string) => {
     setPending(true);
-    setError(null);
+    setActionError(null);
     try {
       await api.revokeApiKey(keyId);
+      setRevoking(null);
       await load();
     } catch (caught) {
-      setError(caught instanceof Error ? caught : new Error(settingsText.apiKeys.revokeFailed));
+      setRevoking(null);
+      setActionError(caught instanceof Error ? caught : new Error(settingsText.apiKeys.revokeFailed));
     } finally {
       setPending(false);
     }
   };
 
+  const ownerName = (apiKey: ManagedApiKey): string => {
+    if (apiKey.principalKind === "service") return settingsText.apiKeys.servicePrincipal;
+    return members.find((member) => member.id === apiKey.principalId)?.displayName
+      ?? settingsText.apiKeys.memberOwner;
+  };
+
+  const state = resolveListState({error: loadError, itemCount: apiKeys.length, loaded});
+
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
         actions={(
-          <Dialog onOpenChange={setIssueOpen} open={issueOpen}>
+          <Dialog
+            onOpenChange={(open) => {
+              if (pending) return;
+              setIssueOpen(open);
+              if (!open) resetIssueForm();
+            }}
+            open={issueOpen}
+          >
             <DialogTrigger render={<Button type="button" />}>{settingsText.apiKeys.issueApiKey}</DialogTrigger>
             <DialogContent className="sm:max-w-xl">
               <DialogHeader>
@@ -153,6 +189,9 @@ export function ApiKeysScreen() {
                   {settingsText.apiKeys.issueDescription}
                 </DialogDescription>
               </DialogHeader>
+              {issueError === null ? null : (
+                <p className="text-sm text-destructive" role="alert">{errorMessage(issueError)}</p>
+              )}
               <div className="grid max-h-[60svh] gap-5 overflow-y-auto pr-1">
                 <div className="grid gap-2">
                   <Label htmlFor="api-key-name">{settingsText.apiKeys.name}</Label>
@@ -189,31 +228,37 @@ export function ApiKeysScreen() {
                     ))}
                   </NativeSelect>
                 </div>
-                <fieldset className="grid gap-3">
-                  <legend className="text-sm font-medium">{settingsText.apiKeys.capabilities}</legend>
-                  {capabilities.map((capability) => {
-                    const checked = selectedCapabilities.includes(capability.value);
-                    return (
-                      <label
-                        className="group/field grid cursor-pointer grid-cols-[auto_1fr] gap-x-3 rounded-[var(--radius-pill)] border p-3"
-                        key={capability.value}
-                      >
-                        <Checkbox
-                          checked={checked}
-                          onCheckedChange={(next) => toggleCapability(capability.value, next)}
-                        />
-                        <span>
-                          <span className="block text-sm font-medium">{capability.label}</span>
-                          <span className="mt-1 block text-xs leading-5 text-muted-foreground">
-                            {capability.description}
+                <fieldset className="grid gap-2">
+                  <legend className="mb-2 text-sm font-medium">{settingsText.apiKeys.capabilities}</legend>
+                  {/* One list with dividers, not a card per option (audit UI-17). */}
+                  <div className="divide-y border-y">
+                    {capabilities.map((capability) => {
+                      const checked = selectedCapabilities.includes(capability.value);
+                      return (
+                        <label
+                          className="group/field grid cursor-pointer grid-cols-[auto_1fr] gap-x-3 py-3"
+                          key={capability.value}
+                        >
+                          <Checkbox
+                            checked={checked}
+                            onCheckedChange={(next) => toggleCapability(capability.value, next)}
+                          />
+                          <span>
+                            <span className="block text-sm font-medium">{capability.label}</span>
+                            <span className="mt-1 block text-xs leading-5 text-muted-foreground">
+                              {capability.description}
+                            </span>
                           </span>
-                        </span>
-                      </label>
-                    );
-                  })}
+                        </label>
+                      );
+                    })}
+                  </div>
                 </fieldset>
               </div>
               <DialogFooter>
+                <Button disabled={pending} onClick={() => { setIssueOpen(false); resetIssueForm(); }} type="button" variant="outline">
+                  {settingsText.apiKeys.cancel}
+                </Button>
                 <Button
                   disabled={pending
                     || name.trim() === ""
@@ -229,88 +274,117 @@ export function ApiKeysScreen() {
           </Dialog>
         )}
         description={settingsText.apiKeys.description}
-        eyebrow={settingsText.apiKeys.eyebrow}
         title={settingsText.apiKeys.title}
       />
 
       <SecretDialog issued={issued} onDiscard={() => setIssued(null)} />
-      {error === null ? null : <ErrorPanel error={error} onRetry={() => void load()} />}
-      {loading && apiKeys.length === 0
-        ? (
-          <StatePanel description={settingsText.apiKeys.loadingDescription} title={settingsText.apiKeys.loadingTitle} />
-        )
-        : apiKeys.length === 0
-          ? (
-            <StatePanel
-              description={settingsText.apiKeys.emptyDescription}
-              title={settingsText.apiKeys.emptyTitle}
-            />
-          )
-          : (
-            <div className="grid overflow-hidden rounded-[var(--radius-card)] border bg-card">
-              {apiKeys.map((apiKey) => (
-                <article className="grid gap-4 border-b p-5 last:border-b-0 lg:grid-cols-[1fr_1.5fr_auto]" key={apiKey.id}>
-                  <div>
-                    <div className="flex flex-wrap items-center gap-3">
-                      <h2 className="font-heading font-semibold">{apiKey.name}</h2>
-                      <StatusBadge tone={apiKey.revokedAt === null ? "primary" : "danger"}>
-                        {apiKey.revokedAt === null ? settingsText.apiKeys.active : settingsText.apiKeys.revoked}
-                      </StatusBadge>
-                    </div>
-                    <p className="mt-2 font-mono text-xs break-all text-muted-foreground">
-                      {apiKey.prefix}
-                    </p>
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      {settingsText.apiKeys.expires(formatTimestamp(apiKey.expiresAt))}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap content-start gap-x-3 gap-y-2">
-                    {apiKey.capabilities.map((capability) => (
-                      <StatusBadge key={capability}>{capability}</StatusBadge>
+      {actionError === null || state === "error" ? null : <ErrorState error={actionError} />}
+      {state === "loading"
+        ? <LoadingState description={settingsText.apiKeys.loadingDescription} title={settingsText.apiKeys.loadingTitle} />
+        : state === "error" && loadError !== null
+          ? <ErrorState error={loadError} onRetry={() => void load()} />
+          : state === "empty"
+            ? (
+              <EmptyState
+                description={settingsText.apiKeys.emptyDescription}
+                title={settingsText.apiKeys.emptyTitle}
+              />
+            )
+            : (
+              // The same table as Members and Projects (ARTSV-34 decision 6).
+              <div className="overflow-x-auto">
+                <table aria-label={settingsText.apiKeys.tableLabel} className="as-stack-table w-full min-w-3xl text-left text-sm">
+                  <thead className="border-b text-sm text-muted-foreground">
+                    <tr>
+                      <th className="px-4 py-3 font-medium">{settingsText.apiKeys.columnKey}</th>
+                      <th className="px-4 py-3 font-medium">{settingsText.apiKeys.columnOwner}</th>
+                      <th className="px-4 py-3 font-medium">{settingsText.apiKeys.columnCapabilities}</th>
+                      <th className="px-4 py-3 font-medium">{settingsText.apiKeys.columnStatus}</th>
+                      <th className="px-4 py-3 font-medium">{settingsText.apiKeys.columnExpires}</th>
+                      <th className="px-4 py-3 text-right font-medium">{settingsText.apiKeys.columnActions}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {apiKeys.map((apiKey) => (
+                      <tr className="border-b align-top last:border-b-0" key={apiKey.id}>
+                        <td className="px-4 py-4">
+                          <p className="font-heading font-semibold">{apiKey.name}</p>
+                          {/* Not a code element: only the one-time secret is shown as code. */}
+                          <p className="mt-1 max-w-64 truncate font-mono text-xs text-muted-foreground" title={apiKey.prefix}>
+                            {apiKey.prefix}
+                          </p>
+                        </td>
+                        <td className="px-4 py-4 text-muted-foreground">{ownerName(apiKey)}</td>
+                        <td className="px-4 py-4">
+                          <div className="flex max-w-80 flex-wrap gap-1.5">
+                            {apiKey.capabilities.map((capability) => (
+                              <StatusBadge key={capability}>{capability}</StatusBadge>
+                            ))}
+                          </div>
+                        </td>
+                        <td className="px-4 py-4">
+                          <StatusBadge tone={apiKey.revokedAt === null ? "primary" : "danger"}>
+                            {apiKey.revokedAt === null ? settingsText.apiKeys.active : settingsText.apiKeys.revoked}
+                          </StatusBadge>
+                        </td>
+                        <td className="px-4 py-4 whitespace-nowrap text-muted-foreground">
+                          {formatTimestamp(apiKey.expiresAt)}
+                        </td>
+                        <td className="px-4 py-4">
+                          {apiKey.revokedAt === null
+                            ? (
+                              <div className="flex justify-end gap-2">
+                                <Button
+                                  disabled={pending}
+                                  onClick={() => setRotating(apiKey)}
+                                  size="xs"
+                                  type="button"
+                                  variant="outline"
+                                >
+                                  {settingsText.apiKeys.rotate}
+                                </Button>
+                                <Button
+                                  className="text-[var(--color-bad)] hover:text-[var(--color-bad)]"
+                                  disabled={pending}
+                                  onClick={() => setRevoking(apiKey)}
+                                  size="xs"
+                                  type="button"
+                                  variant="outline"
+                                >
+                                  {settingsText.apiKeys.revoke}
+                                </Button>
+                              </div>
+                            )
+                            : null}
+                        </td>
+                      </tr>
                     ))}
-                  </div>
-                  {apiKey.revokedAt === null
-                    ? (
-                      <div className="flex gap-2 lg:justify-end">
-                        <Button
-                          disabled={pending}
-                          onClick={() => void rotate(apiKey.id)}
-                          size="xs"
-                          type="button"
-                          variant="outline"
-                        >
-                          {settingsText.apiKeys.rotate}
-                        </Button>
-                        <Dialog>
-                          <DialogTrigger render={<Button size="xs" type="button" variant="ghost" />}>
-                            {settingsText.apiKeys.revoke}
-                          </DialogTrigger>
-                          <DialogContent>
-                            <DialogHeader>
-                              <DialogTitle>{settingsText.apiKeys.revokeTitle}</DialogTitle>
-                              <DialogDescription>
-                                {settingsText.apiKeys.revokeDescription(apiKey.name)}
-                              </DialogDescription>
-                            </DialogHeader>
-                            <DialogFooter>
-                              <Button
-                                disabled={pending}
-                                onClick={() => void revoke(apiKey.id)}
-                                type="button"
-                                variant="destructive"
-                              >
-                                {pending ? settingsText.apiKeys.revoking : settingsText.apiKeys.revokeApiKey}
-                              </Button>
-                            </DialogFooter>
-                          </DialogContent>
-                        </Dialog>
-                      </div>
-                    )
-                    : null}
-                </article>
-              ))}
-            </div>
-          )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+      {/* Rotation ends the old key at once and cannot be undone, so it confirms (ARTSV-34 decision 5). */}
+      <ConfirmDialog
+        confirmLabel={settingsText.apiKeys.rotate}
+        description={settingsText.apiKeys.rotateDescription}
+        onConfirm={() => { if (rotating !== null) void rotate(rotating.id); }}
+        onOpenChange={(open) => { if (!open) setRotating(null); }}
+        open={rotating !== null}
+        pending={pending}
+        pendingLabel={settingsText.apiKeys.rotating}
+        title={settingsText.apiKeys.rotateTitle}
+      />
+      <ConfirmDialog
+        confirmLabel={settingsText.apiKeys.revokeApiKey}
+        description={revoking === null ? "" : settingsText.apiKeys.revokeDescription(revoking.name)}
+        onConfirm={() => { if (revoking !== null) void revoke(revoking.id); }}
+        onOpenChange={(open) => { if (!open) setRevoking(null); }}
+        open={revoking !== null}
+        pending={pending}
+        pendingLabel={settingsText.apiKeys.revoking}
+        title={settingsText.apiKeys.revokeTitle}
+      />
     </div>
   );
 }

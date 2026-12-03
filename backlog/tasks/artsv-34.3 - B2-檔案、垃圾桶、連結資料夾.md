@@ -1,9 +1,10 @@
 ---
 id: ARTSV-34.3
 title: B2 檔案、垃圾桶、連結資料夾
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-03T01:17:25Z'
+updated_date: '2026-12-03T08:11:05Z'
 labels: []
 dependencies: []
 parent_task_id: ARTSV-34

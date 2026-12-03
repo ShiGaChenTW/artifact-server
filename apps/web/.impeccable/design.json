@@ -1,295 +1,400 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-24T00:00:00Z",
+  "generatedAt": "2026-12-03T01:22:51Z",
   "title": "Design System: Artifact Server (fork)",
   "extensions": {
     "colorMeta": {
-      "coral": {
+      "baltic": {
         "role": "primary",
-        "displayName": "Lamp Coral (daylight)",
-        "canonical": "oklch(53.3% 0.147 40)",
+        "displayName": "Baltic Blue",
+        "canonical": "oklch(46.5% 0.093 238)",
         "tonalRamp": [
-          "oklch(15% 0.073 40)",
-          "oklch(26% 0.118 40)",
-          "oklch(37% 0.147 40)",
-          "oklch(48% 0.147 40)",
-          "oklch(60% 0.147 40)",
-          "oklch(72% 0.125 40)",
-          "oklch(84% 0.078 40)",
-          "oklch(95% 0.025 40)"
+          "oklch(15% 0.052 238)",
+          "oklch(26% 0.064 238)",
+          "oklch(37% 0.075 238)",
+          "oklch(48% 0.086 238)",
+          "oklch(60% 0.088 238)",
+          "oklch(72% 0.076 238)",
+          "oklch(84% 0.064 238)",
+          "oklch(95% 0.052 238)"
         ]
       },
-      "night-coral": {
+      "baltic-hover": {
         "role": "primary",
-        "displayName": "Lamp Coral (night)",
-        "canonical": "oklch(69.1% 0.150 40)",
+        "displayName": "Baltic Deep",
+        "canonical": "oklch(40.3% 0.079 238)"
+      },
+      "baltic-wash": {
+        "role": "primary",
+        "displayName": "Baltic Wash",
+        "canonical": "oklch(93.1% 0.019 227)"
+      },
+      "night-baltic": {
+        "role": "primary",
+        "displayName": "Baltic Blue (night)",
+        "canonical": "oklch(70.5% 0.098 234)",
         "tonalRamp": [
-          "oklch(15% 0.075 40)",
-          "oklch(26% 0.120 40)",
-          "oklch(37% 0.150 40)",
-          "oklch(48% 0.150 40)",
-          "oklch(60% 0.150 40)",
-          "oklch(72% 0.127 40)",
-          "oklch(84% 0.079 40)",
-          "oklch(95% 0.026 40)"
+          "oklch(15% 0.055 234)",
+          "oklch(26% 0.067 234)",
+          "oklch(37% 0.079 234)",
+          "oklch(48% 0.091 234)",
+          "oklch(60% 0.093 234)",
+          "oklch(72% 0.080 234)",
+          "oklch(84% 0.067 234)",
+          "oklch(95% 0.055 234)"
         ]
       },
-      "coral-wash": {
-        "role": "primary",
-        "displayName": "Coral Wash",
-        "canonical": "#f8e6de"
-      },
-      "instrument-blue": {
+      "ocean": {
         "role": "secondary",
-        "displayName": "Instrument Blue (daylight)",
-        "canonical": "oklch(52.7% 0.185 265)",
+        "displayName": "Ocean Blue",
+        "canonical": "oklch(58.1% 0.115 236)",
         "tonalRamp": [
-          "oklch(15% 0.092 265)",
-          "oklch(26% 0.148 265)",
-          "oklch(37% 0.185 265)",
-          "oklch(48% 0.185 265)",
-          "oklch(60% 0.185 265)",
-          "oklch(72% 0.157 265)",
-          "oklch(84% 0.098 265)",
-          "oklch(95% 0.032 265)"
+          "oklch(15% 0.065 236)",
+          "oklch(26% 0.079 236)",
+          "oklch(37% 0.093 236)",
+          "oklch(48% 0.107 236)",
+          "oklch(60% 0.109 236)",
+          "oklch(72% 0.094 236)",
+          "oklch(84% 0.079 236)",
+          "oklch(95% 0.065 236)"
         ]
       },
-      "night-instrument-blue": {
+      "night-rail": {
+        "role": "secondary",
+        "displayName": "Ocean Rail (night)",
+        "canonical": "oklch(67.3% 0.088 224)",
+        "tonalRamp": [
+          "oklch(15% 0.049 224)",
+          "oklch(26% 0.060 224)",
+          "oklch(37% 0.070 224)",
+          "oklch(48% 0.081 224)",
+          "oklch(60% 0.083 224)",
+          "oklch(72% 0.071 224)",
+          "oklch(84% 0.060 224)",
+          "oklch(95% 0.049 224)"
+        ]
+      },
+      "night-cool": {
         "role": "secondary",
         "displayName": "Instrument Blue (night)",
-        "canonical": "oklch(74.1% 0.133 266)",
-        "tonalRamp": [
-          "oklch(15% 0.066 266)",
-          "oklch(26% 0.107 266)",
-          "oklch(37% 0.133 266)",
-          "oklch(48% 0.133 266)",
-          "oklch(60% 0.133 266)",
-          "oklch(72% 0.113 266)",
-          "oklch(84% 0.070 266)",
-          "oklch(95% 0.023 266)"
-        ]
+        "canonical": "oklch(77.3% 0.081 232)"
       },
       "ok": {
         "role": "tertiary",
-        "displayName": "Ok Green",
-        "canonical": "oklch(56.2% 0.125 156)",
+        "displayName": "Pine Green",
+        "canonical": "oklch(47.6% 0.078 162)",
         "tonalRamp": [
-          "oklch(15% 0.062 156)",
-          "oklch(26% 0.100 156)",
-          "oklch(37% 0.125 156)",
-          "oklch(48% 0.125 156)",
-          "oklch(60% 0.125 156)",
-          "oklch(72% 0.106 156)",
-          "oklch(84% 0.066 156)",
-          "oklch(95% 0.022 156)"
+          "oklch(15% 0.044 162)",
+          "oklch(26% 0.053 162)",
+          "oklch(37% 0.062 162)",
+          "oklch(48% 0.072 162)",
+          "oklch(60% 0.073 162)",
+          "oklch(72% 0.063 162)",
+          "oklch(84% 0.053 162)",
+          "oklch(95% 0.044 162)"
         ]
       },
-      "bad": {
+      "warn": {
         "role": "tertiary",
-        "displayName": "Bad Red",
-        "canonical": "oklch(54.7% 0.181 27)",
+        "displayName": "Umber Warning",
+        "canonical": "oklch(49.4% 0.109 67)"
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Brick Red",
+        "canonical": "oklch(46.8% 0.152 25)",
         "tonalRamp": [
-          "oklch(15% 0.090 27)",
-          "oklch(26% 0.145 27)",
-          "oklch(37% 0.181 27)",
-          "oklch(48% 0.181 27)",
-          "oklch(60% 0.181 27)",
-          "oklch(72% 0.153 27)",
-          "oklch(84% 0.096 27)",
-          "oklch(95% 0.031 27)"
+          "oklch(15% 0.086 25)",
+          "oklch(26% 0.104 25)",
+          "oklch(37% 0.122 25)",
+          "oklch(48% 0.141 25)",
+          "oklch(60% 0.144 25)",
+          "oklch(72% 0.124 25)",
+          "oklch(84% 0.104 25)",
+          "oklch(95% 0.086 25)"
         ]
-      },
-      "bench-ground": {
-        "role": "neutral",
-        "displayName": "Daylight Bench",
-        "canonical": "#f5f5f4",
-        "tonalRamp": [
-          "oklch(15% 0.003 286)",
-          "oklch(26% 0.003 286)",
-          "oklch(37% 0.003 286)",
-          "oklch(48% 0.003 286)",
-          "oklch(60% 0.003 286)",
-          "oklch(72% 0.003 286)",
-          "oklch(84% 0.003 286)",
-          "oklch(95% 0.003 286)"
-        ]
-      },
-      "night-ground": {
-        "role": "neutral",
-        "displayName": "Night Bench",
-        "canonical": "#111112",
-        "tonalRamp": [
-          "oklch(15% 0.003 286)",
-          "oklch(26% 0.003 286)",
-          "oklch(37% 0.003 286)",
-          "oklch(48% 0.003 286)",
-          "oklch(60% 0.003 286)",
-          "oklch(72% 0.003 286)",
-          "oklch(84% 0.003 286)",
-          "oklch(95% 0.003 286)"
-        ]
-      },
-      "night-raised": {
-        "role": "neutral",
-        "displayName": "Night Bench Raised",
-        "canonical": "#18181a"
-      },
-      "night-sunk": {
-        "role": "neutral",
-        "displayName": "Night Bench Sunk",
-        "canonical": "#0c0c0d"
-      },
-      "stage": {
-        "role": "neutral",
-        "displayName": "Stage",
-        "canonical": "#e9e9e7"
-      },
-      "night-stage": {
-        "role": "neutral",
-        "displayName": "Night Stage",
-        "canonical": "#161618"
-      },
-      "sheet": {
-        "role": "neutral",
-        "displayName": "Artifact Sheet",
-        "canonical": "#ffffff"
       },
       "ink": {
         "role": "neutral",
-        "displayName": "Ink",
-        "canonical": "oklch(21.0% 0.004 286)",
+        "displayName": "Harbour Ink",
+        "canonical": "oklch(24.6% 0.053 250)",
         "tonalRamp": [
-          "oklch(15% 0.003 286)",
-          "oklch(26% 0.003 286)",
-          "oklch(37% 0.003 286)",
-          "oklch(48% 0.003 286)",
-          "oklch(60% 0.003 286)",
-          "oklch(72% 0.003 286)",
-          "oklch(84% 0.003 286)",
-          "oklch(95% 0.003 286)"
+          "oklch(15% 0.030 250)",
+          "oklch(26% 0.036 250)",
+          "oklch(37% 0.043 250)",
+          "oklch(48% 0.049 250)",
+          "oklch(60% 0.050 250)",
+          "oklch(72% 0.043 250)",
+          "oklch(84% 0.036 250)",
+          "oklch(95% 0.030 250)"
         ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Ink Soft",
+        "canonical": "oklch(37.8% 0.043 248)"
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "oklch(50.1% 0.034 245)"
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Cool Paper",
+        "canonical": "oklch(97.0% 0.007 234)",
+        "tonalRamp": [
+          "oklch(15% 0.004 234)",
+          "oklch(26% 0.005 234)",
+          "oklch(37% 0.005 234)",
+          "oklch(48% 0.006 234)",
+          "oklch(60% 0.006 234)",
+          "oklch(72% 0.005 234)",
+          "oklch(84% 0.005 234)",
+          "oklch(95% 0.004 234)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "oklch(98.6% 0.004 236)"
+      },
+      "topbar": {
+        "role": "neutral",
+        "displayName": "Top Bar Paper",
+        "canonical": "oklch(96.1% 0.008 237)"
+      },
+      "stage": {
+        "role": "neutral",
+        "displayName": "Sunk Stage",
+        "canonical": "oklch(93.0% 0.012 240)"
       },
       "rule": {
         "role": "neutral",
-        "displayName": "Hairline Rule",
-        "canonical": "#e2e2df"
+        "displayName": "Hairline",
+        "canonical": "oklch(89.3% 0.011 235)"
+      },
+      "night-paper": {
+        "role": "neutral",
+        "displayName": "Night Paper",
+        "canonical": "oklch(20.7% 0.026 245)",
+        "tonalRamp": [
+          "oklch(15% 0.015 245)",
+          "oklch(26% 0.018 245)",
+          "oklch(37% 0.021 245)",
+          "oklch(48% 0.024 245)",
+          "oklch(60% 0.025 245)",
+          "oklch(72% 0.021 245)",
+          "oklch(84% 0.018 245)",
+          "oklch(95% 0.015 245)"
+        ]
+      },
+      "night-ink": {
+        "role": "neutral",
+        "displayName": "Night Ink",
+        "canonical": "oklch(92.6% 0.014 241)"
+      },
+      "ink-wash": {
+        "role": "neutral",
+        "displayName": "Ink Hover Wash"
+      },
+      "row-hover-wash": {
+        "role": "neutral",
+        "displayName": "Row Hover Wash"
+      },
+      "selection-wash": {
+        "role": "neutral",
+        "displayName": "Selection Wash"
+      },
+      "scrim": {
+        "role": "neutral",
+        "displayName": "Scrim"
+      },
+      "board-dot": {
+        "role": "neutral",
+        "displayName": "Board Grid Dot"
+      },
+      "board-line": {
+        "role": "neutral",
+        "displayName": "Board Grid Line"
       }
     },
     "typographyMeta": {
-      "headline": {
-        "displayName": "Headline",
-        "purpose": "Page title on dashboard and settings; the largest size in the product."
+      "page-title": {
+        "displayName": "Page Title",
+        "purpose": "The page head's one h1 on every page; serif display face."
       },
-      "title": {
-        "displayName": "Title",
-        "purpose": "Panel and empty-state headings, pane-header project name, brand label."
+      "reading-figure": {
+        "displayName": "Reading Figure",
+        "purpose": "Headline figures on Home's activity rail."
+      },
+      "storage-figure": {
+        "displayName": "Storage Figure",
+        "purpose": "Figures on the storage strip."
+      },
+      "section-title": {
+        "displayName": "Section Title",
+        "purpose": "Every section heading under the page head."
+      },
+      "card-title": {
+        "displayName": "Card Title",
+        "purpose": "Card, panel, settings-section and empty-state headings."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Running text and comments; 1.7 line height for Han text."
+        "purpose": "Running text, comments, table cells; tabular figures."
+      },
+      "nav": {
+        "displayName": "Navigation",
+        "purpose": "Top-bar areas and view tabs; 600 when current."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Buttons, tabs, toggles, field text."
+        "purpose": "Buttons, fields, segmented controls, version numbers."
       },
-      "meta": {
-        "displayName": "Meta",
-        "purpose": "Row metadata, captions, table headers."
+      "table-head": {
+        "displayName": "Table Head",
+        "purpose": "Application table headers in muted ink over an ink rule."
       },
-      "fact": {
-        "displayName": "Fact",
-        "purpose": "Every measured value: times, versions, counts, ids, sizes, the status bar."
+      "chip": {
+        "displayName": "Chip",
+        "purpose": "Chips, tags and small metadata."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Code, keys and shortcuts only; never measured facts."
+      }
+    },
+    "typeScale": {
+      "allowed": [
+        "12px",
+        "13px",
+        "13.5px",
+        "14px",
+        "14.5px",
+        "15.5px",
+        "20px",
+        "22px",
+        "24px"
+      ],
+      "primaryLadder": [
+        "13.5px",
+        "14.5px",
+        "15.5px",
+        "22px"
+      ],
+      "retired": {
+        "11px": "12px",
+        "11.5px": "12px",
+        "12.5px": "13px"
       }
     },
     "shadows": [
       {
+        "name": "card-lift",
+        "value": "0 1px 0 rgb(10 34 57 / 0.05)",
+        "purpose": "Cards and panels, light theme only."
+      },
+      {
         "name": "overlay",
-        "value": "0 12px 32px -8px var(--color-overlay-shadow), 0 2px 6px -2px var(--color-overlay-shadow)",
-        "purpose": "Popovers, menus, the focus-mode toolbar and its restore button."
+        "value": "0 1px 0 rgb(10 34 57 / 0.05), 0 8px 24px rgb(10 34 57 / 0.10)",
+        "purpose": "Popovers, menus, dialogs, overlaying drawers (light)."
+      },
+      {
+        "name": "overlay-night",
+        "value": "0 0 0 1px #2F4454",
+        "purpose": "The same layers by night: a border, never a shadow."
       },
       {
         "name": "sheet",
         "value": "0 -1px 0 color-mix(in oklab, var(--color-ink) 4%, transparent), 0 18px 48px -18px var(--color-overlay-shadow)",
-        "purpose": "The artifact frame on the stage only."
+        "purpose": "The artifact frame only."
       },
       {
-        "name": "selected-row-marker",
-        "value": "inset 2px 0 0 var(--color-accent)",
-        "purpose": "The coral marker inside the selected catalog row."
-      },
-      {
-        "name": "stage-light",
-        "value": "radial-gradient(120% 70% at 50% -10%, rgb(255 255 255 / 0.9), transparent 70%) / night: radial-gradient(110% 60% at 50% -12%, rgb(255 236 220 / 0.11), transparent 72%)",
-        "purpose": "The lamp: light falling onto the stage from above. Background, not a shadow; the only gradient on the bench."
+        "name": "board-glass",
+        "value": "backdrop-filter: blur(10px) saturate(1.2) over the surface at 72%",
+        "purpose": "Outline, status and comment cards floating on the reading board."
       }
     ],
     "motion": [
       {
-        "name": "ease-out",
-        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
-        "purpose": "Default easing for state transitions."
+        "name": "colour",
+        "value": "120ms ease",
+        "purpose": "Hover and current-state colour and background changes."
       },
       {
-        "name": "ease-in",
-        "value": "cubic-bezier(0.7, 0, 0.84, 0)",
-        "purpose": "Exits."
+        "name": "fade",
+        "value": "140ms ease",
+        "purpose": "Opacity changes of small overlays."
       },
       {
-        "name": "ease-in-out",
-        "value": "cubic-bezier(0.65, 0, 0.35, 1)",
-        "purpose": "Symmetric moves."
+        "name": "drawer",
+        "value": "270ms cubic-bezier(0.32, 0.72, 0, 1)",
+        "purpose": "Drawers sliding in over or beside the preview (transform only)."
       },
       {
-        "name": "dur-micro",
-        "value": "120ms",
-        "purpose": "Colour and fill changes on hover."
-      },
-      {
-        "name": "dur-short",
-        "value": "200ms",
-        "purpose": "Button state, popovers."
-      },
-      {
-        "name": "dur-long",
-        "value": "380ms",
-        "purpose": "The longest allowed transition (panel and drawer moves)."
-      },
-      {
-        "name": "presence-pulse",
-        "value": "2s ease-in-out infinite",
-        "purpose": "Agent working."
-      },
-      {
-        "name": "presence-spin",
-        "value": "1.2s linear infinite",
-        "purpose": "Agent replying."
+        "name": "pop",
+        "value": "160ms cubic-bezier(0.19, 1, 0.22, 1)",
+        "purpose": "Menus and popovers entering."
       }
     ],
     "breakpoints": [
       {
         "name": "phone",
-        "value": "720px"
+        "value": "760px",
+        "note": "Drawers overlay, narrow board, 12px gutter, no Annotate."
       },
       {
-        "name": "gutter-sm",
-        "value": "40rem"
+        "name": "rail-stack",
+        "value": "1100px",
+        "note": "Home's rail and storage panels stack under the main column."
       },
       {
-        "name": "gutter-md",
-        "value": "60rem"
+        "name": "frame-max",
+        "value": "1440px",
+        "note": "Home, Files and settings frame maximum."
       }
     ],
     "layout": {
-      "headerHeight": "48px",
-      "statusHeight": "28px",
-      "catalogWidthDefault": "300px",
-      "inspectorWidthDefault": "360px",
-      "pageShellMaxWidth": "72rem"
+      "topBarHeight": "44px",
+      "pageHeadHeight": "57px",
+      "bottomBarHeight": "36px",
+      "gutter": "24px (12px at 760px and below)",
+      "frameMaxWidth": "1440px",
+      "board": {
+        "padding": "24px",
+        "minTopGap": "24px",
+        "grid": "dot every 24px, line every 120px",
+        "widthModes": [
+          {
+            "mode": "narrow",
+            "layout": "560px",
+            "zoomLimit": "150%",
+            "displayCap": "840px"
+          },
+          {
+            "mode": "original",
+            "layout": "780px",
+            "zoomLimit": "133%",
+            "displayCap": "1040px"
+          },
+          {
+            "mode": "wide",
+            "layout": "1040px",
+            "zoomLimit": "100%",
+            "displayCap": "1040px"
+          }
+        ]
+      }
     },
     "themes": {
-      "light": ":root (daylight bench)",
-      "dark": ".dark on <html> (night bench)",
-      "note": "Frontmatter keys prefixed night- are the .dark values of the same roles."
+      "light": ":root.theme-reader",
+      "dark": ":root.theme-reader.dark",
+      "note": "Frontmatter keys prefixed night- are the .dark values of the same roles. Reader is primary; Borderloop (:root.theme-borderloop) and the Plannotator base layer (:root) fill the same role tokens.",
+      "otherPalettes": {
+        "borderloop": "apps/web/src/themes/borderloop.css",
+        "plannotator-base": "apps/web/src/themes/plannotator.css"
+      }
     }
   },
   "components": [
@@ -297,135 +402,176 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The one filled coral action on a screen.",
-      "html": "<button class=\"ds-btn-primary\">全部派工</button>",
-      "css": ".ds-btn-primary { font-family: var(--font-body, 'Geist Variable', 'PingFang TC', system-ui, sans-serif); height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: var(--radius-pill, 6px); background: var(--color-accent, #b0471f); color: var(--color-accent-ink, #fff); font-size: 13px; font-weight: 500; cursor: pointer; transition: background-color var(--dur-short, 200ms) var(--ease-out, cubic-bezier(0.16,1,0.3,1)), transform var(--dur-short, 200ms) var(--ease-out, cubic-bezier(0.16,1,0.3,1)); } .ds-btn-primary:hover { background: color-mix(in oklab, var(--color-accent, #b0471f), var(--color-ink, #18181a) 14%); } .ds-btn-primary:focus-visible { outline: 2px solid var(--color-focus, #b0471f); outline-offset: 2px; } .ds-btn-primary:active { transform: translateY(1px); }"
+      "description": "The one filled Baltic action on a screen.",
+      "html": "<button class=\"ds-btn-primary\">全部送出</button>",
+      "css": ".ds-btn-primary { font-family: var(--font-body, 'Source Sans 3 Variable', 'Noto Sans TC Variable', 'PingFang TC', sans-serif); height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: 6px; background: var(--color-accent, #176087); color: var(--color-accent-ink, #fff); font-size: 13px; font-weight: 500; cursor: pointer; transition: background-color 120ms ease; } .ds-btn-primary:hover { background: var(--color-accent-hover, #124E6E); } .ds-btn-primary:focus-visible { outline: 2px solid var(--color-focus, #1D84B5); outline-offset: 1px; }"
     },
     {
-      "name": "Ghost Toolbar Button",
+      "name": "Ghost Button",
       "kind": "button",
       "refersTo": "button-ghost",
-      "description": "Default text button for every toolbar.",
-      "html": "<button class=\"ds-btn-ghost\"><svg viewBox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M4 4h16v12H8l-4 4z\"/></svg>留言</button>",
-      "css": ".ds-btn-ghost { font-family: var(--font-body, 'Geist Variable', 'PingFang TC', system-ui, sans-serif); display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 9px; border: 1px solid transparent; border-radius: var(--radius-pill, 6px); background: transparent; color: var(--color-ink-2, #3b3b40); font-size: 13px; font-weight: 500; cursor: pointer; transition: background-color var(--dur-micro, 120ms) var(--ease-out, ease-out), color var(--dur-micro, 120ms) var(--ease-out, ease-out); } .ds-btn-ghost:hover { background: var(--color-hover, #ebebe9); color: var(--color-ink, #18181a); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--color-focus, #b0471f); outline-offset: 2px; } .ds-btn-ghost:active { transform: translateY(1px); }"
+      "description": "The toolbar default: no fill, no border.",
+      "html": "<button class=\"ds-btn-ghost\">分享</button>",
+      "css": ".ds-btn-ghost { font-family: var(--font-body, 'Source Sans 3 Variable', 'Noto Sans TC Variable', 'PingFang TC', sans-serif); height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--color-ink-2, #2F4458); font-size: 13px; font-weight: 500; cursor: pointer; transition: background-color 120ms ease, color 120ms ease; } .ds-btn-ghost:hover { background: var(--color-hover, #E5EEF3); color: var(--color-ink, #0A2239); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--color-focus, #1D84B5); outline-offset: 1px; }"
     },
     {
-      "name": "Pressed Toggle",
+      "name": "Line Button",
       "kind": "button",
-      "refersTo": "button-toggle-pressed",
-      "description": "A toggle that is on, such as 標註 in the toolbar or focus mode.",
-      "html": "<button class=\"ds-toggle\" aria-pressed=\"true\">標註</button>",
-      "css": ".ds-toggle { font-family: var(--font-body, 'Geist Variable', 'PingFang TC', system-ui, sans-serif); height: 32px; padding: 0 12px; border: 0; border-radius: var(--radius-pill, 6px); background: transparent; color: var(--color-ink-2, #3b3b40); font-size: 13px; font-weight: 500; cursor: pointer; } .ds-toggle:hover { background: var(--color-hover, #ebebe9); } .ds-toggle[aria-pressed=true] { background: var(--color-accent-soft, #f8e6de); color: var(--color-accent, #b0471f); } .ds-toggle:focus-visible { outline: 2px solid var(--color-focus, #b0471f); outline-offset: 2px; }"
+      "refersTo": "button-line",
+      "description": "Secondary action with the strong hairline.",
+      "html": "<button class=\"ds-btn-line\">重新整理</button>",
+      "css": ".ds-btn-line { font-family: var(--font-body, 'Source Sans 3 Variable', 'Noto Sans TC Variable', 'PingFang TC', sans-serif); height: 32px; padding: 0 12px; border: 1px solid var(--color-rule-2, #C3CCD3); border-radius: 6px; background: transparent; color: var(--color-ink-2, #2F4458); font-size: 13px; font-weight: 500; cursor: pointer; transition: border-color 120ms ease; } .ds-btn-line:hover { border-color: color-mix(in oklab, var(--color-accent, #176087) 40%, var(--color-rule, #D5DDE2)); color: var(--color-ink, #0A2239); } .ds-btn-line:focus-visible { outline: 2px solid var(--color-focus, #1D84B5); outline-offset: 1px; }"
     },
     {
-      "name": "Outline Button",
+      "name": "Danger Button",
       "kind": "button",
-      "refersTo": "button-outline",
-      "description": "Secondary action in panels and dialogs.",
-      "html": "<button class=\"ds-btn-outline\">再試一次</button>",
-      "css": ".ds-btn-outline { font-family: var(--font-body, 'Geist Variable', 'PingFang TC', system-ui, sans-serif); height: 32px; padding: 0 12px; border: 1px solid var(--color-rule-2, #cdcdc9); border-radius: var(--radius-pill, 6px); background: transparent; color: var(--color-ink-2, #3b3b40); font-size: 13px; font-weight: 500; cursor: pointer; } .ds-btn-outline:hover { background: var(--color-hover, #ebebe9); color: var(--color-ink, #18181a); } .ds-btn-outline:focus-visible { outline: 2px solid var(--color-focus, #b0471f); outline-offset: 2px; }"
+      "refersTo": "button-danger",
+      "description": "The destructive choice inside a centred confirmation dialog.",
+      "html": "<button class=\"ds-btn-danger\">永久刪除</button>",
+      "css": ".ds-btn-danger { font-family: var(--font-body, 'Source Sans 3 Variable', 'Noto Sans TC Variable', 'PingFang TC', sans-serif); height: 32px; padding: 0 12px; border: 1px solid var(--color-bad, #9E2A2B); border-radius: 6px; background: var(--color-bad-soft, #EAE6E9); color: var(--color-bad, #9E2A2B); font-size: 13px; font-weight: 500; cursor: pointer; } .ds-btn-danger:hover { background: color-mix(in oklab, var(--color-bad, #9E2A2B) 12%, var(--color-bad-soft, #EAE6E9)); } .ds-btn-danger:focus-visible { outline: 2px solid var(--color-focus, #1D84B5); outline-offset: 1px; }"
     },
     {
       "name": "Text Field",
       "kind": "input",
       "refersTo": "input",
-      "description": "32px sunk field with an inner coral focus outline.",
-      "html": "<input class=\"ds-input\" placeholder=\"搜尋 Artifact\">",
-      "css": ".ds-input { font-family: var(--font-body, 'Geist Variable', 'PingFang TC', system-ui, sans-serif); height: 32px; width: 240px; padding: 4px 12px; border: 1px solid var(--color-muted, #66666c); border-radius: var(--radius-pill, 6px); background: var(--color-paper-3, #ededeb); color: var(--color-ink, #18181a); font-size: 13px; outline: 2px solid transparent; outline-offset: -3px; } .ds-input::placeholder { color: var(--color-muted, #66666c); } .ds-input:focus-visible { outline-color: var(--color-focus, #b0471f); }"
+      "description": "32px field on the sunk fill with a muted-ink border.",
+      "html": "<input class=\"ds-input\" placeholder=\"搜尋檔案\" />",
+      "css": ".ds-input { font-family: var(--font-body, 'Source Sans 3 Variable', 'Noto Sans TC Variable', 'PingFang TC', sans-serif); height: 32px; padding: 4px 12px; border: 1px solid var(--color-muted, #546676); border-radius: 6px; background: var(--color-paper-3, #EDF3F7); color: var(--color-ink, #0A2239); font-size: 13px; outline: 2px solid transparent; outline-offset: -3px; } .ds-input::placeholder { color: var(--color-muted, #546676); } .ds-input:focus-visible { outline-color: var(--color-focus, #1D84B5); }"
     },
     {
-      "name": "Underline Tabs",
+      "name": "Segmented Control",
+      "kind": "custom",
+      "refersTo": "segmented",
+      "description": "Time window and similar choices; the chosen segment is ink-filled.",
+      "html": "<div class=\"ds-seg\" role=\"group\"><button>24 小時</button><button aria-pressed=\"true\">7 天</button><button>30 天</button></div>",
+      "css": ".ds-seg { display: inline-flex; align-items: center; height: 32px; padding: 2px; box-sizing: border-box; border: 1px solid var(--color-rule-2, #C3CCD3); border-radius: 6px; background: var(--color-paper-2, #F8FBFD); } .ds-seg button { font-family: var(--font-body, 'Source Sans 3 Variable', 'Noto Sans TC Variable', 'PingFang TC', sans-serif); height: 26px; padding: 0 11px; border: 0; border-radius: 4px; background: transparent; color: var(--color-muted, #546676); font-size: 13px; font-weight: 500; cursor: pointer; } .ds-seg button:hover { color: var(--color-ink, #0A2239); } .ds-seg button[aria-pressed=\"true\"] { background: var(--color-ink, #0A2239); color: var(--color-paper, #F1F6F9); } .ds-seg button:focus-visible { outline: 2px solid var(--color-focus, #1D84B5); outline-offset: 1px; }"
+    },
+    {
+      "name": "View Tabs",
       "kind": "nav",
-      "refersTo": "tab",
-      "description": "Inspector and settings tabs in the 48px header row; coral underline on the active tab, blue mono counts.",
-      "html": "<nav class=\"ds-tabs\"><button class=\"ds-tab\" data-active=\"true\">留言 <span>12</span></button><button class=\"ds-tab\">詳細資料</button><button class=\"ds-tab\">版本 <span>4</span></button></nav>",
-      "css": ".ds-tabs { display: flex; border-bottom: 1px solid var(--color-rule, #e2e2df); background: var(--color-paper, #f5f5f4); } .ds-tab { font-family: var(--font-body, 'Geist Variable', 'PingFang TC', system-ui, sans-serif); display: flex; align-items: center; gap: 5px; min-height: 48px; margin-bottom: -1px; padding: 2px 6px 0; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--color-muted, #66666c); font-size: 13px; font-weight: 500; cursor: pointer; transition: color var(--dur-micro, 120ms) var(--ease-out, ease-out); } .ds-tab:hover { color: var(--color-ink, #18181a); } .ds-tab[data-active=true] { border-bottom-color: var(--color-accent, #b0471f); color: var(--color-ink, #18181a); } .ds-tab span { font-family: var(--font-outlier, 'Geist Mono Variable', ui-monospace, monospace); color: var(--color-cool, #3560d4); font-size: 12px; font-variant-numeric: tabular-nums; } .ds-tab:focus-visible { outline: 2px solid var(--color-focus, #b0471f); outline-offset: 2px; }"
+      "refersTo": "view-tab",
+      "description": "Home, Files and settings tabs: a Baltic wash and an inset Ocean underline when current.",
+      "html": "<nav class=\"ds-tabs\"><a href=\"#\" aria-current=\"page\">活動</a><a href=\"#\">概況</a><a href=\"#\">儲存空間</a></nav>",
+      "css": ".ds-tabs { display: flex; gap: 4px; } .ds-tabs a { font-family: var(--font-body, 'Source Sans 3 Variable', 'Noto Sans TC Variable', 'PingFang TC', sans-serif); position: relative; display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 6px; color: var(--color-muted, #546676); font-size: 13.5px; font-weight: 500; text-decoration: none; transition: background-color 120ms ease, color 120ms ease; } .ds-tabs a:hover { background: rgb(10 34 57 / 0.032); color: var(--color-ink, #0A2239); } .ds-tabs a[aria-current=\"page\"] { background: var(--color-accent-soft, #DCEBF2); color: var(--color-ink, #0A2239); } .ds-tabs a[aria-current=\"page\"]::after { content: \"\"; position: absolute; left: 10px; right: 10px; bottom: 0; height: 2px; border-radius: 1px; background: var(--color-rail, #1D84B5); } .ds-tabs a:focus-visible { outline: 2px solid var(--color-focus, #1D84B5); outline-offset: 1px; }"
     },
     {
-      "name": "Catalog Row",
-      "kind": "custom",
-      "refersTo": "catalog-row-selected",
-      "description": "The row under the lamp: neutral fill and a 2px coral inset marker when selected.",
-      "html": "<div class=\"ds-list\"><button class=\"ds-row\" data-selected=\"true\"><span class=\"ds-row__name\">發布流程提案</span><span class=\"ds-row__meta\"><time>11-24 08:05</time><span>v4</span></span></button><button class=\"ds-row\"><span class=\"ds-row__name\">儀表板報告</span><span class=\"ds-row__meta\"><time>11-23 21:40</time><span>v2</span></span></button></div>",
-      "css": ".ds-list { width: 300px; background: var(--color-paper, #f5f5f4); border-right: 1px solid var(--color-rule, #e2e2df); } .ds-row { font-family: var(--font-body, 'Geist Variable', 'PingFang TC', system-ui, sans-serif); display: grid; gap: 5px; width: 100%; min-height: 68px; padding: 10px 14px; border: 0; border-bottom: 1px solid var(--color-rule, #e2e2df); background: transparent; color: var(--color-ink, #18181a); text-align: left; cursor: pointer; } .ds-row:hover { background: var(--color-hover, #ebebe9); } .ds-row[data-selected=true] { background: var(--color-hover, #ebebe9); box-shadow: inset 2px 0 0 var(--color-accent, #b0471f); } .ds-row:focus-visible { outline: 2px solid var(--color-focus, #b0471f); outline-offset: -2px; } .ds-row__name { font-size: 14px; font-weight: 500; } .ds-row__meta { display: flex; justify-content: space-between; color: var(--color-muted, #66666c); font-size: 12px; } .ds-row__meta time { font-family: var(--font-outlier, 'Geist Mono Variable', ui-monospace, monospace); color: var(--color-cool, #3560d4); font-variant-numeric: tabular-nums slashed-zero; }"
+      "name": "Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "20px tag with a hairline and 4px corners; never a pill.",
+      "html": "<span class=\"ds-chip\">HTML</span>",
+      "css": ".ds-chip { font-family: var(--font-body, 'Source Sans 3 Variable', 'Noto Sans TC Variable', 'PingFang TC', sans-serif); display: inline-flex; align-items: center; height: 20px; padding: 0 6px; box-sizing: border-box; border: 1px solid var(--color-rule, #D5DDE2); border-radius: 4px; color: var(--color-ink-2, #2F4458); font-size: 12px; font-weight: 500; line-height: 1; }"
     },
     {
-      "name": "Stage and Sheet",
-      "kind": "custom",
-      "refersTo": "panel",
-      "description": "The preview: stage under the lamp gradient, artifact on a white sheet, 28px mono status bar.",
-      "html": "<div class=\"ds-stage\"><div class=\"ds-sheet\"></div></div><div class=\"ds-status\">v4 · 2026-11-24 08:05 · 18.2 KB</div>",
-      "css": ".ds-stage { height: 180px; padding: 16px 20px 0; background: var(--stage-light, radial-gradient(120% 70% at 50% -10%, rgb(255 255 255 / 0.9), transparent 70%)), var(--color-stage, #e9e9e7); } .ds-sheet { height: 100%; background: var(--color-sheet, #fff); border: 1px solid var(--color-rule, #e2e2df); border-bottom: 0; border-radius: 8px 8px 0 0; box-shadow: 0 -1px 0 color-mix(in oklab, var(--color-ink, #18181a) 4%, transparent), 0 18px 48px -18px var(--color-overlay-shadow, rgb(24 24 26 / 0.14)); } .ds-status { font-family: var(--font-outlier, 'Geist Mono Variable', ui-monospace, monospace); display: flex; align-items: center; min-height: 28px; padding: 0 10px; border-top: 1px solid var(--color-rule, #e2e2df); background: var(--color-paper, #f5f5f4); color: var(--color-muted, #66666c); font-size: 12px; font-variant-numeric: tabular-nums; }"
+      "name": "Card with Version Rail",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "A ruled surface card; every version number carries the Ocean rail.",
+      "html": "<section class=\"ds-card\"><h3>週報草稿</h3><p><span class=\"ds-version\">v4</span> 更新於 2026-12-03 09:12</p></section>",
+      "css": ".ds-card { font-family: var(--font-body, 'Source Sans 3 Variable', 'Noto Sans TC Variable', 'PingFang TC', sans-serif); padding: 16px; background: var(--color-paper-2, #F8FBFD); border: 1px solid var(--color-rule, #D5DDE2); border-radius: 6px; box-shadow: 0 1px 0 rgb(10 34 57 / 0.05); color: var(--color-ink, #0A2239); font-size: 14px; line-height: 1.45; font-variant-numeric: tabular-nums; } .ds-card h3 { margin: 0 0 6px; font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; } .ds-card p { margin: 0; color: var(--color-muted, #546676); } .ds-version { display: inline-flex; align-items: center; gap: 5px; color: var(--color-ink, #0A2239); font-size: 13px; font-weight: 600; } .ds-version::before { content: \"\"; width: 2.5px; height: 13px; border-radius: 1px; background: var(--color-rail, #1D84B5); }"
     },
     {
-      "name": "Focus Toolbar",
+      "name": "Reading Board",
       "kind": "custom",
-      "refersTo": "button-ghost",
-      "description": "Floating capsule of ghost buttons in focus mode; the only floating chrome with a shadow.",
-      "html": "<div class=\"ds-dock\"><button class=\"ds-dock__btn\">互動</button><button class=\"ds-dock__btn\" data-active=\"true\">標註</button><button class=\"ds-dock__btn\">留言 <span>3</span></button></div>",
-      "css": ".ds-dock { display: inline-flex; align-items: center; gap: 2px; padding: 3px; background: var(--color-paper-2, #fff); border: 1px solid var(--color-rule, #e2e2df); border-radius: var(--radius-card, 8px); box-shadow: var(--shadow-overlay, 0 12px 32px -8px rgb(24 24 26 / 0.14), 0 2px 6px -2px rgb(24 24 26 / 0.14)); } .ds-dock__btn { font-family: var(--font-body, 'Geist Variable', 'PingFang TC', system-ui, sans-serif); height: 32px; padding: 0 9px; border: 0; border-radius: var(--radius-pill, 6px); background: transparent; color: var(--color-ink-2, #3b3b40); font-size: 13px; font-weight: 500; cursor: pointer; } .ds-dock__btn:hover { background: var(--color-hover, #ebebe9); color: var(--color-ink, #18181a); } .ds-dock__btn[data-active=true] { background: var(--color-accent-soft, #f8e6de); color: var(--color-accent, #b0471f); } .ds-dock__btn span { font-family: var(--font-outlier, 'Geist Mono Variable', ui-monospace, monospace); color: var(--color-cool, #3560d4); font-size: 12px; } .ds-dock__btn:focus-visible { outline: 2px solid var(--color-focus, #b0471f); outline-offset: 2px; }"
+      "refersTo": "board",
+      "description": "The whiteboard both Reading and Annotate share: grid, centred sheet, 24px top gap, floating outline card.",
+      "html": "<div class=\"ds-board\"><aside class=\"ds-outline\"><strong>文件目錄</strong><a aria-current=\"true\">摘要</a><a>發現</a></aside><div class=\"ds-sheet\"><h1>Artifact</h1><p>第三方內容保持原色。</p></div></div>",
+      "css": ".ds-board { position: relative; padding: 24px; min-height: 220px; background-color: var(--color-stage, #E1E9EF); background-image: radial-gradient(circle at 1px 1px, rgb(140 152 166 / 0.22) 1px, transparent 1.4px), linear-gradient(rgb(140 152 166 / 0.07) 1px, transparent 1px), linear-gradient(90deg, rgb(140 152 166 / 0.07) 1px, transparent 1px); background-size: 24px 24px, 120px 120px, 120px 120px; } .ds-sheet { max-width: 560px; margin: 0 auto; padding: 24px; background: var(--color-sheet, #fff); color: #111; border: 1px solid var(--color-rule, #D5DDE2); border-radius: 6px; box-shadow: 0 18px 48px -18px rgb(10 34 57 / 0.12); } .ds-outline { font-family: var(--font-body, 'Source Sans 3 Variable', 'Noto Sans TC Variable', 'PingFang TC', sans-serif); position: absolute; left: 24px; top: 24px; width: 140px; display: flex; flex-direction: column; gap: 2px; padding: 10px; border: 1px solid var(--color-rule, #D5DDE2); border-radius: 6px; background: color-mix(in oklab, var(--color-paper-2, #F8FBFD) 72%, transparent); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); font-size: 13px; color: var(--color-ink, #0A2239); } .ds-outline a { min-height: 32px; display: flex; align-items: center; cursor: pointer; } .ds-outline a[aria-current] { text-decoration: underline; }"
     }
   ],
   "narrative": {
-    "northStar": "The Workbench Under One Lamp",
-    "overview": "The application is one workbench, and only the work under the lamp is lit: the artifact being read and the row being worked on. Everything else is the bench itself, a neutral near-black (or, by day, an off-white) laid out in a few tonal steps and divided by hairline rules. The third-party artifact sits on a dimmer stage like a white sheet under a soft pool of light; the interface frames it and never restyles it.\n\nDensity is that of a desk tool used for long sessions on a large display. Panes meet at 1px seams rather than floating as cards; every screen shares the same 48px header row, the same text-button toolbar, the same underline tabs and the same status-bar height. The workspace, focus mode, the dashboard and settings read as one tool. Colour carries meaning, not decoration: coral is the person, blue is the machine.\n\nThis world replaced the earlier Console system; nothing of that system carries over.",
+    "northStar": "The Content-First Reader",
+    "overview": "**Creative North Star: \"The Content-First Reader\"**\n\nReader is the palette the owner uses every day, and it is this system's primary world. It reproduces the reader direction's dashboard comp (方向一：內容先行閱讀器, November 25, 2026): ink `#0A2239` on a cool paper, hairline rules, one Baltic blue for links and the one primary action, an Ocean blue for focus and \"you are here\", and a serif page title over a quiet humanist sans. The artifact is the content; the interface is paper and ink around it and never competes with it.\n\nThe source of truth is code and spec, in this order: `apps/web/src/themes/reader.css` (palette and the component standard), `apps/web/src/theme-tokens.css` (the role tokens every palette fills in), and `project/spec/review-refinements-spec.md` sections 11 to 15 (UXR-027 palette, UXR-028 page head, UXR-029 component standard, UXR-030 reading board). When this file and those disagree, the code and spec win and this file is stale.\n\nEvery page shares one top bar, one page head, one component standard and, in Review, one whiteboard on which the artifact lies as a paper sheet. Reading and Annotate are the same board; Annotate only adds the review layer. Density is a desk tool's: long sessions on a large display, in light and dark.",
     "keyCharacteristics": [
-      "Neutral bench in four steps (ground, raised, sunk, hover) plus a separate stage, with no warm or cool cast.",
-      "Two signals only: coral for the person, the selection and the one primary action; blue for agents, times, versions and counts.",
-      "Geist for words, Geist Mono for every measured fact.",
-      "Flat panes joined by 1px rules; the only shadows belong to things that float over the bench.",
-      "Daylight and night are the same bench under different light; both themes are required."
+      "Paper, surface and top-bar steps of one cool blue-grey, separated by hairlines at 12% and 7.5% ink, never by shadows on resting panes.",
+      "Two blues with fixed jobs: Baltic is the action and the link, Ocean is focus, the current place and the version rail.",
+      "Source Sans 3 for words and measured facts (tabular figures), Noticia Text only for the page title and readings, monospace only for code and keys.",
+      "One measured component standard: 32px controls (28px dense), 6px corners, 20px chips with 4px corners, 36px table headers.",
+      "Review is a whiteboard: a faint grid, a centred paper sheet with a per-mode display cap, at least 24px of board above it.",
+      "Light and dark are both required; the artifact itself is never recoloured."
     ],
     "rules": [
       {
-        "name": "The Two Signals Rule",
-        "body": "Coral means a person or a choice; blue means a machine or a measurement. Never swap them, never add a third signal colour, never use either as decoration.",
+        "name": "The Two Blues Rule",
+        "body": "Baltic is something you act on; Ocean is where you are. A link, a primary button or a checked box is Baltic; a focus ring, a current-place underline or a version rail is Ocean. Never swap them and never add a third accent hue.",
         "section": "colors"
       },
       {
-        "name": "The One Coral Fill Rule",
-        "body": "One filled coral button per screen. On the comments tab that is the send-all dispatch at the head of the panel. Everything else in a toolbar is a text button.",
+        "name": "The One Fill Rule",
+        "body": "One filled Baltic button per screen. Every other control is ghost, line, danger or text.",
         "section": "colors"
       },
       {
-        "name": "The Lamp Rule",
-        "body": "Light falls only on the stage: a radial gradient from above (`--stage-light`) over the stage colour, and the artifact sheet beneath it. Nothing else on the bench gets a gradient or glow.",
+        "name": "The Solid Values Rule",
+        "body": "The comp's translucent colours are resolved to solid colours over the paper so contrast holds on every surface. The only translucent tokens are the washes listed above (hover, selection, scrim, board grid).",
         "section": "colors"
       },
       {
-        "name": "The Measured Fact Rule",
-        "body": "Anything measured (a time, version, count, id, size) is set in Geist Mono with tabular numerals, and in instrument blue when it is the subject of the line.",
+        "name": "The Retired Sizes Rule",
+        "body": "11, 11.5 and 12.5px are retired. Any size off the scale moves to the nearest step: 11 and 11.5 become 12, 12.5 becomes 13 (table figures and activity times read with the 13px table text), and other strays (15, 16, 18px) move to 15.5 or 14.5 by role. Content rendered inside the artifact sheet keeps its own sizes; this scale is the interface's.",
         "section": "typography"
       },
       {
-        "name": "The Han Leading Rule",
-        "body": "Under `:lang(zh)` headings drop negative tracking and running text opens to 1.7 line height.",
+        "name": "The Text-Face Facts Rule",
+        "body": "Times, counts, sizes and versions are set in the text face with tabular figures, never in a monospace. Monospace means code, keys or shortcuts.",
         "section": "typography"
       },
       {
-        "name": "The Seams Not Cards Rule",
-        "body": "Panes meet at 1px seams; a pane never gets a shadow or a floating card treatment. Shadows are for overlays and the sheet only.",
+        "name": "The One Serif Rule",
+        "body": "Only the page title and the readings use Noticia Text. Every h2 to h4 is the text face at 600.",
+        "section": "typography"
+      },
+      {
+        "name": "The Absolute Time Rule",
+        "body": "A time in a table or list is absolute (date and time, in the interface's language), and hovering it shows the full timestamp. Relative time (\"3 分鐘前\") appears only in the 最近活動 (recent activity) summary.",
+        "section": "typography"
+      },
+      {
+        "name": "The 24px Board Rule",
+        "body": "No zoom, pan, width or mode leaves the sheet's top edge closer than 24px to the controls above it.",
+        "section": "layout"
+      },
+      {
+        "name": "The Display Cap Rule",
+        "body": "Each width mode has a designed maximum display width (840, 1040, 1040px). Neither zoom nor Fit width may exceed it; a wider window grows the board, not the sheet.",
+        "section": "layout"
+      },
+      {
+        "name": "The Hairline Not Shadow Rule",
+        "body": "Panes, rows and table lines are separated by hairlines. A resting element never gets more than the one-pixel card lift.",
         "section": "elevation"
+      },
+      {
+        "name": "The Undo-Over-Confirm Rule",
+        "body": "An action that cannot be undone (delete for good, revoke an API key) asks in a centred confirmation dialog over the scrim, with the destructive choice as a danger button. An action that can be undone (archive, move to trash) runs at once without asking and shows a notice with 復原 (Undo). No inline confirmation cards next to the trigger.",
+        "section": "components"
+      },
+      {
+        "name": "The One Mark Rule",
+        "body": "Every loading and full-page gate state uses the top bar's Artifact Server mark (the same `ArtifactMark` as in the top bar), never a lettered \"A\" box or a separate logo. Loading copy names what is loading without assuming which page is open.",
+        "section": "components"
       }
     ],
     "dos": [
-      "Do take every colour from `tokens.css` through its role (`--color-accent`, `--color-cool`, `--color-paper-*`), and define both the daylight and night value of any new token.",
-      "Do keep coral for the person, the selection and the one primary action, and blue for agents, times, versions and counts.",
-      "Do set every measured fact in Geist Mono with tabular numerals.",
-      "Do open every screen with the 48px header row and the brand mark in the same place, and close panes with the 28px status row.",
-      "Do use ghost text buttons in toolbars and the 2px coral underline for the active tab.",
-      "Do mark the selected row with the neutral hover fill and the 2px coral inset marker.",
-      "Do keep transitions short (120ms for colour, 200ms for state, 380ms at most) on the shared ease-out curve, and honour reduced motion.",
-      "Do self-host every font and set styles through CSS files or the CSSOM; the CSP allows `style-src 'self'` and `font-src 'self'` only."
+      "**Do** take every colour from the role tokens (`--color-accent`, `--color-focus`, `--color-rail`, `--color-paper-*`) and define the day and night value of any new token in every palette file.",
+      "**Do** keep Baltic for links and the one primary action and Ocean for focus, the current place and the version rail.",
+      "**Do** use only the type scale 12, 13, 13.5, 14, 14.5, 15.5, 20, 22, 24px, and move 11, 11.5 and 12.5 to the nearest step.",
+      "**Do** draw every control in the component standard: 32px (28px dense), 6px corners, 13px/500; 20px chips; 36px table headers; 6px ruled cards.",
+      "**Do** show absolute times in tables with the full timestamp on hover; keep relative time for the 最近活動 summary.",
+      "**Do** confirm irreversible actions in a centred dialog and give reversible ones an Undo notice instead of a confirmation.",
+      "**Do** keep at least 24px of board above the artifact sheet and respect each width mode's display cap.",
+      "**Do** self-host every font and set styles through CSS files or the CSSOM; the CSP allows `style-src 'self'` and `font-src 'self'` only.",
+      "**Do** check every screen in both light and dark."
     ],
     "donts": [
-      "Don't add a second filled coral button to a screen, or fill a selected row with coral.",
-      "Don't add a permanent sidebar to Review; settings and dashboard share the one-column page shell.",
-      "Don't put shadows on panes, rows or resting panels; shadows belong to overlays and the artifact sheet.",
-      "Don't restyle or tint the artifact; it stays on its white sheet in both themes.",
-      "Don't load a CJK webfont or any font from a third-party host.",
-      "Don't introduce a third signal colour, a gradient outside the stage, or a type size outside 12, 13, 14, 16, 20, 24.",
-      "Don't ship a screen that works in only one of the two themes."
+      "**Don't** add a second filled Baltic button to a screen, or use Ocean for an action.",
+      "**Don't** use pill badges, accent side tabs, boxed card rows, tracked-caps labels, decorative status dots or middle-dot-joined metadata strings.",
+      "**Don't** set measured facts in a monospace, or use the serif below the page title and readings.",
+      "**Don't** put shadows on panes, rows or table lines, or a shadow on anything in the dark theme.",
+      "**Don't** restyle or tint the artifact; it keeps its own colours on its sheet in both themes.",
+      "**Don't** offer Annotate on a phone; show 請在桌機標註 instead.",
+      "**Don't** show the project selector on a settings tab that has nothing to do with a project.",
+      "**Don't** load a font from a third-party host, or ship a screen that works in only one theme."
     ]
   }
 }

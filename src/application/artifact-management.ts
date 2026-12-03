@@ -16,7 +16,9 @@ import {
   type ProjectManagementFailure,
   ProjectManagementService,
 } from "./project-management.js";
+import {type ArchivedFilter, refuseArchivedAccessChange, refuseArchivedArtifact} from "../core/archive.js";
 import {
+  type ArchiveRefused,
   ArtifactNotFound,
   type ArtifactMutationConflict,
   type ArtifactRepositoryFailure,
@@ -96,6 +98,8 @@ export interface ChangeArtifactTagsCommand extends ReadArtifactCommand {
 
 /** Input for listing active artifacts visible to one principal. */
 export interface ListArtifactsCommand {
+  /** Archived artifacts are hidden unless asked for (archive-spec.md section 5). */
+  readonly archived?: ArchivedFilter | undefined;
   readonly comments?: "all" | "with" | "without";
   readonly cursor: PageCursor | null;
   readonly limit: number;
@@ -192,6 +196,7 @@ export interface ArtifactManagementDependencies {
 
 /** Expected failures produced by artifact management. */
 export type ArtifactManagementFailure =
+  | ArchiveRefused
   | ArtifactNotFound
   | VersionNotFound
   | ArtifactMutationConflict
@@ -433,6 +438,7 @@ function makeArtifactManagementService(
         command.projectId,
       );
       return yield* dependencies.repository.listArtifacts({
+        archived: command.archived ?? "exclude",
         comments,
         cursor: command.cursor,
         limit,
@@ -473,6 +479,7 @@ function makeArtifactManagementService(
       );
       const artifact = yield* requireArtifact(project.id, command.artifactId);
       yield* authorization.requireArtifactManagement(command.principal);
+      yield* refuseArchivedArtifact(artifact);
       yield* requireVersion(project.id, artifact.id, command.versionId);
       const idempotencyKey = yield* parseIdempotencyKey(command.idempotencyKey);
       const createdAt = DateTime.formatIso(yield* dependencies.clock.now);
@@ -505,6 +512,7 @@ function makeArtifactManagementService(
       );
       const artifact = yield* requireArtifact(project.id, command.artifactId);
       yield* authorization.requireArtifactManagement(command.principal);
+      yield* refuseArchivedAccessChange(artifact, command.accessSetting);
       const idempotencyKey = yield* parseIdempotencyKey(command.idempotencyKey);
       const createdAt = DateTime.formatIso(yield* dependencies.clock.now);
       return yield* dependencies.repository.changeAccessSetting({
@@ -536,6 +544,7 @@ function makeArtifactManagementService(
       );
       const artifact = yield* requireArtifact(project.id, command.artifactId);
       yield* authorization.requireArtifactManagement(command.principal);
+      yield* refuseArchivedArtifact(artifact);
       const idempotencyKey = yield* parseIdempotencyKey(command.idempotencyKey);
       const tags = yield* parseArtifactTags(command.tags);
       const createdAt = DateTime.formatIso(yield* dependencies.clock.now);

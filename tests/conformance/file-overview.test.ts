@@ -12,6 +12,7 @@ import {afterEach, beforeEach, describe, expect, test} from "vitest";
 import {z} from "zod";
 
 import {issueApiKey, signInAdministrator} from "../support/agent-dispatch.js";
+import {markArchived} from "../support/archive-marks.js";
 import {
   commitStagedUpload, createStagedUpload, parsePublishResponse, publishNew, publishVersion, type PublishResponse,
   type TestSiteFile, uploadEveryStagedFile,
@@ -193,6 +194,10 @@ describe("file overview and batch operations", () => {
     expect((await human(cookies, `/api/v1/artifacts/${purged.artifact.id}/purge?projectId=${defaultProject}`, "POST",
       {confirm: "Purged report"})).status).toBe(200);
     expect((await request(`/api/v1/projects/${defaultProject}/folders/${folder.id}?expectedRevision=1`, "DELETE")).status).toBe(200);
+
+    // Archived files leave the overview and its facets unless asked for (archive-spec.md section 5).
+    const archived = await publish({name: "Archived report"});
+    markArchived(installation, "artifacts", [archived.artifact.id]);
 
     expect((await files()).items.map(({id}) => id)).toEqual([live.artifact.id]);
     expect((await files("search=report")).items.map(({id}) => id)).toEqual([live.artifact.id]);

@@ -1,3 +1,4 @@
+import type {ArchivedFilter} from "./archive.js";
 import type {AccessSetting, SourceFreshness} from "./model.js";
 
 /** Every file kind the overview may filter by (section 11.2 of the file-management spec). */
@@ -55,6 +56,8 @@ export interface FileFilters {
   readonly updatedBefore: string | null;
   /** Normalized name search, matching names and exact tags like the artifact list. */
   readonly search: string | null;
+  /** Archived artifacts are hidden unless asked for (archive-spec.md section 5); absent means exclude. */
+  readonly archived?: ArchivedFilter | undefined;
 }
 
 export interface ListFiles extends FileFilters {

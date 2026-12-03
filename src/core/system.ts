@@ -41,6 +41,10 @@ export class SystemIdGenerator implements IdGenerator {
     return `tgr_${randomUUID()}`;
   }
 
+  archiveGroupId(): string {
+    return `agp_${randomUUID()}`;
+  }
+
   folderLinkId(): string {
     return `flk_${randomUUID()}`;
   }

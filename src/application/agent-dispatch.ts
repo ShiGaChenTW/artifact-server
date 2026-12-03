@@ -20,6 +20,7 @@ import {
   InvalidDispatch,
   type InvalidIdempotencyKey,
   InvalidPagination,
+  type ArchiveRefused,
 } from "../core/errors.js";
 import type {Principal} from "../core/identity.js";
 import {
@@ -65,6 +66,7 @@ import {
 
 /** Outbound failures surfaced by agent-dispatch persistence. */
 export type AgentDispatchRepositoryFailure =
+  | ArchiveRefused
   | AgentDispatchNotFound
   | AgentNotFound
   | ArtifactRepositoryFailure
@@ -234,6 +236,7 @@ export interface ListDispatchesCommand {
 
 /** Expected failures produced by agent-dispatch operations. */
 export type AgentDispatchFailure =
+  | ArchiveRefused
   | AgentDispatchNotFound
   | AgentNotFound
   | ArtifactRepositoryFailure

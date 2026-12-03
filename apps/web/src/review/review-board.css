@@ -120,3 +120,43 @@
 @media (max-width: 760px) {
   .as-board__cards-handle { display: none; }
 }
+
+/* Reading sits on the same board as Annotate (ARTSV-33), so the board's own
+   controls and the outline card follow the component standard (UXR-029):
+   32px buttons and fields with 6px corners at 13px/500; outline entries are
+   32px rows whose current section is marked by the underline, not by weight. */
+.as-board__controls button,
+.as-board__controls select,
+.as-board__handle,
+.as-board-cards button,
+.as-board-context > button {
+  align-items: center;
+  border-radius: 6px;
+  box-sizing: border-box;
+  display: inline-flex;
+  font-size: 13px;
+  font-weight: 500;
+  gap: 6px;
+  height: 32px;
+  line-height: 1;
+  padding: 0 12px;
+}
+.as-board__controls select { padding-inline: 10px 6px; }
+.as-board__controls button:hover:not(:disabled),
+.as-board-cards button:hover:not(:disabled),
+.as-board-context > button:hover:not(:disabled) { background: var(--as-hover); }
+.as-board-cards header button {
+  justify-content: center;
+  padding: 0;
+  width: 32px;
+}
+.as-board-cards nav button {
+  display: flex;
+  font-weight: 500;
+  padding-block: 0;
+}
+.as-board-cards nav button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.as-board-cards [aria-current] { font-weight: 500; }
+.as-board-cards [aria-current] span { text-decoration: underline 2px; text-underline-offset: 4px; }
+.as-board-cards nav [data-level="2"] { padding-inline-start: 24px; }
+.as-board-cards nav [data-level="3"] { padding-inline-start: 36px; }

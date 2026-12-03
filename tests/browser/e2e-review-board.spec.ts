@@ -1,7 +1,7 @@
 import {createThreadOverApi} from "./comment-api.js";
 import {expect, test} from "@playwright/test";
 import {publishNew, publishVersion} from "../support/publishing.js";
-import {localLogin, startBrowserFixture, stopBrowserFixture, type BrowserFixture} from "./browser-fixture.js";
+import {clickTopBarControl, localLogin, startBrowserFixture, stopBrowserFixture, type BrowserFixture} from "./browser-fixture.js";
 
 const content = '<!doctype html><title>Board report</title><style>section{min-height:900px}</style><h1>Board report</h1><section><h2>Context</h2><p>Long report context</p></section><section><h2>Decision</h2><p>Review decision</p></section>';
 
@@ -125,7 +125,8 @@ test.describe("Review board", () => {
     await page.locator("#review-comments-drawer").getByRole("button", {name: "Close comments", exact: true}).click();
     await page.getByRole("button", {name: "Collapse context", exact: true}).click();
     await page.screenshot({animations: "disabled", path: "test-results/board/board-dark-narrow.png"});
-    await page.getByRole("button", {name: "Use light theme", exact: true}).click();
+    await clickTopBarControl(page, "button", "Use light theme");
+    await page.keyboard.press("Escape");
     await page.screenshot({animations: "disabled", path: "test-results/board/board-light-narrow.png"});
   });
 

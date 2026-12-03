@@ -204,4 +204,39 @@ test.describe("UXR-024 Home and Files tabs", () => {
       await phone.close();
     }
   });
+  test("UXR-024-F: Storage's largest artifacts keep a long name inside the card with its size in view", async () => {
+    const {page, server} = fixture;
+    const longName = "a-very-long-artifact-name-for-storage-overflow-checks-with-no-spaces-at-all-v2.html";
+    await publishNew(server, fixture.installation, {
+      accessSetting: "account_required",
+      content: `<!doctype html><title>Long</title><p>${"long ".repeat(4000)}</p>`,
+      idempotencyKey: "uxr-024-publish-long-storage-name",
+      name: longName,
+      projectId: alpha,
+    });
+    for (const width of [1440, 1024, 390]) {
+      // eslint-disable-next-line no-await-in-loop
+      await page.setViewportSize({height: 900, width});
+      // eslint-disable-next-line no-await-in-loop
+      await page.goto(`${server.baseUrl}/review/dashboard/storage?project=${alpha}`);
+      const panel = page.getByRole("region", {name: "Largest artifacts"});
+      const row = panel.getByRole("listitem").filter({hasText: longName});
+      // eslint-disable-next-line no-await-in-loop
+      await expect(row).toBeVisible();
+      // eslint-disable-next-line no-await-in-loop
+      const geometry = await panel.evaluate((card, name) => {
+        const item = [...card.querySelectorAll("li")].find((li) => li.textContent?.includes(name));
+        const size = item?.lastElementChild?.getBoundingClientRect();
+        const box = card.getBoundingClientRect();
+        return {
+          cardOverflow: card.scrollWidth - card.clientWidth,
+          sizeInside: size !== undefined && size.width > 0 && size.left >= box.left && size.right <= box.right,
+        };
+      }, longName);
+      expect(geometry.cardOverflow, `${width}px`).toBeLessThanOrEqual(0);
+      expect(geometry.sizeInside, `${width}px`).toBe(true);
+      // eslint-disable-next-line no-await-in-loop
+      await expectNoPageScroll(page);
+    }
+  });
 });

@@ -1,10 +1,10 @@
 ---
 id: ARTSV-18.3
 title: 歸檔操作：HTTP、MCP、CLI
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-02T14:18:46Z'
-updated_date: '2026-12-03T01:17:30Z'
+updated_date: '2026-12-03T02:10:09Z'
 labels: []
 dependencies:
   - ARTSV-18.2

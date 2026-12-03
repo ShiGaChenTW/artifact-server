@@ -142,9 +142,11 @@ test.describe("UXR-022 Top bar", () => {
     await page.locator(".as-topbar").getByRole("link", {name: "Settings", exact: true}).click();
     await expect(page).toHaveURL(`${server.baseUrl}/review/settings/mcp`);
 
-    // Other settings pages keep Settings current and Projects unmarked.
+    // Other settings pages keep Settings current and Projects unmarked; a
+    // page about the installation offers no project selector (ARTSV-34).
     await page.goto(`${server.baseUrl}/review/settings/mcp`);
     await expect(primary(page).getByRole("link")).toHaveText([...areas]);
+    await expect(topBarProject(page)).toHaveCount(0);
     await expect(page.locator(".as-topbar").getByRole("link", {name: "Settings", exact: true})).toHaveAttribute("aria-current", "page");
     await expect(primary(page).getByRole("link", {name: "Projects"})).not.toHaveAttribute("aria-current", /.+/u);
     expect((await new AxeBuilder({page}).include(".as-topbar").withTags(["wcag2a", "wcag2aa"]).analyze()).violations).toEqual([]);
@@ -170,7 +172,8 @@ test.describe("UXR-022 Top bar", () => {
     await expect(page.getByRole("heading", {name: "Project not found"})).toHaveCount(0);
     await expect(summaryValue(page, "Artifacts")).toHaveText("3");
 
-    // At 390 pixels the top bar wraps its areas to a second row instead of scrolling the page sideways.
+    // At 390 pixels the top bar keeps one row: the mark, the project, the four
+    // areas and a More menu that holds language, palette, theme, Settings and Sign out (ARTSV-34).
     const phone = await browser.newContext({viewport: {height: 844, width: 390}});
     try {
       const narrow = await phone.newPage();
@@ -179,14 +182,27 @@ test.describe("UXR-022 Top bar", () => {
       await expect(narrow.getByRole("navigation", {name: "主要"}).getByRole("link")).toHaveText(["首頁", "檔案", "審閱", "專案"]);
       await expect(narrow.locator(".as-topbar").getByRole("combobox", {name: "專案"})).toBeVisible();
       expect(await narrow.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-      // Sign out now sits on every page's top bar (ARTSV-30); Review and Home still fit.
       for (const path of ["/review", "/review/dashboard"]) {
         // eslint-disable-next-line no-await-in-loop
         await narrow.goto(`${server.baseUrl}${path}`);
+        const bar = narrow.locator(".as-topbar");
         // eslint-disable-next-line no-await-in-loop
-        await expectSameTrailingControls(narrow, "登出", "設定");
+        expect((await bar.boundingBox())?.height).toBeLessThanOrEqual(48);
         // eslint-disable-next-line no-await-in-loop
-        await expect(narrow.locator(".as-topbar").getByRole("button", {name: "登出"})).toBeInViewport();
+        await expect(bar.getByRole("button", {name: "登出"})).toHaveCount(0);
+        // eslint-disable-next-line no-await-in-loop
+        await bar.getByRole("button", {name: "更多動作"}).click();
+        const menu = narrow.getByRole("dialog", {name: "更多動作"});
+        // eslint-disable-next-line no-await-in-loop
+        await expect(menu.getByRole("link", {name: "設定"})).toBeVisible();
+        // eslint-disable-next-line no-await-in-loop
+        await expect(menu.getByRole("combobox", {name: "配色"})).toBeVisible();
+        // eslint-disable-next-line no-await-in-loop
+        await expect(menu.getByRole("button", {name: "登出"})).toBeInViewport();
+        // eslint-disable-next-line no-await-in-loop
+        await narrow.keyboard.press("Escape");
+        // eslint-disable-next-line no-await-in-loop
+        await expect(menu).toHaveCount(0);
         // eslint-disable-next-line no-await-in-loop
         expect(await narrow.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       }

@@ -6,6 +6,7 @@ import {publishNew, publishVersion, type PublishResponse} from "../support/publi
 import {apiHeaders} from "../support/runtime-harness.js";
 import {
   chooseAnnotate,
+  clickTopBarControl,
   localLogin,
   openVersionTab,
   startBrowserFixture,
@@ -497,9 +498,9 @@ async function languageAndThemeJourney(browser: Browser, viewport: Viewport): Pr
     await expect(root).toHaveAttribute("lang", "zh-Hant-TW");
     await expect(root).toHaveAttribute("data-review-theme", "moon");
 
-    await page.getByRole("button", {name: "Switch to English", exact: true}).click();
+    await clickTopBarControl(page, "button", "Switch to English");
     await expect(root).toHaveAttribute("lang", "en");
-    await page.getByRole("button", {name: "Use light theme", exact: true}).click();
+    await clickTopBarControl(page, "button", "Use light theme");
     await expect(root).toHaveAttribute("data-review-theme", "dawn");
     await expect(root).not.toHaveClass(/(?:^|\s)dark(?:\s|$)/u);
     await page.reload();
@@ -508,9 +509,9 @@ async function languageAndThemeJourney(browser: Browser, viewport: Viewport): Pr
     await checkReaderDrawersAndStepping(page, english);
 
     await page.goto(`${fixture.server.baseUrl}/review?project=${projectId}`);
-    await page.getByRole("button", {name: "切換為繁體中文", exact: true}).click();
+    await clickTopBarControl(page, "button", "切換為繁體中文");
     await expect(root).toHaveAttribute("lang", "zh-Hant-TW");
-    await page.getByRole("button", {name: "使用深色主題", exact: true}).click();
+    await clickTopBarControl(page, "button", "使用深色主題");
     await expect(root).toHaveAttribute("data-review-theme", "moon");
     await expect(root).toHaveClass(/(?:^|\s)dark(?:\s|$)/u);
     await page.reload();

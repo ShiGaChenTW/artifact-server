@@ -1,4 +1,5 @@
-import {GlobeIcon, Moon02Icon, Settings02Icon, Sun03Icon} from "@hugeicons/core-free-icons";
+import {Popover} from "@base-ui/react/popover";
+import {GlobeIcon, Logout03Icon, MoreHorizontalIcon, Moon02Icon, Settings02Icon, Sun03Icon} from "@hugeicons/core-free-icons";
 import {HugeiconsIcon} from "@hugeicons/react";
 import type {MouseEvent as ReactMouseEvent, ReactNode} from "react";
 
@@ -12,7 +13,7 @@ import {reviewAppText} from "@/i18n/messages/review-app";
 import {settingsText} from "@/i18n/messages/settings";
 import {PaletteSelect} from "./palette-select.tsx";
 import {ArtifactMark} from "./artifact-mark.tsx";
-import {dashboardPath, filesPath} from "./review-routes.ts";
+import {dashboardPath, filesPath, parseSettingsRoute} from "./review-routes.ts";
 
 /** The application area a page belongs to, marked current in the top bar (UXR-022). */
 export type AppArea = "files" | "home" | "projects" | "review" | "settings";
@@ -48,6 +49,14 @@ interface AppTopBarProps {
   readonly theme: "dawn" | "moon";
 }
 
+function switchLanguage(): void {
+  setLocale(locale === "en" ? "zh-TW" : "en");
+}
+
+function signOut(): void {
+  void api.logout().finally(() => window.location.assign("/review"));
+}
+
 function withProject(path: string, projectId: string | null | undefined): string {
   return projectId === null || projectId === undefined || projectId === ""
     ? path
@@ -60,13 +69,24 @@ function withProject(path: string, projectId: string | null | undefined): string
  * the page's own controls, language, palette, theme, settings and sign out
  * (ARTSV-30: the same on every page). Every control carries
  * a visible text label except the theme switch, whose name is its action.
+ * At phone width the bar keeps one row and the trailing controls move into
+ * a More menu (ARTSV-34, UI-10).
  */
 export function AppTopBar({
   area, capabilities, leading, onBrandClick, onThemeChange, projectControl, projectId, reviewHref, settingsHref, status, theme,
 }: AppTopBarProps) {
   const themeLabel = theme === "moon" ? reviewAppText.catalog.useLightTheme : reviewAppText.catalog.useDarkTheme;
+  const themeIcon = theme === "moon" ? Sun03Icon : Moon02Icon;
   const reviewLink = reviewHref ?? withProject("/review", projectId);
   const current = (target: AppArea) => area === target ? "page" as const : undefined;
+  // Until the Projects page exists (ARTSV-18), Projects is the settings projects list, so Settings stays marked there.
+  const settingsCurrent = area === "projects" ? "true" as const : current("settings");
+  const settingsLink = settingsHref ?? settingsLandingPath;
+  // Settings pages about the installation (MCP, WebMCP, members, API keys,
+  // public links) choose no project; only the projects list and one project's
+  // settings keep the selector (ARTSV-34 decision 7).
+  const showProject = (area !== "settings" && area !== "projects")
+    || ["project", "projects"].includes(parseSettingsRoute(window.location.pathname).kind);
   return (
     <header className="as-topbar">
       <a aria-label="Artifact Server" className="as-topbar__brand" href={reviewLink} onClick={onBrandClick} title="Artifact Server">
@@ -74,7 +94,7 @@ export function AppTopBar({
         <span className="as-topbar__brand-label">Artifact Server</span>
       </a>
       <span aria-hidden="true" className="as-topbar__sep" />
-      {projectControl}
+      {showProject ? projectControl : null}
       <nav aria-label={readerText.nav.label} className="as-topbar__nav">
         <a aria-current={current("home")} href={withProject(dashboardPath, projectId)}>{readerText.nav.home}</a>
         {capabilities.fileOverview
@@ -85,38 +105,79 @@ export function AppTopBar({
       </nav>
       {leading}
       <span className="as-topbar__grow" />
-      {status === undefined ? null : <span className="as-topbar__status">{status}</span>}
+      {status === undefined ? null : <span className="as-topbar__status as-topbar__wide">{status}</span>}
       <button
         aria-label={commonText.language.switchToLabel}
-        className="as-bar-button"
+        className="as-bar-button as-topbar__wide"
         lang={locale === "en" ? "zh-Hant-TW" : "en"}
-        onClick={() => setLocale(locale === "en" ? "zh-TW" : "en")}
+        onClick={switchLanguage}
         title={commonText.language.switchToLabel}
         type="button"
       >
         <HugeiconsIcon aria-hidden="true" icon={GlobeIcon} strokeWidth={1.6} />
         <span className="as-topbar__optional-label">{commonText.language.switchTo}</span>
       </button>
-      <PaletteSelect />
-      <button aria-label={themeLabel} className="as-icon-button" onClick={onThemeChange} title={themeLabel} type="button">
-        <HugeiconsIcon aria-hidden="true" icon={theme === "moon" ? Sun03Icon : Moon02Icon} strokeWidth={1.6} />
+      <PaletteSelect className="as-topbar__wide" />
+      <button aria-label={themeLabel} className="as-icon-button as-topbar__wide" onClick={onThemeChange} title={themeLabel} type="button">
+        <HugeiconsIcon aria-hidden="true" icon={themeIcon} strokeWidth={1.6} />
       </button>
-      <a
-        // Until the Projects page exists (ARTSV-18), Projects is the settings projects list, so Settings stays marked there.
-        aria-current={area === "projects" ? "true" : current("settings")}
-        className="as-bar-button"
-        href={settingsHref ?? settingsLandingPath}
-      >
+      <a aria-current={settingsCurrent} className="as-bar-button as-topbar__wide" href={settingsLink}>
         <HugeiconsIcon aria-hidden="true" icon={Settings02Icon} strokeWidth={1.6} />
         <span className="as-topbar__optional-label">{readerText.nav.settings}</span>
       </a>
-      <button
-        className="as-bar-button"
-        onClick={() => void api.logout().finally(() => window.location.assign("/review"))}
-        type="button"
-      >
+      <button className="as-bar-button as-topbar__wide" onClick={signOut} type="button">
         {settingsText.shell.signOut}
       </button>
+      {/* On a phone the bar keeps one row: the controls above fold into this menu (UI-10). */}
+      <div className="as-topbar__more">
+        <Popover.Root>
+          <Popover.Trigger
+            render={(
+              <button
+                aria-label={readerText.title.more}
+                className="as-icon-button"
+                title={readerText.title.more}
+                type="button"
+              />
+            )}
+          >
+            <HugeiconsIcon aria-hidden="true" icon={MoreHorizontalIcon} strokeWidth={1.6} />
+          </Popover.Trigger>
+          <Popover.Portal>
+            <Popover.Positioner align="end" className="as-more-positioner" sideOffset={6}>
+              <Popover.Popup aria-label={readerText.title.more} className="as-more-menu as-topbar-menu">
+                {status === undefined ? null : <p className="as-topbar-menu__status">{status}</p>}
+                <button
+                  aria-label={commonText.language.switchToLabel}
+                  className="as-more-menu__item"
+                  lang={locale === "en" ? "zh-Hant-TW" : "en"}
+                  onClick={switchLanguage}
+                  type="button"
+                >
+                  <HugeiconsIcon aria-hidden="true" icon={GlobeIcon} strokeWidth={1.6} />
+                  {commonText.language.switchTo}
+                </button>
+                <label className="as-topbar-menu__row">
+                  <span>{readerText.palette.label}</span>
+                  <PaletteSelect />
+                </label>
+                <button className="as-more-menu__item" onClick={onThemeChange} type="button">
+                  <HugeiconsIcon aria-hidden="true" icon={themeIcon} strokeWidth={1.6} />
+                  {themeLabel}
+                </button>
+                <a aria-current={settingsCurrent} className="as-more-menu__item" href={settingsLink}>
+                  <HugeiconsIcon aria-hidden="true" icon={Settings02Icon} strokeWidth={1.6} />
+                  {readerText.nav.settings}
+                </a>
+                <button className="as-more-menu__item" onClick={signOut} type="button">
+                  <HugeiconsIcon aria-hidden="true" icon={Logout03Icon} strokeWidth={1.6} />
+                  {settingsText.shell.signOut}
+                </button>
+              </Popover.Popup>
+            </Popover.Positioner>
+          </Popover.Portal>
+        </Popover.Root>
+      </div>
     </header>
   );
 }

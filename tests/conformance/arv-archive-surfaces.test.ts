@@ -305,7 +305,7 @@ describe("archive through HTTP, MCP, the CLI and batch", () => {
   }
 
   function withDatabase<Result>(operation: (database: DatabaseSync) => Result): Result {
-    const database = new DatabaseSync(path.join(installation.dataDirectory, "artifact-server.db"));
+    const database = new DatabaseSync(path.join(installation.dataDirectory, "artifact-server.db"), {timeout: 5_000});
     try {
       return operation(database);
     } finally {

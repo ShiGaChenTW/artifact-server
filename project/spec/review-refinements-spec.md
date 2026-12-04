@@ -835,5 +835,5 @@ Added December 4, 2026 (Backlog ARTSV-45). A third design critique after section
         tests: [UXR-043-B, UXR-043-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-04T11:36:05.710Z"
+        recorded_at: "2026-12-04T11:45:04.216Z"
 ```

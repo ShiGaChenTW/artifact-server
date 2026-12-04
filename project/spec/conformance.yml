@@ -6603,7 +6603,7 @@ requirements:
         tests: [UXR-043-B, UXR-043-F]
         result: pass
         run: project/evidence/browser.json
-        recorded_at: "2026-12-04T11:36:05.710Z"
+        recorded_at: "2026-12-04T11:45:04.216Z"
   - id: DSC-001
     kind: behavior
     behavior: An artifact carries an optional short description (1-30 characters, one line) and long description (1-200 characters), set, changed and cleared over HTTP, MCP and CLI under the current-version guard, returned by every artifact read with its author and anchor version, matched by file search on the short text, and never changing a version, content token, comment or link.

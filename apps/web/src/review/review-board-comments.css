@@ -42,7 +42,16 @@
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
-.as-comments__board-gate-row > p {
+.as-comments__board-gate-words {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+/* With nothing open to resolve, a second sentence says why; it is also the
+   disabled Resolve all's description, so the reason never hides in a
+   tooltip (UXR-045). */
+.as-comments__board-gate-words > p {
   color: var(--as-muted);
   font-size: var(--text-xs);
   margin: 0;
@@ -119,4 +128,18 @@
   justify-content: space-between;
   margin: 0;
   padding: 0.4rem 0.75rem;
+}
+
+/* The waiting control ends in a direction mark: it opens the dispatched
+   comments (UXR-045). */
+.as-comments__waiting {
+  align-items: center;
+  display: inline-flex;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.as-comments__waiting svg {
+  flex: none;
+  opacity: 0.7;
 }

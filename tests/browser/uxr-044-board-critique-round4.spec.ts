@@ -110,10 +110,10 @@ test.describe("UXR-044 board critique, fourth round", () => {
     const reply = cards(page).first().getByRole("button", {name: "Reply", exact: true});
     expect(await reply.evaluate((button) => getComputedStyle(button).textDecorationLine)).toBe("none");
 
-    // Send both: the send position becomes Dispatched 2 · Waiting for agent, drawn secondary.
+    // Send both: the send position becomes the waiting control, drawn secondary; UXR-045 dropped its count.
     await titlebar(page).getByRole("button", {name: "Send to Fourth reviewer", exact: true}).click();
     await expect.poll(() => counts(page)).toEqual([2, 0, 0, 2, 0]);
-    const waiting = titlebar(page).getByRole("button", {name: "Dispatched 2 · Waiting for agent", exact: true});
+    const waiting = titlebar(page).getByRole("button", {name: "Queued · Waiting for agent", exact: true});
     await expect(waiting).toBeVisible();
     await expect(waiting).toBeEnabled();
     await expect(waiting).not.toHaveClass(/as-bar-button--accent/u);
@@ -174,7 +174,7 @@ test.describe("UXR-044 board critique, fourth round", () => {
     });
     const zh = await zhContext.newPage();
     await zh.goto(`${fixture.server.baseUrl}/review?project=prj_default`);
-    await expect(zh.locator(".as-titlebar").getByRole("button", {name: "已派工 2 · 等待 Agent", exact: true})).toBeVisible();
+    await expect(zh.locator(".as-titlebar").getByRole("button", {name: "排隊中 · 等待 Agent", exact: true})).toBeVisible();
     const zhInspector = zh.locator('.as-comments[data-board-mode="true"]');
     await expect(zhInspector.locator(".as-comments__board-gate-row button")).toHaveText("全部標為已解決（0）");
     await expect(zhInspector.locator(".as-comments__agents")).toContainText("1 個 Agent 已連線");
@@ -231,7 +231,7 @@ test.describe("UXR-044 board critique, fourth round", () => {
     // Send from the title bar, then the waiting control opens the drawer on Dispatched.
     await titlebar(page).getByRole("button", {name: "Send to Fourth reviewer", exact: true}).click();
     await expect.poll(() => counts(page)).toEqual([2, 0, 0, 2, 0]);
-    const waiting = titlebar(page).getByRole("button", {name: "Dispatched 2 · Waiting for agent", exact: true});
+    const waiting = titlebar(page).getByRole("button", {name: "Queued · Waiting for agent", exact: true});
     await expect(waiting).toBeVisible();
     await expect(page.locator("#review-comments-drawer")).toBeHidden();
     await waiting.click();

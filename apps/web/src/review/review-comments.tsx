@@ -9,6 +9,8 @@ import {
   useState,
 } from "react";
 import {createPortal} from "react-dom";
+import {ArrowRight01Icon} from "@hugeicons/core-free-icons";
+import {HugeiconsIcon} from "@hugeicons/react";
 import {z} from "zod";
 
 import {
@@ -896,11 +898,25 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   };
   const agentConnected = agents === null ? null : agents.some((agent) => agent.connected);
   // Nothing left to send while an agent holds threads: the board's send
-  // position shows the wait instead of a disabled send (UXR-044).
-  // It reads the held and sendable lists, which stay in place while a poll
-  // rereads them, so the control does not flicker back to a disabled send.
-  const waitingOnAgent = filterOwned && agentConnected === true && sentError === null
+  // position shows the wait instead of a disabled send (UXR-044), whether or
+  // not an agent is connected right now (UXR-045), because the held threads
+  // still wait on one. It reads the held and sendable lists, which stay in
+  // place while a poll rereads them, so the control does not flicker back to
+  // a disabled send.
+  const waitingOnAgent = filterOwned && sentError === null
     && sendableThreads.length === 0 && heldThreads.length > 0;
+  // The control names how far the dispatch has got, never a count (UXR-045):
+  // queued until an agent claims one, then working.
+  const agentWorking = heldThreads.some((thread) => {
+    const state = dispatchByThread.get(thread.id)?.state;
+    return state === "claimed" || state === "delivered";
+  });
+  const waitingId = useId();
+  // With nothing open to resolve the footer says why in words, which are
+  // also the disabled Resolve all's description (UXR-045).
+  const resolveNoneReason = heldThreads.length > 0
+    ? boardCommentsText.resolveNoneHeld
+    : awaitingThreads.length > 0 ? boardCommentsText.resolveNoneAwaiting : boardCommentsText.resolveNoneEmpty;
   const resolveNoneId = useId();
 
   return (
@@ -1024,8 +1040,12 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
             ? dispatchByThread.get(thread.id)
             : undefined;
           const selected = session.selectedThreadId === thread.id;
+          // A thread a dispatch holds offers the same dispatch actions in
+          // every view, and no resolve of its own: Resolve all leaves it to
+          // the agent too (UXR-044, UXR-045).
+          const held = thread.state === "open" && dispatchedIds.has(thread.id);
           const threadReplies = visibleReplies.get(thread.id) ?? [];
-                    // A dispatched thread takes replies too: the server holds no
+          // A dispatched thread takes replies too: the server holds no
           // reply lock on it, so its card offers Reply like any open one (UXR-044).
           const replyable = canComment && thread.state === "open" && session.artifactId !== null;
           const replyOpen = replyable && openReplies.open.has(thread.id);
@@ -1075,7 +1095,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                       <small>{text.locationUnavailable}</small>
                     ) : null}
                     <div className="as-comment-card__actions">
-                      {view === "sent" && sentDispatch !== undefined && dispatchIsCancelable(sentDispatch.state) ? (
+                      {(view === "sent" || (boardMode && held)) && sentDispatch !== undefined && dispatchIsCancelable(sentDispatch.state) ? (
                         <button
                           className="as-button"
                           onClick={() => void cancelDispatch(sentDispatch)}
@@ -1102,7 +1122,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                           />
                         </div>
                       ) : null}
-                      {canComment ? (
+                      {canComment && !(boardMode && held) ? (
                         <button
                           className="as-button"
                           onClick={() => void session.changeState(thread).then(loadSent)}
@@ -1174,7 +1194,33 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
           {(() => {
             // With no agent connected the one send position offers the way
             // to connect one instead of a disabled send (UXR-041).
-            const send = agentConnected === false ? (
+            const send = waitingOnAgent ? (
+              // After a send, with nothing left to send, the position reports
+              // how far the agent has got instead of a dimmed send (UXR-044):
+              // the furthest state and no count, which stays in the status
+              // card, connected agent or not (UXR-045).
+              <div className="as-comments__send-all" ref={sendAllRef}>
+                <button
+                  aria-describedby={waitingId}
+                  className="as-bar-button as-bar-button--line as-comments__waiting"
+                  data-board-waiting={agentWorking ? "working" : "queued"}
+                  onClick={() => {
+                    boardFilter?.onChange("sent");
+                    onShowDispatched?.();
+                  }}
+                  title={agentConnected === false ? boardCommentsText.waitingOfflineTitle : boardCommentsText.waitingTitle}
+                  type="button"
+                >
+                  {agentWorking ? boardCommentsText.waitingWorking : boardCommentsText.waitingQueued}
+                  <HugeiconsIcon aria-hidden="true" icon={ArrowRight01Icon} size={14} strokeWidth={1.8} />
+                </button>
+                <span className="as-visually-hidden" id={waitingId}>
+                  {agentConnected === false ? boardCommentsText.waitingOfflineTitle : boardCommentsText.waitingTitle}
+                </span>
+              </div>
+            ) : agentConnected === false ? (
+              // With no agent connected the one send position offers the way
+              // to connect one instead of a disabled send (UXR-041).
               <div className="as-comments__send-all" ref={sendAllRef}>
                 <a
                   className="as-bar-button as-bar-button--accent as-comments__connect-agent"
@@ -1183,23 +1229,6 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                 >
                   {boardCommentsText.connect}
                 </a>
-              </div>
-            ) : waitingOnAgent ? (
-              // After a send, with nothing left to send, the position reports
-              // what the agent holds instead of a dimmed send (UXR-044).
-              <div className="as-comments__send-all" ref={sendAllRef}>
-                <button
-                  className="as-bar-button as-bar-button--line as-comments__waiting"
-                  data-board-waiting="true"
-                  onClick={() => {
-                    boardFilter?.onChange("sent");
-                    onShowDispatched?.();
-                  }}
-                  title={boardCommentsText.waitingTitle}
-                  type="button"
-                >
-                  {boardCommentsText.waiting(heldThreads.length)}
-                </button>
               </div>
             ) : (
               <div className="as-comments__send-all" ref={sendAllRef}>
@@ -1222,21 +1251,23 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
             return sendTarget === null ? send : createPortal(send, sendTarget);
           })()}
           <div className="as-comments__board-gate-row">
-            <p role="status">{boardSendable.length === 0
-              ? boardCommentsText.nothingToSend
-              : agentConnected === false ? boardCommentsText.readyNoAgent : boardCommentsText.readyToSend}</p>
+            <div className="as-comments__board-gate-words">
+              <p role="status">{boardSendable.length === 0
+                ? boardCommentsText.nothingToSend
+                : agentConnected === false ? boardCommentsText.readyNoAgent : boardCommentsText.readyToSend}</p>
+              {resolvable.length === 0 && !resolvingAll ? <p id={resolveNoneId}>{resolveNoneReason}</p> : null}
+            </div>
             <button
               aria-busy={resolvingAll}
-              aria-describedby={resolvable.length === 0 ? resolveNoneId : undefined}
+              aria-describedby={resolvable.length === 0 && !resolvingAll ? resolveNoneId : undefined}
               className="as-button"
               disabled={boardBusy || sentError !== null || resolvable.length === 0}
               onClick={() => void resolveAll()}
-              title={resolvable.length === 0 ? boardCommentsText.resolveAllNone : undefined}
+              title={resolvable.length === 0 ? resolveNoneReason : undefined}
               type="button"
             >
               {resolvingAll ? boardCommentsText.resolving : boardCommentsText.resolveAllCount(resolvable.length)}
             </button>
-            {resolvable.length === 0 ? <span className="as-visually-hidden" id={resolveNoneId}>{boardCommentsText.resolveAllNone}</span> : null}
           </div>
         </footer>
       ) : null}

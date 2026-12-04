@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useId, useRef, useState} from "react";
 import {Cancel01Icon} from "@hugeicons/core-free-icons";
 import {HugeiconsIcon} from "@hugeicons/react";
 import type {ArtifactVersion, CommentThread, Version} from "@/api/client";
@@ -9,8 +9,8 @@ import {boardCommentsText} from "@/i18n/messages/review-board-comments";
 import {commentAuthorName} from "./review-comments.tsx";
 
 export const boardDetailsText = defineMessages({
-  en: {context: "Document context", expand: "Expand context", collapse: "Collapse context", people: "Publisher and reviewers", history: "Version history", none: "None", outline: "Outline", cards: "Board cards", status: "Comment status", close: "Close", empty: "No headings in this preview", targets: "Dispatch targets are shown on comment threads"},
-  "zh-TW": {context: "文件脈絡", expand: "展開脈絡", collapse: "收合脈絡", people: "發布者與審閱者", history: "版本歷程", none: "無", outline: "文件大綱", cards: "白板卡片", status: "留言狀態", close: "關閉", empty: "此預覽沒有章節標題", targets: "派工對象顯示於留言串"},
+  en: {context: "Document context", expand: "Expand context", collapse: "Collapse context", people: "Publisher and reviewers", history: "Version history", none: "None", outline: "Outline", cards: "Board cards", status: "Comment status", close: "Close", empty: "No headings in this preview", targets: "Dispatch targets are shown on comment threads", showSections: (current: number, total: number) => `${current}/${total} · Show all sections`, hideSections: "Hide the section list"},
+  "zh-TW": {context: "文件脈絡", expand: "展開脈絡", collapse: "收合脈絡", people: "發布者與審閱者", history: "版本歷程", none: "無", outline: "文件大綱", cards: "白板卡片", status: "留言狀態", close: "關閉", empty: "此預覽沒有章節標題", targets: "派工對象顯示於留言串", showSections: (current, total) => `${current}/${total} · 顯示全部章節`, hideSections: "收合章節清單"},
 });
 /**
  * The four statuses partition the version's threads (UXR-043): Open is open
@@ -76,12 +76,69 @@ export function BoardCards({outline, stats, showStatus, filter, onFilterChange, 
     const top = current.getBoundingClientRect().top - nav.getBoundingClientRect().top + nav.scrollTop;
     if (top < nav.scrollTop || top + current.offsetHeight > nav.scrollTop + nav.clientHeight) nav.scrollTop = top;
   }, [activeId]);
+  // At 760 pixels and below the outline is a disclosure, 目前章節 ▾ n/N
+  // (UXR-045): the collapsed card keeps its one row, the current section,
+  // and the toggle drops the same navigation down to list every section.
+  // Wide screens hide the toggle and show the whole outline as before.
+  const [sectionsOpen, setSectionsOpen] = useState(false);
+  const sectionsToggle = useRef<HTMLButtonElement>(null);
+  const outlineId = useId();
+  const statusHintId = useId();
+  const titleEntry = outline.length > 1 && outline[0]?.level === 1;
+  const sections = titleEntry ? outline.slice(1) : outline;
+  const sectionIndex = Math.max(0, sections.findIndex((entry) => entry.active));
+  useEffect(() => {
+    if (!sectionsOpen) return undefined;
+    const outside = (event: PointerEvent) => {
+      const card = outlineNav.current?.closest("section");
+      if (event.target instanceof Node && card?.contains(event.target) !== true) {
+        card?.style.removeProperty("min-height");
+        setSectionsOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [sectionsOpen]);
+  const openSections = () => {
+    // The card keeps its collapsed height while the list drops over the
+    // sheet, so nothing below it moves.
+    const card = outlineNav.current?.closest("section");
+    card?.style.setProperty("min-height", `${card.getBoundingClientRect().height}px`);
+    setSectionsOpen(true);
+    requestAnimationFrame(() => {
+      const nav = outlineNav.current;
+      (nav?.querySelector<HTMLElement>('[aria-current="location"]:not([data-title-entry="true"])') ?? nav?.querySelector<HTMLElement>('button:not([data-title-entry="true"])'))?.focus();
+    });
+  };
+  const closeSections = (returnFocus: boolean) => {
+    outlineNav.current?.closest("section")?.style.removeProperty("min-height");
+    setSectionsOpen(false);
+    if (returnFocus) sectionsToggle.current?.focus();
+  };
   const close = <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} size={14} strokeWidth={1.8} />;
   return <aside className="as-board-cards" aria-label={boardDetailsText.cards}>
-    {contents ? <section data-card="outline"><header><strong>{boardDetailsText.outline}</strong><button type="button" className="as-board-cards__close" aria-label={`${boardDetailsText.close} ${boardDetailsText.outline}`} onClick={() => setContents(false)}>{close}</button></header><nav aria-label={boardDetailsText.outline} ref={outlineNav} tabIndex={0}>{outline.length === 0 ? <p>{boardDetailsText.empty}</p> : outline.map((entry, index) => <button type="button" key={entry.id} data-level={entry.level} data-title-entry={index === 0 && entry.level === 1 && outline.length > 1 ? "true" : undefined} aria-current={entry.active ? "location" : undefined} onClick={() => scrollTo(entry.id)} title={entry.title}><span>{entry.title}</span></button>)}</nav></section> : <button type="button" onClick={() => setContents(true)}>{boardDetailsText.outline}</button>}
+    {contents ? <section data-card="outline" data-outline-expanded={sectionsOpen}><header><strong>{boardDetailsText.outline}</strong><button type="button" className="as-board-cards__close" aria-label={`${boardDetailsText.close} ${boardDetailsText.outline}`} onClick={() => setContents(false)}>{close}</button></header>
+      <div className="as-board-outline__row">
+        <nav aria-label={boardDetailsText.outline} id={outlineId} ref={outlineNav} tabIndex={0}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && sectionsOpen) {
+              event.preventDefault();
+              event.stopPropagation();
+              closeSections(true);
+            }
+          }}
+        >{outline.length === 0 ? <p>{boardDetailsText.empty}</p> : outline.map((entry, index) => <button type="button" key={entry.id} data-level={entry.level} data-title-entry={index === 0 && titleEntry ? "true" : undefined} aria-current={entry.active ? "location" : undefined} onClick={() => {scrollTo(entry.id); if (sectionsOpen) closeSections(true);}} title={entry.title}><span>{entry.title}</span></button>)}</nav>
+        {sections.length > 1 ? <button type="button" className="as-board-outline__toggle" ref={sectionsToggle} aria-controls={outlineId} aria-expanded={sectionsOpen} aria-label={sectionsOpen ? boardDetailsText.hideSections : boardDetailsText.showSections(sectionIndex + 1, sections.length)} onClick={() => sectionsOpen ? closeSections(false) : openSections()}>
+          <span aria-hidden="true">{sectionsOpen ? "▴" : "▾"}</span><span aria-hidden="true">{sectionIndex + 1}/{sections.length}</span>
+        </button> : null}
+      </div>
+    </section> : <button type="button" onClick={() => setContents(true)}>{boardDetailsText.outline}</button>}
     {/* Each row is the filter for its comments: pressing one filters the
         comments panel, pressing the chosen one again returns to All (UXR-042, UXR-043). */}
-    {!showStatus ? null : status ? <section data-card="status"><header><strong>{boardDetailsText.status}</strong><button type="button" className="as-board-cards__close" aria-label={`${boardDetailsText.close} ${boardDetailsText.status}`} onClick={() => setStatus(false)}>{close}</button></header><div className="as-board-status" role="group" aria-label={boardDetailsText.status}>{boardFilters.map((key) => <button type="button" key={key} data-status={key} aria-pressed={filter === key} title={boardCommentsText.statusTitle[key]} onClick={() => onFilterChange(filter === key ? "all" : key)}><span className="as-board-status__label">{boardCommentsText.status[key]}</span> <span className="as-board-status__count">{boardFilterCount(stats, key)}</span></button>)}</div></section> : <button type="button" onClick={() => setStatus(true)}>{boardDetailsText.status}</button>}
+    {!showStatus ? null : status ? <section data-card="status"><header><strong>{boardDetailsText.status}</strong><button type="button" className="as-board-cards__close" aria-label={`${boardDetailsText.close} ${boardDetailsText.status}`} onClick={() => setStatus(false)}>{close}</button></header><div className="as-board-status" role="group" aria-label={boardDetailsText.status}>{boardFilters.map((key) => <button type="button" key={key} data-status={key} aria-pressed={filter === key} aria-describedby={`${statusHintId}-${key}`} title={boardCommentsText.statusTitle[key]} onClick={() => onFilterChange(filter === key ? "all" : key)}><span className="as-board-status__label">{boardCommentsText.status[key]}</span> <span className="as-board-status__count">{boardFilterCount(stats, key)}</span></button>)}</div>
+      {/* Each row's explanation is its accessible description as well as its
+          title, so focus reaches it, not only hover (UXR-045). */}
+      <div className="as-visually-hidden">{boardFilters.map((key) => <span id={`${statusHintId}-${key}`} key={key}>{boardCommentsText.statusTitle[key]}</span>)}</div></section> : <button type="button" onClick={() => setStatus(true)}>{boardDetailsText.status}</button>}
   </aside>;
 }
 

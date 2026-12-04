@@ -723,6 +723,9 @@ function ArtifactReview({
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("versions");
   const [keyboardDialog, setKeyboardDialog] = useState<"palette" | "shortcuts" | null>(null);
   const [sendRequested, setSendRequested] = useState(false);
+  // In the board the comments panel lends its Send to agent control to the
+  // title bar, so the page carries exactly one (UXR-040).
+  const [boardSendSlot, setBoardSendSlot] = useState<HTMLSpanElement | null>(null);
   const keyboardReturnFocus = useRef<HTMLElement | null>(null);
   const openKeyboardDialog = useCallback((dialog: "palette" | "shortcuts"): void => {
     keyboardReturnFocus.current = document.activeElement instanceof HTMLElement
@@ -1668,6 +1671,8 @@ function ArtifactReview({
   const previewBytes = selectedVersion?.manifest.entries.reduce((sum, entry) => sum + entry.size, 0) ?? 0;
   const viewingCurrent = selectedVersion !== null && details !== null
     && selectedVersion.version.id === details.artifact.currentVersionId;
+  const boardSendsFromPanel = reviewMode.annotate && !focusMode && canComment
+    && details !== null && selectedVersion !== null;
   const sendToAgent = (): void => {
     if (focusMode) setFocusCommentsOpen(true);
     else openDrawer("comments");
@@ -1917,6 +1922,21 @@ function ArtifactReview({
             >
               {reviewAppText.focus.annotate}
             </button>
+            {reviewMode.annotate ? (
+              <button
+                aria-pressed={rightDrawer === "version" && inspectorTab === "compare"}
+                className="as-bar-button"
+                disabled={versions.length < 2}
+                onClick={() => {
+                  setInspectorTab(comparison === null ? "versions" : "compare");
+                  setDrawer("version", true, true);
+                }}
+                title={refinementText.palette.compare}
+                type="button"
+              >
+                {reviewAppText.inspector.compareTab}
+              </button>
+            ) : null}
           </div>
           )}
           <ReviewShareControl
@@ -1938,10 +1958,12 @@ function ArtifactReview({
           >
             <HugeiconsIcon aria-hidden="true" icon={Comment01Icon} strokeWidth={1.6} />
             <span className="as-button__label">{readerText.title.comments}</span>
-            <span className="as-bar-button__count">{openCommentCount}</span>
+            {reviewMode.annotate ? null : <span className="as-bar-button__count">{openCommentCount}</span>}
             <kbd aria-hidden="true">C</kbd>
           </button>
-          {archived ? null : (
+          {archived ? null : boardSendsFromPanel ? (
+            <span className="as-titlebar__send" ref={setBoardSendSlot} />
+          ) : (
             <button
               className="as-bar-button as-bar-button--accent"
               disabled={selectedVersion === null}
@@ -1997,6 +2019,18 @@ function ArtifactReview({
                     <HugeiconsIcon aria-hidden="true" icon={KeyboardIcon} strokeWidth={1.6} />
                     {reviewAppText.shortcuts.title}
                   </button>
+                  {/* The board has no bottom bar (UXR-040), so its reload lives here. */}
+                  {reviewMode.annotate ? (
+                    <button
+                      className="as-more-menu__item"
+                      disabled={comments.loading || selectedVersion === null}
+                      onClick={() => void (commentsInspectorRef.current?.reload() ?? comments.reload())}
+                      type="button"
+                    >
+                      <HugeiconsIcon aria-hidden="true" icon={RefreshIcon} strokeWidth={1.6} />
+                      {comments.loading ? reviewAppText.general.loading : reviewAppText.footer.reload}
+                    </button>
+                  ) : null}
                 </Popover.Popup>
               </Popover.Positioner>
             </Popover.Portal>
@@ -2504,6 +2538,7 @@ function ArtifactReview({
                     principalId={session.principal.id}
                     ref={commentsInspectorRef}
                     sendRequested={sendRequested}
+                    sendTarget={boardSendsFromPanel ? boardSendSlot : null}
                     session={comments}
                     versionId={selectedVersionId}
                   />
@@ -2705,7 +2740,8 @@ function ArtifactReview({
         {trashUndo.element}
       </main>
 
-      {focusMode ? null : (
+      {/* The board keeps two bars above the document and none below (UXR-040). */}
+      {focusMode || reviewMode.annotate ? null : (
         <footer className="as-bottombar">
           <button
             aria-keyshortcuts="ArrowLeft K"

@@ -174,11 +174,14 @@ test.describe("UXR-030 Reading on the whiteboard board", () => {
     await expect(widthSelect(page)).toHaveValue("560");
     await expect(page.getByRole("status", {name: "Zoom", exact: true})).toHaveText(zoomBefore ?? "");
     await expect(page.getByText("Comment status", {exact: true})).toBeVisible();
-    await expect(page.getByRole("region", {name: "Document context"})).toBeVisible();
+    // Annotate adds the context toggle to the board controls (UXR-040).
+    await expect(page.getByRole("button", {name: "Expand context", exact: true})).toBeVisible();
     await page.getByRole("button", {name: "Expand context", exact: true}).click();
+    await expect(page.getByRole("region", {name: "Document context"})).toBeVisible();
     await expectTopGap(page);
     await modeButton(page, "Reading").click();
     await expect(page.getByRole("region", {name: "Document context"})).toHaveCount(0);
+    await expect(page.getByRole("button", {name: /^(?:Expand|Collapse) context$/u})).toHaveCount(0);
     await expect(page.getByText("Comment status", {exact: true})).toHaveCount(0);
     await expect(outline).toBeVisible();
     await expectTopGap(page);
@@ -272,9 +275,9 @@ test.describe("UXR-030 Reading on the whiteboard board", () => {
     await expect(page.getByRole("group", {name: "Review mode"})).toHaveCount(0);
     await page.setViewportSize({width: 700, height: 844});
     await modeButton(page, "Annotate").click();
-    await expect(page.getByRole("region", {name: "Document context"})).toBeVisible();
+    await expect(page.getByRole("button", {name: "Expand context", exact: true})).toBeVisible();
     await modeButton(page, "Reading").click();
-    await expect(page.getByRole("region", {name: "Document context"})).toHaveCount(0);
+    await expect(page.getByRole("button", {name: "Expand context", exact: true})).toHaveCount(0);
     await expect.poll(() => noSidewaysScroll(page)).toBe(true);
     await expect.poll(async () => (await sheetGeometry(page)).gapBelowViewportTop).toBeGreaterThanOrEqual(23.5);
   });

@@ -94,9 +94,13 @@ test.describe("DRF-001 draft durability", () => {
 
       // Artifact navigation and back (the newer "Other fixture" sorts first,
       // so the drafted artifact is the last catalog entry).
-      await page.getByRole("button", {name: "Previous artifact"}).click();
+      // Annotate has no bottom bar (UXR-040); ← and → step through the catalog.
+      await page.locator(".as-preview-panel").focus();
+      await page.keyboard.press("ArrowLeft");
       await expect(page).not.toHaveURL(new RegExp(`artifact=${artifactId}`, "u"));
-      await page.getByRole("button", {name: "Next artifact"}).click();
+      await page.locator(".as-preview-panel").focus();
+      await page.keyboard.press("ArrowRight");
+      await expect(page).toHaveURL(new RegExp(`artifact=${artifactId}`, "u"));
       await openDrawer(page, "comments");
       await expect(page.getByLabel("Add a comment")).toHaveValue(newText);
       await expect(page.getByLabel("Reply", {exact: true})).toHaveValue(replyText);

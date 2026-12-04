@@ -6536,6 +6536,23 @@ requirements:
         result: pass
         run: project/evidence/browser.json
         recorded_at: "2026-12-03T18:16:35.000Z"
+  - id: UXR-040
+    kind: behavior
+    behavior: In Annotate the document has only the title bar and the board controls above it and no bottom bar; the context toggle is a board control and the file name shows only with the context expanded; Send to agent is visible once, in the title bar, sending the comments panel's open undispatched comments, while the panel's footer reads whether anything can be sent and offers Resolve all; comment counts appear only in the status card; the mode group offers Reading, Annotate and Compare; and the agent presence and Connect agent share one line, with Reading, the four board areas, narrow drawers, connections, zoom and width caps unchanged.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: board-dedupe}
+    acceptance:
+      behavior: {id: UXR-040-B, description: "In Annotate at 1440 pixels the only bars above the sheet are the title bar and the board controls and there is no bottom bar; the file name is not visible until ▸ Context expands it and is hidden again on collapse; exactly one visible Send to agent exists, in the title bar, and it dispatches the open comments to a connected agent; the comments footer reads that comments can be sent and then, after sending, that none can; the open count appears once, in the status card, with no number on the Comments button or the Awaiting you filter; the mode group shows Reading, Annotate and Compare; the agent row is one line with Connect agent when none is connected; in Traditional Chinese the toggle reads 脈絡 and the footer 沒有可交給 Agent 的留言 and 全部標為已解決."}
+      failure: {id: UXR-040-F, description: "Switching back to Reading restores the bottom bar, the counted Comments button and the title bar's own Send to agent, with no Compare in the mode group; at 700 pixels in Annotate the comments drawer still opens over the scrim from the Comments button and closes from the scrim, the controls wrap with Context first, an expanded context replaces the cards, and the page does not scroll sideways; with no agent connected the title bar's Send to agent is disabled and no second one appears in the panel; Compare is disabled with a single version."}
+    deployments: [local]
+    status: verified
+    depends_on: [UXR-012, UXR-013, UXR-023, UXR-030]
+    evidence:
+      - deployment: local
+        tests: [UXR-040-B, UXR-040-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-04T06:15:34.668Z"
   - id: DSC-001
     kind: behavior
     behavior: An artifact carries an optional short description (1-30 characters, one line) and long description (1-200 characters), set, changed and cleared over HTTP, MCP and CLI under the current-version guard, returned by every artifact read with its author and anchor version, matched by file search on the short text, and never changing a version, content token, comment or link.

@@ -78,7 +78,8 @@ export async function openDrawer(
   const trigger = drawer === "version"
     ? page.locator(".as-version-trigger")
     : page.getByRole("button", {
-      name: drawer === "catalog" ? /^(?:Catalog|目錄) \d/u : /^(?:Comments|留言) \d/u,
+      // In Annotate the Comments trigger carries no count (UXR-040).
+      name: drawer === "catalog" ? /^(?:Catalog|目錄) \d/u : /^(?:Comments|留言)(?: \d+)?$/u,
     });
   if (await trigger.getAttribute("aria-expanded") !== "true") await trigger.click();
   await expect(trigger).toHaveAttribute("aria-expanded", "true");

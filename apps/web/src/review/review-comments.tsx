@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import {createPortal} from "react-dom";
 import {z} from "zod";
 
 import {
@@ -615,6 +616,11 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   readonly principalId: string;
   readonly onSendRequestHandled?: () => void;
   readonly sendRequested?: boolean;
+  /**
+   * Where the board's one Send to agent control renders: the title bar slot
+   * (UXR-040). Null keeps it in the panel's footer, as in full screen.
+   */
+  readonly sendTarget?: HTMLElement | null;
   readonly session: ReviewCommentSession;
   readonly versionId: string | null;
 }>(function ReviewCommentsInspector({
@@ -629,6 +635,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   principalId,
   onSendRequestHandled,
   sendRequested = false,
+  sendTarget = null,
   session,
   versionId,
 }, ref) {
@@ -805,11 +812,22 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   return (
     <div className="as-comments" data-board-mode={boardMode}>
       {dispatchUndo.element}
-      <div className="as-comments__agents">
-        <div>
-          <strong>{text.agentsHeading}</strong>
-          <span>{agentPresenceSummary(agents)}</span>
-        </div>
+      {/* The board keeps agent presence and its connect link on one line (UXR-040). */}
+      <div className="as-comments__agents" data-compact={boardMode}>
+        {boardMode ? (
+          <div>
+            <span aria-hidden="true" className="as-comments__presence-dot" data-connected={agents?.some((agent) => agent.connected) === true} />
+            <span>{agentPresenceSummary(agents)}</span>
+            {canComment && agents !== null && !agents.some((agent) => agent.connected) ? (
+              <a href="/review/settings/mcp">{refinementText.connect}</a>
+            ) : null}
+          </div>
+        ) : (
+          <div>
+            <strong>{text.agentsHeading}</strong>
+            <span>{agentPresenceSummary(agents)}</span>
+          </div>
+        )}
         <div aria-label={text.presenceLabel} role="group">
           {agents?.map((agent) => (
             <PresenceAvatar agent={agent} key={agent.id} now={now} />
@@ -863,7 +881,10 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
           >
             {candidate === "sent"
               ? text.filter.sent(sentThreads.length)
-              : candidate === "awaiting" ? refinementText.awaiting(awaitingThreads.length) : text.filter[candidate]}
+              : candidate === "awaiting"
+                // The board counts comments once, in its status card (UXR-040).
+                ? boardMode ? boardCommentsText.awaiting : refinementText.awaiting(awaitingThreads.length)
+                : text.filter[candidate]}
           </button>
         ))}
       </nav>
@@ -1027,34 +1048,39 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
       </ol>
       {boardMode && canComment ? (
         <footer aria-label={boardCommentsText.gateLabel} className="as-comments__board-gate">
-          <div className="as-comments__send-all" ref={sendAllRef}>
-            <SendToAgentControl
-              agents={agents}
-              buttonSize="xs"
-              buttonVariant="default"
-              feedback={dispatchUndo.feedback}
-              label={boardCommentsText.send}
-              onSent={onSent}
-              oneAgentLabel={boardCommentsText.sendTo}
-              openCount={boardSendable.length}
-              principalId={principalId}
-              projectId={session.projectId}
-              resolveBundle={() => Promise.resolve(bundleOfThreads(boardSendable))}
-            />
+          {(() => {
+            const send = (
+              <div className="as-comments__send-all" ref={sendAllRef}>
+                <SendToAgentControl
+                  agents={agents}
+                  buttonSize="xs"
+                  buttonVariant="default"
+                  feedback={dispatchUndo.feedback}
+                  label={boardCommentsText.send}
+                  onSent={onSent}
+                  oneAgentLabel={boardCommentsText.sendTo}
+                  openCount={boardSendable.length}
+                  principalId={principalId}
+                  projectId={session.projectId}
+                  reasonDisplay={sendTarget === null ? "inline" : "hidden"}
+                  resolveBundle={() => Promise.resolve(bundleOfThreads(boardSendable))}
+                />
+              </div>
+            );
+            return sendTarget === null ? send : createPortal(send, sendTarget);
+          })()}
+          <div className="as-comments__board-gate-row">
+            <p role="status">{boardSendable.length === 0 ? boardCommentsText.nothingToSend : boardCommentsText.readyToSend}</p>
+            <button
+              aria-busy={resolvingAll}
+              className="as-button"
+              disabled={boardBusy || sentError !== null || openThreads.length === 0}
+              onClick={() => void resolveAll()}
+              type="button"
+            >
+              {resolvingAll ? boardCommentsText.resolving : boardCommentsText.resolveAll}
+            </button>
           </div>
-          {agents !== null && !agents.some((agent) => agent.connected) ? (
-            <a href="/review/settings/mcp">{refinementText.connect}</a>
-          ) : null}
-          <button
-            aria-busy={resolvingAll}
-            className="as-button"
-            disabled={boardBusy || sentError !== null || openThreads.length === 0}
-            onClick={() => void resolveAll()}
-            type="button"
-          >
-            {resolvingAll ? boardCommentsText.resolving : boardCommentsText.resolveAll}
-          </button>
-          <p role="status">{boardCommentsText.summary(sendableThreads.length, openThreads.length, awaitingThreads.length)}</p>
         </footer>
       ) : null}
     </div>

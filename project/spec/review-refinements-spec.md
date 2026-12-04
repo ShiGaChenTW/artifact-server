@@ -721,3 +721,31 @@ Any other failure uses the shared server error text.
     status: verified
     depends_on: [ARV-003, ARV-008, UXR-032, UXR-034]
 ```
+
+## 24. One of each on the board
+
+<a id="board-dedupe"></a>
+
+Added December 4, 2026 (Backlog ARTSV-11.6). In Annotate the same facts appeared two or three times: the file name above the document and again in the bottom bar, Send to agent in the title bar and again under the comments, and the open-comment count on the Comments button, in the status card and again under the comments. The owner kept the board's four areas where they are (the board controls, the outline card, the comment status card and the comments panel on the right) and asked on November 30, 2026 for each remaining thing to appear once. This changes Annotate only; Reading, full screen and the phone layout are as before, and the site top bar is outside it (ARTSV-11.2). The board keeps the reader's palette.
+
+- **Two bars above the document (UXR-040).** In Annotate the document has exactly two bars above it: the title bar (catalog, name, version, Info, the Reading/Annotate/Compare choice, Share, Comments, Send to agent, More) and the board controls. The separate context bar is gone: its toggle is the first board control, shown as ▸ 脈絡 (▸ Context) and named 展開脈絡 / 收合脈絡 (Expand context / Collapse context) for assistive technology. The file name is not shown until the context is expanded (it also stays in the version drawer's Files tab). Expanded, the file and its facts, the publisher and reviewers, and the version history appear between the board controls and the board, and at 760 pixels and below they take the cards' place as before (UXR-013). Top spacing (section 15) is measured from the board controls, or from the expanded context.
+- **No bottom bar in Annotate.** The bar with Previous, Next, the position, the file name, size and shortcut hints is not shown in Annotate, and the page gives its row to the board. The ← → (K J) shortcuts still step through the catalog, and Reload moves into More (⋯) as 重新載入 (Reload). Reading keeps the bottom bar.
+- **One Send to agent.** In Annotate the only visible Send to agent is the title bar's. It is the comments panel's dispatch control (main button and the menu for another agent or a note), shown in the title bar, so it sends exactly what the panel would: every open comment not already dispatched. Under the comments the panel keeps one row: 沒有可交給 Agent 的留言 (No comments to send to an agent) or 有未解決的留言可以交給 Agent (Open comments are ready to send to an agent), and 全部標為已解決 (Resolve all open threads). Where no title bar is shown (full screen), the control stays in that row. A reader who cannot comment sees no Send to agent in Annotate.
+- **Counted once.** In Annotate the comment counts appear only in the comment status card (未解決, 待你確認, 已派工, 已解決). The Comments button keeps its label and C shortcut without a number, the 待你確認 filter has no count, and the "N ready to send · N open · N awaiting you" line is gone. Reading keeps its counts.
+- **Mode choice.** In Annotate the title bar's mode group offers 閱讀 / 標註 / 比較 (Reading / Annotate / Compare). Compare opens the version drawer on its Compare tab, or on Versions when no comparison has been chosen yet, and is unavailable while the artifact has one version. Annotate is the board in this application (UXR-023), so there is no separate annotate or interact toggle to move into More; Escape still toggles Reading and Annotate.
+- **One-line agent row.** At the top of the comments panel the agent presence is one line: a dot, the presence summary (for example 沒有已連線的 Agent), and, when no agent is connected and the reader can comment, 連接 Agent (Connect agent) at its end.
+- **What does not change.** The outline card, the status card, the comments panel and the board controls keep their places; the narrow-screen drawers and scrim, the anchor connections, zoom and the 1040-pixel display cap (section 15) are unchanged.
+
+```yaml
+  - id: UXR-040
+    kind: behavior
+    behavior: In Annotate the document has only the title bar and the board controls above it and no bottom bar; the context toggle is a board control and the file name shows only with the context expanded; Send to agent is visible once, in the title bar, sending the comments panel's open undispatched comments, while the panel's footer reads whether anything can be sent and offers Resolve all; comment counts appear only in the status card; the mode group offers Reading, Annotate and Compare; and the agent presence and Connect agent share one line, with Reading, the four board areas, narrow drawers, connections, zoom and width caps unchanged.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: board-dedupe}
+    acceptance:
+      behavior: {id: UXR-040-B, description: "In Annotate at 1440 pixels the only bars above the sheet are the title bar and the board controls and there is no bottom bar; the file name is not visible until ▸ Context expands it and is hidden again on collapse; exactly one visible Send to agent exists, in the title bar, and it dispatches the open comments to a connected agent; the comments footer reads that comments can be sent and then, after sending, that none can; the open count appears once, in the status card, with no number on the Comments button or the Awaiting you filter; the mode group shows Reading, Annotate and Compare; the agent row is one line with Connect agent when none is connected; in Traditional Chinese the toggle reads 脈絡 and the footer 沒有可交給 Agent 的留言 and 全部標為已解決."}
+      failure: {id: UXR-040-F, description: "Switching back to Reading restores the bottom bar, the counted Comments button and the title bar's own Send to agent, with no Compare in the mode group; at 700 pixels in Annotate the comments drawer still opens over the scrim from the Comments button and closes from the scrim, the controls wrap with Context first, an expanded context replaces the cards, and the page does not scroll sideways; with no agent connected the title bar's Send to agent is disabled and no second one appears in the panel; Compare is disabled with a single version."}
+    deployments: [local]
+    status: verified
+    depends_on: [UXR-012, UXR-013, UXR-023, UXR-030]
+```

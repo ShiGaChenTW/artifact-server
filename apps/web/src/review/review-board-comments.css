@@ -29,8 +29,69 @@
   padding: 0;
 }
 
-.as-comments__board-gate > p {
+/* One line under the list: whether anything can go to an agent, then
+   Resolve all. The send control itself sits in the title bar (UXR-040). */
+.as-comments__board-gate-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: space-between;
+}
+
+.as-comments__board-gate-row > p {
   color: var(--as-muted);
   font-size: var(--text-xs);
   margin: 0;
+  min-width: 0;
+}
+
+/* Agent presence and Connect agent share one row in the board (UXR-040). */
+.as-comments__agents[data-compact="true"] {
+  padding-block: 0.5rem;
+}
+
+.as-comments__agents[data-compact="true"] > div:first-child {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.as-comments__agents[data-compact="true"] a {
+  color: var(--as-text);
+  font-size: var(--text-xs);
+  margin-inline-start: auto;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.as-comments__presence-dot {
+  background: var(--as-muted);
+  border-radius: 50%;
+  flex: none;
+  height: 0.45rem;
+  width: 0.45rem;
+}
+
+.as-comments__presence-dot[data-connected="true"] {
+  background: var(--color-accent);
+}
+
+/* The board's Send to agent control, lent to the title bar (UXR-040), keeps
+   the title bar's 32px height and accent fill. */
+.as-titlebar__send {
+  display: inline-flex;
+  flex: none;
+}
+
+.as-titlebar__send .as-comments__send-all {
+  border: 0;
+  padding: 0;
+}
+
+.as-titlebar__send .as-send-to-agent__primary,
+.as-titlebar__send .as-send-to-agent__menu {
+  height: 32px;
 }

@@ -1,0 +1,173 @@
+import {expect, test, type Page} from "@playwright/test";
+
+import {ApiClient, issueApiKey, signInAdministrator} from "../support/agent-dispatch.js";
+import {publishNew, publishVersion} from "../support/publishing.js";
+import {type BrowserFixture, localLogin, startBrowserFixture, stopBrowserFixture} from "./browser-fixture.js";
+import {createThreadOverApi} from "./comment-api.js";
+
+const content = "<!doctype html><title>Dedupe report</title><h1>Dedupe report</h1><section><h2>Context</h2><p>Body</p></section>";
+
+/** Visible elements, in document order, that sit wholly above the board sheet. */
+async function barsAboveSheet(page: Page): Promise<readonly string[]> {
+  return page.evaluate(() => {
+    const sheet = document.querySelector(".as-board__sheet")?.getBoundingClientRect();
+    if (sheet === undefined) return ["missing sheet"];
+    const bars = [".as-topbar", ".as-titlebar", ".as-board__controls", ".as-board-context", ".as-bottombar"];
+    return bars.filter((selector) => {
+      const element = document.querySelector(selector);
+      if (element === null) return false;
+      const box = element.getBoundingClientRect();
+      return box.height > 0 && box.bottom <= sheet.top;
+    });
+  });
+}
+
+function statusCount(page: Page, label: string) {
+  return page.locator(".as-board-cards dl > div").filter({has: page.locator("dt", {hasText: new RegExp(`^${label}$`, "u")})}).locator("dd");
+}
+
+const visibleSendButtons = (page: Page) => page.getByRole("button", {name: /^Send to /u}).filter({visible: true});
+
+test.describe("Board shows each thing once", () => {
+  let fixture: BrowserFixture;
+  test.beforeEach(async ({browser}) => {
+    fixture = await startBrowserFixture(browser);
+    await fixture.page.setViewportSize({width: 1440, height: 960});
+    await localLogin(fixture);
+  });
+  test.afterEach(async () => {await stopBrowserFixture(fixture);});
+
+  test("UXR-040-B: two bars above the document, one Send to agent, counts once, and the context folds into the controls", async ({browser}) => {
+    const {page} = fixture;
+    const published = (await publishNew(fixture.server, fixture.installation, {
+      accessSetting: "account_required", content, idempotencyKey: "uxr040-publish-b", name: "Dedupe report",
+    })).body;
+    const cookies = await signInAdministrator(fixture.server, fixture.installation);
+    const worker = new ApiClient(fixture.server, await issueApiKey(fixture.server, cookies, ["agent:connect"], "Dedupe reviewer"));
+    await worker.registerAgent({agentSessionId: "uxr040-agent", connectionKey: "uxr040-agent", displayName: "Dedupe reviewer", workingDirectory: "/dedupe"});
+    await Promise.all(["First point", "Second point"].map((body) =>
+      createThreadOverApi(fixture, {artifactId: published.artifact.id, versionId: published.version.id, body, idempotencyKey: `uxr040-${body}`})));
+    await page.goto(`${fixture.server.baseUrl}/review?project=prj_default`);
+    await expect(page.locator("iframe.as-artifact-frame")).toBeVisible();
+    await page.getByRole("button", {name: "Annotate", exact: true}).click();
+    const inspector = page.locator('.as-comments[data-board-mode="true"]');
+    await expect(inspector).toBeVisible();
+
+    // Two bars above the document (below the site's own top bar), none below.
+    await expect.poll(() => barsAboveSheet(page)).toEqual([".as-topbar", ".as-titlebar", ".as-board__controls"]);
+    await expect(page.locator(".as-bottombar")).toHaveCount(0);
+    const modes = page.getByRole("group", {name: "Review mode"}).getByRole("button");
+    await expect(modes).toHaveText(["Reading", "Annotate", "Compare"]);
+
+    // The file name is not shown until the context is expanded.
+    const fileName = page.getByText("index.html", {exact: true}).filter({visible: true});
+    await expect(fileName).toHaveCount(0);
+    const controls = page.getByRole("group", {name: "Board view"});
+    const toggle = controls.getByRole("button", {name: "Expand context", exact: true});
+    await expect(controls.getByRole("button").first()).toHaveText("▸ Context");
+    await toggle.click();
+    const collapse = controls.getByRole("button", {name: "Collapse context", exact: true});
+    await expect(collapse).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByRole("region", {name: "Document context"})).toContainText("index.html");
+    await expect(fileName).toHaveCount(1);
+    await expect.poll(() => barsAboveSheet(page)).toEqual([".as-topbar", ".as-titlebar", ".as-board__controls", ".as-board-context"]);
+    await collapse.click();
+    await expect(fileName).toHaveCount(0);
+
+    // Counted once: the status card, not the Comments button or the filter.
+    await expect(statusCount(page, "Open")).toHaveText("2");
+    const commentsButton = page.locator(".as-titlebar").getByRole("button", {name: /^Comments/u});
+    await expect(commentsButton.locator(".as-bar-button__count")).toHaveCount(0);
+    await expect(inspector.getByRole("button", {name: "Awaiting you", exact: true})).toBeVisible();
+    await expect(page.getByText(/ready to send ·/u)).toHaveCount(0);
+
+    // One agent line; one Send to agent, in the title bar, that dispatches.
+    await expect(inspector.locator(".as-comments__agents")).toContainText("1 connected");
+    await expect(visibleSendButtons(page)).toHaveCount(1);
+    const send = page.locator(".as-titlebar").getByRole("button", {name: "Send to Dedupe reviewer", exact: true});
+    await expect(send).toBeVisible();
+    const footer = inspector.locator(".as-comments__board-gate");
+    await expect(footer.getByRole("button", {name: /^Send to /u})).toHaveCount(0);
+    await expect(footer.getByRole("status")).toHaveText("Open comments are ready to send to an agent");
+    await send.click();
+    await expect(footer.getByRole("status")).toHaveText("No comments to send to an agent");
+    await expect(statusCount(page, "Dispatched")).toHaveText("2");
+    await expect(footer.getByRole("button", {name: "Resolve all open threads"})).toBeEnabled();
+
+    // Traditional Chinese, in a context that stores that choice before load.
+    const zhContext = await browser.newContext({viewport: {width: 1440, height: 960}});
+    await zhContext.addCookies(await fixture.context.cookies());
+    await zhContext.addInitScript(() => {
+      if (window.top !== window) return;
+      localStorage.setItem("artifact-review-locale", "zh-TW");
+      localStorage.setItem("artifact-review-mode", "annotate");
+    });
+    const zh = await zhContext.newPage();
+    await zh.goto(`${fixture.server.baseUrl}/review?project=prj_default`);
+    const zhControls = zh.getByRole("group", {name: "白板檢視"});
+    await expect(zhControls.getByRole("button", {name: "展開脈絡", exact: true})).toHaveText("▸ 脈絡");
+    const zhFooter = zh.locator(".as-comments__board-gate");
+    await expect(zhFooter.getByRole("status")).toHaveText("沒有可交給 Agent 的留言");
+    await expect(zhFooter.getByRole("button", {name: "全部標為已解決"})).toBeVisible();
+    await expect(zh.getByRole("group", {name: "審閱模式"}).getByRole("button")).toHaveText(["閱讀", "標註", "比較"]);
+    await zhContext.close();
+  });
+
+  test("UXR-040-F: Reading restores its bars, narrow drawers still work, and a lone version or offline agent offers nothing twice", async () => {
+    const {page} = fixture;
+    const published = (await publishNew(fixture.server, fixture.installation, {
+      accessSetting: "account_required", content, idempotencyKey: "uxr040-publish-f", name: "Dedupe report",
+    })).body;
+    await createThreadOverApi(fixture, {artifactId: published.artifact.id, versionId: published.version.id, body: "Only point", idempotencyKey: "uxr040-only-thread"});
+    await page.goto(`${fixture.server.baseUrl}/review?project=prj_default`);
+    await expect(page.locator("iframe.as-artifact-frame")).toBeVisible();
+    await page.getByRole("button", {name: "Annotate", exact: true}).click();
+    const inspector = page.locator('.as-comments[data-board-mode="true"]');
+    await expect(inspector).toBeVisible();
+
+    // No agent connected: the title bar's control is disabled, none in the panel.
+    await expect(visibleSendButtons(page)).toHaveCount(1);
+    await expect(page.locator(".as-titlebar").getByRole("button", {name: "Send to agent", exact: true})).toBeDisabled();
+    const agentRow = inspector.locator(".as-comments__agents");
+    await expect(agentRow.getByRole("link", {name: "Connect an agent"})).toHaveAttribute("href", "/review/settings/mcp");
+    const rowLines = await agentRow.evaluate((row) => {
+      const parts = [...row.querySelectorAll("span, a")].filter((element) => element.getBoundingClientRect().height > 0);
+      return new Set(parts.map((element) => Math.round(element.getBoundingClientRect().top / 8))).size;
+    });
+    expect(rowLines).toBe(1);
+    await expect(page.getByRole("group", {name: "Review mode"}).getByRole("button", {name: "Compare", exact: true})).toBeDisabled();
+
+    // Narrow: Context leads the wrapped controls, expanded context replaces
+    // the cards, the comments drawer opens and closes over the scrim.
+    await page.setViewportSize({width: 700, height: 900});
+    const controls = page.getByRole("group", {name: "Board view"});
+    await expect(controls.getByRole("button").first()).toHaveText("▸ Context");
+    await expect(page.locator(".as-board-cards")).toBeVisible();
+    await controls.getByRole("button", {name: "Expand context", exact: true}).click();
+    await expect(page.locator(".as-board-cards")).toBeHidden();
+    await controls.getByRole("button", {name: "Collapse context", exact: true}).click();
+    await expect(page.locator(".as-board-cards")).toBeVisible();
+    await expect(page.locator(".as-bottombar")).toHaveCount(0);
+    await page.locator(".as-titlebar").getByRole("button", {name: /^Comments/u}).click();
+    await expect(page.locator("#review-comments-drawer")).toBeVisible();
+    await page.locator("[data-drawer-scrim]").click({position: {x: 10, y: 300}});
+    await expect(page.locator("#review-comments-drawer")).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+    // Reading keeps its bottom bar, counted Comments button and own Send to agent.
+    await page.setViewportSize({width: 1440, height: 960});
+    await page.getByRole("button", {name: "Reading", exact: true}).click();
+    await expect(page.locator(".as-bottombar")).toBeVisible();
+    await expect(page.locator(".as-titlebar .as-bar-button__count").last()).toHaveText("1");
+    await expect(page.getByRole("group", {name: "Review mode"}).getByRole("button")).toHaveText(["Reading", "Annotate"]);
+    await expect(page.locator(".as-titlebar").getByRole("button", {name: "Send to agent", exact: true})).toBeEnabled();
+    await expect(page.getByRole("button", {name: "Expand context"})).toHaveCount(0);
+
+    // With two versions Compare opens the version drawer.
+    await publishVersion(fixture.server, fixture.installation, {artifactId: published.artifact.id, content: content.replace("Body", "Revised body"), expectedCurrentVersionId: published.version.id, idempotencyKey: "uxr040-version-2"});
+    await page.reload();
+    await page.getByRole("button", {name: "Annotate", exact: true}).click();
+    await page.getByRole("group", {name: "Review mode"}).getByRole("button", {name: "Compare", exact: true}).click();
+    await expect(page.locator("#review-version-drawer")).toBeVisible();
+  });
+});

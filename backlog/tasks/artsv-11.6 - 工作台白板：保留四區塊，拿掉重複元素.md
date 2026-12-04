@@ -1,10 +1,10 @@
 ---
 id: ARTSV-11.6
 title: 工作台白板：保留四區塊，拿掉重複元素
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-11-30T05:24:02Z'
-updated_date: '2026-12-04T05:23:41Z'
+updated_date: '2026-12-04T06:44:16Z'
 labels:
   - ui-redesign
 dependencies: []
@@ -28,13 +28,15 @@ Scott 2026-11-30 指示：審閱白板（ARTSV-7）的四個區塊保留，位�
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 文件上方只有工具列與白板控制列兩條
-- [ ] #2 畫面上「交給 Agent」只有一顆、留言數只出現一次、檔名不常駐
-- [ ] #3 四個區塊位置與既有白板行為測試（ARTSV-7）不變並通過
+- [x] #1 文件上方只有工具列與白板控制列兩條
+- [x] #2 畫面上「交給 Agent」只有一顆、留言數只出現一次、檔名不常駐
+- [x] #3 四個區塊位置與既有白板行為測試（ARTSV-7）不變並通過
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-04：卡片從 feat/artsv-11-workbench-theme 搬進 main。範圍界定：全站頂欄（Artifact Server／審閱／儀表板／檔案）屬 ARTSV-11.2，不在本卡；本卡在白板模式下把文件上方整理成「artifact 工具列＋白板控制列」兩條，拿掉檔名列與底列。配色維持閱讀器，不套工作台配色。
+
+2026-12-04：PR #55 合併（UXR-040）。與卡片差異：main 的標註即白板模式，模式切換為閱讀／標註／比較；全站頂欄不動。critique 24/40 的問題另開 ARTSV-43。
 <!-- SECTION:NOTES:END -->

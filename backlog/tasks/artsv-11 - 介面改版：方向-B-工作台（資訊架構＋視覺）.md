@@ -1,11 +1,11 @@
 ---
 id: ARTSV-11
 title: 介面改版：方向 B 工作台（資訊架構＋視覺）
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-30T05:23:45Z'
-updated_date: '2026-12-04T05:28:08Z'
+updated_date: '2026-12-04T06:44:16Z'
 labels:
   - ui-redesign
 dependencies: []
@@ -25,13 +25,15 @@ ordinal: 51000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 ARTSV-11.6（白板去重）已合併進 main；11.1 否決、11.2–11.5 歸檔不做（Scott 2026-12-04）
-- [ ] #2 改變使用者可見結構的行為都同步改寫產品規格與 conformance ledger，並有帶需求編號的 B/F 瀏覽器測試與證據
-- [ ] #3 Scott 確認 11.6 的白板改動
+- [x] #1 ARTSV-11.6（白板去重）已合併進 main；11.1 否決、11.2–11.5 歸檔不做（Scott 2026-12-04）
+- [x] #2 改變使用者可見結構的行為都同步改寫產品規格與 conformance ledger，並有帶需求編號的 B/F 瀏覽器測試與證據
+- [x] #3 Scott 確認 11.6 的白板改動
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-04：Scott 決定 11.2–11.5 不做並歸檔；11.1 配色已否決。本卡只剩 11.6（白板去重），驗收條件 #1 改為 11.6 合併即算完成。
+
+2026-12-04：11.6 經 PR #55 合併；Scott 看過實際截圖與 critique 後選擇先合併，後續修正在 ARTSV-43。
 <!-- SECTION:NOTES:END -->

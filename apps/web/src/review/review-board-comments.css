@@ -32,13 +32,14 @@
 }
 
 /* One line under the list: whether anything can go to an agent, then
-   Resolve all. The send control itself sits in the title bar (UXR-040). */
+   Resolve all. The send control itself sits in the title bar (UXR-040).
+   Two fixed columns, words left and the button right, with or without an
+   agent: only the words wrap, the button never drops to a second line (UXR-043). */
 .as-comments__board-gate-row {
   align-items: center;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   gap: 0.6rem;
-  justify-content: space-between;
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 
 .as-comments__board-gate-row > p {
@@ -46,10 +47,16 @@
   font-size: var(--text-xs);
   margin: 0;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-/* Agent presence and Connect agent share one row in the board (UXR-040),
-   with no decorative status dot (UXR-041). */
+.as-comments__board-gate-row > button {
+  justify-self: end;
+  white-space: nowrap;
+}
+
+/* Agent presence is one row in the board (UXR-040), with no decorative
+   status dot (UXR-041) and no second Connect agent link (UXR-043). */
 .as-comments__agents[data-compact="true"] {
   padding-block: 0.5rem;
 }
@@ -60,14 +67,6 @@
   flex-wrap: wrap;
   gap: 0.45rem;
   min-width: 0;
-}
-
-.as-comments__agents[data-compact="true"] a {
-  color: var(--as-text);
-  font-size: var(--text-xs);
-  margin-inline-start: auto;
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
 /* A card's own actions line up from the start, Resolve first, like the

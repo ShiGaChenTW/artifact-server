@@ -94,11 +94,12 @@ test.describe("UXR-042 board critique, second round", () => {
       return [Math.round(box.width), Math.round(box.height), getComputedStyle(button).borderTopWidth];
     })).toEqual([24, 24, "0px"]);
 
-    // The status card is the filter: Open starts pressed, the panel has no
-    // filter row of its own, and pressing the chosen status again shows all.
+    // The status card is the filter: the panel has no filter row of its own,
+    // and pressing the chosen status again shows all. All leads the card and
+    // starts pressed (UXR-043, which replaced the Open default).
     await expect(inspector.locator(".as-comments__filters")).toHaveCount(0);
-    await expect(statusCard(page).getByRole("button")).toHaveCount(4);
-    await expect(statusFilter(page, "Open")).toHaveAttribute("aria-pressed", "true");
+    await expect(statusCard(page).getByRole("button")).toHaveCount(5);
+    await expect(statusFilter(page, "All")).toHaveAttribute("aria-pressed", "true");
     await expect(statusCount(page, "Open")).toHaveText("1");
 
     // Send the one comment, then add another: Dispatched filters to the sent one.
@@ -108,7 +109,8 @@ test.describe("UXR-042 board critique, second round", () => {
     await page.getByRole("button", {name: "More actions"}).click();
     await page.getByRole("button", {name: "Reload", exact: true}).click();
     await page.keyboard.press("Escape");
-    await expect(statusCount(page, "Open")).toHaveText("2");
+    // The statuses are exclusive (UXR-043): the sent thread is Dispatched only.
+    await expect(statusCount(page, "Open")).toHaveText("1");
     await expect(cards(page)).toHaveCount(2);
     await statusFilter(page, "Dispatched").click();
     await expect(statusFilter(page, "Dispatched")).toHaveAttribute("aria-pressed", "true");
@@ -123,11 +125,12 @@ test.describe("UXR-042 board critique, second round", () => {
     await statusFilter(page, "Resolved").click();
     await expect(cards(page)).toHaveCount(1);
     await expect(cards(page)).toContainText("Second point");
-    // Pressing the chosen status again clears the filter: every thread shows.
+    // Pressing the chosen status again returns to All: every thread shows.
     await statusFilter(page, "Resolved").click();
-    await expect(statusCard(page).locator('[aria-pressed="true"]')).toHaveCount(0);
+    await expect(statusCard(page).locator('[aria-pressed="true"]')).toHaveCount(1);
+    await expect(statusFilter(page, "All")).toHaveAttribute("aria-pressed", "true");
     await expect(cards(page)).toHaveCount(2);
-    // The visible card needs no note of its own.
+    // All needs no filter note.
     await expect(inspector.locator(".as-comments__filter-note")).toHaveCount(0);
 
     // Zoom is one menu: −, the percentage and +, Fit width and Reset position.
@@ -185,7 +188,7 @@ test.describe("UXR-042 board critique, second round", () => {
     await expect(zh.getByRole("navigation", {name: "文件大綱", exact: true})).toBeVisible();
     await expect(zh.getByText("文件目錄", {exact: true})).toHaveCount(0);
     await expect(zh.getByRole("button", {name: "文件寬度", exact: true})).toHaveAccessibleDescription("原始寬度 780px");
-    await expect(zh.getByRole("group", {name: "留言狀態", exact: true}).locator(".as-board-status__label")).toHaveText(["未解決", "待你確認", "已派工", "已解決"]);
+    await expect(zh.getByRole("group", {name: "留言狀態", exact: true}).locator(".as-board-status__label")).toHaveText(["全部", "未解決", "待你確認", "已派工", "已解決"]);
     await expect(zh.getByRole("button", {name: /^縮放 \d+%$/u})).toBeVisible();
     await zhContext.close();
   });
@@ -207,13 +210,14 @@ test.describe("UXR-042 board critique, second round", () => {
     await expect(statusCount(page, "Open")).toHaveText("2");
 
     // Wide, card closed: the comments say what they are filtered to, and Clear shows all.
+    await statusFilter(page, "Open").click();
     await page.getByRole("button", {name: "Close Comment status", exact: true}).click();
     const note = inspector.locator(".as-comments__filter-note");
     await expect(note).toContainText("Showing: Open");
     await note.getByRole("button", {name: "Clear the comment filter"}).click();
     await expect(note).toHaveCount(0);
     await page.locator(".as-board-cards").getByRole("button", {name: "Comment status", exact: true}).click();
-    await expect(statusCard(page).locator('[aria-pressed="true"]')).toHaveCount(0);
+    await expect(statusFilter(page, "All")).toHaveAttribute("aria-pressed", "true");
 
     // Narrow: pressing a status opens the comments over the board with the filter named.
     await page.setViewportSize({width: 700, height: 900});

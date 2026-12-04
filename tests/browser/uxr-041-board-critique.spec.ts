@@ -54,12 +54,12 @@ test.describe("Board critique fixes", () => {
     // One version: Compare is not offered at all.
     await expect(page.getByRole("button", {name: "Compare", exact: true})).toHaveCount(0);
 
-    // No agent: the title bar's send position is Connect agent, which goes
-    // where the agent row's Connect link goes; nothing to send is shown.
+    // No agent: the title bar's send position is Connect agent, to the MCP
+    // settings, and the agent row no longer repeats it (UXR-043); nothing to send is shown.
     const connect = titlebar(page).getByRole("link", {name: "Connect agent", exact: true});
     await expect(connect).toBeVisible();
     await expect(connect).toHaveAttribute("href", "/review/settings/mcp");
-    await expect(inspector.locator(".as-comments__agents").getByRole("link", {name: "Connect an agent"})).toHaveAttribute("href", "/review/settings/mcp");
+    await expect(inspector.locator(".as-comments__agents").getByRole("link")).toHaveCount(0);
     await expect(visibleSendButtons(page)).toHaveCount(0);
     await expect(footer.getByRole("status")).toHaveText("Open comments are waiting, but no agent is connected");
     await expect(inspector.locator(".as-comments__presence-dot")).toHaveCount(0);
@@ -150,7 +150,7 @@ test.describe("Board critique fixes", () => {
     await expect(page.locator("iframe.as-artifact-frame")).toBeVisible();
     await page.getByRole("button", {name: "Annotate", exact: true}).click();
 
-    // All four counts sit inside the status card's box with nothing to scroll.
+    // All five counts (All and the four statuses, UXR-043) sit inside the status card's box with nothing to scroll.
     const card = page.locator(".as-board-status");
     await expect(statusCount(page, "Open")).toHaveText("2");
     const fits = await card.evaluate((list) => {
@@ -162,8 +162,8 @@ test.describe("Board critique fixes", () => {
         scrolls: list.scrollHeight > list.clientHeight + 1 || list.scrollWidth > list.clientWidth + 1,
       };
     });
-    expect(fits).toEqual({counts: 4, inside: true, scrolls: false});
-    await Promise.all(["Open", "Awaiting confirmation", "Dispatched", "Resolved"].map((label) => expect(statusCount(page, label)).toBeInViewport()));
+    expect(fits).toEqual({counts: 5, inside: true, scrolls: false});
+    await Promise.all(["All", "Open", "Awaiting confirmation", "Dispatched", "Resolved"].map((label) => expect(statusCount(page, label)).toBeInViewport()));
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
     // The Comments button counts only while the status card cannot.

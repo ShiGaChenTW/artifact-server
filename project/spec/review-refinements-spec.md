@@ -805,3 +805,35 @@ Added December 4, 2026 (Backlog ARTSV-44). A second design critique after sectio
     status: verified
     depends_on: [UXR-030, UXR-040, UXR-041]
 ```
+
+## 27. Board critique, third round
+
+<a id="board-critique-round3"></a>
+
+Added December 4, 2026 (Backlog ARTSV-45). A third design critique after section 26 scored the board 27 of 40. The status card's rows looked exclusive but were not: 已派工 (Dispatched) threads were also counted under 未解決 (Open), so two sent comments read 2, 0, 2, 0 for two threads, and the only way back to every thread was to press the chosen row again. The chosen row was marked by a 2-pixel accent stripe on its left edge, which DESIGN.md forbids. Every comment card kept about 50 pixels of hidden space for its reply button and its hover-only send. At 760 pixels and below the outline card cut its second heading in half and the frame above the sheet took about a third of the window. With no agent connected the comments panel repeated the title bar's 連接 Agent (Connect agent), and the panel footer let 全部標為已解決 (Resolve all open threads) drop to a second line. The owner decided on December 4, 2026 to fix all five issues and to make the status rows exclusive with an All row. This section changes Annotate's board and the comment cards in both modes; it supersedes section 26's Open default and its rule that the filter is named only where the card cannot be seen.
+
+- **Exclusive status rows and All (UXR-043).** The status card's rows are 全部, 未解決, 待你確認, 已派工 and 已解決 (All, Open, Awaiting confirmation, Dispatched, Resolved). The last four partition the version's threads: Dispatched is an open thread that a queued, claimed or delivered dispatch currently holds; Awaiting confirmation is an open thread whose latest dispatch was addressed and that no dispatch holds; Open is every other open thread; Resolved is every resolved thread. Each thread counts once, so the four figures add up to All. Sending two open comments therefore reads 0, 0, 2, 0 with All 2. The card opens on All, pressed; pressing another row filters the comments panel to it, and pressing the chosen row again returns to All. Whenever a row other than All is chosen the comments panel's top reads 篩選：已派工 (Showing: Dispatched) with 清除 (Clear), whether or not the card is visible; Clear returns to All. The counts come from the comment and dispatch reads the panel already makes; the server is unchanged.
+- **Chosen like a segment.** The chosen status row is filled with ink and set in paper, the chosen segment of a segmented control (DESIGN.md), at every width; no row has a side stripe. The rows stay buttons with aria-pressed.
+- **Comment cards without dead space.** A card's actions row ends with 回覆 (Reply), a text button that opens the reply field under the card and moves focus into it; until then the reply field is not rendered. A card's own send to an agent still appears only on hover, focus or selection, and takes no room until it does. Reply is a button in the card's Tab order, so the keyboard reaches and opens it. Reading's comments panel uses the same card and behaves the same. A restored reply draft opens its field on its own.
+- **A shorter narrow frame.** At 760 pixels and below the board controls and the cards row use half their padding, and each card is its title over one 28-pixel row (44 pixels on touch screens). The outline scrolls inside its card and fades at its bottom edge, a CSS mask, so no line of a heading is cut in half without a fade and the rest stay reachable by scrolling. At 700 by 900 pixels the sheet starts at least 40 pixels higher than before (274 instead of 318 pixels from the top of the window), and the 24-pixel board rule still holds below the cards.
+- **One Connect agent, a fixed footer.** With no agent connected the comments panel's agent row states the presence only; 連接 Agent stays in the title bar. The panel footer is two fixed columns: the words on the left, which may wrap, and 全部標為已解決 on the right, which never wraps, the same with or without an agent.
+
+```yaml
+  - id: UXR-043
+    kind: behavior
+    behavior: In Annotate the status card's rows are All followed by Open, Awaiting confirmation, Dispatched and Resolved, whose counts partition the version's threads and add up to All; All is pressed when the board opens, pressing the chosen row returns to All, and whenever another row is chosen the comments panel names it with Clear; the chosen row is ink-filled like a chosen segment with no side stripe; comment cards keep no hidden reply or send space and open the reply field from a Reply text button reachable by keyboard, in Reading as in Annotate; at 760 pixels and below the outline scrolls and fades instead of cutting a heading and the sheet starts at least 40 pixels higher at 700 by 900 within the 24-pixel board rule; and with no agent connected the panel has no Connect agent link while its footer keeps its words and Resolve all on one line.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: board-critique-round3}
+    acceptance:
+      behavior: {id: UXR-043-B, description: "At 1600 by 1000 pixels with two open comments and a connected agent the status card's five rows read All 2, Open 2, Awaiting confirmation 0, Dispatched 0 and Resolved 0 with All pressed and no filter named in the panel; after Send to agent they read 0, 0, 2, 0 and add up to All; pressing Dispatched names Showing: Dispatched in the panel while the card is visible, Clear returns to All, and pressing the chosen row again also returns to All; the chosen row has the ink fill, paper text and no inset box shadow; a single resting comment card is less than 160 pixels tall and has no reply field until Reply is pressed, and Reply reached by Tab and pressed with Enter opens the reply field with focus in it; in Traditional Chinese the rows read 全部, 未解決, 待你確認, 已派工 and 已解決 and the filter note 篩選：已派工 with 清除."}
+      failure: {id: UXR-043-F, description: "With no agent connected the comments panel has no Connect agent link while the title bar keeps one, and the footer's words sit left of Resolve all open threads on one line, the button on a single line, with no agent as with one; at 700 by 900 pixels the outline either fits or scrolls with a bottom fade, the sheet's top is at most 278 pixels from the top of the window and at least 24 pixels below the cards, the chosen status row has no inset box shadow, and the page does not scroll sideways; in Reading a comment card's Reply opens the reply field the same way."}
+    deployments: [local]
+    status: verified
+    depends_on: [UXR-040, UXR-041, UXR-042]
+    evidence:
+      - deployment: local
+        tests: [UXR-043-B, UXR-043-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-04T11:36:05.710Z"
+```

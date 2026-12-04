@@ -60,12 +60,28 @@ export function BoardCards({outline, stats, showStatus, filter, onFilterChange, 
   const [status, setStatus] = useState(true);
   useEffect(() => onSpaceChange(contents || (showStatus && status)), [contents, showStatus, status, onSpaceChange]);
   useEffect(() => onStatusChange?.(showStatus && status), [onStatusChange, showStatus, status]);
+  // The outline keeps the current section in its own view, so the narrow
+  // card's one row shows where the reader is rather than the title the bar
+  // already carries (UXR-044). Only the outline scrolls, never the page.
+  const outlineNav = useRef<HTMLElement>(null);
+  const activeId = outline.find((entry) => entry.active)?.id ?? null;
+  useEffect(() => {
+    const nav = outlineNav.current;
+    const current = nav?.querySelector<HTMLElement>('[aria-current="location"]');
+    if (nav === null || nav === undefined || current === null || current === undefined) return;
+    if (current.dataset["titleEntry"] === "true" || current.offsetParent === null) {
+      nav.scrollTop = 0;
+      return;
+    }
+    const top = current.getBoundingClientRect().top - nav.getBoundingClientRect().top + nav.scrollTop;
+    if (top < nav.scrollTop || top + current.offsetHeight > nav.scrollTop + nav.clientHeight) nav.scrollTop = top;
+  }, [activeId]);
   const close = <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} size={14} strokeWidth={1.8} />;
   return <aside className="as-board-cards" aria-label={boardDetailsText.cards}>
-    {contents ? <section><header><strong>{boardDetailsText.outline}</strong><button type="button" className="as-board-cards__close" aria-label={`${boardDetailsText.close} ${boardDetailsText.outline}`} onClick={() => setContents(false)}>{close}</button></header><nav aria-label={boardDetailsText.outline} tabIndex={0}>{outline.length === 0 ? <p>{boardDetailsText.empty}</p> : outline.map((entry) => <button type="button" key={entry.id} data-level={entry.level} aria-current={entry.active ? "location" : undefined} onClick={() => scrollTo(entry.id)} title={entry.title}><span>{entry.title}</span></button>)}</nav></section> : <button type="button" onClick={() => setContents(true)}>{boardDetailsText.outline}</button>}
+    {contents ? <section data-card="outline"><header><strong>{boardDetailsText.outline}</strong><button type="button" className="as-board-cards__close" aria-label={`${boardDetailsText.close} ${boardDetailsText.outline}`} onClick={() => setContents(false)}>{close}</button></header><nav aria-label={boardDetailsText.outline} ref={outlineNav} tabIndex={0}>{outline.length === 0 ? <p>{boardDetailsText.empty}</p> : outline.map((entry, index) => <button type="button" key={entry.id} data-level={entry.level} data-title-entry={index === 0 && entry.level === 1 && outline.length > 1 ? "true" : undefined} aria-current={entry.active ? "location" : undefined} onClick={() => scrollTo(entry.id)} title={entry.title}><span>{entry.title}</span></button>)}</nav></section> : <button type="button" onClick={() => setContents(true)}>{boardDetailsText.outline}</button>}
     {/* Each row is the filter for its comments: pressing one filters the
         comments panel, pressing the chosen one again returns to All (UXR-042, UXR-043). */}
-    {!showStatus ? null : status ? <section data-card="status"><header><strong>{boardDetailsText.status}</strong><button type="button" className="as-board-cards__close" aria-label={`${boardDetailsText.close} ${boardDetailsText.status}`} onClick={() => setStatus(false)}>{close}</button></header><div className="as-board-status" role="group" aria-label={boardDetailsText.status}>{boardFilters.map((key) => <button type="button" key={key} data-status={key} aria-pressed={filter === key} onClick={() => onFilterChange(filter === key ? "all" : key)}><span className="as-board-status__label">{boardCommentsText.status[key]}</span> <span className="as-board-status__count">{boardFilterCount(stats, key)}</span></button>)}</div></section> : <button type="button" onClick={() => setStatus(true)}>{boardDetailsText.status}</button>}
+    {!showStatus ? null : status ? <section data-card="status"><header><strong>{boardDetailsText.status}</strong><button type="button" className="as-board-cards__close" aria-label={`${boardDetailsText.close} ${boardDetailsText.status}`} onClick={() => setStatus(false)}>{close}</button></header><div className="as-board-status" role="group" aria-label={boardDetailsText.status}>{boardFilters.map((key) => <button type="button" key={key} data-status={key} aria-pressed={filter === key} title={boardCommentsText.statusTitle[key]} onClick={() => onFilterChange(filter === key ? "all" : key)}><span className="as-board-status__label">{boardCommentsText.status[key]}</span> <span className="as-board-status__count">{boardFilterCount(stats, key)}</span></button>)}</div></section> : <button type="button" onClick={() => setStatus(true)}>{boardDetailsText.status}</button>}
   </aside>;
 }
 

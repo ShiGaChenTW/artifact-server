@@ -553,6 +553,7 @@ function NewThreadComposer({
 function ReplyComposer({
   artifactId,
   expanded,
+  onSaved,
   principalId,
   session,
   setExpanded,
@@ -560,6 +561,8 @@ function ReplyComposer({
 }: {
   readonly artifactId: string;
   readonly expanded: boolean;
+  /** Rereads what the session does not hold, such as a dispatched thread's replies. */
+  readonly onSaved: () => Promise<void>;
   readonly principalId: string;
   readonly session: ReviewCommentSession;
   readonly setExpanded: (expanded: boolean) => void;
@@ -603,6 +606,7 @@ function ReplyComposer({
             setReplyBody("");
             draft.onPosted();
             setExpanded(false);
+            await onSaved();
           }
           return saved;
         }}
@@ -636,9 +640,14 @@ function useOpenReplies() {
   return {open, setterFor};
 }
 
-/** The installation's own local token is named in the reader's language (UXR-041). */
+/**
+ * The installation's own local token is named in the reader's language
+ * (UXR-041), and the reader's own comments read 你 (You), as the rest of the
+ * site addresses them (UXR-044, GLOSSARY).
+ */
 const localApiPrincipalId = "local-api-token";
-export function commentAuthorName(author: {readonly displayName: string; readonly principalId: string}): string {
+export function commentAuthorName(author: {readonly displayName: string; readonly principalId: string}, currentPrincipalId?: string): string {
+  if (currentPrincipalId !== undefined && author.principalId === currentPrincipalId) return boardCommentsText.you;
   return author.principalId === localApiPrincipalId ? boardCommentsText.localAuthor : author.displayName;
 }
 
@@ -667,6 +676,11 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   };
   readonly onBoardPeople?: (people: {readonly reviewers: readonly string[]; readonly targets: readonly string[]}) => void;
   readonly onBoardStats?: (stats: ReviewBoardCommentStats) => void;
+  /**
+   * After a send, when nothing is left to send but threads wait on an agent,
+   * the send position becomes a status control that shows them (UXR-044).
+   */
+  readonly onShowDispatched?: () => void;
   readonly canDeleteAny: boolean;
   readonly canComment: boolean;
   /** False while reading (UXR-023): no new thread can start; replies still can. */
@@ -688,6 +702,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   boardFilter,
   onBoardStats,
   onBoardPeople,
+  onShowDispatched,
   canDeleteAny,
   canComment,
   composing = true,
@@ -825,9 +840,9 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   const visibleReplies = view === "sent" ? sentReplies : boardMode
     ? new Map([...sentReplies, ...session.repliesByThread]) : session.repliesByThread;
   const people = useMemo(() => ({
-    reviewers: [...new Set([...sentThreads, ...session.threads].map((thread) => commentAuthorName(thread.author)))],
+    reviewers: [...new Set([...sentThreads, ...session.threads].map((thread) => commentAuthorName(thread.author, principalId)))],
     targets: [...new Set([...dispatchByThread.values()].map((dispatch) => dispatch.agentDisplayName))],
-  }), [dispatchByThread, sentThreads, session.threads]);
+  }), [dispatchByThread, principalId, sentThreads, session.threads]);
   useEffect(() => {if (boardMode) onBoardPeople?.(people);}, [boardMode, onBoardPeople, people]);
   const openCount = boardOpenThreads.length;
   const awaitingCount = awaitingThreads.length;
@@ -867,16 +882,26 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
     await reloadDispatchSurface();
   };
 
+  // Resolve all takes exactly the status card's Open row (UXR-044): threads
+  // an agent holds or that await confirmation are left as they are.
+  const resolvable = boardOpenThreads;
   const resolveAll = async (): Promise<void> => {
-    if (boardBusy || openThreads.length === 0) return;
+    if (boardBusy || resolvable.length === 0) return;
     setResolvingAll(true);
     try {
-      await resolveAllUndo.resolveAll(openThreads);
+      await resolveAllUndo.resolveAll(resolvable);
     } finally {
       setResolvingAll(false);
     }
   };
   const agentConnected = agents === null ? null : agents.some((agent) => agent.connected);
+  // Nothing left to send while an agent holds threads: the board's send
+  // position shows the wait instead of a disabled send (UXR-044).
+  // It reads the held and sendable lists, which stay in place while a poll
+  // rereads them, so the control does not flicker back to a disabled send.
+  const waitingOnAgent = filterOwned && agentConnected === true && sentError === null
+    && sendableThreads.length === 0 && heldThreads.length > 0;
+  const resolveNoneId = useId();
 
   return (
     <div className="as-comments" data-board-mode={boardMode}>
@@ -1000,7 +1025,9 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
             : undefined;
           const selected = session.selectedThreadId === thread.id;
           const threadReplies = visibleReplies.get(thread.id) ?? [];
-          const replyable = view !== "sent" && canComment && thread.state === "open" && session.artifactId !== null;
+                    // A dispatched thread takes replies too: the server holds no
+          // reply lock on it, so its card offers Reply like any open one (UXR-044).
+          const replyable = canComment && thread.state === "open" && session.artifactId !== null;
           const replyOpen = replyable && openReplies.open.has(thread.id);
           return (
             <li key={thread.id}>
@@ -1024,7 +1051,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                 tabIndex={0}
               >
                 <header>
-                  <strong>{commentAuthorName(thread.author)}</strong>
+                  <strong>{commentAuthorName(thread.author, principalId)}</strong>
                   {sentDispatch === undefined
                     ? <span data-state={thread.state}>{text.state[thread.state]}</span>
                     : <DispatchStateChip state={sentDispatch.state} />}
@@ -1130,6 +1157,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                   <ReplyComposer
                     artifactId={session.artifactId}
                     expanded={replyOpen}
+                    onSaved={loadSent}
                     principalId={principalId}
                     session={session}
                     setExpanded={openReplies.setterFor(thread.id)}
@@ -1155,6 +1183,23 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                 >
                   {boardCommentsText.connect}
                 </a>
+              </div>
+            ) : waitingOnAgent ? (
+              // After a send, with nothing left to send, the position reports
+              // what the agent holds instead of a dimmed send (UXR-044).
+              <div className="as-comments__send-all" ref={sendAllRef}>
+                <button
+                  className="as-bar-button as-bar-button--line as-comments__waiting"
+                  data-board-waiting="true"
+                  onClick={() => {
+                    boardFilter?.onChange("sent");
+                    onShowDispatched?.();
+                  }}
+                  title={boardCommentsText.waitingTitle}
+                  type="button"
+                >
+                  {boardCommentsText.waiting(heldThreads.length)}
+                </button>
               </div>
             ) : (
               <div className="as-comments__send-all" ref={sendAllRef}>
@@ -1182,13 +1227,16 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
               : agentConnected === false ? boardCommentsText.readyNoAgent : boardCommentsText.readyToSend}</p>
             <button
               aria-busy={resolvingAll}
+              aria-describedby={resolvable.length === 0 ? resolveNoneId : undefined}
               className="as-button"
-              disabled={boardBusy || sentError !== null || openThreads.length === 0}
+              disabled={boardBusy || sentError !== null || resolvable.length === 0}
               onClick={() => void resolveAll()}
+              title={resolvable.length === 0 ? boardCommentsText.resolveAllNone : undefined}
               type="button"
             >
-              {resolvingAll ? boardCommentsText.resolving : boardCommentsText.resolveAll}
+              {resolvingAll ? boardCommentsText.resolving : boardCommentsText.resolveAllCount(resolvable.length)}
             </button>
+            {resolvable.length === 0 ? <span className="as-visually-hidden" id={resolveNoneId}>{boardCommentsText.resolveAllNone}</span> : null}
           </div>
         </footer>
       ) : null}
@@ -1223,7 +1271,7 @@ function ReviewReply({
   return (
     <li>
       <header>
-        <strong>{commentAuthorName(reply.author)}</strong>
+        <strong>{commentAuthorName(reply.author, principalId)}</strong>
         <time dateTime={reply.updatedAt}>{formatTimestamp(reply.updatedAt)}</time>
       </header>
       {editing ? (

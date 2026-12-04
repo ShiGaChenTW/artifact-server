@@ -77,8 +77,8 @@ export const reviewPartsText = defineMessages({
       presence: {
         checking: "Checking presence…",
         none: "No agents connected",
-        connected: (connected: number) => `${connected} connected`,
-        mixed: (connected: number, offline: number) => `${connected} connected · ${offline} offline`,
+        connected: (connected: number) => connected === 1 ? "1 agent connected" : `${connected} agents connected`,
+        mixed: (connected: number, offline: number) => `${connected} ${connected === 1 ? "agent" : "agents"} connected · ${offline} offline`,
       },
       agentsHeading: "Agents",
       presenceLabel: "Agent presence",
@@ -287,8 +287,8 @@ export const reviewPartsText = defineMessages({
       presence: {
         checking: "正在確認在線狀態…",
         none: "沒有已連線的 Agent",
-        connected: (connected: number) => `${connected} 個已連線`,
-        mixed: (connected: number, offline: number) => `${connected} 個已連線 · ${offline} 個離線`,
+        connected: (connected: number) => `${connected} 個 Agent 已連線`,
+        mixed: (connected: number, offline: number) => `${connected} 個 Agent 已連線 · ${offline} 個離線`,
       },
       agentsHeading: "Agent",
       presenceLabel: "Agent 在線狀態",

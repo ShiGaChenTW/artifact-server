@@ -8,7 +8,7 @@ import {createThreadOverApi} from "./comment-api.js";
 const content = (title: string) => `<!doctype html><title>${title}</title><h1>${title}</h1><section><h2>Context</h2><p>Body</p></section>`;
 
 function statusCount(page: Page, label: string) {
-  return page.locator(".as-board-cards dl > div").filter({has: page.locator("dt", {hasText: new RegExp(`^${label}$`, "u")})}).locator("dd");
+  return page.locator(".as-board-status button").filter({has: page.locator(".as-board-status__label", {hasText: new RegExp(`^${label}$`, "u")})}).locator(".as-board-status__count");
 }
 
 const titlebar = (page: Page) => page.locator(".as-titlebar");
@@ -68,7 +68,10 @@ test.describe("Board critique fixes", () => {
     // Board view position is one segmented choice; widths read without a middle dot.
     const view = page.getByRole("group", {name: "Document position"});
     await expect(view.getByRole("button")).toHaveText(["Centered", "Free view"]);
-    await expect(page.getByRole("combobox", {name: "Original", exact: true}).locator("option")).toHaveText(["Narrow 560px", "Original 780px", "Wide 1040px"]);
+    // The width menu replaced the select (UXR-042); its options read the same.
+    await page.getByRole("button", {name: "Document width", exact: true}).click();
+    await expect(page.getByRole("dialog", {name: "Document width"}).getByRole("button")).toHaveText(["Narrow 560px", "Original 780px", "Wide 1040px"]);
+    await page.keyboard.press("Escape");
 
     // Catalog stepping beside the catalog, with its shortcuts in the tooltip.
     const stepper = titlebar(page).getByRole("group", {name: "Step through the catalog"});
@@ -126,7 +129,9 @@ test.describe("Board critique fixes", () => {
     await expect(zhInspector.locator(".as-comments__board-gate").getByRole("status")).toHaveText("有未解決的留言可以交給 Agent");
     await expect(zhInspector.locator(".as-comment-card header strong").first()).toHaveText("本機");
     await expect(zh.getByRole("group", {name: "文件位置"}).getByRole("button")).toHaveText(["置中", "自由視角"]);
-    await expect(zh.getByRole("combobox", {name: "原始", exact: true}).locator("option")).toHaveText(["窄版寬度 560px", "原始寬度 780px", "寬版寬度 1040px"]);
+    await zh.getByRole("button", {name: "文件寬度", exact: true}).click();
+    await expect(zh.getByRole("dialog", {name: "文件寬度"}).getByRole("button")).toHaveText(["窄版寬度 560px", "原始寬度 780px", "寬版寬度 1040px"]);
+    await zh.keyboard.press("Escape");
     await expect(zh.locator(".as-titlebar").getByRole("group", {name: "切換 Artifact"}).getByRole("button", {name: "下一個 Artifact"})).toHaveAttribute("title", "下一個 Artifact（→ 或 J）");
     await zhContext.close();
   });
@@ -146,11 +151,11 @@ test.describe("Board critique fixes", () => {
     await page.getByRole("button", {name: "Annotate", exact: true}).click();
 
     // All four counts sit inside the status card's box with nothing to scroll.
-    const card = page.locator(".as-board-cards dl");
+    const card = page.locator(".as-board-status");
     await expect(statusCount(page, "Open")).toHaveText("2");
     const fits = await card.evaluate((list) => {
       const box = list.getBoundingClientRect();
-      const counts = [...list.querySelectorAll("dd")].map((count) => count.getBoundingClientRect());
+      const counts = [...list.querySelectorAll(".as-board-status__count")].map((count) => count.getBoundingClientRect());
       return {
         counts: counts.length,
         inside: counts.every((count) => count.width > 0 && count.top >= box.top - 1 && count.bottom <= box.bottom + 1 && count.left >= box.left - 1 && count.right <= box.right + 1),

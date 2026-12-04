@@ -6385,7 +6385,7 @@ requirements:
     depends_on: [UXR-022, UXR-027, UXR-028]
   - id: UXR-030
     kind: behavior
-    behavior: Reading sits on the same whiteboard board as Annotate, through one shared implementation, with the grid, a centred document sheet, width modes with per-mode display caps, zoom, pan, Fit width and the outline card, but without the review layer; the sheet keeps at least 24 pixels of board below the controls, and drawers, shortcuts, full screen, the Markdown Rendered/Source switch and the Reading/Annotate choice are unchanged.
+    behavior: Reading sits on the same whiteboard board as Annotate, through one shared implementation, with the grid, a centred document sheet, width modes with per-mode display caps, zoom, pan, Fit width and the outline card, but without the review layer; the sheet keeps at least 24 pixels of board below the controls (below the title bar where the controls sit beside it, UXR-042), and drawers, shortcuts, full screen, the Markdown Rendered/Source switch and the Reading/Annotate choice are unchanged.
     owner: web-application
     source: {file: review-refinements-spec.md, anchor: reading-board}
     acceptance:
@@ -6538,11 +6538,11 @@ requirements:
         recorded_at: "2026-12-03T18:16:35.000Z"
   - id: UXR-040
     kind: behavior
-    behavior: In Annotate the document has only the title bar and the board controls above it and no bottom bar; the context toggle is a board control and the file name shows only with the context expanded; Send to agent is visible once, in the title bar, sending the comments panel's open undispatched comments, while the panel's footer reads whether anything can be sent and offers Resolve all; comment counts appear only in the status card while it is visible; the mode group offers Reading and Annotate, with Compare beside the version chip (UXR-041); and the agent presence and Connect agent share one line, with Reading, the four board areas, narrow drawers, connections, zoom and width caps unchanged.
+    behavior: In Annotate the document has only the title bar and the board controls above it (only the title bar on wide screens, where the controls lead the cards column, UXR-042) and no bottom bar; the context toggle is a board control and the file name shows only with the context expanded; Send to agent is visible once, in the title bar, sending the comments panel's open undispatched comments, while the panel's footer reads whether anything can be sent and offers Resolve all; comment counts appear only in the status card while it is visible; the mode group offers Reading and Annotate, with Compare beside the version chip (UXR-041); and the agent presence and Connect agent share one line, with Reading, the four board areas, narrow drawers, connections, zoom and width caps unchanged.
     owner: web-application
     source: {file: review-refinements-spec.md, anchor: board-dedupe}
     acceptance:
-      behavior: {id: UXR-040-B, description: "In Annotate at 1440 pixels the only bars above the sheet are the title bar and the board controls and there is no bottom bar; the file name is not visible until ▸ Context expands it and is hidden again on collapse; exactly one visible Send to agent exists, in the title bar, and it dispatches the open comments to a connected agent; the comments footer reads that comments can be sent and then, after sending, that none can; the open count appears once, in the status card, with no number on the Comments button or the Awaiting you filter; the mode group shows Reading and Annotate; the agent row is one line with Connect agent when none is connected; in Traditional Chinese the toggle reads 脈絡 and the footer 沒有可交給 Agent 的留言 and 全部標為已解決."}
+      behavior: {id: UXR-040-B, description: "In Annotate at 1440 pixels the only bar above the sheet is the title bar, the board controls leading the cards column beside it (UXR-042), and there is no bottom bar; the file name is not visible until ▸ Context expands it and is hidden again on collapse; exactly one visible Send to agent exists, in the title bar, and it dispatches the open comments to a connected agent; the comments footer reads that comments can be sent and then, after sending, that none can; the open count appears once, in the status card, with no number on the Comments button or the Awaiting you filter; the mode group shows Reading and Annotate; the agent row is one line with Connect agent when none is connected; in Traditional Chinese the toggle reads 脈絡 and the footer 沒有可交給 Agent 的留言 and 全部標為已解決."}
       failure: {id: UXR-040-F, description: "Switching back to Reading restores the bottom bar, the counted Comments button and the title bar's own Send to agent, with no Compare in the mode group; at 700 pixels in Annotate the comments drawer still opens over the scrim from the Comments button and closes from the scrim, the controls wrap with Context first, an expanded context replaces the cards, and the page does not scroll sideways; with no agent connected the title bar offers Connect agent and no send control appears in the title bar or the panel (UXR-041); a single version offers no Compare."}
     deployments: [local]
     status: verified
@@ -6570,6 +6570,23 @@ requirements:
         result: pass
         run: project/evidence/browser.json
         recorded_at: "2026-12-04T07:08:27.254Z"
+  - id: UXR-042
+    kind: behavior
+    behavior: In Annotate the comment cards keep their own height at the top of the comments column; the headings card is the Outline (文件大綱) and the catalog button shows no count beside ‹ n/N ›; the status card's four counts are buttons that filter the comments panel, pressed again to show every thread, the panel has no filter row of its own, and where the card is closed or out of view the panel names the filter with Clear; zoom, Fit width and Reset position share one zoom menu and the width choice is a menu named Document width (文件寬度), both on the shared popover; a card's close is a borderless 24px icon; above 760 pixels the board controls lead the cards column so the sheet starts under the title bar within the 24-pixel board rule; and at 760 pixels and below the version chip, Compare and Info move into More, with Reading keeping its filter row and counts.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: board-critique-round2}
+    acceptance:
+      behavior: {id: UXR-042-B, description: "At 1600 by 1000 pixels with one comment its card is less than half the comments column's height; the headings card reads Outline and no Document outline remains, and with ‹ 1/2 › the catalog button has no number while Reading shows 2; the card close is 24 by 24 pixels with no border; the status card has four buttons with Open pressed and the panel has no filter row; after Send to agent and a new comment, Dispatched shows only the sent thread, Resolved only the resolved one, and pressing Resolved again shows both with nothing pressed; the zoom menu's + reads 110%, the trigger is named Zoom 110%, and Fit width returns 100%; the board view has no combobox, Document width describes Original 780px, offers Narrow 560px, Original 780px and Wide 1040px, and Wide widens the sheet; no control row sits above the sheet, which starts 24 to 52 pixels under the title bar (84 before) and keeps 24 after zooming out; in Traditional Chinese the outline is 文件大綱, the width menu 文件寬度 describing 原始寬度 780px, the statuses 未解決, 待你確認, 已派工 and 已解決, and the zoom trigger 縮放 with its percentage."}
+      failure: {id: UXR-042-F, description: "With the status card closed on a wide screen the comments read Showing: Open and Clear shows every thread; at 700 by 900 pixels pressing Open on the card opens the comments drawer naming the filter, Clear removes it, and with the context expanded and the cards hidden the drawer still names the filter; the title bar's version chip, Compare and Info are hidden and More offers Version 2 (Current version), Compare, which opens the version drawer, and Info; the zoom menu's + is in view and the page does not scroll sideways; back at 1600 pixels More drops those entries and the title bar shows them; Reading keeps the comments panel's own filter row and shows no status-card filters."}
+    deployments: [local]
+    status: verified
+    depends_on: [UXR-030, UXR-040, UXR-041]
+    evidence:
+      - deployment: local
+        tests: [UXR-042-B, UXR-042-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-04T08:59:07.110Z"
   - id: DSC-001
     kind: behavior
     behavior: An artifact carries an optional short description (1-30 characters, one line) and long description (1-200 characters), set, changed and cleared over HTTP, MCP and CLI under the current-version guard, returned by every artifact read with its author and anchor version, matched by file search on the short text, and never changing a version, content token, comment or link.

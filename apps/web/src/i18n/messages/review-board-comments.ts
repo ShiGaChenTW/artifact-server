@@ -25,6 +25,11 @@ export const boardCommentsText = defineMessages({
     resolving: "Resolving threads…",
     send: "Send to agent",
     sendTo: (name: string) => `Send to ${name}`,
+    status: {open: "Open", awaiting: "Awaiting confirmation", sent: "Dispatched", resolved: "Resolved"},
+    filtering: (status: string) => `Showing: ${status}`,
+    clearFilter: "Clear",
+    clearFilterLabel: "Clear the comment filter",
+    versionItem: (version: number, tag: string) => `Version ${version} (${tag})`,
   },
   "zh-TW": {
     awaiting: "待你確認",
@@ -50,5 +55,10 @@ export const boardCommentsText = defineMessages({
     resolving: "正在標為已解決…",
     send: "交給 Agent",
     sendTo: (name) => `交給 ${name}`,
+    status: {open: "未解決", awaiting: "待你確認", sent: "已派工", resolved: "已解決"},
+    filtering: (status) => `篩選：${status}`,
+    clearFilter: "清除",
+    clearFilterLabel: "清除留言篩選",
+    versionItem: (version, tag) => `版本 ${version}（${tag}）`,
   },
 });

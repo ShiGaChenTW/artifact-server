@@ -7,7 +7,7 @@ import {createThreadOverApi} from "./comment-api.js";
 
 /** The status card is the board's one place for comment counts (UXR-040). */
 async function expectCounts(page: Page, open: number, awaiting: number): Promise<void> {
-  const count = (label: string) => page.locator(".as-board-cards dl > div").filter({has: page.locator("dt", {hasText: new RegExp(`^${label}$`, "u")})}).locator("dd");
+  const count = (label: string) => page.locator(".as-board-status button").filter({has: page.locator(".as-board-status__label", {hasText: new RegExp(`^${label}$`, "u")})}).locator(".as-board-status__count");
   await expect(count("Open")).toHaveText(String(open));
   await expect(count("Awaiting confirmation")).toHaveText(String(awaiting));
 }
@@ -61,9 +61,11 @@ test.describe("Board comment workflow", () => {
     await fixture.page.goto(reviewUrl.href);
     const inspector = fixture.page.locator('.as-comments[data-board-mode="true"]');
     await expect(inspector).toBeVisible();
-    await expect(inspector.locator(".as-comments__filters button")).toHaveCount(4);
+    // The status card's four counts are the filters (UXR-042).
+    const statusFilters = fixture.page.getByRole("group", {name: "Comment status", exact: true});
+    await expect(statusFilters.getByRole("button")).toHaveCount(4);
     await expectCounts(fixture.page, 2, 1);
-    await inspector.getByRole("button", {name: "Awaiting you", exact: true}).click();
+    await statusFilters.getByRole("button", {name: /^Awaiting confirmation \d+$/u}).click();
     await expect(inspector.locator(".as-comment-card")).toHaveCount(1);
     await expect(inspector.locator(".as-comment-card")).toContainText("Awaiting confirmation");
     const awaitingCard = inspector.locator(".as-comment-card");
@@ -73,7 +75,8 @@ test.describe("Board comment workflow", () => {
     await awaitingCard.getByRole("textbox", {name: "Reply", exact: true}).fill("Please verify the revision");
     await awaitingCard.getByRole("button", {name: "Post reply", exact: true}).click();
     await expect(awaitingCard).toContainText("Please verify the revision");
-    await inspector.getByRole("button", {name: "All", exact: true}).click();
+    // Pressing the chosen status again shows every thread, as All did.
+    await statusFilters.getByRole("button", {name: /^Awaiting confirmation \d+$/u}).click();
     const gate = inspector.locator(".as-comments__board-gate");
     // The board's one Send to agent is in the title bar (UXR-040).
     const send = fixture.page.locator(".as-titlebar").getByRole("button", {name: "Send to Board reviewer", exact: true});
@@ -120,7 +123,7 @@ test.describe("Board comment workflow", () => {
     await expect(fixture.page.locator(".as-resolve-all-toast")).toContainText("Resolved 1; 1 could not be resolved. Try again.");
     expect(attempts).toBe(2);
     await expectCounts(fixture.page, 1, 0);
-    await expect(fixture.page.locator(".as-board-cards dl > div").filter({has: fixture.page.locator("dt", {hasText: /^Resolved$/u})}).locator("dd")).toHaveText("1");
+    await expect(fixture.page.locator(".as-board-status button").filter({has: fixture.page.locator(".as-board-status__label", {hasText: /^Resolved$/u})}).locator(".as-board-status__count")).toHaveText("1");
   });
 
   test("UXR-016-F: disconnected agents get Connect agent instead of a send while empty resolve explains its count", async () => {

@@ -86,7 +86,7 @@ import {
   ReviewCommentsInspector,
   type ReviewCommentsInspectorHandle,
 } from "./review-comments.tsx";
-import {BoardContext, BoardCards, BoardConnections, type BoardStats} from "./board-details.tsx";
+import {BoardContext, BoardCards, BoardConnections, type BoardFilter, type BoardStats} from "./board-details.tsx";
 import type {ReviewOutlineEntry, ReviewAnchorRect} from "@/review-frame/protocol";
 import {ReviewBoard, useReviewMode} from "./review-board.tsx";
 import {resizeText, useStoredWidth, WidthHandle, type WidthBounds} from "./resizable-width.tsx";
@@ -775,6 +775,13 @@ function ArtifactReview({
   const boardCommentsVisible = reviewMode.annotate && boardWide && !focusMode
     && rightDrawer !== "version" && rightDrawer !== "info" && !boardCommentsDismissed;
   const commentsDrawerShown = rightDrawer === "comments" || boardCommentsVisible;
+  // The status card filters the board's comments (UXR-042). Like the panel's
+  // old filter row it starts on Open, or on everything for a linked thread.
+  const [boardFilter, setBoardFilter] = useState<BoardFilter | null>(linkedThreadId === null ? "open" : null);
+  const chooseBoardFilter = useCallback((filter: BoardFilter | null): void => {
+    setBoardFilter(filter);
+    if (filter !== null && !commentsDrawerShown) setDrawer("comments", true);
+  }, [commentsDrawerShown, setDrawer]);
   const [focusControlsCollapsed, setFocusControlsCollapsed] = useState(true);
   const [initialFocusCollapse, setInitialFocusCollapse] = useState(true);
   const [focusHint, setFocusHint] = useState(false);
@@ -1868,7 +1875,8 @@ function ArtifactReview({
           >
             <HugeiconsIcon aria-hidden="true" icon={LayoutLeftIcon} strokeWidth={1.6} />
             <span className="as-button__label">{readerText.catalog.trigger}</span>
-            {catalogCounted ? <span className="as-bar-button__count">{catalogItems.length}</span> : null}
+            {/* Annotate's ‹ n/N › already says how many artifacts there are (UXR-042). */}
+            {catalogCounted && !reviewMode.annotate ? <span className="as-bar-button__count">{catalogItems.length}</span> : null}
             <kbd aria-hidden="true">T</kbd>
           </button>
           {/* Annotate has no bottom bar, so the catalog's step controls sit
@@ -2031,6 +2039,38 @@ function ArtifactReview({
             <Popover.Portal>
               <Popover.Positioner align="end" className="as-more-positioner" sideOffset={6}>
                 <Popover.Popup aria-label={readerText.title.more} className="as-more-menu">
+                  {/* At 760 pixels and below the board's title bar keeps only what it
+                      must; the version, Compare and Info move in here (UXR-042). */}
+                  {reviewMode.annotate && selectedVersion !== null ? (
+                    <button
+                      className="as-more-menu__item as-more-menu__narrow"
+                      onClick={() => setDrawer("version", true, true)}
+                      type="button"
+                    >
+                      {boardCommentsText.versionItem(selectedVersion.version.number, viewingCurrent ? readerText.title.currentVersion : readerText.title.earlierVersion)}
+                    </button>
+                  ) : null}
+                  {reviewMode.annotate && selectedVersion !== null && versions.length > 1 ? (
+                    <button
+                      className="as-more-menu__item as-more-menu__narrow"
+                      onClick={() => {
+                        setInspectorTab(comparison === null ? "versions" : "compare");
+                        setDrawer("version", true, true);
+                      }}
+                      type="button"
+                    >
+                      {reviewAppText.inspector.compareTab}
+                    </button>
+                  ) : null}
+                  {reviewMode.annotate && foldersAvailable ? (
+                    <button
+                      className="as-more-menu__item as-more-menu__narrow"
+                      onClick={() => setDrawer("info", true, true)}
+                      type="button"
+                    >
+                      {descriptionText.trigger}
+                    </button>
+                  ) : null}
                   <button
                     className="as-more-menu__item"
                     disabled={selectedVersionId === null || opening}
@@ -2454,7 +2494,7 @@ function ArtifactReview({
                 comment cards and their connections. */}
             <ReviewBoard zoomRequest={boardZoomRequest} enabled={!focusMode} cardsVisible={boardCardsVisible} onContextExpandedChange={setBoardContextExpanded}
               context={reviewMode.annotate ? <BoardContext people={boardPeople} version={selectedVersion} path={selectedPath} threads={comments.threads} versions={versions} onVersion={(id) => {setSelectedVersionId(id); setSelectedPath(null);}} /> : undefined}
-              cards={<BoardCards outline={boardComparing ? [] : boardOutline} showStatus={reviewMode.annotate} stats={boardStats} onSpaceChange={setBoardCardsVisible} onStatusChange={setBoardStatusOpen} />}>
+              cards={<BoardCards outline={boardComparing ? [] : boardOutline} showStatus={reviewMode.annotate} stats={boardStats} filter={boardFilter} onFilterChange={chooseBoardFilter} onSpaceChange={setBoardCardsVisible} onStatusChange={setBoardStatusOpen} />}>
             {detailError === null || targetFailed ? null : (
               <div className="as-preview-error" role="alert">{displayError(detailError)}</div>
             )}
@@ -2568,6 +2608,7 @@ function ArtifactReview({
                 ) : (
                   <ReviewCommentsInspector
                     boardMode={reviewMode.annotate}
+                    boardFilter={{value: boardFilter, onChange: setBoardFilter, cardVisible: boardStatusShown && boardWide}}
                     composing={reviewMode.annotate}
                     onRequestAnnotate={phone || archived ? undefined : () => reviewMode.change("annotate")}
                     onBoardStats={setBoardStats}

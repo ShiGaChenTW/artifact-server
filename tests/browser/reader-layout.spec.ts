@@ -1,6 +1,7 @@
 import {expect, test, type Page} from "@playwright/test";
 
 import {publishNew, publishVersion} from "../support/publishing.js";
+import {chooseWidth} from "./board-controls.js";
 import {
   localLogin,
   startBrowserFixture,
@@ -77,7 +78,7 @@ test.describe("Reader layout", () => {
     await page.getByRole("button", {name: "Annotate", exact: true}).click();
     await expect(page.getByRole("button", {name: "Annotate", exact: true})).toHaveAttribute("aria-pressed", "true");
     expect(await frame.evaluate((element, previous) => element === previous, original)).toBe(true);
-    await page.getByRole("combobox", {name: "Original", exact: true}).selectOption("1040");
+    await chooseWidth(page, 1040);
     const checkWidth = async (width: number) => {
       await page.setViewportSize({height: 900, width});
       await expect.poll(async () => page.locator(".as-board__sheet").evaluate((element) => {

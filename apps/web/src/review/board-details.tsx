@@ -5,13 +5,17 @@ import type {ArtifactVersion, CommentThread, Version} from "@/api/client";
 import {formatBytes} from "@/lib/presentation";
 import {defineMessages} from "../i18n/locale.ts";
 import {reviewProtocolVersion, type ReviewAnchorRect, type ReviewOutlineEntry} from "@/review-frame/protocol";
+import {boardCommentsText} from "@/i18n/messages/review-board-comments";
 import {commentAuthorName} from "./review-comments.tsx";
 
 export const boardDetailsText = defineMessages({
-  en: {context: "Document context", expand: "Expand context", collapse: "Collapse context", people: "Publisher and reviewers", history: "Version history", none: "None", outline: "Document outline", status: "Comment status", close: "Close", open: "Open", awaiting: "Awaiting confirmation", sent: "Dispatched", resolved: "Resolved", empty: "No headings in this preview", targets: "Dispatch targets are shown on comment threads"},
-  "zh-TW": {context: "文件脈絡", expand: "展開脈絡", collapse: "收合脈絡", people: "發布者與審閱者", history: "版本歷程", none: "無", outline: "文件目錄", status: "留言狀態", close: "關閉", open: "未解決", awaiting: "待你確認", sent: "已派工", resolved: "已解決", empty: "此預覽沒有章節標題", targets: "派工對象顯示於留言串"},
+  en: {context: "Document context", expand: "Expand context", collapse: "Collapse context", people: "Publisher and reviewers", history: "Version history", none: "None", outline: "Outline", cards: "Board cards", status: "Comment status", close: "Close", empty: "No headings in this preview", targets: "Dispatch targets are shown on comment threads"},
+  "zh-TW": {context: "文件脈絡", expand: "展開脈絡", collapse: "收合脈絡", people: "發布者與審閱者", history: "版本歷程", none: "無", outline: "文件大綱", cards: "白板卡片", status: "留言狀態", close: "關閉", empty: "此預覽沒有章節標題", targets: "派工對象顯示於留言串"},
 });
 export interface BoardStats {readonly open: number; readonly awaiting: number; readonly sent: number; readonly resolved: number}
+/** The status card's four counts are also the comments' filters; null shows every thread (UXR-042). */
+export type BoardFilter = keyof BoardStats;
+export const boardFilters: readonly BoardFilter[] = ["open", "awaiting", "sent", "resolved"];
 
 /**
  * The expanded document context: file, people, and history. The board
@@ -42,14 +46,17 @@ const scrollTo = (id: string) => {
  * The outline card belongs to the board in both modes; the comment status
  * card is part of the review layer and shows only in Annotate (ARTSV-33).
  */
-export function BoardCards({outline, stats, showStatus, onSpaceChange, onStatusChange}: {readonly outline: readonly ReviewOutlineEntry[]; readonly stats: BoardStats; readonly showStatus: boolean; readonly onSpaceChange: (visible: boolean) => void; readonly onStatusChange?: (open: boolean) => void}) {
+export function BoardCards({outline, stats, showStatus, filter, onFilterChange, onSpaceChange, onStatusChange}: {readonly outline: readonly ReviewOutlineEntry[]; readonly stats: BoardStats; readonly showStatus: boolean; readonly filter: BoardFilter | null; readonly onFilterChange: (filter: BoardFilter | null) => void; readonly onSpaceChange: (visible: boolean) => void; readonly onStatusChange?: (open: boolean) => void}) {
   const [contents, setContents] = useState(true);
   const [status, setStatus] = useState(true);
   useEffect(() => onSpaceChange(contents || (showStatus && status)), [contents, showStatus, status, onSpaceChange]);
   useEffect(() => onStatusChange?.(showStatus && status), [onStatusChange, showStatus, status]);
-  return <aside className="as-board-cards" aria-label={boardDetailsText.outline}>
-    {contents ? <section><header><strong>{boardDetailsText.outline}</strong><button type="button" aria-label={`${boardDetailsText.close} ${boardDetailsText.outline}`} onClick={() => setContents(false)}><HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} size={16} strokeWidth={1.8} /></button></header><nav aria-label={boardDetailsText.outline} tabIndex={0}>{outline.length === 0 ? <p>{boardDetailsText.empty}</p> : outline.map((entry) => <button type="button" key={entry.id} data-level={entry.level} aria-current={entry.active ? "location" : undefined} onClick={() => scrollTo(entry.id)} title={entry.title}><span>{entry.title}</span></button>)}</nav></section> : <button type="button" onClick={() => setContents(true)}>{boardDetailsText.outline}</button>}
-    {!showStatus ? null : status ? <section data-card="status"><header><strong>{boardDetailsText.status}</strong><button type="button" aria-label={`${boardDetailsText.close} ${boardDetailsText.status}`} onClick={() => setStatus(false)}><HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} size={16} strokeWidth={1.8} /></button></header><dl aria-label={boardDetailsText.status} tabIndex={0}>{(["open", "awaiting", "sent", "resolved"] as const).map((key) => <div key={key}><dt>{boardDetailsText[key]}</dt><dd>{stats[key]}</dd></div>)}</dl></section> : <button type="button" onClick={() => setStatus(true)}>{boardDetailsText.status}</button>}
+  const close = <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} size={14} strokeWidth={1.8} />;
+  return <aside className="as-board-cards" aria-label={boardDetailsText.cards}>
+    {contents ? <section><header><strong>{boardDetailsText.outline}</strong><button type="button" className="as-board-cards__close" aria-label={`${boardDetailsText.close} ${boardDetailsText.outline}`} onClick={() => setContents(false)}>{close}</button></header><nav aria-label={boardDetailsText.outline} tabIndex={0}>{outline.length === 0 ? <p>{boardDetailsText.empty}</p> : outline.map((entry) => <button type="button" key={entry.id} data-level={entry.level} aria-current={entry.active ? "location" : undefined} onClick={() => scrollTo(entry.id)} title={entry.title}><span>{entry.title}</span></button>)}</nav></section> : <button type="button" onClick={() => setContents(true)}>{boardDetailsText.outline}</button>}
+    {/* Each count is the filter for its comments: pressing one filters the
+        comments panel, pressing it again shows them all (UXR-042). */}
+    {!showStatus ? null : status ? <section data-card="status"><header><strong>{boardDetailsText.status}</strong><button type="button" className="as-board-cards__close" aria-label={`${boardDetailsText.close} ${boardDetailsText.status}`} onClick={() => setStatus(false)}>{close}</button></header><div className="as-board-status" role="group" aria-label={boardDetailsText.status}>{boardFilters.map((key) => <button type="button" key={key} data-status={key} aria-pressed={filter === key} onClick={() => onFilterChange(filter === key ? null : key)}><span className="as-board-status__label">{boardCommentsText.status[key]}</span> <span className="as-board-status__count">{stats[key]}</span></button>)}</div></section> : <button type="button" onClick={() => setStatus(true)}>{boardDetailsText.status}</button>}
   </aside>;
 }
 

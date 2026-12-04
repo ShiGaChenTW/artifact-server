@@ -29,8 +29,7 @@
 .as-board-context__columns > div { min-width: 0; overflow-wrap: anywhere; }
 .as-board-context__columns ul { max-height: 120px; overflow: auto; padding: 0; list-style: none; }
 .as-board-context button, .as-board-cards button { color: inherit; background: transparent; border: 1px solid var(--as-border); border-radius: 4px; padding: 6px; }
-.as-board-cards { width: var(--as-board-cards-width, 300px); flex: none; padding: 12px 0 12px 12px; color: var(--as-text); overflow: auto; }
-.as-board[data-cards="false"] .as-board-cards { width: auto; max-width: 100px; }
+.as-board-cards { color: var(--as-text); }
 /* Cards float over the dark stage as frosted glass: the surface at 72% with a blur behind it (ARTSV-27). */
 .as-board-cards section { background: color-mix(in oklab, var(--as-surface) 72%, transparent); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); border: 1px solid color-mix(in oklab, var(--as-border) 70%, transparent); padding: 10px; margin-bottom: 12px; border-radius: 6px; }
 .as-board-cards header { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
@@ -38,8 +37,6 @@
 .as-board-cards [aria-current] { font-weight: 700; text-decoration: underline; }
 .as-board-cards [data-level="2"] { padding-inline-start: 16px; }
 .as-board-cards [data-level="3"] { padding-inline-start: 24px; }
-.as-board-cards dl > div { display: flex; justify-content: space-between; }
-.as-board-cards dd { margin: 0; }
 .as-board-connections { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; }
 .as-board-connections path { fill: none; stroke: var(--as-text); stroke-width: 1.5; opacity: .6; }
 @media (max-width: 760px) {
@@ -55,22 +52,18 @@
   .as-board__controls { max-height: 110px; overflow: auto; flex: none; }
   .as-board-cards { max-height: 100px; flex: none; }
 }
-.as-board-cards dl > div { gap: 8px; align-items: baseline; }
-.as-board-cards dt { min-width: 0; overflow-wrap: anywhere; }
-.as-board-cards dd { flex: none; }
 
 /* Measured facts share the reader's mono face; quiet surfaces keep full contrast. */
 .as-board__controls output,
 .as-board-context__facts,
 .as-board-context__history,
-.as-board-cards dd {
+.as-board-status__count {
   font-family: var(--font-outlier);
   font-variant-numeric: tabular-nums;
 }
 .as-board__controls output { min-width: 4ch; text-align: center; }
-.as-board-cards header button { flex: none; min-width: 32px; min-height: 32px; }
-.as-board-cards nav:focus-visible,
-.as-board-cards dl:focus-visible {
+.as-board-cards header button { flex: none; min-width: 24px; min-height: 24px; }
+.as-board-cards nav:focus-visible {
   outline: 2px solid var(--as-text);
   outline-offset: -2px;
 }
@@ -83,7 +76,7 @@
     padding: 4px;
   }
   .as-board-cards nav,
-  .as-board-cards dl {
+  .as-board-status {
     min-height: 0;
     overflow: auto;
     margin-block: 4px 0;
@@ -105,7 +98,7 @@
 @media (max-width: 760px) {
   .as-board__controls { flex-wrap: wrap; max-height: none; overflow: visible; }
   .as-board__controls > * { flex: none; }
-  .as-board-context[data-expanded="true"] ~ .as-board__stage .as-board-cards { display: none; }
+  .as-board[data-context-expanded="true"] .as-board-cards { display: none; }
 }
 
 /* The viewer drags the cards column's end edge to resize it (UXR-026). */
@@ -138,11 +131,16 @@
 .as-board__controls button:hover:not(:disabled),
 .as-board-cards button:hover:not(:disabled),
 .as-board-context > button:hover:not(:disabled) { background: var(--as-hover); }
+/* A card's close is a quiet 24px icon, not a bordered button (UXR-042). */
 .as-board-cards header button {
+  border: 0;
+  color: var(--color-muted, currentColor);
+  height: 24px;
   justify-content: center;
   padding: 0;
-  width: 32px;
+  width: 24px;
 }
+.as-board-cards header button:hover:not(:disabled) { color: var(--as-text); }
 .as-board-cards nav button {
   display: flex;
   font-weight: 500;
@@ -181,17 +179,16 @@
 @media (max-width: 760px) {
   .as-board-cards section[data-card="status"] { flex: 2 1 0; min-width: 0; }
   .as-board-cards section:not([data-card="status"]) { flex: 1 1 0; }
-  .as-board-cards section[data-card="status"] dl {
-    display: grid;
-    gap: 2px 8px;
+  .as-board-cards section[data-card="status"] .as-board-status {
+    gap: 2px 4px;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     overflow: visible;
   }
   /* Number first, then its label, so a two-line label never pushes the
      number below the card's 100px row. */
-  .as-board-cards section[data-card="status"] dl > div { align-items: baseline; flex-direction: row-reverse; gap: 6px; justify-content: flex-end; min-width: 0; }
-  .as-board-cards section[data-card="status"] dt { font-size: 12px; line-height: 1.25; }
-  .as-board-cards section[data-card="status"] dd { font-size: 15px; }
+  .as-board-cards section[data-card="status"] .as-board-status button { flex-direction: row-reverse; gap: 6px; justify-content: flex-end; padding-inline: 4px; }
+  .as-board-cards .as-board-status__label { font-size: 12px; line-height: 1.25; white-space: normal; }
+  .as-board-status__count { font-size: 15px; }
 }
 
 /* The view choice is drawn the same in every palette, like the rest of the
@@ -215,4 +212,91 @@
 @media (pointer: coarse) {
   :root .as-board .as-board__controls .as-segmented { height: 44px; }
   :root .as-board .as-board__controls .as-segmented > .as-bar-button { height: 38px; }
+}
+
+/* The status card's counts are the comments' filters (UXR-042): each row is a
+   pressable button, its count in the mono face, the chosen one marked. */
+.as-board-status { display: grid; gap: 2px; margin-top: 6px; }
+.as-board-cards .as-board-status button {
+  border: 0;
+  justify-content: space-between;
+  min-width: 0;
+  padding-inline: 8px;
+  text-align: start;
+  width: 100%;
+}
+.as-board-cards .as-board-status button[aria-pressed="true"] {
+  background: var(--as-hover);
+  box-shadow: inset 2px 0 0 var(--as-text);
+  font-weight: 600;
+}
+.as-board-status__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.as-board-status__count { flex: none; }
+
+/* Wide screens: the board controls lead the cards column, so no full-width
+   row sits between the title bar and the sheet and the sheet starts higher;
+   the 24px Board Rule then holds from the title bar (UXR-042). */
+.as-board__main { display: flex; flex: 1; flex-direction: column; min-height: 0; min-width: 0; }
+.as-board__rail {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 12px;
+  overflow: auto;
+  padding: 12px 0 12px 12px;
+  width: var(--as-board-cards-width, 300px);
+}
+.as-board[data-cards="false"] .as-board__rail { max-width: 200px; width: auto; }
+.as-board__rail .as-board-cards section:last-child { margin-bottom: 0; }
+@media (min-width: 761px) {
+  .as-board__rail .as-board__controls {
+    -webkit-backdrop-filter: blur(10px) saturate(1.2);
+    backdrop-filter: blur(10px) saturate(1.2);
+    background: color-mix(in oklab, var(--as-surface) 72%, transparent);
+    border: 1px solid color-mix(in oklab, var(--as-border) 70%, transparent);
+    border-radius: 6px;
+    flex: none;
+  }
+}
+/* Narrow: the rail and the main column dissolve back into one column of
+   controls, context, cards and sheet, in that order (UXR-013, UXR-035). */
+@media (max-width: 760px) {
+  .as-board__rail,
+  .as-board__main { display: contents; }
+  .as-board__controls { order: 0; }
+  .as-board-context { order: 1; }
+  .as-board-cards { order: 2; }
+  .as-board__viewport { order: 3; }
+}
+
+/* Width and zoom are popover menus drawn like More (UXR-042). */
+.as-board__menu-trigger svg { flex: none; opacity: 0.7; }
+.as-board__zoom-trigger { font-family: var(--font-outlier); font-variant-numeric: tabular-nums; }
+.as-board-menu { min-width: 11rem; }
+.as-board-menu [aria-pressed="true"] { background: var(--color-hover); font-weight: 600; }
+.as-board-menu__zoom {
+  align-items: center;
+  display: grid;
+  gap: 4px;
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
+}
+.as-board-menu__zoom .as-more-menu__item { justify-content: center; padding: 0; }
+.as-board-menu__zoom output {
+  font-family: var(--font-outlier);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+@media (pointer: coarse) {
+  .as-board-menu .as-more-menu__item { min-height: 44px; }
+  .as-board-cards header button { min-height: 44px; min-width: 44px; }
+}
+
+/* At 760 pixels and below the board's title bar keeps the catalog, name and
+   actions; the version, Compare and Info move into More (UXR-042). */
+.as-more-menu .as-more-menu__narrow { display: none; }
+@media (max-width: 760px) {
+  .as-more-menu .as-more-menu__narrow { display: flex; }
+  .as-app[data-review-mode="annotate"] .as-titlebar .as-version-trigger,
+  .as-app[data-review-mode="annotate"] .as-titlebar .as-compare-trigger,
+  .as-app[data-review-mode="annotate"] .as-titlebar .as-info-trigger { display: none; }
 }

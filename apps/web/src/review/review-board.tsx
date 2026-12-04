@@ -1,4 +1,7 @@
 import {useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from "react";
+import {Popover} from "@base-ui/react/popover";
+import {ArrowDown01Icon} from "@hugeicons/core-free-icons";
+import {HugeiconsIcon} from "@hugeicons/react";
 import {defineMessages} from "../i18n/locale.ts";
 import "./review-board.css";
 import {readReviewMode, writeReviewMode, type ModeStorage, type ReviewMode} from "./review-mode.ts";
@@ -9,8 +12,8 @@ const cardsWidthKey = "artifact-server.review.board-cards-width";
 const cardsWidthBounds: WidthBounds = {initial: 300, max: 480, min: 160};
 
 export const boardText = defineMessages({
-  en: {context: "Context", board: "Board view", view: "Document position", centered: "Centered", free: "Free view", original: "Original", widthOption: {narrow: "Narrow", original: "Original", wide: "Wide"}, fit: "Fit width", zoom: "Zoom", move: "Move document (arrow keys)", reset: "Reset position"},
-  "zh-TW": {context: "脈絡", board: "白板檢視", view: "文件位置", centered: "置中", free: "自由視角", original: "原始", widthOption: {narrow: "窄版寬度", original: "原始寬度", wide: "寬版寬度"}, fit: "符合寬度", zoom: "縮放", move: "移動文件（方向鍵）", reset: "重設位置"},
+  en: {context: "Context", board: "Board view", view: "Document position", centered: "Centered", free: "Free view", width: "Document width", widthOption: {narrow: "Narrow", original: "Original", wide: "Wide"}, fit: "Fit width", zoom: "Zoom", move: "Move document (arrow keys)", reset: "Reset position"},
+  "zh-TW": {context: "脈絡", board: "白板檢視", view: "文件位置", centered: "置中", free: "自由視角", width: "文件寬度", widthOption: {narrow: "窄版寬度", original: "原始寬度", wide: "寬版寬度"}, fit: "符合寬度", zoom: "縮放", move: "移動文件（方向鍵）", reset: "重設位置"},
 });
 
 /**
@@ -104,8 +107,13 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
     element.addEventListener("wheel", wheel, {passive: false});
     return () => element.removeEventListener("wheel", wheel);
   }, [enabled, zoomBy]);
-  return <div className="as-board" data-enabled={enabled} data-cards={cardsVisible} ref={board}>
-    {enabled ? <div className="as-board__controls" role="group" aria-label={boardText.board}>
+  const widthLabel = (candidate: (typeof boardDocumentWidths)[number]) => `${boardText.widthOption[candidate.label]} ${candidate.width}px`;
+  const currentWidth = boardDocumentWidths.find((candidate) => candidate.width === width) ?? boardDocumentWidths[1];
+  const [widthMenuOpen, setWidthMenuOpen] = useState(false);
+  // On wide screens the controls lead the cards column instead of taking a
+  // full-width row above the sheet, so the sheet starts one row higher
+  // (UXR-042); at 760 pixels and below they are a wrapping row again.
+  const controls = enabled ? <div className="as-board__controls" role="group" aria-label={boardText.board}>
       {contextShown ? <button type="button" className="as-board__context-toggle" aria-label={contextExpanded ? boardDetailsText.collapse : boardDetailsText.expand} aria-expanded={contextExpanded} aria-controls="as-board-context-details" onClick={() => setContextExpanded(!contextExpanded)}>
         <span aria-hidden="true">{contextExpanded ? "▾" : "▸"}</span> {boardText.context}
       </button> : null}
@@ -114,22 +122,46 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
         <button type="button" className="as-bar-button" aria-pressed={!free} onClick={() => {setFree(false); setPosition({x: 0, y: 0});}}>{boardText.centered}</button>
         <button type="button" className="as-bar-button" aria-pressed={free} onClick={() => setFree(true)}>{boardText.free}</button>
       </div>
-      <select aria-label={boardText.original} value={width} onChange={(event) => {
-        const chosen = boardDocumentWidths.find((candidate) => String(candidate.width) === event.target.value);
-        if (chosen !== undefined) setWidth(chosen.width);
-      }}>
-        {boardDocumentWidths.map((candidate) => <option key={candidate.width} value={candidate.width}>{boardText.widthOption[candidate.label]} {candidate.width}px</option>)}
-      </select>
-      <button type="button" aria-label={`${boardText.zoom} −`} onClick={() => changeZoom(scale - 0.1)}>−</button>
-      <output aria-label={boardText.zoom}>{Math.round(scale * 100)}%</output>
-      <button type="button" aria-label={`${boardText.zoom} +`} onClick={() => changeZoom(scale + 0.1)}>+</button>
-      <button type="button" onClick={() => {setZoom(1); setPosition({x: 0, y: 0});}}>{boardText.fit}</button>
-      <button type="button" onClick={() => setPosition({x: 0, y: 0})}>{boardText.reset}</button>
-    </div> : null}
-    {contextShown && contextExpanded ? context : null}
+      {/* Width and zoom open the shared popover menu, not a native select (UXR-042). */}
+      <Popover.Root open={widthMenuOpen} onOpenChange={setWidthMenuOpen}>
+        <Popover.Trigger render={<button type="button" className="as-board__menu-trigger as-board__width-trigger" aria-label={boardText.width} aria-describedby="as-board-width-current" />}>
+          <span id="as-board-width-current">{widthLabel(currentWidth)}</span>
+          <HugeiconsIcon aria-hidden="true" icon={ArrowDown01Icon} size={14} strokeWidth={1.8} />
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Positioner align="start" className="as-more-positioner" sideOffset={6}>
+            <Popover.Popup aria-label={boardText.width} className="as-more-menu as-board-menu">
+              {boardDocumentWidths.map((candidate) => <button type="button" className="as-more-menu__item" key={candidate.width} data-board-width={candidate.width} aria-pressed={candidate.width === width} onClick={() => {setWidth(candidate.width); setWidthMenuOpen(false);}}>{widthLabel(candidate)}</button>)}
+            </Popover.Popup>
+          </Popover.Positioner>
+        </Popover.Portal>
+      </Popover.Root>
+      <Popover.Root>
+        <Popover.Trigger render={<button type="button" className="as-board__menu-trigger as-board__zoom-trigger" />}>
+          <span className="as-visually-hidden">{boardText.zoom} </span><span className="as-board__zoom-value">{Math.round(scale * 100)}%</span>
+          <HugeiconsIcon aria-hidden="true" icon={ArrowDown01Icon} size={14} strokeWidth={1.8} />
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Positioner align="start" className="as-more-positioner" sideOffset={6}>
+            <Popover.Popup aria-label={boardText.zoom} className="as-more-menu as-board-menu">
+              <div className="as-board-menu__zoom">
+                <button type="button" className="as-more-menu__item" data-board-zoom="out" aria-label={`${boardText.zoom} −`} onClick={() => changeZoom(scale - 0.1)}>−</button>
+                <output aria-label={boardText.zoom}>{Math.round(scale * 100)}%</output>
+                <button type="button" className="as-more-menu__item" data-board-zoom="in" aria-label={`${boardText.zoom} +`} onClick={() => changeZoom(scale + 0.1)}>+</button>
+              </div>
+              <button type="button" className="as-more-menu__item" data-board-zoom="fit" onClick={() => {setZoom(1); setPosition({x: 0, y: 0});}}>{boardText.fit}</button>
+              <button type="button" className="as-more-menu__item" data-board-zoom="reset" onClick={() => setPosition({x: 0, y: 0})}>{boardText.reset}</button>
+            </Popover.Popup>
+          </Popover.Positioner>
+        </Popover.Portal>
+      </Popover.Root>
+    </div> : null;
+  return <div className="as-board" data-enabled={enabled} data-cards={cardsVisible} data-context-expanded={contextShown && contextExpanded} ref={board}>
     <div className="as-board__stage">
-    {enabled ? cards : null}
+    {enabled ? <div className="as-board__rail">{controls}{cards}</div> : null}
     {enabled && cards !== undefined && cardsVisible === true ? <WidthHandle bounds={cardsWidth.bounds} className="as-board__cards-handle" edge="end" label={resizeText.cards} onChange={cardsWidth.change} width={cardsWidth.width} /> : null}
+    <div className="as-board__main">
+    {contextShown && contextExpanded ? context : null}
     <div className="as-board__viewport" ref={viewport}
       onPointerDown={(event) => {
         if (!enabled || !free || event.target !== event.currentTarget) return;
@@ -155,6 +187,7 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
         >{boardText.move}</button> : null}
         <div className="as-board__content">{children}</div>
       </div>
+    </div>
     </div>
     </div>
   </div>;

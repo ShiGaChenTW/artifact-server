@@ -43,7 +43,8 @@ test.describe("Resizable Review panels", () => {
   test("UXR-026-B: dragging or using the keyboard resizes the cards column and the comments drawer, and the widths survive a reload", async () => {
     const {page} = fixture;
     await openAnnotate(fixture);
-    const cards = page.locator(".as-board-cards");
+    // The cards column is the board's left rail since UXR-042 (controls, then cards).
+    const cards = page.locator(".as-board__rail");
     const drawer = page.locator("#review-comments-drawer");
     const cardsHandle = page.getByRole("separator", {name: "Resize board cards"});
     const commentsHandle = page.getByRole("separator", {name: "Resize comments panel"});

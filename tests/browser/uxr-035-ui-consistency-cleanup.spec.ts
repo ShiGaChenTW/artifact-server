@@ -1,6 +1,7 @@
 import {expect, test, type Page} from "@playwright/test";
 
 import {publishNew} from "../support/publishing.js";
+import {boardZoom, zoomReadout} from "./board-controls.js";
 import {localLogin, startBrowserFixture, stopBrowserFixture, type BrowserFixture} from "./browser-fixture.js";
 
 /*
@@ -108,15 +109,16 @@ test.describe("UXR-035 UI consistency cleanup", () => {
     await page.setViewportSize({height: 844, width: 390});
     await openReview(page, fixture, "reader");
     const phone = await controlBoxes(page);
-    expect(phone.controls.map(({name}) => name)).toContain("Zoom +");
+    // Zoom and width are menus on the row since UXR-042; their triggers must be in view.
+    expect(phone.controls.map(({name}) => name)).toEqual(expect.arrayContaining(["Document width", "Zoom 100%"]));
     expect(phone.controls.filter(({inside}) => !inside)).toEqual([]);
     expect(phone.scrollsSideways).toBe(false);
     expect(phone.pageScrollsSideways).toBe(false);
-    const zoom = page.getByRole("status", {name: "Zoom", exact: true});
+    const zoom = zoomReadout(page);
     await expect(zoom).toHaveText("100%");
-    await page.getByRole("button", {name: "Zoom +", exact: true}).click();
+    await boardZoom(page, "in");
     await expect(zoom).not.toHaveText("100%");
-    await page.getByRole("button", {name: "Fit width", exact: true}).click();
+    await boardZoom(page, "fit");
     await expect(zoom).toHaveText("100%");
     await page.screenshot({animations: "disabled", path: "test-results/uxr-035/board-controls-reader-390.png"});
 
@@ -163,7 +165,7 @@ test.describe("UXR-035 UI consistency cleanup", () => {
     await expect(page.getByRole("group", {name: "白板檢視"})).toBeVisible();
 
     const touch = await controlBoxes(page);
-    expect(touch.controls.map(({name}) => name)).toEqual(expect.arrayContaining(["縮放 +", "符合寬度", "重設位置"]));
+    expect(touch.controls.map(({name}) => name)).toEqual(expect.arrayContaining(["文件寬度", "縮放 100%"]));
     // Touch targets are 44 pixels, so the row wraps; nothing is cut off or hidden behind a scroll.
     expect(touch.controls.filter(({tag}) => tag !== "output").every(({box}) => box.height >= 44)).toBe(true);
     expect(touch.controls.filter(({inside}) => !inside)).toEqual([]);
@@ -181,8 +183,15 @@ test.describe("UXR-035 UI consistency cleanup", () => {
     });
     expect(share).toBeGreaterThanOrEqual(0.5);
 
-    await page.getByRole("button", {name: "縮放 +", exact: true}).tap();
-    await expect(page.getByRole("status", {name: "縮放", exact: true})).not.toHaveText("100%");
+    // The zoom menu's own controls are touch targets too.
+    await page.getByRole("button", {name: "縮放 100%", exact: true}).tap();
+    const menu = page.getByRole("dialog", {name: "縮放", exact: true});
+    await expect(menu.getByRole("button", {name: "符合寬度", exact: true})).toBeVisible();
+    expect(await menu.getByRole("button").evaluateAll((buttons) => buttons.every((button) => button.getBoundingClientRect().height >= 44))).toBe(true);
+    await menu.getByRole("button", {name: "縮放 +", exact: true}).tap();
+    await expect(menu.getByRole("status", {name: "縮放", exact: true})).not.toHaveText("100%");
+    await page.keyboard.press("Escape");
+    await expect(zoomReadout(page)).not.toHaveText("100%");
     await page.screenshot({animations: "disabled", path: "test-results/uxr-035/board-controls-touch-zh-360.png"});
   });
 });

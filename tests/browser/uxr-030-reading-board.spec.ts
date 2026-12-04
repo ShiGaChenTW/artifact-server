@@ -1,6 +1,7 @@
 import {expect, test, type Locator, type Page} from "@playwright/test";
 
 import {publishNew} from "../support/publishing.js";
+import {boardZoom, chooseWidth, widthReadout, zoomReadout} from "./board-controls.js";
 import {localLogin, openDrawer, startBrowserFixture, stopBrowserFixture, type BrowserFixture} from "./browser-fixture.js";
 
 /*
@@ -20,10 +21,12 @@ const notes = "# Board notes\n\nA markdown artifact on the reading board.\n\n## 
 const shots = "test-results/reading-board";
 const modeButton = (page: Page, name: "Reading" | "Annotate") =>
   page.getByRole("group", {name: "Review mode"}).getByRole("button", {name, exact: true});
-const zoomIn = (page: Page) => page.getByRole("button", {name: "Zoom +", exact: true});
-const widthSelect = (page: Page) => page.getByRole("combobox", {name: "Original", exact: true});
 
-/** The sheet's place on the board: its gap below the controls and its centring. */
+/**
+ * The sheet's place on the board: its gap below the controls and its centring.
+ * On wide screens the controls lead the cards column beside the sheet
+ * (UXR-042), so the gap is then measured from the board's top edge.
+ */
 async function sheetGeometry(page: Page) {
   return page.locator(".as-board__sheet").evaluate((sheet) => {
     const box = sheet.getBoundingClientRect();
@@ -33,7 +36,7 @@ async function sheetGeometry(page: Page) {
     return {
       width: box.width,
       gapBelowViewportTop: box.top - viewport.top,
-      gapBelowControls: box.top - above.bottom,
+      gapBelowControls: box.top - (above.bottom <= viewport.top + 1 ? above.bottom : viewport.top),
       centreOffset: Math.abs((box.left + box.right) / 2 - (viewport.left + viewport.right) / 2),
       bottomGap: viewport.bottom - box.bottom,
     };
@@ -49,7 +52,7 @@ async function inOrder<T>(items: readonly T[], step: (item: T) => Promise<void>)
 }
 
 async function zoomToLimit(page: Page): Promise<void> {
-  await inOrder(Array.from({length: 18}, (_, index) => index), async () => {await zoomIn(page).click();});
+  await boardZoom(page, "in", 18);
 }
 
 async function noSidewaysScroll(page: Page): Promise<boolean> {
@@ -63,7 +66,7 @@ async function publishReport(fixture: BrowserFixture): Promise<void> {
 async function openReview(page: Page, fixture: BrowserFixture): Promise<void> {
   await page.goto(`${fixture.server.baseUrl}/review?project=prj_default`);
   await expect(page.locator("iframe.as-artifact-frame")).toBeVisible();
-  await expect(page.getByRole("navigation", {name: "Document outline"}).getByRole("button", {name: "Section 2", exact: true})).toBeVisible();
+  await expect(page.getByRole("navigation", {name: "Outline"}).getByRole("button", {name: "Section 2", exact: true})).toBeVisible();
 }
 
 async function expectTopGap(page: Page): Promise<void> {
@@ -96,7 +99,7 @@ test.describe("UXR-030 Reading on the whiteboard board", () => {
     await expect(page.locator(".as-board")).toHaveAttribute("data-enabled", "true");
     expect(await backgroundImage(page.locator(".as-board__viewport"))).toContain("radial-gradient");
     await expect(page.getByRole("group", {name: "Board view"})).toBeVisible();
-    const outline = page.getByRole("navigation", {name: "Document outline"});
+    const outline = page.getByRole("navigation", {name: "Outline"});
     await expect(outline.getByRole("button", {name: "Reading board", exact: true})).toHaveAttribute("aria-current", "location");
 
     // Not the review layer: no context, status card, comment cards or connections.
@@ -123,29 +126,28 @@ test.describe("UXR-030 Reading on the whiteboard board", () => {
     await inOrder([1440, 1920, 2560], async (viewportWidth) => {
       await page.setViewportSize({width: viewportWidth, height: 1000});
       await inOrder(caps, async ([mode, cap]) => {
-        await widthSelect(page).selectOption(String(mode));
+        await chooseWidth(page, mode);
         await zoomToLimit(page);
         await expect.poll(async () => {
           const geometry = await sheetGeometry(page);
           return geometry.width <= cap + 1 && geometry.width >= cap - 1 && geometry.centreOffset <= 2;
         }).toBe(true);
         await expectTopGap(page);
-        await page.getByRole("button", {name: "Fit width", exact: true}).click();
-        await expect(page.getByRole("status", {name: "Zoom", exact: true})).toHaveText("100%");
+        await boardZoom(page, "fit");
+        await expect(zoomReadout(page)).toHaveText("100%");
         await expect.poll(async () => (await sheetGeometry(page)).width).toBeCloseTo(mode, 0);
         await expectTopGap(page);
       });
-      await widthSelect(page).selectOption("780");
+      await chooseWidth(page, 780);
       await zoomToLimit(page);
       await page.screenshot({animations: "disabled", path: `${shots}/reading-dark-${viewportWidth}.png`});
-      await page.getByRole("button", {name: "Fit width", exact: true}).click();
+      await boardZoom(page, "fit");
     });
 
     // Zoom out keeps the top gap; free view pans and Centered returns.
     await page.setViewportSize({width: 1440, height: 900});
-    await page.getByRole("button", {name: "Zoom −", exact: true}).click();
-    await page.getByRole("button", {name: "Zoom −", exact: true}).click();
-    await expect(page.getByRole("status", {name: "Zoom", exact: true})).toHaveText("80%");
+    await boardZoom(page, "out", 2);
+    await expect(zoomReadout(page)).toHaveText("80%");
     await expectTopGap(page);
     await page.getByRole("button", {name: "Free view", exact: true}).click();
     const handle = page.getByRole("button", {name: "Move document (arrow keys)", exact: true});
@@ -158,21 +160,21 @@ test.describe("UXR-030 Reading on the whiteboard board", () => {
     await expectTopGap(page);
 
     // Control and the wheel over the artifact zoom the board in Reading too.
-    const before = await page.getByRole("status", {name: "Zoom", exact: true}).textContent();
+    const before = await zoomReadout(page).textContent();
     await artifact.locator("h1").hover({force: true});
     await page.keyboard.down("Control");
     await page.mouse.wheel(0, -80);
     await page.keyboard.up("Control");
-    await expect(page.getByRole("status", {name: "Zoom", exact: true})).not.toHaveText(before ?? "");
+    await expect(zoomReadout(page)).not.toHaveText(before ?? "");
 
     // The board keeps its width and zoom across modes; Annotate adds the review layer.
-    await widthSelect(page).selectOption("560");
-    const zoomBefore = await page.getByRole("status", {name: "Zoom", exact: true}).textContent();
+    await chooseWidth(page, 560);
+    const zoomBefore = await zoomReadout(page).textContent();
     const frame = await page.locator("iframe.as-artifact-frame").elementHandle();
     await modeButton(page, "Annotate").click();
     expect(await page.locator("iframe.as-artifact-frame").evaluate((node, previous) => node === previous, frame)).toBe(true);
-    await expect(widthSelect(page)).toHaveValue("560");
-    await expect(page.getByRole("status", {name: "Zoom", exact: true})).toHaveText(zoomBefore ?? "");
+    await expect(widthReadout(page)).toHaveText("Narrow 560px");
+    await expect(zoomReadout(page)).toHaveText(zoomBefore ?? "");
     await expect(page.getByText("Comment status", {exact: true})).toBeVisible();
     // Annotate adds the context toggle to the board controls (UXR-040).
     await expect(page.getByRole("button", {name: "Expand context", exact: true})).toBeVisible();
@@ -187,8 +189,8 @@ test.describe("UXR-030 Reading on the whiteboard board", () => {
     await expectTopGap(page);
 
     // Light theme and another palette keep the same board.
-    await page.getByRole("button", {name: "Fit width", exact: true}).click();
-    await widthSelect(page).selectOption("780");
+    await boardZoom(page, "fit");
+    await chooseWidth(page, 780);
     await page.getByRole("button", {name: "Use light theme", exact: true}).click();
     await expectTopGap(page);
     await page.screenshot({animations: "disabled", path: `${shots}/reading-light-1440.png`});
@@ -211,7 +213,7 @@ test.describe("UXR-030 Reading on the whiteboard board", () => {
     // A very long document scrolls inside its sheet; the sheet stays inside the board.
     const geometry = await sheetGeometry(page);
     expect(geometry.bottomGap).toBeGreaterThanOrEqual(23);
-    await expect(page.getByRole("navigation", {name: "Document outline"}).getByRole("button", {name: "Section 40", exact: true})).toBeAttached();
+    await expect(page.getByRole("navigation", {name: "Outline"}).getByRole("button", {name: "Section 40", exact: true})).toBeAttached();
 
     // Shortcuts are unchanged: T opens the catalog, C the comments drawer, V the version drawer.
     await page.locator(".as-preview-panel").focus();
@@ -239,7 +241,7 @@ test.describe("UXR-030 Reading on the whiteboard board", () => {
     await expectTopGap(page);
     await page.screenshot({animations: "disabled", path: `${shots}/reading-markdown-source-1440.png`});
     await markdownBar.getByRole("button", {name: "Rendered", exact: true}).click();
-    await expect(page.getByRole("navigation", {name: "Document outline"}).getByRole("button", {name: "Second heading", exact: true})).toBeVisible();
+    await expect(page.getByRole("navigation", {name: "Outline"}).getByRole("button", {name: "Second heading", exact: true})).toBeVisible();
 
     // Full screen gives the whole stage to the artifact, as before, and returns to the board.
     await page.locator(".as-preview-panel").focus();
@@ -254,10 +256,10 @@ test.describe("UXR-030 Reading on the whiteboard board", () => {
     await page.setViewportSize({width: 390, height: 844});
     await expect.poll(() => noSidewaysScroll(page)).toBe(true);
     await expect.poll(async () => (await sheetGeometry(page)).gapBelowViewportTop).toBeGreaterThanOrEqual(23.5);
-    await expect(page.getByRole("navigation", {name: "Document outline"})).toBeVisible();
+    await expect(page.getByRole("navigation", {name: "Outline"})).toBeVisible();
     await zoomToLimit(page);
     await expect.poll(async () => (await sheetGeometry(page)).gapBelowViewportTop).toBeGreaterThanOrEqual(23.5);
-    await page.getByRole("button", {name: "Fit width", exact: true}).click();
+    await boardZoom(page, "fit");
     await page.locator(".as-board__controls").evaluate((node) => {node.scrollLeft = 0;});
     await page.screenshot({animations: "disabled", path: `${shots}/reading-dark-390.png`});
     // On a phone the theme switch sits in the top bar's More menu (ARTSV-34).

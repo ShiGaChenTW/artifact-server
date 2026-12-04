@@ -5,6 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-30T05:23:45Z'
+updated_date: '2026-12-04T05:28:08Z'
 labels:
   - ui-redesign
 dependencies: []
@@ -24,7 +25,13 @@ ordinal: 51000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 六個子單（主題層、外殼與導覽、閱讀審閱、收件匣、檔案庫、白板 token）都已合併進 main
+- [ ] #1 ARTSV-11.6（白板去重）已合併進 main；11.1 否決、11.2–11.5 歸檔不做（Scott 2026-12-04）
 - [ ] #2 改變使用者可見結構的行為都同步改寫產品規格與 conformance ledger，並有帶需求編號的 B/F 瀏覽器測試與證據
-- [ ] #3 新的 UAT 清單由 Scott 簽核
+- [ ] #3 Scott 確認 11.6 的白板改動
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-04：Scott 決定 11.2–11.5 不做並歸檔；11.1 配色已否決。本卡只剩 11.6（白板去重），驗收條件 #1 改為 11.6 合併即算完成。
+<!-- SECTION:NOTES:END -->

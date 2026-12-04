@@ -6538,12 +6538,12 @@ requirements:
         recorded_at: "2026-12-03T18:16:35.000Z"
   - id: UXR-040
     kind: behavior
-    behavior: In Annotate the document has only the title bar and the board controls above it and no bottom bar; the context toggle is a board control and the file name shows only with the context expanded; Send to agent is visible once, in the title bar, sending the comments panel's open undispatched comments, while the panel's footer reads whether anything can be sent and offers Resolve all; comment counts appear only in the status card; the mode group offers Reading, Annotate and Compare; and the agent presence and Connect agent share one line, with Reading, the four board areas, narrow drawers, connections, zoom and width caps unchanged.
+    behavior: In Annotate the document has only the title bar and the board controls above it and no bottom bar; the context toggle is a board control and the file name shows only with the context expanded; Send to agent is visible once, in the title bar, sending the comments panel's open undispatched comments, while the panel's footer reads whether anything can be sent and offers Resolve all; comment counts appear only in the status card while it is visible; the mode group offers Reading and Annotate, with Compare beside the version chip (UXR-041); and the agent presence and Connect agent share one line, with Reading, the four board areas, narrow drawers, connections, zoom and width caps unchanged.
     owner: web-application
     source: {file: review-refinements-spec.md, anchor: board-dedupe}
     acceptance:
-      behavior: {id: UXR-040-B, description: "In Annotate at 1440 pixels the only bars above the sheet are the title bar and the board controls and there is no bottom bar; the file name is not visible until ▸ Context expands it and is hidden again on collapse; exactly one visible Send to agent exists, in the title bar, and it dispatches the open comments to a connected agent; the comments footer reads that comments can be sent and then, after sending, that none can; the open count appears once, in the status card, with no number on the Comments button or the Awaiting you filter; the mode group shows Reading, Annotate and Compare; the agent row is one line with Connect agent when none is connected; in Traditional Chinese the toggle reads 脈絡 and the footer 沒有可交給 Agent 的留言 and 全部標為已解決."}
-      failure: {id: UXR-040-F, description: "Switching back to Reading restores the bottom bar, the counted Comments button and the title bar's own Send to agent, with no Compare in the mode group; at 700 pixels in Annotate the comments drawer still opens over the scrim from the Comments button and closes from the scrim, the controls wrap with Context first, an expanded context replaces the cards, and the page does not scroll sideways; with no agent connected the title bar's Send to agent is disabled and no second one appears in the panel; Compare is disabled with a single version."}
+      behavior: {id: UXR-040-B, description: "In Annotate at 1440 pixels the only bars above the sheet are the title bar and the board controls and there is no bottom bar; the file name is not visible until ▸ Context expands it and is hidden again on collapse; exactly one visible Send to agent exists, in the title bar, and it dispatches the open comments to a connected agent; the comments footer reads that comments can be sent and then, after sending, that none can; the open count appears once, in the status card, with no number on the Comments button or the Awaiting you filter; the mode group shows Reading and Annotate; the agent row is one line with Connect agent when none is connected; in Traditional Chinese the toggle reads 脈絡 and the footer 沒有可交給 Agent 的留言 and 全部標為已解決."}
+      failure: {id: UXR-040-F, description: "Switching back to Reading restores the bottom bar, the counted Comments button and the title bar's own Send to agent, with no Compare in the mode group; at 700 pixels in Annotate the comments drawer still opens over the scrim from the Comments button and closes from the scrim, the controls wrap with Context first, an expanded context replaces the cards, and the page does not scroll sideways; with no agent connected the title bar offers Connect agent and no send control appears in the title bar or the panel (UXR-041); a single version offers no Compare."}
     deployments: [local]
     status: verified
     depends_on: [UXR-012, UXR-013, UXR-023, UXR-030]
@@ -6553,6 +6553,23 @@ requirements:
         result: pass
         run: project/evidence/browser.json
         recorded_at: "2026-12-04T06:15:34.668Z"
+  - id: UXR-041
+    kind: behavior
+    behavior: In Annotate, with no agent connected the title bar's send position is Connect agent and the comments footer distinguishes nothing to send, ready to send, and waiting without a connected agent; every disabled send explains itself by title and accessible description; at 760 pixels and below the status card shows all four counts without scrolling and the Comments button counts whenever the status card is not visible; Compare sits beside the version chip and is absent with one version, leaving the mode group to Reading and Annotate; the title bar steps through the catalog with ‹ n/N › named with its keys; the board view choice is segmented, widths read without a middle dot, the agent row has no dot, card actions align, the local token's author reads 本機 in Traditional Chinese; and Resolve all offers Undo and reports how many threads it could not resolve.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: board-critique}
+    acceptance:
+      behavior: {id: UXR-041-B, description: "In Annotate with no agent the title bar shows Connect agent linking to the agent settings and no send button, and the footer reads Open comments are waiting, but no agent is connected; after an agent connects the title bar shows Send to that agent and the footer reads Open comments are ready to send to an agent; the mode group is Reading and Annotate with pressed only on Annotate and a single version shows no Compare; ‹ 1/2 › steps to the next artifact and back with K, its titles naming ← or K and → or J; the view control is segmented and the width options read Original 780px; the comment author reads Local; Resolve all resolves both threads with an Undo that reopens both; in Traditional Chinese the footer, 本機, 置中 / 自由視角, 原始寬度 780px and the step title read as specified."}
+      failure: {id: UXR-041-F, description: "At 700 by 900 pixels all four status counts lie inside the card with nothing to scroll and no sideways page scroll; the Comments button shows the open count when the context is expanded or the status card is closed and drops it when the card returns; when one thread's update fails Resolve all resolves the other and reports Resolved 1; 1 could not be resolved, leaving one open; with nothing left to send the disabled Send to agent and its menu carry Nothing open to send. as title and accessible description; with two versions Compare follows the version chip and opens the version drawer; Reading shows its bottom bar and no title-bar stepper or Compare."}
+    deployments: [local]
+    status: verified
+    depends_on: [UXR-016, UXR-040]
+    evidence:
+      - deployment: local
+        tests: [UXR-041-B, UXR-041-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-04T07:08:27.254Z"
   - id: DSC-001
     kind: behavior
     behavior: An artifact carries an optional short description (1-30 characters, one line) and long description (1-200 characters), set, changed and cleared over HTTP, MCP and CLI under the current-version guard, returned by every artifact read with its author and anchor version, matched by file search on the short text, and never changing a version, content token, comment or link.

@@ -46,7 +46,8 @@
   min-width: 0;
 }
 
-/* Agent presence and Connect agent share one row in the board (UXR-040). */
+/* Agent presence and Connect agent share one row in the board (UXR-040),
+   with no decorative status dot (UXR-041). */
 .as-comments__agents[data-compact="true"] {
   padding-block: 0.5rem;
 }
@@ -67,16 +68,16 @@
   text-underline-offset: 2px;
 }
 
-.as-comments__presence-dot {
-  background: var(--as-muted);
-  border-radius: 50%;
-  flex: none;
-  height: 0.45rem;
-  width: 0.45rem;
+/* A card's own actions line up from the start, Resolve first, like the
+   composer's Post comment; the hover-only send follows it rather than
+   leaving a hidden gap before it (UXR-041). */
+.as-comments[data-board-mode="true"] .as-comment-card__actions {
+  align-items: center;
+  justify-content: flex-start;
 }
 
-.as-comments__presence-dot[data-connected="true"] {
-  background: var(--color-accent);
+.as-comments[data-board-mode="true"] .as-comment-card__secondary {
+  order: 1;
 }
 
 /* The board's Send to agent control, lent to the title bar (UXR-040), keeps
@@ -94,4 +95,14 @@
 .as-titlebar__send .as-send-to-agent__primary,
 .as-titlebar__send .as-send-to-agent__menu {
   height: 32px;
+}
+
+/* With no agent connected the title bar's send position is Connect agent:
+   a link to the connection settings drawn as the same filled bar button. */
+.as-comments__connect-agent {
+  align-items: center;
+  display: inline-flex;
+  height: 32px;
+  text-decoration: none;
+  white-space: nowrap;
 }

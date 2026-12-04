@@ -246,7 +246,8 @@ test.describe("PRS-006 presence avatar", () => {
         connectionKey: "prs-006-backup-connection-key",
         name: "backup",
       });
-      await expect(page.getByText("pres disconnected — pick another")).toBeVisible();
+      // The shown reason; disabled controls also carry it as their description (UXR-041).
+      await expect(page.getByRole("status").filter({hasText: "pres disconnected — pick another"})).toBeVisible();
       await page.getByRole("button", {
         name: "Choose agent or send with a note",
       }).first().click();

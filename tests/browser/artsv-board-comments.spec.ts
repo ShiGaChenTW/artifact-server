@@ -95,7 +95,7 @@ test.describe("Board comment workflow", () => {
     expect(dispatch.dispatch.state).toBe("addressed");
   });
 
-  test("UXR-016-F: bulk resolution stops on an HTTP failure and preserves its error", async () => {
+  test("UXR-016-F: bulk resolution reports an HTTP failure and keeps the failed thread open", async () => {
     const published = (await publishNew(fixture.server, fixture.installation, {
       accessSetting: "account_required", content: "<!doctype html><h1>Recovery</h1>", idempotencyKey: "resolve-recovery-publish", name: "Resolve recovery",
     })).body;
@@ -112,15 +112,18 @@ test.describe("Board comment workflow", () => {
     });
     const inspector = fixture.page.locator('.as-comments[data-board-mode="true"]');
     const gate = inspector.locator(".as-comments__board-gate");
-    await expect(gate.getByRole("status").last()).toHaveText("Open comments are ready to send to an agent");
+    // No agent is connected in this fixture, so the footer says so (UXR-041).
+    await expect(gate.getByRole("status").last()).toHaveText("Open comments are waiting, but no agent is connected");
     await expectCounts(fixture.page, 2, 0);
     await gate.getByRole("button", {name: "Resolve all open threads"}).click();
-    await expect(inspector.getByRole("alert")).toContainText("Injected resolve failure");
-    expect(attempts).toBe(1);
-    await expectCounts(fixture.page, 2, 0);
+    // Resolve all tries every thread and says how many did not change (UXR-041).
+    await expect(fixture.page.locator(".as-resolve-all-toast")).toContainText("Resolved 1; 1 could not be resolved. Try again.");
+    expect(attempts).toBe(2);
+    await expectCounts(fixture.page, 1, 0);
+    await expect(fixture.page.locator(".as-board-cards dl > div").filter({has: fixture.page.locator("dt", {hasText: /^Resolved$/u})}).locator("dd")).toHaveText("1");
   });
 
-  test("UXR-016-F: disconnected agents leave send disabled while empty resolve explains its count", async () => {
+  test("UXR-016-F: disconnected agents get Connect agent instead of a send while empty resolve explains its count", async () => {
     const published = (await publishNew(fixture.server, fixture.installation, {
       accessSetting: "account_required", content: "<!doctype html><title>Empty board</title><h1>Empty board</h1>",
       idempotencyKey: "empty-board-publish", name: "Empty board",
@@ -131,8 +134,10 @@ test.describe("Board comment workflow", () => {
     const inspector = fixture.page.locator('.as-comments[data-board-mode="true"]');
     const gate = inspector.locator(".as-comments__board-gate");
     await expect(gate).toBeVisible();
-    // The disabled Send to agent is the title bar's; the panel holds none (UXR-040).
-    await expect(fixture.page.locator(".as-titlebar").getByRole("button", {name: "Send to agent", exact: true})).toBeDisabled();
+    // With no agent connected the title bar's send position is Connect agent
+    // (UXR-041); the panel holds no send control (UXR-040).
+    await expect(fixture.page.locator(".as-titlebar").getByRole("link", {name: "Connect agent", exact: true})).toHaveAttribute("href", "/review/settings/mcp");
+    await expect(fixture.page.getByRole("button", {name: /^Send to /u}).filter({visible: true})).toHaveCount(0);
     await expect(gate.getByRole("button", {name: /^Send to /u})).toHaveCount(0);
     await expect(gate.getByRole("button", {name: "Resolve all open threads"})).toBeDisabled();
     await expect(gate.getByRole("status").last()).toHaveText("No comments to send to an agent");

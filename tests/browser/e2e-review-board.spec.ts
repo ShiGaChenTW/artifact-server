@@ -258,12 +258,14 @@ test.describe("Review board", () => {
     await page.setViewportSize({width: 700, height: 844});
     await page.getByRole("button", {name: "Annotate", exact: true}).click();
     const artifact = new URL(page.url()).searchParams.get("artifact");
-    const counts = page.locator(".as-board-cards dl");
-    await counts.focus();
-    await counts.press("ArrowDown");
-    await expect.poll(() => counts.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
-    await counts.press("ArrowUp");
-    await expect.poll(() => counts.evaluate((node) => node.scrollTop)).toBe(0);
+    // The narrow status card shows all four counts without scrolling
+    // (UXR-041), so the scrollable panel here is the outline card.
+    const outline = page.getByRole("navigation", {name: "Document outline"});
+    await outline.focus();
+    await outline.press("ArrowDown");
+    await expect.poll(() => outline.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+    await outline.press("ArrowUp");
+    await expect.poll(() => outline.evaluate((node) => node.scrollTop)).toBe(0);
     expect(new URL(page.url()).searchParams.get("artifact")).toBe(artifact);
   });
 
@@ -296,12 +298,14 @@ test.describe("Review board", () => {
     await page.getByRole("button", {name: "Expand context", exact: true}).click();
     await expect.poll(() => page.locator("iframe.as-artifact-frame").evaluate((node) => node.getBoundingClientRect().height)).toBeGreaterThan(100);
     await page.getByRole("button", {name: "Collapse context", exact: true}).click();
-    // Narrow cards retain independently scrollable, keyboard-accessible content.
+    // Narrow cards retain independently scrollable, keyboard-accessible
+    // content; the status card's four counts fit without scrolling (UXR-041).
     const counts = page.locator(".as-board-cards dl");
-    await counts.focus();
-    await counts.press("End");
-    await expect.poll(() => counts.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+    expect(await counts.evaluate((node) => node.scrollHeight <= node.clientHeight + 1)).toBe(true);
     const outlineNavigation = page.getByRole("navigation", {name: "Document outline"});
+    await outlineNavigation.focus();
+    await outlineNavigation.press("End");
+    await expect.poll(() => outlineNavigation.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
     await outlineNavigation.getByRole("button", {name: "Decision", exact: true}).focus();
     expect(await outlineNavigation.evaluate((node) => {
       const selected = document.activeElement?.getBoundingClientRect();

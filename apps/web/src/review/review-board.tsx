@@ -9,8 +9,8 @@ const cardsWidthKey = "artifact-server.review.board-cards-width";
 const cardsWidthBounds: WidthBounds = {initial: 300, max: 480, min: 160};
 
 export const boardText = defineMessages({
-  en: {context: "Context", board: "Board view", centered: "Centered", free: "Free view", narrow: "Narrow", original: "Original", wide: "Wide", fit: "Fit width", zoom: "Zoom", move: "Move document (arrow keys)", reset: "Reset position"},
-  "zh-TW": {context: "脈絡", board: "白板檢視", centered: "置中", free: "自由視角", narrow: "窄", original: "原始", wide: "寬", fit: "符合寬度", zoom: "縮放", move: "移動文件（方向鍵）", reset: "重設位置"},
+  en: {context: "Context", board: "Board view", view: "Document position", centered: "Centered", free: "Free view", original: "Original", widthOption: {narrow: "Narrow", original: "Original", wide: "Wide"}, fit: "Fit width", zoom: "Zoom", move: "Move document (arrow keys)", reset: "Reset position"},
+  "zh-TW": {context: "脈絡", board: "白板檢視", view: "文件位置", centered: "置中", free: "自由視角", original: "原始", widthOption: {narrow: "窄版寬度", original: "原始寬度", wide: "寬版寬度"}, fit: "符合寬度", zoom: "縮放", move: "移動文件（方向鍵）", reset: "重設位置"},
 });
 
 /**
@@ -55,7 +55,7 @@ export function useReviewMode() {
 }
 
 /** Keep the child at the same React position when switching layouts. */
-export function ReviewBoard({enabled, children, context, cards, cardsVisible, zoomRequest}: {readonly zoomRequest?: {readonly id: number; readonly delta: number} | null;readonly enabled: boolean; readonly children: ReactNode; readonly context?: ReactNode; readonly cards?: ReactNode; readonly cardsVisible?: boolean}) {
+export function ReviewBoard({enabled, children, context, cards, cardsVisible, zoomRequest, onContextExpandedChange}: {readonly zoomRequest?: {readonly id: number; readonly delta: number} | null;readonly enabled: boolean; readonly children: ReactNode; readonly context?: ReactNode; readonly cards?: ReactNode; readonly cardsVisible?: boolean; readonly onContextExpandedChange?: (expanded: boolean) => void}) {
   const viewport = useRef<HTMLDivElement>(null);
   const board = useRef<HTMLDivElement>(null);
   const cardsWidth = useStoredWidth(cardsWidthKey, cardsWidthBounds);
@@ -71,6 +71,8 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
   // "Context" toggle, with the file name and its details shown only expanded.
   const [contextExpanded, setContextExpanded] = useState(false);
   const drag = useRef<{x: number; y: number; left: number; top: number} | null>(null);
+  const contextShown = enabled && context !== undefined;
+  useEffect(() => onContextExpandedChange?.(contextShown && contextExpanded), [contextExpanded, contextShown, onContextExpandedChange]);
   useEffect(() => {
     const element = viewport.current;
     if (element === null) return undefined;
@@ -102,19 +104,21 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
     element.addEventListener("wheel", wheel, {passive: false});
     return () => element.removeEventListener("wheel", wheel);
   }, [enabled, zoomBy]);
-  const contextShown = enabled && context !== undefined;
   return <div className="as-board" data-enabled={enabled} data-cards={cardsVisible} ref={board}>
     {enabled ? <div className="as-board__controls" role="group" aria-label={boardText.board}>
       {contextShown ? <button type="button" className="as-board__context-toggle" aria-label={contextExpanded ? boardDetailsText.collapse : boardDetailsText.expand} aria-expanded={contextExpanded} aria-controls="as-board-context-details" onClick={() => setContextExpanded(!contextExpanded)}>
         <span aria-hidden="true">{contextExpanded ? "▾" : "▸"}</span> {boardText.context}
       </button> : null}
-      <button type="button" aria-pressed={!free} onClick={() => {setFree(false); setPosition({x: 0, y: 0});}}>{boardText.centered}</button>
-      <button type="button" aria-pressed={free} onClick={() => setFree(true)}>{boardText.free}</button>
+      {/* One segmented choice, drawn like the title bar's mode group (UXR-041). */}
+      <div className="as-segmented as-board__view" role="group" aria-label={boardText.view}>
+        <button type="button" className="as-bar-button" aria-pressed={!free} onClick={() => {setFree(false); setPosition({x: 0, y: 0});}}>{boardText.centered}</button>
+        <button type="button" className="as-bar-button" aria-pressed={free} onClick={() => setFree(true)}>{boardText.free}</button>
+      </div>
       <select aria-label={boardText.original} value={width} onChange={(event) => {
         const chosen = boardDocumentWidths.find((candidate) => String(candidate.width) === event.target.value);
         if (chosen !== undefined) setWidth(chosen.width);
       }}>
-        {boardDocumentWidths.map((candidate) => <option key={candidate.width} value={candidate.width}>{boardText[candidate.label]} · {candidate.width}px</option>)}
+        {boardDocumentWidths.map((candidate) => <option key={candidate.width} value={candidate.width}>{boardText.widthOption[candidate.label]} {candidate.width}px</option>)}
       </select>
       <button type="button" aria-label={`${boardText.zoom} −`} onClick={() => changeZoom(scale - 0.1)}>−</button>
       <output aria-label={boardText.zoom}>{Math.round(scale * 100)}%</output>

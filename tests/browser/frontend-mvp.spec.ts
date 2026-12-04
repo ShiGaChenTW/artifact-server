@@ -336,10 +336,12 @@ test.describe("Artifact Server frontend MVP", () => {
       await fixture.page.keyboard.press("]");
       await expect(commentsTrigger).toHaveAttribute("aria-expanded", commentsOpen ?? "");
 
-      // Annotate drops the bottom bar's Previous and Next (UXR-040); their
-      // ← → shortcuts stay listed in the shortcut map checked above.
-      await expect(fixture.page.getByRole("button", {name: "Previous artifact"})).toHaveCount(0);
-      await expect(fixture.page.getByRole("button", {name: "Next artifact"})).toHaveCount(0);
+      // Annotate drops the bottom bar (UXR-040); Previous and Next move to the
+      // title bar beside the catalog, once each (UXR-041).
+      await expect(fixture.page.locator(".as-bottombar")).toHaveCount(0);
+      await expect(fixture.page.locator(".as-titlebar").getByRole("button", {name: "Previous artifact"})).toHaveCount(1);
+      await expect(fixture.page.locator(".as-titlebar").getByRole("button", {name: "Next artifact"})).toHaveCount(1);
+      await expect(fixture.page.getByRole("button", {name: "Previous artifact"})).toHaveCount(1);
 
       await fixture.page.reload();
       await expect(preview.locator("#review-target")).toBeVisible();

@@ -69,6 +69,7 @@ import {
   sourceDriftDescription,
   sourceFreshnessLabel,
   displayError} from "@/lib/presentation";
+import {boardCommentsText} from "@/i18n/messages/review-board-comments";
 import {refinementText} from "@/i18n/messages/review-refinements";
 import {recordReviewVisit} from "@/lib/review-visits";
 import {ReviewCommandPalette, ReviewKeyboardDialog} from "./review-command-palette.tsx";
@@ -704,6 +705,10 @@ function ArtifactReview({
   const [boardStats, setBoardStats] = useState<BoardStats>({open: 0, awaiting: 0, sent: 0, resolved: 0});
   const [boardPeople, setBoardPeople] = useState<{readonly reviewers: readonly string[]; readonly targets: readonly string[]}>({reviewers: [], targets: []});
   const [boardCardsVisible, setBoardCardsVisible] = useState(true);
+  // The status card is the board's one count (UXR-040); when it is closed or
+  // an expanded context takes its place, the Comments button counts again (UXR-041).
+  const [boardStatusOpen, setBoardStatusOpen] = useState(true);
+  const [boardContextExpanded, setBoardContextExpanded] = useState(false);
   useEffect(() => {
     const media = window.matchMedia("(min-width: 761px)");
     const update = () => setBoardWide(media.matches);
@@ -1671,6 +1676,8 @@ function ArtifactReview({
   const previewBytes = selectedVersion?.manifest.entries.reduce((sum, entry) => sum + entry.size, 0) ?? 0;
   const viewingCurrent = selectedVersion !== null && details !== null
     && selectedVersion.version.id === details.artifact.currentVersionId;
+  // At 760 pixels and below an expanded context replaces the cards (UXR-013).
+  const boardStatusShown = boardStatusOpen && !(boardContextExpanded && !boardWide);
   const boardSendsFromPanel = reviewMode.annotate && !focusMode && canComment
     && details !== null && selectedVersion !== null;
   const sendToAgent = (): void => {
@@ -1864,6 +1871,37 @@ function ArtifactReview({
             {catalogCounted ? <span className="as-bar-button__count">{catalogItems.length}</span> : null}
             <kbd aria-hidden="true">T</kbd>
           </button>
+          {/* Annotate has no bottom bar, so the catalog's step controls sit
+              beside it; Reading keeps them in its bottom bar (UXR-041). */}
+          {reviewMode.annotate ? (
+            <span aria-label={boardCommentsText.stepper} className="as-titlebar__stepper" role="group">
+              <button
+                aria-keyshortcuts="ArrowLeft K"
+                aria-label={reviewAppText.footer.previousArtifact}
+                className="as-bar-button as-bar-button--line as-bar-button--icon"
+                disabled={selectedIndex <= 0}
+                onClick={() => stepArtifact(-1)}
+                title={boardCommentsText.previousTitle}
+                type="button"
+              >
+                <HugeiconsIcon aria-hidden="true" icon={ArrowLeft01Icon} strokeWidth={1.6} />
+              </button>
+              <span aria-label={readerText.bottom.position} aria-live="polite" className="as-titlebar__position" role="status">
+                {catalogCounted ? `${selectedIndex < 0 ? "0" : selectedIndex + 1}/${catalogItems.length}` : "–"}
+              </span>
+              <button
+                aria-keyshortcuts="ArrowRight J"
+                aria-label={reviewAppText.footer.nextArtifact}
+                className="as-bar-button as-bar-button--line as-bar-button--icon"
+                disabled={selectedIndex < 0 || selectedIndex >= catalogItems.length - 1}
+                onClick={() => stepArtifact(1)}
+                title={boardCommentsText.nextTitle}
+                type="button"
+              >
+                <HugeiconsIcon aria-hidden="true" icon={ArrowRight01Icon} strokeWidth={1.6} />
+              </button>
+            </span>
+          ) : null}
           <h1 title={previewName}>{previewName}</h1>
           {selectedVersion === null ? null : (
             <button
@@ -1883,6 +1921,23 @@ function ArtifactReview({
               <kbd aria-hidden="true">V</kbd>
             </button>
           )}
+          {/* Compare opens the version drawer, so it sits by the version, not
+              in the mode group, and only once there is a second version (UXR-041). */}
+          {reviewMode.annotate && selectedVersion !== null && versions.length > 1 ? (
+            <button
+              aria-controls="review-version-drawer"
+              aria-expanded={rightDrawer === "version" && inspectorTab === "compare"}
+              className="as-bar-button as-bar-button--line as-compare-trigger"
+              onClick={() => {
+                setInspectorTab(comparison === null ? "versions" : "compare");
+                setDrawer("version", true, true);
+              }}
+              title={boardCommentsText.compare}
+              type="button"
+            >
+              {reviewAppText.inspector.compareTab}
+            </button>
+          ) : null}
           {foldersAvailable ? (
             <button
               aria-controls="review-info-drawer"
@@ -1922,21 +1977,6 @@ function ArtifactReview({
             >
               {reviewAppText.focus.annotate}
             </button>
-            {reviewMode.annotate ? (
-              <button
-                aria-pressed={rightDrawer === "version" && inspectorTab === "compare"}
-                className="as-bar-button"
-                disabled={versions.length < 2}
-                onClick={() => {
-                  setInspectorTab(comparison === null ? "versions" : "compare");
-                  setDrawer("version", true, true);
-                }}
-                title={refinementText.palette.compare}
-                type="button"
-              >
-                {reviewAppText.inspector.compareTab}
-              </button>
-            ) : null}
           </div>
           )}
           <ReviewShareControl
@@ -1958,7 +1998,8 @@ function ArtifactReview({
           >
             <HugeiconsIcon aria-hidden="true" icon={Comment01Icon} strokeWidth={1.6} />
             <span className="as-button__label">{readerText.title.comments}</span>
-            {reviewMode.annotate ? null : <span className="as-bar-button__count">{openCommentCount}</span>}
+            {!reviewMode.annotate ? <span className="as-bar-button__count">{openCommentCount}</span>
+              : boardStatusShown ? null : <span className="as-bar-button__count">{boardStats.open}</span>}
             <kbd aria-hidden="true">C</kbd>
           </button>
           {archived ? null : boardSendsFromPanel ? (
@@ -2411,9 +2452,9 @@ function ArtifactReview({
                 document sheet, widths, zoom, pan and the outline card. Only
                 Annotate adds the review layer: context, the status card,
                 comment cards and their connections. */}
-            <ReviewBoard zoomRequest={boardZoomRequest} enabled={!focusMode} cardsVisible={boardCardsVisible}
+            <ReviewBoard zoomRequest={boardZoomRequest} enabled={!focusMode} cardsVisible={boardCardsVisible} onContextExpandedChange={setBoardContextExpanded}
               context={reviewMode.annotate ? <BoardContext people={boardPeople} version={selectedVersion} path={selectedPath} threads={comments.threads} versions={versions} onVersion={(id) => {setSelectedVersionId(id); setSelectedPath(null);}} /> : undefined}
-              cards={<BoardCards outline={boardComparing ? [] : boardOutline} showStatus={reviewMode.annotate} stats={boardStats} onSpaceChange={setBoardCardsVisible} />}>
+              cards={<BoardCards outline={boardComparing ? [] : boardOutline} showStatus={reviewMode.annotate} stats={boardStats} onSpaceChange={setBoardCardsVisible} onStatusChange={setBoardStatusOpen} />}>
             {detailError === null || targetFailed ? null : (
               <div className="as-preview-error" role="alert">{displayError(detailError)}</div>
             )}

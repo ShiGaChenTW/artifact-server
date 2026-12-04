@@ -545,16 +545,24 @@ function NewThreadComposer({
   );
 }
 
-/** One thread's reply composer, drafted per thread. */
+/**
+ * One thread's reply composer, drafted per thread. The card's Reply button
+ * opens it; closed, it takes no room in the card (UXR-043). A restored draft
+ * opens it on its own, so a reply in progress is never hidden.
+ */
 function ReplyComposer({
   artifactId,
+  expanded,
   principalId,
   session,
+  setExpanded,
   thread,
 }: {
   readonly artifactId: string;
+  readonly expanded: boolean;
   readonly principalId: string;
   readonly session: ReviewCommentSession;
+  readonly setExpanded: (expanded: boolean) => void;
   readonly thread: CommentThread;
 }) {
   const draft = useCommentDraft({
@@ -563,25 +571,16 @@ function ReplyComposer({
     threadId: thread.id,
     versionId: null,
   });
-  const [expanded, setExpanded] = useState(draft.restored);
   const [replyBody, setReplyBody] = useState(draft.initialBody);
+  const restored = draft.restored;
+  useEffect(() => {
+    if (restored) setExpanded(true);
+  }, [restored, setExpanded]);
 
-  if (!expanded) {
-    return (
-      <div className="as-comment-reply-composer" data-expanded="false">
-        <button
-          className="as-button as-comment-reply-trigger"
-          onClick={() => setExpanded(true)}
-          type="button"
-        >
-          {text.reply}
-        </button>
-      </div>
-    );
-  }
+  if (!expanded) return null;
 
   return (
-    <div className="as-comment-reply-composer" data-expanded="true">
+    <div className="as-comment-reply-composer" data-expanded="true" id={replyComposerId(thread.id)}>
       <CommentComposer
         cancelLabel={text.cancel}
         draftRestored={draft.restored}
@@ -615,6 +614,28 @@ function ReplyComposer({
 
 type CommentView = "all" | "awaiting" | "open" | "resolved" | "sent";
 
+const replyComposerId = (threadId: string): string => `review-reply-composer-${threadId}`;
+
+/** Which threads have their reply composer open, keyed by thread. */
+function useOpenReplies() {
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
+  const setters = useRef(new Map<string, (expanded: boolean) => void>());
+  const setterFor = useCallback((threadId: string) => {
+    const known = setters.current.get(threadId);
+    if (known !== undefined) return known;
+    const setter = (expanded: boolean): void => setOpen((current) => {
+      if (current.has(threadId) === expanded) return current;
+      const next = new Set(current);
+      if (expanded) next.add(threadId);
+      else next.delete(threadId);
+      return next;
+    });
+    setters.current.set(threadId, setter);
+    return setter;
+  }, []);
+  return {open, setterFor};
+}
+
 /** The installation's own local token is named in the reader's language (UXR-041). */
 const localApiPrincipalId = "local-api-token";
 export function commentAuthorName(author: {readonly displayName: string; readonly principalId: string}): string {
@@ -637,13 +658,12 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   readonly boardMode?: boolean;
   /**
    * The board's status card is the comment filter (UXR-042): when the board
-   * owns it, the panel drops its own filter row and shows the chosen status,
-   * with Clear, only where the card cannot be seen.
+   * owns it, the panel drops its own filter row and, whenever a status other
+   * than All is chosen, names it at the top with Clear (UXR-043).
    */
   readonly boardFilter?: {
-    readonly value: BoardFilter | null;
-    readonly onChange: (filter: BoardFilter | null) => void;
-    readonly cardVisible: boolean;
+    readonly value: BoardFilter;
+    readonly onChange: (filter: BoardFilter) => void;
   };
   readonly onBoardPeople?: (people: {readonly reviewers: readonly string[]; readonly targets: readonly string[]}) => void;
   readonly onBoardStats?: (stats: ReviewBoardCommentStats) => void;
@@ -705,6 +725,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
     if (boardMode && ownView === "sent") setView("open");
   }, [boardMode, ownView]);
   const sendAllRef = useRef<HTMLDivElement>(null);
+  const openReplies = useOpenReplies();
   const dispatchGeneration = useRef(0);
   const linkedCard = useRef<HTMLElement>(null);
   const revealedLink = useRef<string | null>(null);
@@ -783,16 +804,23 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   );
   const boardBusy = session.loading || sentLoading || resolvingAll;
   const boardSendable = boardBusy || sentError !== null ? [] : sendableThreads;
-  const awaitingThreads = openThreads.filter((thread) => dispatchByThread.get(thread.id)?.state === "addressed");
+  const awaitingThreads = openThreads.filter((thread) =>
+    !dispatchedIds.has(thread.id) && dispatchByThread.get(thread.id)?.state === "addressed");
   const resolvedThreads = sourceThreads.filter((thread) => thread.state === "resolved");
+  // The board's four statuses partition its threads (UXR-043): a thread a
+  // dispatch holds is Dispatched only, one awaiting confirmation is Awaiting
+  // only, and Open is what is left, so the four counts add up to All.
+  const heldThreads = openThreads.filter((thread) => dispatchedIds.has(thread.id));
+  const awaitingIds = new Set(awaitingThreads.map((thread) => thread.id));
+  const boardOpenThreads = openThreads.filter((thread) => !dispatchedIds.has(thread.id) && !awaitingIds.has(thread.id));
   const filterOwned = boardMode && boardFilter !== undefined;
-  const view: CommentView = filterOwned ? boardFilter.value ?? "all" : ownView;
+  const view: CommentView = filterOwned ? boardFilter.value : ownView;
   const visibleThreads = view === "sent"
-    ? sentThreads
+    ? boardMode ? heldThreads : sentThreads
     : view === "all"
       ? [...openThreads, ...resolvedThreads]
       : view === "open"
-        ? openThreads
+        ? boardMode ? boardOpenThreads : openThreads
         : view === "awaiting" ? awaitingThreads : resolvedThreads;
   const visibleReplies = view === "sent" ? sentReplies : boardMode
     ? new Map([...sentReplies, ...session.repliesByThread]) : session.repliesByThread;
@@ -801,9 +829,9 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
     targets: [...new Set([...dispatchByThread.values()].map((dispatch) => dispatch.agentDisplayName))],
   }), [dispatchByThread, sentThreads, session.threads]);
   useEffect(() => {if (boardMode) onBoardPeople?.(people);}, [boardMode, onBoardPeople, people]);
-  const openCount = openThreads.length;
+  const openCount = boardOpenThreads.length;
   const awaitingCount = awaitingThreads.length;
-  const sentCount = sentThreads.length;
+  const sentCount = heldThreads.length;
   const resolvedCount = resolvedThreads.length;
   useEffect(() => {
     if (boardMode) onBoardStats?.({open: openCount, awaiting: awaitingCount, sent: sentCount, resolved: resolvedCount});
@@ -854,14 +882,12 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
     <div className="as-comments" data-board-mode={boardMode}>
       {dispatchUndo.element}
       {resolveAllUndo.element}
-      {/* The board keeps agent presence and its connect link on one line (UXR-040). */}
+      {/* The board keeps agent presence on one line (UXR-040); its one way to
+          connect an agent is the title bar's, never repeated here (UXR-043). */}
       <div className="as-comments__agents" data-compact={boardMode}>
         {boardMode ? (
           <div>
             <span>{agentPresenceSummary(agents)}</span>
-            {canComment && agents !== null && !agents.some((agent) => agent.connected) ? (
-              <a href="/review/settings/mcp">{refinementText.connect}</a>
-            ) : null}
           </div>
         ) : (
           <div>
@@ -911,10 +937,10 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
       {sentError === null ? null : (
         <p className="as-comments__error" role="alert">{displayError(sentError)}</p>
       )}
-      {filterOwned ? (boardFilter.value === null || boardFilter.cardVisible ? null : (
+      {filterOwned ? (boardFilter.value === "all" ? null : (
         <p className="as-comments__filter-note" role="status">
           <span>{boardCommentsText.filtering(boardCommentsText.status[boardFilter.value])}</span>
-          <button aria-label={boardCommentsText.clearFilterLabel} className="as-button as-button--ghost" onClick={() => boardFilter.onChange(null)} type="button">
+          <button aria-label={boardCommentsText.clearFilterLabel} className="as-button as-button--ghost" onClick={() => boardFilter.onChange("all")} type="button">
             {boardCommentsText.clearFilter}
           </button>
         </p>
@@ -962,7 +988,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
       ) : null}
       {!loadingVisible && visibleThreads.length === 0 ? (
         <p className="as-inspector-empty">
-          {view === "open" && resolvedThreads.length > 0
+          {view === "open" && resolvedThreads.length > 0 && openThreads.length === 0
             ? text.empty.allResolved
             : view === "awaiting" ? refinementText.awaitingEmpty : text.empty[view]}
         </p>
@@ -973,7 +999,9 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
             ? dispatchByThread.get(thread.id)
             : undefined;
           const selected = session.selectedThreadId === thread.id;
-          const replies = visibleReplies.get(thread.id) ?? [];
+          const threadReplies = visibleReplies.get(thread.id) ?? [];
+          const replyable = view !== "sent" && canComment && thread.state === "open" && session.artifactId !== null;
+          const replyOpen = replyable && openReplies.open.has(thread.id);
           return (
             <li key={thread.id}>
               <article
@@ -1056,19 +1084,35 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                           {thread.state === "open" ? text.resolve : text.reopen}
                         </button>
                       ) : null}
+                      {replyable ? (
+                        <button
+                          aria-controls={replyOpen ? replyComposerId(thread.id) : undefined}
+                          aria-expanded={replyOpen}
+                          className="as-button as-comment-card__reply"
+                          onClick={() => {
+                            openReplies.setterFor(thread.id)(!replyOpen);
+                            // Opening moves focus into the reply field, so the
+                            // keyboard goes on from Reply to typing.
+                            if (!replyOpen) requestAnimationFrame(() => document.getElementById(`review-reply-${thread.id}`)?.focus());
+                          }}
+                          type="button"
+                        >
+                          {text.reply}
+                        </button>
+                      ) : null}
                     </div>
                   </footer>
                 </div>
-                {replies.length === 0 ? null : (
+                {threadReplies.length === 0 ? null : (
                   <section
-                    aria-label={text.replies(replies.length)}
+                    aria-label={text.replies(threadReplies.length)}
                     className="as-comment-card__conversation"
                   >
                     <p className="as-comment-card__conversation-label">
-                      {text.replies(replies.length)}
+                      {text.replies(threadReplies.length)}
                     </p>
                     <ol className="as-comment-replies">
-                      {replies.map((reply) => (
+                      {threadReplies.map((reply) => (
                         <ReviewReply
                           canDeleteAny={canDeleteAny}
                           canMutate={canComment}
@@ -1082,12 +1126,13 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                     </ol>
                   </section>
                 )}
-                {view !== "sent" && canComment && thread.state === "open"
-                    && session.artifactId !== null ? (
+                {replyable && session.artifactId !== null ? (
                   <ReplyComposer
                     artifactId={session.artifactId}
+                    expanded={replyOpen}
                     principalId={principalId}
                     session={session}
+                    setExpanded={openReplies.setterFor(thread.id)}
                     thread={thread}
                   />
                 ) : null}

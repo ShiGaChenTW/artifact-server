@@ -2308,8 +2308,7 @@
   text-overflow: clip;
 }
 
-.as-comment-card .as-button,
-.as-comment-reply-trigger {
+.as-comment-card .as-button {
   background: transparent;
   border: 1px solid color-mix(in oklab, var(--as-border) 76%, transparent);
   color: color-mix(in oklab, var(--as-muted) 72%, var(--as-text));
@@ -2319,8 +2318,7 @@
   text-transform: none;
 }
 
-.as-comment-card .as-button:hover,
-.as-comment-reply-trigger:hover {
+.as-comment-card .as-button:hover {
   background: var(--as-surface-raised);
   border-color: var(--as-border);
 }
@@ -2389,10 +2387,6 @@
 .as-comment-reply-composer[data-expanded="true"] {
   background: color-mix(in oklab, var(--as-surface-raised) 42%, var(--as-surface));
   padding-top: 0.65rem;
-}
-
-.as-comment-reply-composer[data-expanded="false"] {
-  padding-top: 0.1rem;
 }
 
 .as-comment-replies .as-comment-composer {
@@ -3037,11 +3031,25 @@
   outline-offset: 2px;
 }
 
+/* A card's own send appears on hover, focus or selection and takes no room
+   until then; the reply field is not rendered until Reply opens it, so a
+   resting card is only as tall as its words and actions (UXR-043). */
 @media (hover: hover) {
-  .as-comment-card:not([data-selected="true"], :hover, :focus-within) .as-comment-card__secondary,
-  .as-comment-card:not([data-selected="true"], :hover, :focus-within) .as-comment-reply-composer[data-expanded="false"] {
-    visibility: hidden;
+  .as-comment-card:not([data-selected="true"], :hover, :focus-within) .as-comment-card__secondary {
+    display: none;
   }
+}
+
+/* Reply is a text button: body-colour words, underlined, no box. */
+.as-comment-card .as-button.as-comment-card__reply {
+  border-color: transparent;
+  color: var(--as-text);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.as-comment-card .as-button.as-comment-card__reply[aria-expanded="true"] {
+  text-decoration-thickness: 2px;
 }
 
 .as-comments .as-send-to-agent__buttons,

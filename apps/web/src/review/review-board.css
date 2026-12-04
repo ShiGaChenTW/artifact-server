@@ -174,14 +174,14 @@
   text-align: center;
 }
 
-/* Narrow: the status card lays its four counts out in one row of four
-   columns, so 未解決, 待你確認, 已派工 and 已解決 show without scrolling (UXR-041). */
+/* Narrow: the status card lays its rows out in one row of five columns, so
+   全部, 未解決, 待你確認, 已派工 and 已解決 show without scrolling (UXR-041, UXR-043). */
 @media (max-width: 760px) {
   .as-board-cards section[data-card="status"] { flex: 2 1 0; min-width: 0; }
   .as-board-cards section:not([data-card="status"]) { flex: 1 1 0; }
   .as-board-cards section[data-card="status"] .as-board-status {
     gap: 2px 4px;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     overflow: visible;
   }
   /* Number first, then its label, so a two-line label never pushes the
@@ -225,10 +225,12 @@
   text-align: start;
   width: 100%;
 }
-.as-board-cards .as-board-status button[aria-pressed="true"] {
-  background: var(--as-hover);
-  box-shadow: inset 2px 0 0 var(--as-text);
-  font-weight: 600;
+/* The chosen row is drawn like a segmented control's chosen segment: filled
+   with ink and set in paper, with no side stripe (UXR-043, DESIGN.md). */
+.as-board-cards .as-board-status button[aria-pressed="true"],
+.as-board-cards .as-board-status button[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--color-ink);
+  color: var(--color-paper);
 }
 .as-board-status__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .as-board-status__count { flex: none; }
@@ -299,4 +301,31 @@
   .as-app[data-review-mode="annotate"] .as-titlebar .as-version-trigger,
   .as-app[data-review-mode="annotate"] .as-titlebar .as-compare-trigger,
   .as-app[data-review-mode="annotate"] .as-titlebar .as-info-trigger { display: none; }
+}
+
+/* Narrow: a shorter frame above the sheet (UXR-043). The controls row and the
+   cards row lose half their padding, and each card is its title over one
+   28px row (the dense control height), so the sheet starts at least 40px
+   higher while the 24px Board Rule still holds below the cards. The outline
+   scrolls inside its card and fades at its bottom edge instead of cutting a
+   line of text in half; the fade covers only the space below a row's words. The fade is a CSS mask, so no style is injected (CSP). */
+@media (max-width: 760px) {
+  .as-board__controls { padding-block: 4px; }
+  .as-board-cards { max-height: 64px; padding-block: 2px; }
+  .as-board-cards section { padding-block: 2px; }
+  .as-board-cards section header strong { font-size: 13px; }
+  .as-board-cards nav,
+  .as-board-cards section[data-card="status"] .as-board-status { margin-block: 0; }
+  .as-board-cards nav {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 6px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 6px), transparent);
+    overflow-y: auto;
+  }
+  .as-board-cards nav button,
+  .as-board-cards .as-board-status button { height: 28px; }
+}
+@media (max-width: 760px) and (pointer: coarse) {
+  .as-board-cards { max-height: 120px; }
+  .as-board-cards nav button,
+  .as-board-cards .as-board-status button { height: 44px; }
 }

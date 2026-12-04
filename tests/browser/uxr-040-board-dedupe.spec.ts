@@ -136,7 +136,9 @@ test.describe("Board shows each thing once", () => {
     await expect(visibleSendButtons(page)).toHaveCount(0);
     await expect(page.locator(".as-titlebar").getByRole("link", {name: "Connect agent", exact: true})).toHaveAttribute("href", "/review/settings/mcp");
     const agentRow = inspector.locator(".as-comments__agents");
-    await expect(agentRow.getByRole("link", {name: "Connect an agent"})).toHaveAttribute("href", "/review/settings/mcp");
+    // The agent row states presence only; Connect agent is the title bar's alone (UXR-043).
+    await expect(agentRow.getByRole("link")).toHaveCount(0);
+    await expect(agentRow).toContainText("No agents connected");
     const rowLines = await agentRow.evaluate((row) => {
       const parts = [...row.querySelectorAll("span, a")].filter((element) => element.getBoundingClientRect().height > 0);
       return new Set(parts.map((element) => Math.round(element.getBoundingClientRect().top / 8))).size;

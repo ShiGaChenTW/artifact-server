@@ -775,12 +775,12 @@ function ArtifactReview({
   const boardCommentsVisible = reviewMode.annotate && boardWide && !focusMode
     && rightDrawer !== "version" && rightDrawer !== "info" && !boardCommentsDismissed;
   const commentsDrawerShown = rightDrawer === "comments" || boardCommentsVisible;
-  // The status card filters the board's comments (UXR-042). Like the panel's
-  // old filter row it starts on Open, or on everything for a linked thread.
-  const [boardFilter, setBoardFilter] = useState<BoardFilter | null>(linkedThreadId === null ? "open" : null);
-  const chooseBoardFilter = useCallback((filter: BoardFilter | null): void => {
+  // The status card filters the board's comments (UXR-042) and starts on
+  // All, its first row, so every thread is listed until a status is chosen (UXR-043).
+  const [boardFilter, setBoardFilter] = useState<BoardFilter>("all");
+  const chooseBoardFilter = useCallback((filter: BoardFilter): void => {
     setBoardFilter(filter);
-    if (filter !== null && !commentsDrawerShown) setDrawer("comments", true);
+    if (filter !== "all" && !commentsDrawerShown) setDrawer("comments", true);
   }, [commentsDrawerShown, setDrawer]);
   const [focusControlsCollapsed, setFocusControlsCollapsed] = useState(true);
   const [initialFocusCollapse, setInitialFocusCollapse] = useState(true);
@@ -2608,7 +2608,7 @@ function ArtifactReview({
                 ) : (
                   <ReviewCommentsInspector
                     boardMode={reviewMode.annotate}
-                    boardFilter={{value: boardFilter, onChange: setBoardFilter, cardVisible: boardStatusShown && boardWide}}
+                    boardFilter={{value: boardFilter, onChange: setBoardFilter}}
                     composing={reviewMode.annotate}
                     onRequestAnnotate={phone || archived ? undefined : () => reviewMode.change("annotate")}
                     onBoardStats={setBoardStats}

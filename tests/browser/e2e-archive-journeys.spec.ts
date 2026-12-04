@@ -439,7 +439,8 @@ test.describe("ARTSV-18.6 archive and project status journeys", () => {
     const thread = commentsDrawer.getByRole("article").filter({hasText: "The first claim needs a source."});
     await thread.focus();
     await thread.getByRole("button", {name: "Resolve", exact: true}).click();
-    await expect(thread).toHaveCount(0);
+    // The board lists every thread under All (UXR-043): the resolved one stays, offering Reopen.
+    await expect(thread.getByRole("button", {name: "Reopen", exact: true})).toBeVisible();
     await expectStatus("normal", "Normal");
 
     // Archiving the project from its settings: Archived.

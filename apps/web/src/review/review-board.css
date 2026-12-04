@@ -184,9 +184,9 @@
     grid-template-columns: repeat(5, minmax(0, 1fr));
     overflow: visible;
   }
-  /* Number first, then its label, so a two-line label never pushes the
-     number below the card's 100px row. */
-  .as-board-cards section[data-card="status"] .as-board-status button { flex-direction: row-reverse; gap: 6px; justify-content: flex-end; padding-inline: 4px; }
+  /* Label first, then its number, as on a wide screen (UXR-044); the label
+     may wrap but the number keeps its place at the row's end. */
+  .as-board-cards section[data-card="status"] .as-board-status button { gap: 6px; justify-content: space-between; padding-inline: 4px; }
   .as-board-cards .as-board-status__label { font-size: 12px; line-height: 1.25; white-space: normal; }
   .as-board-status__count { font-size: 15px; }
 }
@@ -225,13 +225,29 @@
   text-align: start;
   width: 100%;
 }
-/* The chosen row is drawn like a segmented control's chosen segment: filled
-   with ink and set in paper, with no side stripe (UXR-043, DESIGN.md). */
-.as-board-cards .as-board-status button[aria-pressed="true"],
-.as-board-cards .as-board-status button[aria-pressed="true"]:hover:not(:disabled) {
-  background: var(--color-ink);
-  color: var(--color-paper);
+/* A chosen status is drawn like the palette's chosen segment, never with a
+   side stripe (UXR-043, UXR-044): a hover wash, the strong hairline and 600
+   weight by default, and ink set in paper in the reader palette, as its
+   segmented controls are. All, the resting choice, is quiet: only the
+   hairline, so it never outshines the title bar's one filled control. */
+.as-board-cards .as-board-status button { border: 1px solid transparent; }
+.as-board-cards .as-board-status button[aria-pressed="true"] {
+  background: var(--color-hover);
+  border-color: var(--color-rule-2);
+  font-weight: 600;
 }
+:root.theme-reader .as-board-cards .as-board-status button[aria-pressed="true"]:not([data-status="all"]),
+:root.theme-reader .as-board-cards .as-board-status button[aria-pressed="true"]:not([data-status="all"]):hover:not(:disabled) {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  color: var(--color-paper);
+  font-weight: 500;
+}
+.as-board-cards .as-board-status button[data-status="all"][aria-pressed="true"] {
+  background: transparent;
+  font-weight: 500;
+}
+.as-board-cards .as-board-status button[data-status="all"][aria-pressed="true"]:hover:not(:disabled) { background: var(--as-hover); }
 .as-board-status__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .as-board-status__count { flex: none; }
 
@@ -328,4 +344,12 @@
   .as-board-cards { max-height: 120px; }
   .as-board-cards nav button,
   .as-board-cards .as-board-status button { height: 44px; }
+}
+
+/* Narrow: the outline's one row shows the current section, not the title the
+   bar above already carries. The leading H1 entry steps aside and the outline
+   scrolls itself to the current entry (UXR-044); the rest stay reachable by
+   scrolling, as before. */
+@media (max-width: 760px) {
+  .as-board-cards nav [data-title-entry="true"] { display: none; }
 }

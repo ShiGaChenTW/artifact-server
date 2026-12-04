@@ -3040,16 +3040,19 @@
   }
 }
 
-/* Reply is a text button: body-colour words, underlined, no box. */
+/* Reply is a quiet button, not a link: no box and no underline at rest,
+   the hover wash under the pointer and while its field is open (UXR-044). */
 .as-comment-card .as-button.as-comment-card__reply {
+  background: transparent;
   border-color: transparent;
-  color: var(--as-text);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+  color: var(--as-subtle);
+  text-decoration: none;
 }
 
+.as-comment-card .as-button.as-comment-card__reply:hover:not(:disabled),
 .as-comment-card .as-button.as-comment-card__reply[aria-expanded="true"] {
-  text-decoration-thickness: 2px;
+  background: var(--as-hover);
+  color: var(--as-text);
 }
 
 .as-comments .as-send-to-agent__buttons,

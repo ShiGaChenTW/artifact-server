@@ -90,12 +90,15 @@ test.describe("Board comment workflow", () => {
     // Both are now held by the new dispatch, so they count as Dispatched only (UXR-043).
     await expectCounts(fixture.page, 0, 0);
     await expect(inspector.locator(".as-comment-card")).toHaveCount(2);
-    await expect(send).toBeDisabled();
-    await expect(gate.getByRole("button", {name: "Resolve all open threads"})).toBeEnabled();
-    await gate.getByRole("button", {name: "Resolve all open threads"}).click();
+    // With nothing left to send the send position reports the wait instead
+    // of a disabled send (UXR-044).
+    await expect(send).toHaveCount(0);
+    await expect(fixture.page.locator(".as-titlebar").getByRole("button", {name: "Dispatched 2 · Waiting for agent", exact: true})).toBeVisible();
+    // Resolve all takes only the Open row, so the dispatched threads are not
+    // offered to it and stay held (UXR-044).
+    await expect(gate.getByRole("button", {name: "Resolve all open threads (0)"})).toBeDisabled();
     await expectCounts(fixture.page, 0, 0);
     await expect(gate.getByRole("status").last()).toHaveText("No comments to send to an agent");
-    await expect(gate.getByRole("button", {name: "Resolve all open threads"})).toBeDisabled();
     const dispatch = dispatchEnvelopeSchema.parse(await (await owner.getDispatch(sent.dispatch.id, published.artifact.projectId)).json());
     expect(dispatch.dispatch.state).toBe("addressed");
   });

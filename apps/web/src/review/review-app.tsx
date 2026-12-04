@@ -2609,6 +2609,7 @@ function ArtifactReview({
                   <ReviewCommentsInspector
                     boardMode={reviewMode.annotate}
                     boardFilter={{value: boardFilter, onChange: setBoardFilter}}
+                    onShowDispatched={() => chooseBoardFilter("sent")}
                     composing={reviewMode.annotate}
                     onRequestAnnotate={phone || archived ? undefined : () => reviewMode.change("annotate")}
                     onBoardStats={setBoardStats}

@@ -88,7 +88,7 @@ test.describe("Board shows each thing once", () => {
     await expect(page.getByText(/ready to send ·/u)).toHaveCount(0);
 
     // One agent line; one Send to agent, in the title bar, that dispatches.
-    await expect(inspector.locator(".as-comments__agents")).toContainText("1 connected");
+    await expect(inspector.locator(".as-comments__agents")).toContainText("1 agent connected");
     await expect(visibleSendButtons(page)).toHaveCount(1);
     const send = page.locator(".as-titlebar").getByRole("button", {name: "Send to Dedupe reviewer", exact: true});
     await expect(send).toBeVisible();
@@ -98,7 +98,8 @@ test.describe("Board shows each thing once", () => {
     await send.click();
     await expect(footer.getByRole("status")).toHaveText("No comments to send to an agent");
     await expect(statusCount(page, "Dispatched")).toHaveText("2");
-    await expect(footer.getByRole("button", {name: "Resolve all open threads"})).toBeEnabled();
+    // Resolve all takes only the Open row, now empty, and says so (UXR-044).
+    await expect(footer.getByRole("button", {name: "Resolve all open threads (0)"})).toBeDisabled();
 
     // Traditional Chinese, in a context that stores that choice before load.
     const zhContext = await browser.newContext({viewport: {width: 1440, height: 960}});

@@ -117,11 +117,11 @@ test.describe("UXR-043 board critique, third round", () => {
     await expect.poll(() => counts(page)).toEqual([2, 2, 0, 0, 0]);
     await expect(filterNote(page)).toHaveCount(0);
 
-    // The chosen row is the ink-filled segment, with no side stripe.
+    // The chosen row has no side stripe; All, chosen at rest, is quiet and
+    // unfilled since UXR-044, which tests a chosen status's fill.
     const paint = await chosenRowPaint(page);
     expect(paint.shadow).toBe("none");
-    expect(paint.background).toBe(paint.ink);
-    expect(paint.color).toBe(paint.paper);
+    expect(paint.background).not.toBe(paint.ink);
 
     // A resting card ends at its actions: no hidden reply field or send below them.
     const first = cards(page).filter({hasText: "First point"});

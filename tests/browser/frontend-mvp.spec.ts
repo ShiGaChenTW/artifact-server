@@ -201,9 +201,9 @@ test.describe("Artifact Server frontend MVP", () => {
       // Annotate counts comments once, in the status card (UXR-040).
       await expect(fixture.page.getByRole("button", {name: "Comments", exact: true}))
         .toHaveAttribute("aria-expanded", "true");
-      await expect(fixture.page.locator(".as-board-cards dl > div").filter({
-        has: fixture.page.locator("dt", {hasText: /^Open$/u}),
-      }).locator("dd")).toHaveText("1");
+      await expect(fixture.page.locator(".as-board-status button").filter({
+        has: fixture.page.locator(".as-board-status__label", {hasText: /^Open$/u}),
+      }).locator(".as-board-status__count")).toHaveText("1");
       const selectedComment = fixture.page.getByRole("article").filter({
         hasText: "Make the release status easier to scan.",
       });
@@ -318,7 +318,8 @@ test.describe("Artifact Server frontend MVP", () => {
       await fixture.page.keyboard.press("Escape");
       await expect(filterPopover).toBeHidden();
 
-      const catalogTrigger = fixture.page.getByRole("button", {name: /^Catalog \d/u});
+      // Annotate's ‹ n/N › counts the catalog, so the button has no number (UXR-042).
+      const catalogTrigger = fixture.page.getByRole("button", {name: /^Catalog/u});
       await expect(catalogTrigger).toHaveAttribute("aria-keyshortcuts", "T [");
       await fixture.page.locator(".as-preview-panel").focus();
       await fixture.page.keyboard.press("[");

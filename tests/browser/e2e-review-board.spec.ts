@@ -1,6 +1,7 @@
 import {createThreadOverApi} from "./comment-api.js";
 import {expect, test} from "@playwright/test";
 import {publishNew, publishVersion} from "../support/publishing.js";
+import {boardZoom, chooseWidth, zoomReadout} from "./board-controls.js";
 import {clickTopBarControl, localLogin, startBrowserFixture, stopBrowserFixture, type BrowserFixture} from "./browser-fixture.js";
 
 const content = '<!doctype html><title>Board report</title><style>section{min-height:900px}</style><h1>Board report</h1><section><h2>Context</h2><p>Long report context</p></section><section><h2>Decision</h2><p>Review decision</p></section>';
@@ -36,24 +37,24 @@ test.describe("Review board", () => {
     await expect(page.getByRole("group", {name: "Board view"}).getByRole("button", {name: "Collapse context"})).toHaveAttribute("aria-expanded", "true");
     await expect(context).toContainText("v2");
     await page.locator(".as-version-trigger").click();
-    const openCount = page.locator(".as-board-cards dl > div").filter({has: page.locator("dt", {hasText: /^Open$/u})}).locator("dd");
+    const openCount = page.locator(".as-board-status button").filter({has: page.locator(".as-board-status__label", {hasText: /^Open$/u})}).locator(".as-board-status__count");
     await context.getByRole("button", {name: /^v1 ·/u}).click();
     await expect(openCount).toHaveText("0");
     await context.getByRole("button", {name: /^v2 ·/u}).click();
     await expect(openCount).toHaveText("1");
     await page.locator(".as-version-trigger").click();
-    const outline = page.getByRole("navigation", {name: "Document outline"});
+    const outline = page.getByRole("navigation", {name: "Outline"});
     await expect(outline.getByRole("button", {name: "Decision", exact: true})).toBeVisible();
     await outline.getByRole("button", {name: "Decision", exact: true}).click();
     await expect(outline.getByRole("button", {name: "Decision", exact: true})).toHaveAttribute("aria-current", "location");
-    await page.getByRole("button", {name: "Close Document outline"}).click();
+    await page.getByRole("button", {name: "Close Outline"}).click();
     await page.getByRole("button", {name: "Close Comment status"}).click();
     await expect(page.locator('.as-board[data-cards="false"]')).toBeVisible();
-    await page.getByRole("button", {name: "Document outline", exact: true}).click();
+    await page.getByRole("button", {name: "Outline", exact: true}).click();
     await expect(outline).toBeVisible();
     const checkWidth = async (width: number) => {
       await page.setViewportSize({width, height: 1000});
-      await page.getByRole("combobox", {name: "Original", exact: true}).selectOption("1040");
+      await chooseWidth(page, 1040);
       await expect.poll(() => page.locator(".as-board__sheet").evaluate((element) => {
         const sheet = element.getBoundingClientRect(); const viewport = element.parentElement?.getBoundingClientRect();
         return sheet.width <= 1041 && viewport !== undefined && sheet.top >= viewport.top + 23;
@@ -69,11 +70,11 @@ test.describe("Review board", () => {
     await page.mouse.move(blank.x + 28, blank.y + 8, {steps: 5});
     await page.mouse.up();
     await expect(page.locator(".as-board__sheet")).toHaveAttribute("style", /translate\(20px/u);
-    await page.getByRole("button", {name: "Reset position", exact: true}).click();
+    await boardZoom(page, "reset");
     const handle = page.getByRole("button", {name: "Move document (arrow keys)", exact: true});
     await handle.focus(); await handle.press("ArrowRight");
     await expect(page.locator(".as-board__sheet")).toHaveAttribute("style", /translate\(10px/u);
-    await page.getByRole("button", {name: "Reset position", exact: true}).click();
+    await boardZoom(page, "reset");
     await expect(page.locator(".as-board__sheet")).toHaveAttribute("style", /translate\(0px/u);
     await page.reload();
     await expect(page.getByRole("button", {name: "Annotate", exact: true})).toHaveAttribute("aria-pressed", "true");
@@ -88,14 +89,14 @@ test.describe("Review board", () => {
     await expect(card).toHaveAttribute("aria-current", "true");
     const line = page.locator(".as-board-connections path");
     await expect(line).toHaveAttribute("d", /^M.+C/u);
-    await page.getByRole("button", {name: "Zoom −", exact: true}).click();
-    const beforeWheel = await page.getByRole("status", {name: "Zoom", exact: true}).textContent();
+    await boardZoom(page, "out");
+    const beforeWheel = await zoomReadout(page).textContent();
     const inner = frame.frameLocator("iframe").locator("h1");
     await inner.hover({force: true});
     await page.keyboard.down("Control");
     await page.mouse.wheel(0, 80);
     await page.keyboard.up("Control");
-    await expect(page.getByRole("status", {name: "Zoom", exact: true})).not.toHaveText(beforeWheel ?? "");
+    await expect(zoomReadout(page)).not.toHaveText(beforeWheel ?? "");
     await expect(line).toHaveAttribute("d", /^M.+C/u);
     const headingBounds = await inner.boundingBox();
     if (headingBounds === null) throw new Error("Heading is not visible after zoom");
@@ -145,7 +146,7 @@ test.describe("Review board", () => {
     })).id;
     await page.reload();
     await page.getByRole("button", {name: "Annotate", exact: true}).click();
-    const outline = page.getByRole("navigation", {name: "Document outline"});
+    const outline = page.getByRole("navigation", {name: "Outline"});
     await expect(outline.getByRole("button", {name: "Decision", exact: true})).toBeVisible();
     const card = page.locator(`[data-board-thread="${fileThread}"]`);
     await card.click({position: {x: 8, y: 8}});
@@ -176,7 +177,7 @@ test.describe("Review board", () => {
   test("UXR-017-F: comparison clears single-document outline and geometry", async () => {
     const {page} = fixture;
     await page.getByRole("button", {name: "Annotate", exact: true}).click();
-    const outline = page.getByRole("navigation", {name: "Document outline"});
+    const outline = page.getByRole("navigation", {name: "Outline"});
     await expect(outline.getByRole("button", {name: "Decision", exact: true})).toBeVisible();
     await page.locator(".as-version-trigger").click();
     await page.getByRole("tab", {name: "Versions"}).click();
@@ -186,10 +187,10 @@ test.describe("Review board", () => {
     await expect(page.locator(".as-comparison-preview")).toBeVisible();
     await expect(outline.getByRole("button", {name: "Decision", exact: true})).toHaveCount(0);
     await expect(page.locator(".as-board-connections")).toHaveCount(0);
-    const before = await page.getByRole("status", {name: "Zoom", exact: true}).textContent();
+    const before = await zoomReadout(page).textContent();
     await page.getByTitle("Version 1 preview").contentFrame().frameLocator("iframe").locator("h1").hover({force: true});
     await page.keyboard.down("Control"); await page.mouse.wheel(0, 80); await page.keyboard.up("Control");
-    await expect(page.getByRole("status", {name: "Zoom", exact: true})).not.toHaveText(before ?? "");
+    await expect(zoomReadout(page)).not.toHaveText(before ?? "");
   });
 
   test("UXR-012-F: version drawer keeps one selected tab after a comparison and artifact switch", async () => {
@@ -198,7 +199,8 @@ test.describe("Review board", () => {
     await page.reload();
     await expect(page.locator("iframe.as-artifact-frame")).toBeVisible();
     await page.getByRole("button", {name: "Annotate", exact: true}).click();
-    const catalog = page.getByRole("button", {name: /^Catalog \d/u});
+    // In Annotate ‹ n/N › counts the catalog, so its button has no number (UXR-042).
+    const catalog = page.getByRole("button", {name: /^Catalog/u});
     await catalog.click();
     await page.getByRole("button", {name: /Board report/u}).first().click();
     // Annotate has no bottom bar (UXR-040); the title bar names the opened artifact.
@@ -260,7 +262,7 @@ test.describe("Review board", () => {
     const artifact = new URL(page.url()).searchParams.get("artifact");
     // The narrow status card shows all four counts without scrolling
     // (UXR-041), so the scrollable panel here is the outline card.
-    const outline = page.getByRole("navigation", {name: "Document outline"});
+    const outline = page.getByRole("navigation", {name: "Outline"});
     await outline.focus();
     await outline.press("ArrowDown");
     await expect.poll(() => outline.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
@@ -300,9 +302,9 @@ test.describe("Review board", () => {
     await page.getByRole("button", {name: "Collapse context", exact: true}).click();
     // Narrow cards retain independently scrollable, keyboard-accessible
     // content; the status card's four counts fit without scrolling (UXR-041).
-    const counts = page.locator(".as-board-cards dl");
+    const counts = page.locator(".as-board-status");
     expect(await counts.evaluate((node) => node.scrollHeight <= node.clientHeight + 1)).toBe(true);
-    const outlineNavigation = page.getByRole("navigation", {name: "Document outline"});
+    const outlineNavigation = page.getByRole("navigation", {name: "Outline"});
     await outlineNavigation.focus();
     await outlineNavigation.press("End");
     await expect.poll(() => outlineNavigation.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
@@ -344,8 +346,8 @@ test.describe("Review board on a narrow touch screen", () => {
     const {page} = fixture;
     expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
     await page.getByRole("button", {name: "Annotate", exact: true}).click();
-    await expect(page.getByRole("navigation", {name: "Document outline"})).toBeVisible();
-    await expect(page.locator(".as-board-cards dl")).toBeVisible();
+    await expect(page.getByRole("navigation", {name: "Outline"})).toBeVisible();
+    await expect(page.locator(".as-board-status")).toBeVisible();
     const previewHeight = () => page.locator("iframe.as-artifact-frame").evaluate((node) => node.getBoundingClientRect().height);
     const collapsed = await previewHeight();
     await page.getByRole("button", {name: "Expand context", exact: true}).click();
@@ -359,10 +361,10 @@ test.describe("Review board on a narrow touch screen", () => {
     expect(expanded).toBeGreaterThanOrEqual(collapsed);
     await expect(page.locator(".as-board-cards")).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.getByRole("button", {name: "Reset position", exact: true}).click();
+    await boardZoom(page, "reset");
     await page.getByRole("button", {name: "Collapse context", exact: true}).click();
-    await expect(page.getByRole("navigation", {name: "Document outline"})).toBeVisible();
-    await expect(page.locator(".as-board-cards dl")).toBeVisible();
+    await expect(page.getByRole("navigation", {name: "Outline"})).toBeVisible();
+    await expect(page.locator(".as-board-status")).toBeVisible();
     expect(await previewHeight()).toBe(collapsed);
   });
 });

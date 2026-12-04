@@ -47,6 +47,7 @@ import {useDispatchUndo} from "@/components/dispatch/dispatch-toast";
 import {PresenceAvatar} from "@/components/dispatch/presence-avatar";
 import {SendToAgentControl} from "@/components/dispatch/send-to-agent-dialog";
 import {useResolveAllUndo} from "./resolve-all-undo.tsx";
+import type {BoardFilter} from "./board-details.tsx";
 import {
   reviewAnchorSchema,
   type ReviewAnchor,
@@ -634,6 +635,16 @@ export interface ReviewCommentsInspectorHandle {
 /** Review-native thread list kept beside, never over, the artifact. */
 export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle, {
   readonly boardMode?: boolean;
+  /**
+   * The board's status card is the comment filter (UXR-042): when the board
+   * owns it, the panel drops its own filter row and shows the chosen status,
+   * with Clear, only where the card cannot be seen.
+   */
+  readonly boardFilter?: {
+    readonly value: BoardFilter | null;
+    readonly onChange: (filter: BoardFilter | null) => void;
+    readonly cardVisible: boolean;
+  };
   readonly onBoardPeople?: (people: {readonly reviewers: readonly string[]; readonly targets: readonly string[]}) => void;
   readonly onBoardStats?: (stats: ReviewBoardCommentStats) => void;
   readonly canDeleteAny: boolean;
@@ -654,6 +665,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   readonly versionId: string | null;
 }>(function ReviewCommentsInspector({
   boardMode = false,
+  boardFilter,
   onBoardStats,
   onBoardPeople,
   canDeleteAny,
@@ -674,7 +686,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   // Both layouts open on Open, the active review queue (artifact comments
   // spec), and list the filters in one order (UI-23); a deep-linked thread
   // opens on All so it is always in the list.
-  const [view, setView] = useState<CommentView>(linkedThreadId === null ? "open" : "all");
+  const [ownView, setView] = useState<CommentView>(linkedThreadId === null ? "open" : "all");
   const [sentThreads, setSentThreads] = useState<readonly CommentThread[]>([]);
   const [sentReplies, setSentReplies] = useState<ReadonlyMap<
     string,
@@ -690,8 +702,8 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   // Switching between Reading and Annotate (UXR-023) keeps the chosen filter;
   // Annotate has no Sent filter, so a Sent list falls back to Open.
   useEffect(() => {
-    if (boardMode && view === "sent") setView("open");
-  }, [boardMode, view]);
+    if (boardMode && ownView === "sent") setView("open");
+  }, [boardMode, ownView]);
   const sendAllRef = useRef<HTMLDivElement>(null);
   const dispatchGeneration = useRef(0);
   const linkedCard = useRef<HTMLElement>(null);
@@ -773,6 +785,8 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   const boardSendable = boardBusy || sentError !== null ? [] : sendableThreads;
   const awaitingThreads = openThreads.filter((thread) => dispatchByThread.get(thread.id)?.state === "addressed");
   const resolvedThreads = sourceThreads.filter((thread) => thread.state === "resolved");
+  const filterOwned = boardMode && boardFilter !== undefined;
+  const view: CommentView = filterOwned ? boardFilter.value ?? "all" : ownView;
   const visibleThreads = view === "sent"
     ? sentThreads
     : view === "all"
@@ -897,24 +911,33 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
       {sentError === null ? null : (
         <p className="as-comments__error" role="alert">{displayError(sentError)}</p>
       )}
-      <nav aria-label={text.filtersLabel} className="as-comments__filters">
-        {(boardMode ? ["open", "awaiting", "all", "resolved"] as const : ["open", "awaiting", "all", "resolved", "sent"] as const).map((candidate) => (
-          <button
-            aria-pressed={view === candidate}
-            className="as-button"
-            key={candidate}
-            onClick={() => setView(candidate)}
-            type="button"
-          >
-            {candidate === "sent"
-              ? text.filter.sent(sentThreads.length)
-              : candidate === "awaiting"
-                // The board counts comments once, in its status card (UXR-040).
-                ? boardMode ? boardCommentsText.awaiting : refinementText.awaiting(awaitingThreads.length)
-                : text.filter[candidate]}
+      {filterOwned ? (boardFilter.value === null || boardFilter.cardVisible ? null : (
+        <p className="as-comments__filter-note" role="status">
+          <span>{boardCommentsText.filtering(boardCommentsText.status[boardFilter.value])}</span>
+          <button aria-label={boardCommentsText.clearFilterLabel} className="as-button as-button--ghost" onClick={() => boardFilter.onChange(null)} type="button">
+            {boardCommentsText.clearFilter}
           </button>
-        ))}
-      </nav>
+        </p>
+      )) : (
+        <nav aria-label={text.filtersLabel} className="as-comments__filters">
+          {(boardMode ? ["open", "awaiting", "all", "resolved"] as const : ["open", "awaiting", "all", "resolved", "sent"] as const).map((candidate) => (
+            <button
+              aria-pressed={view === candidate}
+              className="as-button"
+              key={candidate}
+              onClick={() => setView(candidate)}
+              type="button"
+            >
+              {candidate === "sent"
+                ? text.filter.sent(sentThreads.length)
+                : candidate === "awaiting"
+                  // The board counts comments once, in its status card (UXR-040).
+                  ? boardMode ? boardCommentsText.awaiting : refinementText.awaiting(awaitingThreads.length)
+                  : text.filter[candidate]}
+            </button>
+          ))}
+        </nav>
+      )}
       {canComment && !composing ? (
         <p className="as-comments__reading" data-reading-no-composer>
           {onRequestAnnotate === undefined ? reviewAppText.focus.readingNoComposerPhone : reviewAppText.focus.readingNoComposer}{" "}

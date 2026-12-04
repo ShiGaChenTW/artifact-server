@@ -33,7 +33,7 @@ async function openReview(page: Page, published: PublishResponse): Promise<void>
     .getByRole("heading", {name: "First saved version"})).toBeVisible();
 }
 
-const catalogTrigger = (page: Page) => page.getByRole("button", {name: /^(?:Catalog|目錄) \d/u});
+const catalogTrigger = (page: Page) => page.getByRole("button", {name: /^(?:Catalog|目錄)(?: \d|$)/u});
 
 /** The catalog trigger is the action bar's first control and precedes the artifact name. */
 async function expectCatalogLeadsActionBar(page: Page): Promise<void> {

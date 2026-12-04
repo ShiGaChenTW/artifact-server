@@ -17,13 +17,15 @@ async function barsAboveSheet(page: Page): Promise<readonly string[]> {
       const element = document.querySelector(selector);
       if (element === null) return false;
       const box = element.getBoundingClientRect();
-      return box.height > 0 && box.bottom <= sheet.top;
+      // Above means over the sheet's own column: the board controls beside it
+      // in the cards column (UXR-042) are not a bar above it.
+      return box.height > 0 && box.bottom <= sheet.top && box.right > sheet.left && box.left < sheet.right;
     });
   });
 }
 
 function statusCount(page: Page, label: string) {
-  return page.locator(".as-board-cards dl > div").filter({has: page.locator("dt", {hasText: new RegExp(`^${label}$`, "u")})}).locator("dd");
+  return page.locator(".as-board-status button").filter({has: page.locator(".as-board-status__label", {hasText: new RegExp(`^${label}$`, "u")})}).locator(".as-board-status__count");
 }
 
 const visibleSendButtons = (page: Page) => page.getByRole("button", {name: /^Send to /u}).filter({visible: true});
@@ -54,7 +56,9 @@ test.describe("Board shows each thing once", () => {
     await expect(inspector).toBeVisible();
 
     // Two bars above the document (below the site's own top bar), none below.
-    await expect.poll(() => barsAboveSheet(page)).toEqual([".as-topbar", ".as-titlebar", ".as-board__controls"]);
+    // Since UXR-042 the board controls lead the cards column beside the
+    // sheet on wide screens, so only the title bar sits above it.
+    await expect.poll(() => barsAboveSheet(page)).toEqual([".as-topbar", ".as-titlebar"]);
     await expect(page.locator(".as-bottombar")).toHaveCount(0);
     const modes = page.getByRole("group", {name: "Review mode"}).getByRole("button");
     // Compare moved beside the version chip (UXR-041).
@@ -71,7 +75,7 @@ test.describe("Board shows each thing once", () => {
     await expect(collapse).toHaveAttribute("aria-expanded", "true");
     await expect(page.getByRole("region", {name: "Document context"})).toContainText("index.html");
     await expect(fileName).toHaveCount(1);
-    await expect.poll(() => barsAboveSheet(page)).toEqual([".as-topbar", ".as-titlebar", ".as-board__controls", ".as-board-context"]);
+    await expect.poll(() => barsAboveSheet(page)).toEqual([".as-topbar", ".as-titlebar", ".as-board-context"]);
     await collapse.click();
     await expect(fileName).toHaveCount(0);
 
@@ -79,7 +83,8 @@ test.describe("Board shows each thing once", () => {
     await expect(statusCount(page, "Open")).toHaveText("2");
     const commentsButton = page.locator(".as-titlebar").getByRole("button", {name: /^Comments/u});
     await expect(commentsButton.locator(".as-bar-button__count")).toHaveCount(0);
-    await expect(inspector.getByRole("button", {name: "Awaiting you", exact: true})).toBeVisible();
+    // The status card's counts are the filters (UXR-042): the panel has no filter row.
+    await expect(inspector.locator(".as-comments__filters")).toHaveCount(0);
     await expect(page.getByText(/ready to send ·/u)).toHaveCount(0);
 
     // One agent line; one Send to agent, in the title bar, that dispatches.

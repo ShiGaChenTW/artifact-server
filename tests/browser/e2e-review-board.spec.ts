@@ -30,9 +30,10 @@ test.describe("Review board", () => {
     await page.getByRole("button", {name: "Annotate", exact: true}).click();
     expect(await page.locator("iframe.as-artifact-frame").evaluate((node, previous) => node === previous, original)).toBe(true);
     await expect(page.locator("#review-comments-drawer")).toBeVisible();
+    // The context toggle is a board control; the details show once expanded (UXR-040).
     const context = page.getByRole("region", {name: "Document context"});
-    await context.getByRole("button", {name: "Expand context"}).click();
-    await expect(context.getByRole("button", {name: "Collapse context"})).toHaveAttribute("aria-expanded", "true");
+    await page.getByRole("group", {name: "Board view"}).getByRole("button", {name: "Expand context"}).click();
+    await expect(page.getByRole("group", {name: "Board view"}).getByRole("button", {name: "Collapse context"})).toHaveAttribute("aria-expanded", "true");
     await expect(context).toContainText("v2");
     await page.locator(".as-version-trigger").click();
     const openCount = page.locator(".as-board-cards dl > div").filter({has: page.locator("dt", {hasText: /^Open$/u})}).locator("dd");
@@ -179,7 +180,8 @@ test.describe("Review board", () => {
     await expect(outline.getByRole("button", {name: "Decision", exact: true})).toBeVisible();
     await page.locator(".as-version-trigger").click();
     await page.getByRole("tab", {name: "Versions"}).click();
-    await page.getByRole("button", {name: "Compare", exact: true}).click();
+    // The title bar's mode group also offers Compare in Annotate (UXR-040); this is the drawer's.
+    await page.locator("#review-version-drawer").getByRole("button", {name: "Compare", exact: true}).click();
     await page.getByRole("button", {name: "Side by side", exact: true}).click();
     await expect(page.locator(".as-comparison-preview")).toBeVisible();
     await expect(outline.getByRole("button", {name: "Decision", exact: true})).toHaveCount(0);
@@ -199,7 +201,8 @@ test.describe("Review board", () => {
     const catalog = page.getByRole("button", {name: /^Catalog \d/u});
     await catalog.click();
     await page.getByRole("button", {name: /Board report/u}).first().click();
-    await expect(page.locator(".as-bottombar__path")).toContainText("index.html");
+    // Annotate has no bottom bar (UXR-040); the title bar names the opened artifact.
+    await expect(page.locator(".as-titlebar h1")).toHaveText("Board report");
     const drawer = page.locator("#review-version-drawer");
     await page.locator(".as-version-trigger").click();
     await drawer.getByRole("tab", {name: /^Versions/u}).click();
@@ -208,13 +211,15 @@ test.describe("Review board", () => {
     await expect(page.locator(".as-comparison-preview")).toBeVisible();
     // UAT F1 also visited a Files tab; the defect only needs the Compare tab to stay active.
     await drawer.getByRole("button", {name: "Close version info", exact: true}).click();
-    const previous = page.getByRole("button", {name: "Previous artifact", exact: true});
-    const next = page.getByRole("button", {name: "Next artifact", exact: true});
-    const position = page.getByRole("status", {name: /position/iu});
-    const start = await position.textContent();
-    if (await previous.isDisabled()) {await next.click(); await expect(position).not.toHaveText(start ?? ""); await previous.click();}
-    else {await previous.click(); await expect(position).not.toHaveText(start ?? ""); await next.click();}
-    await expect(position).toHaveText(start ?? "");
+    // Annotate has no bottom bar (UXR-040): step away and back with ← and →.
+    const title = page.locator(".as-titlebar h1");
+    const start = await title.textContent();
+    await page.locator(".as-preview-panel").focus();
+    await page.keyboard.press("ArrowRight");
+    const moved = await expect(title).not.toHaveText(start ?? "", {timeout: 2_000}).then(() => true, () => false);
+    if (moved) await page.keyboard.press("ArrowLeft");
+    else {await page.keyboard.press("ArrowLeft"); await expect(title).not.toHaveText(start ?? ""); await page.keyboard.press("ArrowRight");}
+    await expect(title).toHaveText(start ?? "");
     await page.locator(".as-version-trigger").click();
     const tabs = drawer.getByRole("tab");
     await expect(tabs.first()).toBeVisible();
@@ -228,7 +233,7 @@ test.describe("Review board", () => {
     const {page} = fixture;
     await page.getByRole("button", {name: "Annotate", exact: true}).click();
     const drawer = page.locator("#review-comments-drawer");
-    const comments = page.getByRole("button", {name: /^Comments \d/u});
+    const comments = page.getByRole("button", {name: /^Comments(?: \d+)?$/u});
     await expect(drawer).toBeVisible();
     await expect(comments).toHaveAttribute("aria-expanded", "true");
     await drawer.getByRole("button", {name: "Close comments", exact: true}).click();
@@ -303,7 +308,7 @@ test.describe("Review board", () => {
       const bounds = node.getBoundingClientRect();
       return selected !== undefined && selected.top >= bounds.top && selected.bottom <= bounds.bottom + 1;
     })).toBe(true);
-    const comments = page.getByRole("button", {name: /^Comments \d/u});
+    const comments = page.getByRole("button", {name: /^Comments(?: \d+)?$/u});
     await comments.click();
     await expect(page.locator("#review-comments-drawer")).toBeVisible();
     await page.keyboard.press("Escape");

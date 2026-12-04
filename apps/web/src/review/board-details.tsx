@@ -12,20 +12,23 @@ export const boardDetailsText = defineMessages({
 });
 export interface BoardStats {readonly open: number; readonly awaiting: number; readonly sent: number; readonly resolved: number}
 
+/**
+ * The expanded document context: file, people, and history. The board
+ * controls own the toggle, so nothing here is shown until it is opened and
+ * the file name never sits above the document on its own (UXR-040).
+ */
 export function BoardContext({version, path, threads, versions, onVersion, people}: {
   readonly people: {readonly reviewers: readonly string[]; readonly targets: readonly string[]};
   readonly version: ArtifactVersion | null; readonly path: string | null; readonly threads: readonly CommentThread[];
   readonly versions: readonly {readonly version: Version}[]; readonly onVersion: (id: string) => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
   const reviewers = people.reviewers.length > 0 ? people.reviewers : [...new Set(threads.map((thread) => thread.author.displayName))];
-  return <section className="as-board-context" aria-label={boardDetailsText.context} data-expanded={expanded}>
-    <button type="button" aria-expanded={expanded} aria-controls="as-board-context-details" onClick={() => setExpanded(!expanded)}>{expanded ? boardDetailsText.collapse : boardDetailsText.expand}</button>
+  return <section className="as-board-context" aria-label={boardDetailsText.context} data-expanded="true">
     <div className="as-board-context__columns" id="as-board-context-details">
       <div><strong>{path ?? version?.manifest.entryPath ?? boardDetailsText.none}</strong>
-        {expanded && version !== null ? <p className="as-board-context__facts">v{version.version.number} · {version.manifest.entries.length} · {formatBytes(version.manifest.entries.reduce((sum, entry) => sum + entry.size, 0))}</p> : null}</div>
-      <div><strong>{boardDetailsText.people}</strong>{expanded ? <><p>{version?.version.publisherPrincipalId ?? boardDetailsText.none}</p><p>{reviewers.join(", ") || boardDetailsText.none}</p><p>{people.targets.join(", ") || boardDetailsText.none}</p></> : null}</div>
-      <div><strong>{boardDetailsText.history}</strong>{expanded ? <ul className="as-board-context__history">{versions.map(({version: item}) => <li key={item.id}><button type="button" aria-current={item.id === version?.version.id ? "true" : undefined} onClick={() => onVersion(item.id)}>v{item.number} · {item.createdAt}</button></li>)}</ul> : null}</div>
+        {version === null ? null : <p className="as-board-context__facts">v{version.version.number} · {version.manifest.entries.length} · {formatBytes(version.manifest.entries.reduce((sum, entry) => sum + entry.size, 0))}</p>}</div>
+      <div><strong>{boardDetailsText.people}</strong><p>{version?.version.publisherPrincipalId ?? boardDetailsText.none}</p><p>{reviewers.join(", ") || boardDetailsText.none}</p><p>{people.targets.join(", ") || boardDetailsText.none}</p></div>
+      <div><strong>{boardDetailsText.history}</strong><ul className="as-board-context__history">{versions.map(({version: item}) => <li key={item.id}><button type="button" aria-current={item.id === version?.version.id ? "true" : undefined} onClick={() => onVersion(item.id)}>v{item.number} · {item.createdAt}</button></li>)}</ul></div>
     </div>
   </section>;
 }

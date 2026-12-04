@@ -235,7 +235,9 @@ test.describe("PRS-006 presence avatar", () => {
         path: "index.html",
         versionId: published.version.id,
       });
-      await page.getByRole("button", {name: "Reload"}).click();
+      // Annotate has no bottom bar; Reload is in More (UXR-040).
+      await page.locator(".as-titlebar").getByRole("button", {name: "More actions", exact: true}).click();
+      await page.getByRole("button", {name: "Reload", exact: true}).click();
       await expect(page.getByRole("link", {name: "Connect an agent"})).toBeVisible();
 
       // A second agent connects; the disconnected one keeps its hollow ring

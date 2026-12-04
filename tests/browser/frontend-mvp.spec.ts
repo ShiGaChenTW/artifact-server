@@ -198,8 +198,12 @@ test.describe("Artifact Server frontend MVP", () => {
       await composer.fill("Make the release status easier to scan.");
       await reviewFrame.getByRole("button", {name: "Save"}).click();
 
-      await expect(fixture.page.getByRole("button", {name: /^Comments 1/u}))
+      // Annotate counts comments once, in the status card (UXR-040).
+      await expect(fixture.page.getByRole("button", {name: "Comments", exact: true}))
         .toHaveAttribute("aria-expanded", "true");
+      await expect(fixture.page.locator(".as-board-cards dl > div").filter({
+        has: fixture.page.locator("dt", {hasText: /^Open$/u}),
+      }).locator("dd")).toHaveText("1");
       const selectedComment = fixture.page.getByRole("article").filter({
         hasText: "Make the release status easier to scan.",
       });
@@ -210,9 +214,13 @@ test.describe("Artifact Server frontend MVP", () => {
       await expect(fixture.page.getByText(
         "Click any element in the HTML preview to place a comment.",
       )).toHaveCount(0);
-      await expect(fixture.page.locator(".as-bottombar").getByRole("button", {
-        name: "Reload",
-      })).toBeVisible();
+      // Annotate has no bottom bar; Reload is in More (UXR-040).
+      await expect(fixture.page.locator(".as-bottombar")).toHaveCount(0);
+      const more = fixture.page.locator(".as-titlebar").getByRole("button", {name: "More actions", exact: true});
+      await more.click();
+      await expect(fixture.page.getByRole("button", {name: "Reload", exact: true})).toBeVisible();
+      await more.click();
+      await expect(fixture.page.getByRole("button", {name: "Reload", exact: true})).toHaveCount(0);
       await expect(fixture.page.getByRole("button", {
         name: /Review fixture.*2 versions.*1 open thread/u,
       })).toBeVisible();
@@ -319,7 +327,7 @@ test.describe("Artifact Server frontend MVP", () => {
       await fixture.page.keyboard.press("[");
       await expect(catalog).toBeVisible();
 
-      const commentsTrigger = fixture.page.getByRole("button", {name: /^Comments \d/u});
+      const commentsTrigger = fixture.page.getByRole("button", {name: /^Comments(?: \d+)?$/u});
       await expect(commentsTrigger).toHaveAttribute("aria-keyshortcuts", "C ]");
       await fixture.page.locator(".as-preview-panel").focus();
       const commentsOpen = await commentsTrigger.getAttribute("aria-expanded");
@@ -328,10 +336,10 @@ test.describe("Artifact Server frontend MVP", () => {
       await fixture.page.keyboard.press("]");
       await expect(commentsTrigger).toHaveAttribute("aria-expanded", commentsOpen ?? "");
 
-      await expect(fixture.page.getByRole("button", {name: "Previous artifact"}))
-        .toHaveAttribute("aria-keyshortcuts", "ArrowLeft K");
-      await expect(fixture.page.getByRole("button", {name: "Next artifact"}))
-        .toHaveAttribute("aria-keyshortcuts", "ArrowRight J");
+      // Annotate drops the bottom bar's Previous and Next (UXR-040); their
+      // ← → shortcuts stay listed in the shortcut map checked above.
+      await expect(fixture.page.getByRole("button", {name: "Previous artifact"})).toHaveCount(0);
+      await expect(fixture.page.getByRole("button", {name: "Next artifact"})).toHaveCount(0);
 
       await fixture.page.reload();
       await expect(preview.locator("#review-target")).toBeVisible();
@@ -1031,7 +1039,7 @@ test.describe("Artifact Server frontend MVP", () => {
       // Share sits in the title bar beside the comments and dispatch actions.
       const headerActions = fixture.page.locator(".as-titlebar");
       const headerShare = headerActions.getByRole("button", {exact: true, name: "Share"});
-      const commentsTrigger = headerActions.getByRole("button", {name: /^Comments \d/u});
+      const commentsTrigger = headerActions.getByRole("button", {name: /^Comments(?: \d+)?$/u});
       await expect(headerShare).toBeVisible();
       await expect.poll(async () => {
         const [share, comments] = await Promise.all([

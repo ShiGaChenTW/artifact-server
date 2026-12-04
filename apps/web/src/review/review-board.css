@@ -44,7 +44,6 @@
 .as-board-connections path { fill: none; stroke: var(--as-text); stroke-width: 1.5; opacity: .6; }
 @media (max-width: 760px) {
   .as-board-context__columns { grid-template-columns: minmax(0, 1fr); }
-  .as-board-context[data-expanded="false"] .as-board-context__columns > div:not(:first-child) { display: none; }
   .as-board__stage { flex-direction: column; }
   .as-board-cards { width: auto; max-height: 130px; padding: 8px; display: flex; gap: 8px; }
   .as-board-cards section { min-width: 160px; margin: 0; }
@@ -70,12 +69,6 @@
 }
 .as-board__controls output { min-width: 4ch; text-align: center; }
 .as-board-cards header button { flex: none; min-width: 32px; min-height: 32px; }
-.as-board-context[data-expanded="false"] { display: flex; align-items: center; gap: 12px; }
-.as-board-context[data-expanded="false"] > button { flex: none; }
-.as-board-context[data-expanded="false"] .as-board-context__columns { display: block; min-width: 0; }
-.as-board-context[data-expanded="false"] .as-board-context__columns > div:not(:first-child) {
-  display: none;
-}
 .as-board-cards nav:focus-visible,
 .as-board-cards dl:focus-visible {
   outline: 2px solid var(--as-text);
@@ -100,7 +93,6 @@
 @media (pointer: coarse) {
   .as-board__controls button,
   .as-board__controls select,
-  .as-board-context > button,
   .as-board-cards button,
   .as-board-cards header button,
   .as-board__handle { min-width: 44px; min-height: 44px; }
@@ -161,3 +153,14 @@
 .as-board-cards [aria-current] span { text-decoration: underline 2px; text-underline-offset: 4px; }
 .as-board-cards nav [data-level="2"] { padding-inline-start: 24px; }
 .as-board-cards nav [data-level="3"] { padding-inline-start: 36px; }
+
+/* The board keeps two bars above the document, the title bar and these
+   controls, and none below: the bottom bar's row closes (UXR-040). */
+.as-app[data-review-mode="annotate"]:not([data-focus-mode="true"]) {
+  grid-template-rows: var(--as-bar-height) auto minmax(0, 1fr);
+}
+.as-board__context-toggle[aria-expanded="true"] { background: var(--as-hover); }
+/* Narrow: expanded context takes the cards' place and no more of their
+   height, so expanding it never shrinks the document (UXR-013, UXR-040). */
+@media (max-width: 760px) { .as-board-context { max-height: 100px; } }
+@media (max-width: 760px) and (pointer: coarse) { .as-board-context { max-height: 120px; } }

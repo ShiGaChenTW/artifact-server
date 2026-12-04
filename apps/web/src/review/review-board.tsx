@@ -3,13 +3,14 @@ import {defineMessages} from "../i18n/locale.ts";
 import "./review-board.css";
 import {readReviewMode, writeReviewMode, type ModeStorage, type ReviewMode} from "./review-mode.ts";
 import {resizeText, useStoredWidth, WidthHandle, type WidthBounds} from "./resizable-width.tsx";
+import {boardDetailsText} from "./board-details.tsx";
 
 const cardsWidthKey = "artifact-server.review.board-cards-width";
 const cardsWidthBounds: WidthBounds = {initial: 300, max: 480, min: 160};
 
 export const boardText = defineMessages({
-  en: {board: "Board view", centered: "Centered", free: "Free view", narrow: "Narrow", original: "Original", wide: "Wide", fit: "Fit width", zoom: "Zoom", move: "Move document (arrow keys)", reset: "Reset position"},
-  "zh-TW": {board: "白板檢視", centered: "置中", free: "自由視角", narrow: "窄", original: "原始", wide: "寬", fit: "符合寬度", zoom: "縮放", move: "移動文件（方向鍵）", reset: "重設位置"},
+  en: {context: "Context", board: "Board view", centered: "Centered", free: "Free view", narrow: "Narrow", original: "Original", wide: "Wide", fit: "Fit width", zoom: "Zoom", move: "Move document (arrow keys)", reset: "Reset position"},
+  "zh-TW": {context: "脈絡", board: "白板檢視", centered: "置中", free: "自由視角", narrow: "窄", original: "原始", wide: "寬", fit: "符合寬度", zoom: "縮放", move: "移動文件（方向鍵）", reset: "重設位置"},
 });
 
 /**
@@ -66,6 +67,9 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
   const [zoom, setZoom] = useState(1);
   const [free, setFree] = useState(false);
   const [position, setPosition] = useState({x: 0, y: 0});
+  // The document context folds into the board controls (UXR-040): one
+  // "Context" toggle, with the file name and its details shown only expanded.
+  const [contextExpanded, setContextExpanded] = useState(false);
   const drag = useRef<{x: number; y: number; left: number; top: number} | null>(null);
   useEffect(() => {
     const element = viewport.current;
@@ -98,9 +102,12 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
     element.addEventListener("wheel", wheel, {passive: false});
     return () => element.removeEventListener("wheel", wheel);
   }, [enabled, zoomBy]);
+  const contextShown = enabled && context !== undefined;
   return <div className="as-board" data-enabled={enabled} data-cards={cardsVisible} ref={board}>
-    {enabled ? context : null}
     {enabled ? <div className="as-board__controls" role="group" aria-label={boardText.board}>
+      {contextShown ? <button type="button" className="as-board__context-toggle" aria-label={contextExpanded ? boardDetailsText.collapse : boardDetailsText.expand} aria-expanded={contextExpanded} aria-controls="as-board-context-details" onClick={() => setContextExpanded(!contextExpanded)}>
+        <span aria-hidden="true">{contextExpanded ? "▾" : "▸"}</span> {boardText.context}
+      </button> : null}
       <button type="button" aria-pressed={!free} onClick={() => {setFree(false); setPosition({x: 0, y: 0});}}>{boardText.centered}</button>
       <button type="button" aria-pressed={free} onClick={() => setFree(true)}>{boardText.free}</button>
       <select aria-label={boardText.original} value={width} onChange={(event) => {
@@ -115,6 +122,7 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
       <button type="button" onClick={() => {setZoom(1); setPosition({x: 0, y: 0});}}>{boardText.fit}</button>
       <button type="button" onClick={() => setPosition({x: 0, y: 0})}>{boardText.reset}</button>
     </div> : null}
+    {contextShown && contextExpanded ? context : null}
     <div className="as-board__stage">
     {enabled ? cards : null}
     {enabled && cards !== undefined && cardsVisible === true ? <WidthHandle bounds={cardsWidth.bounds} className="as-board__cards-handle" edge="end" label={resizeText.cards} onChange={cardsWidth.change} width={cardsWidth.width} /> : null}

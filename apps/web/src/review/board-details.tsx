@@ -5,6 +5,7 @@ import type {ArtifactVersion, CommentThread, Version} from "@/api/client";
 import {formatBytes} from "@/lib/presentation";
 import {defineMessages} from "../i18n/locale.ts";
 import {reviewProtocolVersion, type ReviewAnchorRect, type ReviewOutlineEntry} from "@/review-frame/protocol";
+import {commentAuthorName} from "./review-comments.tsx";
 
 export const boardDetailsText = defineMessages({
   en: {context: "Document context", expand: "Expand context", collapse: "Collapse context", people: "Publisher and reviewers", history: "Version history", none: "None", outline: "Document outline", status: "Comment status", close: "Close", open: "Open", awaiting: "Awaiting confirmation", sent: "Dispatched", resolved: "Resolved", empty: "No headings in this preview", targets: "Dispatch targets are shown on comment threads"},
@@ -22,7 +23,7 @@ export function BoardContext({version, path, threads, versions, onVersion, peopl
   readonly version: ArtifactVersion | null; readonly path: string | null; readonly threads: readonly CommentThread[];
   readonly versions: readonly {readonly version: Version}[]; readonly onVersion: (id: string) => void;
 }) {
-  const reviewers = people.reviewers.length > 0 ? people.reviewers : [...new Set(threads.map((thread) => thread.author.displayName))];
+  const reviewers = people.reviewers.length > 0 ? people.reviewers : [...new Set(threads.map((thread) => commentAuthorName(thread.author)))];
   return <section className="as-board-context" aria-label={boardDetailsText.context} data-expanded="true">
     <div className="as-board-context__columns" id="as-board-context-details">
       <div><strong>{path ?? version?.manifest.entryPath ?? boardDetailsText.none}</strong>
@@ -41,13 +42,14 @@ const scrollTo = (id: string) => {
  * The outline card belongs to the board in both modes; the comment status
  * card is part of the review layer and shows only in Annotate (ARTSV-33).
  */
-export function BoardCards({outline, stats, showStatus, onSpaceChange}: {readonly outline: readonly ReviewOutlineEntry[]; readonly stats: BoardStats; readonly showStatus: boolean; readonly onSpaceChange: (visible: boolean) => void}) {
+export function BoardCards({outline, stats, showStatus, onSpaceChange, onStatusChange}: {readonly outline: readonly ReviewOutlineEntry[]; readonly stats: BoardStats; readonly showStatus: boolean; readonly onSpaceChange: (visible: boolean) => void; readonly onStatusChange?: (open: boolean) => void}) {
   const [contents, setContents] = useState(true);
   const [status, setStatus] = useState(true);
   useEffect(() => onSpaceChange(contents || (showStatus && status)), [contents, showStatus, status, onSpaceChange]);
+  useEffect(() => onStatusChange?.(showStatus && status), [onStatusChange, showStatus, status]);
   return <aside className="as-board-cards" aria-label={boardDetailsText.outline}>
     {contents ? <section><header><strong>{boardDetailsText.outline}</strong><button type="button" aria-label={`${boardDetailsText.close} ${boardDetailsText.outline}`} onClick={() => setContents(false)}><HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} size={16} strokeWidth={1.8} /></button></header><nav aria-label={boardDetailsText.outline} tabIndex={0}>{outline.length === 0 ? <p>{boardDetailsText.empty}</p> : outline.map((entry) => <button type="button" key={entry.id} data-level={entry.level} aria-current={entry.active ? "location" : undefined} onClick={() => scrollTo(entry.id)} title={entry.title}><span>{entry.title}</span></button>)}</nav></section> : <button type="button" onClick={() => setContents(true)}>{boardDetailsText.outline}</button>}
-    {!showStatus ? null : status ? <section><header><strong>{boardDetailsText.status}</strong><button type="button" aria-label={`${boardDetailsText.close} ${boardDetailsText.status}`} onClick={() => setStatus(false)}><HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} size={16} strokeWidth={1.8} /></button></header><dl aria-label={boardDetailsText.status} tabIndex={0}>{(["open", "awaiting", "sent", "resolved"] as const).map((key) => <div key={key}><dt>{boardDetailsText[key]}</dt><dd>{stats[key]}</dd></div>)}</dl></section> : <button type="button" onClick={() => setStatus(true)}>{boardDetailsText.status}</button>}
+    {!showStatus ? null : status ? <section data-card="status"><header><strong>{boardDetailsText.status}</strong><button type="button" aria-label={`${boardDetailsText.close} ${boardDetailsText.status}`} onClick={() => setStatus(false)}><HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} size={16} strokeWidth={1.8} /></button></header><dl aria-label={boardDetailsText.status} tabIndex={0}>{(["open", "awaiting", "sent", "resolved"] as const).map((key) => <div key={key}><dt>{boardDetailsText[key]}</dt><dd>{stats[key]}</dd></div>)}</dl></section> : <button type="button" onClick={() => setStatus(true)}>{boardDetailsText.status}</button>}
   </aside>;
 }
 

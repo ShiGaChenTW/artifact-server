@@ -46,6 +46,7 @@ import {
 import {useDispatchUndo} from "@/components/dispatch/dispatch-toast";
 import {PresenceAvatar} from "@/components/dispatch/presence-avatar";
 import {SendToAgentControl} from "@/components/dispatch/send-to-agent-dialog";
+import {useResolveAllUndo} from "./resolve-all-undo.tsx";
 import {
   reviewAnchorSchema,
   type ReviewAnchor,
@@ -158,6 +159,15 @@ export interface ReviewCommentSession {
   readonly artifactId: string | null;
   readonly annotations: readonly ReviewAnnotation[];
   readonly changeState: (thread: CommentThread) => Promise<boolean>;
+  /**
+   * Moves every given thread to one state, one request each, and reloads
+   * once. It never stops at the first failure, so the caller can say how
+   * many did not change (UXR-041).
+   */
+  readonly setThreadsState: (
+    threads: readonly CommentThread[],
+    state: "open" | "resolved",
+  ) => Promise<{readonly changed: readonly CommentThread[]; readonly failed: number}>;
   readonly createReply: (
     thread: CommentThread,
     body: string,
@@ -374,6 +384,18 @@ export function useReviewComments({
     }
   }, [artifactId, ownership, projectId, reload]);
 
+  const setThreadsState = useCallback(async (
+    targets: readonly CommentThread[],
+    state: "open" | "resolved",
+  ): Promise<{readonly changed: readonly CommentThread[]; readonly failed: number}> => {
+    if (artifactId === null || projectId === "") return {changed: [], failed: targets.length};
+    const results = await Promise.allSettled(targets.map((thread) =>
+      ownership.own(() => api.updateComment(projectId, artifactId, thread.id, {state}))));
+    const changed = targets.filter((_, index) => results[index]?.status === "fulfilled");
+    await reload();
+    return {changed, failed: targets.length - changed.length};
+  }, [artifactId, ownership, projectId, reload]);
+
   const createReply = useCallback(async (
     thread: CommentThread,
     body: string,
@@ -460,6 +482,7 @@ export function useReviewComments({
     annotations,
     artifactId,
     changeState,
+    setThreadsState,
     createReply,
     deleteReply,
     error,
@@ -591,6 +614,12 @@ function ReplyComposer({
 
 type CommentView = "all" | "awaiting" | "open" | "resolved" | "sent";
 
+/** The installation's own local token is named in the reader's language (UXR-041). */
+const localApiPrincipalId = "local-api-token";
+export function commentAuthorName(author: {readonly displayName: string; readonly principalId: string}): string {
+  return author.principalId === localApiPrincipalId ? boardCommentsText.localAuthor : author.displayName;
+}
+
 export interface ReviewBoardCommentStats {
   readonly open: number;
   readonly awaiting: number;
@@ -716,6 +745,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   }, [loadAgents, loadSent, session.reload]);
   useImperativeHandle(ref, () => ({reload: reloadDispatchSurface}), [reloadDispatchSurface]);
   const dispatchUndo = useDispatchUndo(session.projectId, reloadDispatchSurface);
+  const resolveAllUndo = useResolveAllUndo(session.setThreadsState, loadSent);
 
   useEffect(() => {
     setSentThreads([]);
@@ -753,7 +783,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   const visibleReplies = view === "sent" ? sentReplies : boardMode
     ? new Map([...sentReplies, ...session.repliesByThread]) : session.repliesByThread;
   const people = useMemo(() => ({
-    reviewers: [...new Set([...sentThreads, ...session.threads].map((thread) => thread.author.displayName))],
+    reviewers: [...new Set([...sentThreads, ...session.threads].map((thread) => commentAuthorName(thread.author)))],
     targets: [...new Set([...dispatchByThread.values()].map((dispatch) => dispatch.agentDisplayName))],
   }), [dispatchByThread, sentThreads, session.threads]);
   useEffect(() => {if (boardMode) onBoardPeople?.(people);}, [boardMode, onBoardPeople, people]);
@@ -799,24 +829,21 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
     if (boardBusy || openThreads.length === 0) return;
     setResolvingAll(true);
     try {
-      const complete = await openThreads.reduce<Promise<boolean>>(async (previous, thread) => {
-        if (!await previous) return false;
-        return session.changeState(thread);
-      }, Promise.resolve(true));
-      if (complete) await loadSent();
+      await resolveAllUndo.resolveAll(openThreads);
     } finally {
       setResolvingAll(false);
     }
   };
+  const agentConnected = agents === null ? null : agents.some((agent) => agent.connected);
 
   return (
     <div className="as-comments" data-board-mode={boardMode}>
       {dispatchUndo.element}
+      {resolveAllUndo.element}
       {/* The board keeps agent presence and its connect link on one line (UXR-040). */}
       <div className="as-comments__agents" data-compact={boardMode}>
         {boardMode ? (
           <div>
-            <span aria-hidden="true" className="as-comments__presence-dot" data-connected={agents?.some((agent) => agent.connected) === true} />
             <span>{agentPresenceSummary(agents)}</span>
             {canComment && agents !== null && !agents.some((agent) => agent.connected) ? (
               <a href="/review/settings/mcp">{refinementText.connect}</a>
@@ -946,7 +973,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                 tabIndex={0}
               >
                 <header>
-                  <strong>{thread.author.displayName}</strong>
+                  <strong>{commentAuthorName(thread.author)}</strong>
                   {sentDispatch === undefined
                     ? <span data-state={thread.state}>{text.state[thread.state]}</span>
                     : <DispatchStateChip state={sentDispatch.state} />}
@@ -1049,7 +1076,19 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
       {boardMode && canComment ? (
         <footer aria-label={boardCommentsText.gateLabel} className="as-comments__board-gate">
           {(() => {
-            const send = (
+            // With no agent connected the one send position offers the way
+            // to connect one instead of a disabled send (UXR-041).
+            const send = agentConnected === false ? (
+              <div className="as-comments__send-all" ref={sendAllRef}>
+                <a
+                  className="as-bar-button as-bar-button--accent as-comments__connect-agent"
+                  href="/review/settings/mcp"
+                  title={boardCommentsText.connectReason}
+                >
+                  {boardCommentsText.connect}
+                </a>
+              </div>
+            ) : (
               <div className="as-comments__send-all" ref={sendAllRef}>
                 <SendToAgentControl
                   agents={agents}
@@ -1070,7 +1109,9 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
             return sendTarget === null ? send : createPortal(send, sendTarget);
           })()}
           <div className="as-comments__board-gate-row">
-            <p role="status">{boardSendable.length === 0 ? boardCommentsText.nothingToSend : boardCommentsText.readyToSend}</p>
+            <p role="status">{boardSendable.length === 0
+              ? boardCommentsText.nothingToSend
+              : agentConnected === false ? boardCommentsText.readyNoAgent : boardCommentsText.readyToSend}</p>
             <button
               aria-busy={resolvingAll}
               className="as-button"
@@ -1114,7 +1155,7 @@ function ReviewReply({
   return (
     <li>
       <header>
-        <strong>{reply.author.displayName}</strong>
+        <strong>{commentAuthorName(reply.author)}</strong>
         <time dateTime={reply.updatedAt}>{formatTimestamp(reply.updatedAt)}</time>
       </header>
       {editing ? (

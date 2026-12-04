@@ -202,7 +202,9 @@ test.describe("Review send-all", () => {
         `${fixture.server.baseUrl}/review?project=prj_default&artifact=${published.artifact.id}&version=${published.version.id}`,
       );
       await openDrawer(page, "comments");
-      await expect(page.getByText("No agent connected — connect one to send."))
+      // The panel's visible notice; disabled sends also carry the reason as
+      // their accessible description (UXR-041).
+      await expect(page.locator(".as-comments__connect").getByText("No agent connected — connect one to send."))
         .toBeVisible();
 
       await connectAgent(fixture, {
@@ -252,7 +254,7 @@ test.describe("Review send-all", () => {
         key: "snd-002-replacement",
         name: "replacement",
       });
-      await expect(page.getByText("mailbox disconnected — pick another"))
+      await expect(page.getByRole("status").filter({hasText: "mailbox disconnected — pick another"}))
         .toBeVisible({timeout: 20_000});
       const owner = new ApiClient(fixture.server, fixture.installation.apiToken);
       const before = dispatchPageSchema.parse(
@@ -295,7 +297,7 @@ test.describe("Review send-all", () => {
         name: "replacement",
       });
       expect(restarted.agentId).not.toBe(replacement.agentId);
-      await expect(page.getByText("replacement disconnected — pick another"))
+      await expect(page.getByRole("status").filter({hasText: "replacement disconnected — pick another"}))
         .toHaveCount(0, {timeout: 20_000});
       await expect(page.getByRole("button", {
         name: "Send all open (1) to replacement",

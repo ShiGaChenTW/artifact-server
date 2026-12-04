@@ -383,12 +383,14 @@ export function SendToAgentControl({
       <span className="as-send-to-agent__buttons inline-flex">
         <Button
           aria-busy={quickPending || agents === null}
+          aria-describedby={mainReason === null ? undefined : `${dialogId}-reason`}
           className="as-send-to-agent__primary"
           disabled={mainAgent === null || mainReason !== null || quickPending}
           onClick={() => {
             if (mainAgent !== null) void quickSend(mainAgent);
           }}
           size={buttonSize}
+          title={mainReason ?? undefined}
           type="button"
           variant={buttonVariant}
         >
@@ -412,9 +414,11 @@ export function SendToAgentControl({
           <PopoverTrigger
             render={(
               <Button
+                aria-describedby={caretDisabled && mainReason !== null ? `${dialogId}-reason` : undefined}
                 aria-label={text.chooseAgentOrNote}
                 className="as-send-to-agent__menu -ml-px px-1.5"
                 disabled={caretDisabled}
+                title={caretDisabled ? mainReason ?? undefined : undefined}
                 size={buttonSize}
                 type="button"
                 variant={buttonVariant}
@@ -462,8 +466,12 @@ export function SendToAgentControl({
           </PopoverContent>
         </Popover>
       </span>
-      {mainReason === null || reasonDisplay === "hidden" ? null : (
-        <span className="text-xs text-muted-foreground" role="status">
+      {/* A disabled send always says why: shown beside the buttons, or kept
+          for assistive technology and the hover title (UXR-041). */}
+      {mainReason === null ? null : reasonDisplay === "hidden" ? (
+        <span className="sr-only" id={`${dialogId}-reason`}>{mainReason}</span>
+      ) : (
+        <span className="text-xs text-muted-foreground" id={`${dialogId}-reason`} role="status">
           {mainReason}
         </span>
       )}

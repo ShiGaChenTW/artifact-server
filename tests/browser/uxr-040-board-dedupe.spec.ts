@@ -57,7 +57,8 @@ test.describe("Board shows each thing once", () => {
     await expect.poll(() => barsAboveSheet(page)).toEqual([".as-topbar", ".as-titlebar", ".as-board__controls"]);
     await expect(page.locator(".as-bottombar")).toHaveCount(0);
     const modes = page.getByRole("group", {name: "Review mode"}).getByRole("button");
-    await expect(modes).toHaveText(["Reading", "Annotate", "Compare"]);
+    // Compare moved beside the version chip (UXR-041).
+    await expect(modes).toHaveText(["Reading", "Annotate"]);
 
     // The file name is not shown until the context is expanded.
     const fileName = page.getByText("index.html", {exact: true}).filter({visible: true});
@@ -109,7 +110,7 @@ test.describe("Board shows each thing once", () => {
     const zhFooter = zh.locator(".as-comments__board-gate");
     await expect(zhFooter.getByRole("status")).toHaveText("沒有可交給 Agent 的留言");
     await expect(zhFooter.getByRole("button", {name: "全部標為已解決"})).toBeVisible();
-    await expect(zh.getByRole("group", {name: "審閱模式"}).getByRole("button")).toHaveText(["閱讀", "標註", "比較"]);
+    await expect(zh.getByRole("group", {name: "審閱模式"}).getByRole("button")).toHaveText(["閱讀", "標註"]);
     await zhContext.close();
   });
 
@@ -125,9 +126,10 @@ test.describe("Board shows each thing once", () => {
     const inspector = page.locator('.as-comments[data-board-mode="true"]');
     await expect(inspector).toBeVisible();
 
-    // No agent connected: the title bar's control is disabled, none in the panel.
-    await expect(visibleSendButtons(page)).toHaveCount(1);
-    await expect(page.locator(".as-titlebar").getByRole("button", {name: "Send to agent", exact: true})).toBeDisabled();
+    // No agent connected: the title bar's send position is Connect agent
+    // (UXR-041), and neither it nor the panel shows a send control.
+    await expect(visibleSendButtons(page)).toHaveCount(0);
+    await expect(page.locator(".as-titlebar").getByRole("link", {name: "Connect agent", exact: true})).toHaveAttribute("href", "/review/settings/mcp");
     const agentRow = inspector.locator(".as-comments__agents");
     await expect(agentRow.getByRole("link", {name: "Connect an agent"})).toHaveAttribute("href", "/review/settings/mcp");
     const rowLines = await agentRow.evaluate((row) => {
@@ -135,7 +137,8 @@ test.describe("Board shows each thing once", () => {
       return new Set(parts.map((element) => Math.round(element.getBoundingClientRect().top / 8))).size;
     });
     expect(rowLines).toBe(1);
-    await expect(page.getByRole("group", {name: "Review mode"}).getByRole("button", {name: "Compare", exact: true})).toBeDisabled();
+    // A single version offers no Compare at all (UXR-041).
+    await expect(page.getByRole("button", {name: "Compare", exact: true})).toHaveCount(0);
 
     // Narrow: Context leads the wrapped controls, expanded context replaces
     // the cards, the comments drawer opens and closes over the scrim.
@@ -163,11 +166,11 @@ test.describe("Board shows each thing once", () => {
     await expect(page.locator(".as-titlebar").getByRole("button", {name: "Send to agent", exact: true})).toBeEnabled();
     await expect(page.getByRole("button", {name: "Expand context"})).toHaveCount(0);
 
-    // With two versions Compare opens the version drawer.
+    // With two versions Compare, beside the version chip, opens the version drawer.
     await publishVersion(fixture.server, fixture.installation, {artifactId: published.artifact.id, content: content.replace("Body", "Revised body"), expectedCurrentVersionId: published.version.id, idempotencyKey: "uxr040-version-2"});
     await page.reload();
     await page.getByRole("button", {name: "Annotate", exact: true}).click();
-    await page.getByRole("group", {name: "Review mode"}).getByRole("button", {name: "Compare", exact: true}).click();
+    await page.locator(".as-titlebar").getByRole("button", {name: "Compare", exact: true}).click();
     await expect(page.locator("#review-version-drawer")).toBeVisible();
   });
 });

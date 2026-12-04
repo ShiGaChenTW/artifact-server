@@ -164,3 +164,55 @@
    height, so expanding it never shrinks the document (UXR-013, UXR-040). */
 @media (max-width: 760px) { .as-board-context { max-height: 100px; } }
 @media (max-width: 760px) and (pointer: coarse) { .as-board-context { max-height: 120px; } }
+
+/* Annotate's catalog step controls, ‹ n/N ›, beside the catalog (UXR-041). */
+.as-titlebar__stepper { align-items: center; display: inline-flex; flex: none; gap: 4px; }
+.as-titlebar__position {
+  color: var(--color-muted);
+  font-family: var(--font-outlier);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  min-width: 3ch;
+  text-align: center;
+}
+
+/* Narrow: the status card lays its four counts out in one row of four
+   columns, so 未解決, 待你確認, 已派工 and 已解決 show without scrolling (UXR-041). */
+@media (max-width: 760px) {
+  .as-board-cards section[data-card="status"] { flex: 2 1 0; min-width: 0; }
+  .as-board-cards section:not([data-card="status"]) { flex: 1 1 0; }
+  .as-board-cards section[data-card="status"] dl {
+    display: grid;
+    gap: 2px 8px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    overflow: visible;
+  }
+  /* Number first, then its label, so a two-line label never pushes the
+     number below the card's 100px row. */
+  .as-board-cards section[data-card="status"] dl > div { align-items: baseline; flex-direction: row-reverse; gap: 6px; justify-content: flex-end; min-width: 0; }
+  .as-board-cards section[data-card="status"] dt { font-size: 12px; line-height: 1.25; }
+  .as-board-cards section[data-card="status"] dd { font-size: 15px; }
+}
+
+/* The view choice is drawn the same in every palette, like the rest of the
+   board controls (UXR-035), and meets the 44px touch target on touch screens. */
+:root .as-board .as-board__controls .as-segmented {
+  border-radius: 6px;
+  box-sizing: border-box;
+  gap: 2px;
+  height: 32px;
+  padding: 2px;
+}
+:root .as-board .as-board__controls .as-segmented > .as-bar-button {
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  height: 26px;
+  min-height: 0;
+  min-width: 0;
+  padding: 0 11px;
+}
+@media (pointer: coarse) {
+  :root .as-board .as-board__controls .as-segmented { height: 44px; }
+  :root .as-board .as-board__controls .as-segmented > .as-bar-button { height: 38px; }
+}

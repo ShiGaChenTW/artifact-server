@@ -100,6 +100,8 @@
 | 英文 | 建議 |
 |---|---|
 | queued／claimed／delivered／addressed／failed／canceled（派工） | 排隊中／已領取／已送達／已處理／失敗／已取消 |
+| claimed／delivered（審閱白板的留言卡片） | 處理中（Working），和標題列「Agent 處理中」一致；其他頁面仍用已領取／已送達（UXR-046） |
+| Agent offline（白板等待控制） | 排隊中 · Agent 離線（UXR-046） |
 | idle／working／replying／disconnected（Agent 狀態） | 閒置／工作中／回覆中／已中斷連線 |
 | in sync／modified／missing／unreadable（連結來源） | 已同步／已修改／找不到／無法讀取 |
 | active／archived（專案） | 使用中／已歸檔 |

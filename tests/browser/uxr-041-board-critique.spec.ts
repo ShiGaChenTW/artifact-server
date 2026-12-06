@@ -151,7 +151,10 @@ test.describe("Board critique fixes", () => {
     await page.getByRole("button", {name: "Annotate", exact: true}).click();
 
     // All five counts (All and the four statuses, UXR-043) sit inside the status card's box with nothing to scroll.
+    // Since UXR-046 the narrow status rows drop from a trigger in the board controls.
+    await page.locator(".as-board-status__trigger").click();
     const card = page.locator(".as-board-status");
+    await expect(card).toBeVisible();
     await expect(statusCount(page, "Open")).toHaveText("2");
     const fits = await card.evaluate((list) => {
       const box = list.getBoundingClientRect();
@@ -165,6 +168,7 @@ test.describe("Board critique fixes", () => {
     expect(fits).toEqual({counts: 5, inside: true, scrolls: false});
     await Promise.all(["All", "Open", "Awaiting confirmation", "Dispatched", "Resolved"].map((label) => expect(statusCount(page, label)).toBeInViewport()));
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.keyboard.press("Escape");
 
     // The Comments button counts only while the status card cannot.
     const commentsCount = titlebar(page).getByRole("button", {name: /^Comments/u}).locator(".as-bar-button__count");
@@ -175,13 +179,16 @@ test.describe("Board critique fixes", () => {
     await expect(commentsCount).toHaveText("2");
     await controls.getByRole("button", {name: "Collapse context", exact: true}).click();
     await expect(commentsCount).toHaveCount(0);
+
+    // A closed status card moves the count to Comments. The narrow trigger
+    // has no close of its own since UXR-046, so the card closes on a wide screen.
+    await page.setViewportSize({width: 1440, height: 960});
     await page.getByRole("button", {name: "Close Comment status"}).click();
     await expect(commentsCount).toHaveText("2");
     await page.locator(".as-board-cards").getByRole("button", {name: "Comment status", exact: true}).click();
     await expect(commentsCount).toHaveCount(0);
 
     // A partial Resolve all says how many did not change and keeps them open.
-    await page.setViewportSize({width: 1440, height: 960});
     await page.route(`**/api/v1/artifacts/*/comments/${failing.id}?*`, async (route) => {
       if (route.request().method() === "PATCH") await route.fulfill({status: 503, contentType: "application/json", body: JSON.stringify({error: {code: "UNAVAILABLE", message: "Unavailable"}})});
       else await route.fallback();

@@ -28,6 +28,11 @@ export interface DispatchFeedback {
 
 /** The surface's undo toast: the element it renders and the reporting hooks. */
 export interface DispatchUndo {
+  /**
+   * Reports a dispatch the reviewer canceled. Its Undo sends the same
+   * threads to the same agent again with the same note (UXR-046).
+   */
+  readonly canceled: (dispatch: AgentDispatch) => void;
   readonly element: ReactNode;
   readonly feedback: DispatchFeedback;
 }
@@ -37,6 +42,7 @@ const sentToastMilliseconds = 8_000;
 const noticeToastMilliseconds = 6_000;
 
 type Toast =
+  | { readonly kind: "canceled"; readonly dispatch: AgentDispatch }
   | { readonly kind: "notice"; readonly text: string }
   | { readonly kind: "sent"; readonly sent: SentDispatch };
 
@@ -86,6 +92,47 @@ export function useDispatchUndo(
     },
   };
 
+  const canceled = (dispatch: AgentDispatch) => {
+    show({ kind: "canceled", dispatch }, sentToastMilliseconds);
+  };
+
+  // Undoing a cancel is a new dispatch of the same threads to the same
+  // agent. Its idempotency key derives from the canceled dispatch, so a
+  // retried click cannot send twice.
+  const redispatch = async (dispatch: AgentDispatch) => {
+    setUndoPending(true);
+    try {
+      await api.createAgentDispatch(
+        projectId,
+        {
+          agentId: dispatch.agentId,
+          note: dispatch.note,
+          threadIds: dispatch.threadIds,
+        },
+        `${dispatch.id}:redispatch`,
+      );
+      show(
+        {
+          kind: "notice",
+          text: text.resent(dispatch.threadIds.length, dispatch.agentDisplayName),
+        },
+        noticeToastMilliseconds,
+      );
+    } catch (caught) {
+      show(
+        {
+          kind: "notice",
+          text: errorMessage(
+            caught instanceof Error ? caught : new Error("Undo failed."),
+          ),
+        },
+        noticeToastMilliseconds,
+      );
+    }
+    setUndoPending(false);
+    await onUndone();
+  };
+
   const undo = async (sent: SentDispatch) => {
     setUndoPending(true);
     const results = await Promise.allSettled(
@@ -131,7 +178,28 @@ export function useDispatchUndo(
         className="fixed bottom-4 left-1/2 z-50 flex w-[min(28rem,calc(100%-2rem))] -translate-x-1/2 items-center justify-between gap-4 rounded-[var(--radius-card)] border border-[var(--color-rule-2)] bg-popover p-3 text-sm text-popover-foreground"
         role="status"
       >
-        {toast.kind === "sent"
+        {toast.kind === "canceled"
+          ? (
+            <>
+              <p className="min-w-0 leading-5">
+                {text.canceled(
+                  toast.dispatch.threadIds.length,
+                  toast.dispatch.agentDisplayName,
+                )}
+              </p>
+              <Button
+                className="shrink-0"
+                disabled={undoPending}
+                onClick={() => void redispatch(toast.dispatch)}
+                size="xs"
+                type="button"
+                variant="outline"
+              >
+                {undoPending ? text.undoing : text.undo}
+              </Button>
+            </>
+          )
+          : toast.kind === "sent"
           ? (
             <>
               <p className="min-w-0 leading-5">
@@ -161,5 +229,5 @@ export function useDispatchUndo(
       </section>
     );
 
-  return { element, feedback };
+  return { canceled, element, feedback };
 }

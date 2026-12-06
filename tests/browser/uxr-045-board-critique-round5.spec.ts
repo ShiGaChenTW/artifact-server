@@ -19,7 +19,9 @@ const filler = "<p>Body text for the section.</p>".repeat(40);
 const content = (title: string) => `<!doctype html><title>${title}</title><h1>${title}</h1><section><h2>Context</h2>${filler}</section><section><h2>Decision</h2>${filler}</section><section><h2>Risks</h2>${filler}</section>`;
 
 const titlebar = (page: Page) => page.locator(".as-titlebar");
-const statusCard = (page: Page) => page.getByRole("group", {name: "Comment status", exact: true});
+// The narrow status rows fold into a trigger since UXR-046; reading a row's
+// state or count does not need the list open.
+const statusCard = (page: Page) => page.getByRole("group", {name: "Comment status", exact: true, includeHidden: true});
 const inspector = (page: Page) => page.locator('.as-comments[data-board-mode="true"]');
 const cards = (page: Page) => inspector(page).locator(".as-comment-card");
 const footerWords = (page: Page) => inspector(page).locator(".as-comments__board-gate-words");
@@ -103,13 +105,15 @@ test.describe("UXR-045 board critique, fifth round", () => {
     await expect(footerWords(page)).toContainText("No open comments to resolve. Dispatched comments wait for the agent.");
     await expect(footerWords(page).getByText("No open comments to resolve. Dispatched comments wait for the agent.")).toBeVisible();
     await expect(resolveAll(page)).toHaveAccessibleDescription("No open comments to resolve. Dispatched comments wait for the agent.");
-    await expect(inspector(page).locator(".as-comments__board-gate").getByRole("status")).toHaveText("No comments to send to an agent");
+    // Since UXR-046 the footer says it once: the reason is its only sentence and its status.
+    await expect(inspector(page).locator(".as-comments__board-gate").getByRole("status")).toHaveText("No open comments to resolve. Dispatched comments wait for the agent.");
+    await expect(footerWords(page).locator("p")).toHaveCount(1);
 
     // All is chosen: dispatched cards offer Cancel send and no resolve of their own.
     await expect(statusCard(page).locator('[data-status="all"]')).toHaveAttribute("aria-pressed", "true");
     await expect(cards(page)).toHaveCount(2);
     await Promise.all((await cards(page).all()).map(async (card) => {
-      await expect(card.getByRole("button", {name: "Cancel send", exact: true})).toBeVisible();
+      await expect(card.getByRole("button", {name: "Cancel send (2)", exact: true})).toBeVisible();
       await expect(card.getByRole("button", {name: "Resolve", exact: true})).toHaveCount(0);
     }));
 
@@ -131,12 +135,14 @@ test.describe("UXR-045 board critique, fifth round", () => {
     await zh.goto(`${fixture.server.baseUrl}/review?project=prj_default`);
     await expect(zh.locator(".as-titlebar .as-comments__waiting")).toHaveAccessibleName("Agent 處理中");
     await expect(zh.locator(".as-comments__board-gate-words")).toContainText("沒有未解決的留言，已派工的留言等 Agent 處理。");
-    await expect(zh.locator(".as-comment-card").first().getByRole("button", {name: "取消派工", exact: true})).toBeVisible();
+    await expect(zh.locator(".as-comment-card").first().getByRole("button", {name: "取消派工（2 則）", exact: true})).toBeVisible();
     await zhContext.close();
 
     // Cancel send in All calls back the claimed dispatch, which carried both
     // threads, so both return to Open and the send position offers Send again.
-    await cards(page).filter({hasText: "First point"}).getByRole("button", {name: "Cancel send", exact: true}).click();
+    // The dispatch is claimed, so since UXR-046 the cancel asks first.
+    await cards(page).filter({hasText: "First point"}).getByRole("button", {name: "Cancel send (2)", exact: true}).click();
+    await page.getByRole("dialog", {name: "Cancel this dispatch?"}).getByRole("button", {name: "Cancel send", exact: true}).click();
     await expect.poll(() => counts(page)).toEqual([2, 2, 0, 0, 0]);
     await expect(titlebar(page).getByRole("button", {name: "Send to Fifth reviewer", exact: true})).toBeVisible();
     await expect(cards(page).filter({hasText: "First point"}).getByRole("button", {name: "Resolve", exact: true})).toBeVisible();
@@ -153,16 +159,20 @@ test.describe("UXR-045 board critique, fifth round", () => {
 
     // Each number is nearer its own label than the next group's label, and
     // the last group keeps a margin inside the card.
+    // Since UXR-046 the narrow status rows drop from a trigger in the board controls.
+    await page.locator(".as-board-status__trigger").click();
     await expect(statusCard(page).locator("button")).toHaveCount(5);
+    await expect(statusCard(page)).toBeVisible();
     const strip = await statusCard(page).evaluate((group) => {
       const rows = [...group.querySelectorAll("button")].map((row) => ({
         count: row.querySelector(".as-board-status__count")?.getBoundingClientRect(),
         label: row.querySelector(".as-board-status__label")?.getBoundingClientRect(),
+        row: row.getBoundingClientRect(),
       }));
       const card = group.closest("section")?.getBoundingClientRect();
       return {
         card: card === undefined ? null : {right: card.right},
-        rows: rows.map(({count, label}) => ({countLeft: count?.left ?? 0, countRight: count?.right ?? 0, labelLeft: label?.left ?? 0, labelRight: label?.right ?? 0})),
+        rows: rows.map(({count, label, row}) => ({bottom: row.bottom, countLeft: count?.left ?? 0, countRight: count?.right ?? 0, labelLeft: label?.left ?? 0, labelRight: label?.right ?? 0, top: row.top})),
         sideways: document.documentElement.scrollWidth > window.innerWidth,
       };
     });
@@ -170,13 +180,17 @@ test.describe("UXR-045 board critique, fifth round", () => {
       const own = row.countLeft - row.labelRight;
       expect(own).toBeGreaterThanOrEqual(0);
       expect(own).toBeLessThanOrEqual(8);
+      // The dropped rows stack (UXR-046), so the next label sits on its own
+      // line instead of beside this number.
       const next = strip.rows[index + 1];
-      if (next !== undefined) expect(next.labelLeft - row.countRight).toBeGreaterThan(own);
+      if (next !== undefined) expect(next.top).toBeGreaterThanOrEqual(row.bottom - 1);
     }
     const last = strip.rows.at(-1);
     expect(strip.card).not.toBeNull();
     expect((strip.card?.right ?? 0) - (last?.countRight ?? 0)).toBeGreaterThanOrEqual(6);
     expect(strip.sideways).toBe(false);
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".as-board-status__trigger")).toHaveAttribute("aria-expanded", "false");
 
     // The outline is a disclosure: its one row is the current section, then ▾ 1/3.
     const outline = page.getByRole("navigation", {name: "Outline", exact: true});
@@ -216,7 +230,8 @@ test.describe("UXR-045 board critique, fifth round", () => {
     await expect(outline.getByRole("button", {name: "Risks", exact: true})).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await expect(outline.getByRole("button", {name: "Risks", exact: true})).toHaveAttribute("aria-current", "location");
+    // Closed, the narrow list is hidden (UXR-046); its entries keep their state.
+    await expect(page.getByRole("navigation", {name: "Outline", exact: true, includeHidden: true}).getByRole("button", {name: "Risks", exact: true, includeHidden: true})).toHaveAttribute("aria-current", "location");
     await expect(toggle).toHaveAccessibleName("3/3 · Show all sections");
     expect((await frame()).sideways).toBe(false);
 
@@ -229,7 +244,8 @@ test.describe("UXR-045 board critique, fifth round", () => {
     await expect(inspector(page).locator(".as-comments__agents")).toContainText("0 agents connected · 1 offline", {timeout: 30_000});
     await expect.poll(() => counts(page)).toEqual([2, 0, 0, 2, 0]);
     await expect(waiting(page)).toBeVisible();
-    await expect(waiting(page)).toHaveAccessibleName("Queued · Waiting for agent");
+    // Since UXR-046 the offline queue names itself.
+    await expect(waiting(page)).toHaveAccessibleName("Queued · Agent offline");
     await expect(waiting(page)).toHaveAttribute("title", /No agent is connected/u);
     await expect(waiting(page)).toHaveAccessibleDescription(/connect one/u);
     await expect(titlebar(page).getByRole("link", {name: "Connect agent", exact: true})).toHaveCount(0);
@@ -240,7 +256,7 @@ test.describe("UXR-045 board critique, fifth round", () => {
     await expect(page.locator("#review-comments-drawer")).toBeVisible();
     await expect(statusCard(page).locator('[data-status="sent"]')).toHaveAttribute("aria-pressed", "true");
     await expect(cards(page)).toHaveCount(2);
-    await expect(cards(page).first().getByRole("button", {name: "Cancel send", exact: true})).toBeVisible();
+    await expect(cards(page).first().getByRole("button", {name: "Cancel send (2)", exact: true})).toBeVisible();
     await expect(cards(page).first().getByRole("button", {name: "Resolve", exact: true})).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
   });

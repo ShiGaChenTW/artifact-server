@@ -143,3 +143,23 @@
   flex: none;
   opacity: 0.7;
 }
+
+/* Offline, the waiting control reads 排隊中 · Agent 離線 in the warning ink
+   (UXR-046), and the Dispatched view it opens offers the way to connect. */
+:root .as-bar-button--line.as-comments__waiting[data-board-waiting="offline"],
+:root .as-bar-button--line.as-comments__waiting[data-board-waiting="offline"]:hover:not(:disabled) {
+  color: var(--color-warn);
+}
+.as-comments__offline-held {
+  border-bottom: 1px solid var(--as-border);
+  color: var(--color-warn);
+  font-size: var(--text-xs);
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+}
+.as-comments__offline-held a {
+  color: var(--as-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

@@ -222,6 +222,8 @@ test.describe("UXR-042 board critique, second round", () => {
     // Narrow: pressing a status opens the comments over the board with the filter named.
     await page.setViewportSize({width: 700, height: 900});
     await expect(page.locator("#review-comments-drawer")).toBeHidden();
+    // Since UXR-046 the narrow status rows drop from a trigger in the board controls.
+    await page.locator(".as-board-status__trigger").click();
     await statusFilter(page, "Open").click();
     const drawer = page.locator("#review-comments-drawer");
     await expect(drawer).toBeVisible();
@@ -233,6 +235,7 @@ test.describe("UXR-042 board critique, second round", () => {
     await expect(drawer).toBeHidden();
 
     // An expanded context replaces the cards; the filter is still named in the comments.
+    await page.locator(".as-board-status__trigger").click();
     await statusFilter(page, "Open").click();
     await page.locator("[data-drawer-scrim]").click({position: {x: 10, y: 400}});
     await page.getByRole("group", {name: "Board view"}).getByRole("button", {name: "Expand context", exact: true}).click();

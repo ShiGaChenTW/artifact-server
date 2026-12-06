@@ -223,7 +223,10 @@ test.describe("UXR-023 Reading and Annotate", () => {
     await expect(page.getByRole("region", {name: "Document context"})).toHaveCount(0);
     // The reading board stays whole on a phone (UXR-030): grid, outline and a live artifact.
     await expect(page.locator(".as-board")).toHaveAttribute("data-enabled", "true");
+    // Since UXR-046 the narrow outline opens from its trigger in the board controls.
+    await page.locator(".as-board-outline__toggle").click();
     await expect(page.getByRole("navigation", {name: "Outline"})).toBeVisible();
+    await page.keyboard.press("Escape");
     await frames(page).document.locator("#act").click();
     await expect(frames(page).document.locator("#act")).toHaveAttribute("data-count", "1");
     // Escape has no mode to switch to, and the comments drawer says why it has no composer.

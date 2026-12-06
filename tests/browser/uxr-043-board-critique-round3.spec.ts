@@ -17,8 +17,10 @@ import {createThreadOverApi} from "./comment-api.js";
 const content = (title: string) => `<!doctype html><title>${title}</title><h1>${title}</h1><section><h2>Context</h2><p>Body</p></section><section><h2>Decision</h2><p>Review</p></section><section><h2>Risks</h2><p>Some</p></section>`;
 
 const titlebar = (page: Page) => page.locator(".as-titlebar");
-const statusCard = (page: Page) => page.getByRole("group", {name: "Comment status", exact: true});
-const statusRow = (page: Page, label: string) => statusCard(page).getByRole("button", {name: new RegExp(`^${label} \\d+$`, "u")});
+// The narrow status rows fold into a trigger since UXR-046; reading a row's
+// state or count does not need the list open.
+const statusCard = (page: Page) => page.getByRole("group", {name: "Comment status", exact: true, includeHidden: true});
+const statusRow = (page: Page, label: string) => statusCard(page).getByRole("button", {name: new RegExp(`^${label} \\d+$`, "u"), includeHidden: true});
 const inspector = (page: Page) => page.locator('.as-comments[data-board-mode="true"]');
 const cards = (page: Page) => inspector(page).locator(".as-comment-card");
 const filterNote = (page: Page) => inspector(page).locator(".as-comments__filter-note");
@@ -199,6 +201,8 @@ test.describe("UXR-043 board critique, third round", () => {
     // Narrow: the outline fits or scrolls under a fade, and the sheet starts at
     // most 278px down (318px before), still 24px below the cards.
     await page.setViewportSize({width: 700, height: 900});
+    // Since UXR-046 the narrow outline drops from its trigger in the board controls.
+    await page.locator(".as-board-outline__toggle").click();
     await expect(page.locator(".as-board-cards nav")).toBeVisible();
     const narrow = await page.evaluate(() => {
       const nav = document.querySelector<HTMLElement>(".as-board-cards nav");
@@ -223,6 +227,7 @@ test.describe("UXR-043 board critique, third round", () => {
     const last = page.getByRole("navigation", {name: "Outline", exact: true}).getByRole("button", {name: "Risks", exact: true});
     await last.scrollIntoViewIfNeeded();
     await expect(last).toBeInViewport();
+    await page.keyboard.press("Escape");
     await expect(statusRow(page, "Open")).toHaveAttribute("aria-pressed", "true");
     expect((await chosenRowPaint(page)).shadow).toBe("none");
 

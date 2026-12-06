@@ -57,10 +57,25 @@ export function useReviewMode() {
   return useMemo(() => ({mode, annotate: mode === "annotate", change}), [change, mode]);
 }
 
+const narrowQuery = "(max-width: 760px)";
+/** True at 760 pixels and below, where the board is one column. */
+function useNarrowBoard(): boolean {
+  const [narrow, setNarrow] = useState(() => window.matchMedia(narrowQuery).matches);
+  useEffect(() => {
+    const media = window.matchMedia(narrowQuery);
+    const change = () => setNarrow(media.matches);
+    change();
+    media.addEventListener("change", change);
+    return () => media.removeEventListener("change", change);
+  }, []);
+  return narrow;
+}
+
 /** Keep the child at the same React position when switching layouts. */
 export function ReviewBoard({enabled, children, context, cards, cardsVisible, zoomRequest, onContextExpandedChange}: {readonly zoomRequest?: {readonly id: number; readonly delta: number} | null;readonly enabled: boolean; readonly children: ReactNode; readonly context?: ReactNode; readonly cards?: ReactNode; readonly cardsVisible?: boolean; readonly onContextExpandedChange?: (expanded: boolean) => void}) {
   const viewport = useRef<HTMLDivElement>(null);
   const board = useRef<HTMLDivElement>(null);
+  const narrow = useNarrowBoard();
   const cardsWidth = useStoredWidth(cardsWidthKey, cardsWidthBounds);
   useEffect(() => {
     board.current?.style.setProperty("--as-board-cards-width", `${cardsWidth.width}px`);
@@ -155,13 +170,19 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
           </Popover.Positioner>
         </Popover.Portal>
       </Popover.Root>
+      {/* At 760 pixels and below the outline and status cards fold into this
+          row as two small triggers, so no cards row sits above the sheet (UXR-046). */}
+      {narrow ? cards : null}
+      {/* Narrow, the expanded context drops below this row over the sheet,
+          so expanding it never shrinks the document (UXR-013, UXR-046). */}
+      {narrow && contextShown && contextExpanded ? context : null}
     </div> : null;
   return <div className="as-board" data-enabled={enabled} data-cards={cardsVisible} data-context-expanded={contextShown && contextExpanded} ref={board}>
     <div className="as-board__stage">
-    {enabled ? <div className="as-board__rail">{controls}{cards}</div> : null}
+    {enabled ? <div className="as-board__rail">{controls}{narrow ? null : cards}</div> : null}
     {enabled && cards !== undefined && cardsVisible === true ? <WidthHandle bounds={cardsWidth.bounds} className="as-board__cards-handle" edge="end" label={resizeText.cards} onChange={cardsWidth.change} width={cardsWidth.width} /> : null}
     <div className="as-board__main">
-    {contextShown && contextExpanded ? context : null}
+    {!narrow && contextShown && contextExpanded ? context : null}
     <div className="as-board__viewport" ref={viewport}
       onPointerDown={(event) => {
         if (!enabled || !free || event.target !== event.currentTarget) return;

@@ -16,8 +16,10 @@ import {createThreadOverApi} from "./comment-api.js";
 const content = (title: string) => `<!doctype html><title>${title}</title><h1>${title}</h1><section><h2>Context</h2><p>Body</p></section><section><h2>Decision</h2><p>Review</p></section><section><h2>Risks</h2><p>Some</p></section>`;
 
 const titlebar = (page: Page) => page.locator(".as-titlebar");
-const statusCard = (page: Page) => page.getByRole("group", {name: "Comment status", exact: true});
-const statusRow = (page: Page, label: string) => statusCard(page).getByRole("button", {name: new RegExp(`^${label} \\d+$`, "u")});
+// The narrow status rows fold into a trigger since UXR-046; reading a row's
+// state or count does not need the list open.
+const statusCard = (page: Page) => page.getByRole("group", {name: "Comment status", exact: true, includeHidden: true});
+const statusRow = (page: Page, label: string) => statusCard(page).getByRole("button", {name: new RegExp(`^${label} \\d+$`, "u"), includeHidden: true});
 const inspector = (page: Page) => page.locator('.as-comments[data-board-mode="true"]');
 const cards = (page: Page) => inspector(page).locator(".as-comment-card");
 const footer = (page: Page) => inspector(page).locator(".as-comments__board-gate");
@@ -191,8 +193,11 @@ test.describe("UXR-044 board critique, fourth round", () => {
     await page.emulateMedia({colorScheme: "dark"});
     await openAnnotate(fixture, 700, 900);
 
-    // The outline card's row is a section, never the title the bar already shows.
+    // The outline's rows are sections, never the title the bar already shows.
+    // Since UXR-046 the narrow outline opens from its ▾ n/N trigger in the
+    // board controls, so the list's first row is Context.
     const outline = page.getByRole("navigation", {name: "Outline", exact: true});
+    await page.locator(".as-board-outline__toggle").click();
     await expect(outline).toBeVisible();
     await expect(outline.getByRole("button", {name: "Fourth round report", exact: true})).toBeHidden();
     const inView = () => outline.evaluate((nav) => {
@@ -202,10 +207,14 @@ test.describe("UXR-044 board critique, fourth round", () => {
         return box.height > 0 && box.top >= bounds.top - 1 && box.top < bounds.bottom - 8;
       }).map((entry) => entry.textContent);
     });
-    expect(await inView()).toEqual(["Context"]);
+    expect((await inView())[0]).toBe("Context");
     // Every other section stays reachable, and choosing one keeps it in view.
     await outline.getByRole("button", {name: "Risks", exact: true}).scrollIntoViewIfNeeded();
     await expect(outline.getByRole("button", {name: "Risks", exact: true})).toBeInViewport();
+    await page.keyboard.press("Escape");
+
+    // The narrow status rows drop from their trigger since UXR-046.
+    await page.locator(".as-board-status__trigger").click();
 
     // Labels lead their counts at narrow width too, and each row explains itself.
     const order = await statusCard(page).locator("button").evaluateAll((rows) => rows.map((row) => {
@@ -216,6 +225,7 @@ test.describe("UXR-044 board critique, fourth round", () => {
     expect(order).toEqual([true, true, true, true, true]);
     const allPaint = await pressedPaint(page, "all");
     expect(allPaint.backgroundAlpha).toBe(0);
+    await page.keyboard.press("Escape");
 
     // The sheet starts no lower than before (274px at 700 by 900), 24px below the cards.
     const frame = await page.evaluate(() => {

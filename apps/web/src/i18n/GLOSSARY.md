@@ -31,6 +31,9 @@
 | 派工流程裡的 annotation／thread | | 留言 | 標註、留言串 | 送出、取消、復原的通知與「附上備註傳送」一律說「留言」（UXR-047）；「標註」只當模式名稱（閱讀／標註） |
 | cancel dispatch（確認框） | | 保留派工／撤回 N 則留言（單則：撤回留言） | 取消／取消派工 | 確認框兩顆按鈕不能都叫「取消」（Keep dispatch／Withdraw N comments，UXR-047） |
 | send again（取消已領取的派工後） | | 重新派工 | 復原 | 已領取的派工不能還原，只能重新排隊，所以不叫「復原」（Send again，UXR-047） |
+| 取消派工流程的動詞 | | 「取消」只接「派工」：取消派工、要取消這次派工嗎？、已取消派工、已取消交給…的派工；「撤回」只接「留言」：撤回 N 則留言 | 取消留言、撤回派工、單獨的「已取消」 | 卡片、確認框標題與按鈕、通知用同一組搭配；白板上不單獨寫「已取消」（Cancel send／Cancel this dispatch?／Withdraw N comments／Canceled the dispatch，UXR-048） |
+| undo a send（送出通知的復原，派工都還在排隊） | | 已取消派工，N 則留言回到未解決。 | 已取消傳送，留言已放回清單。 | 英文 Canceled the dispatch: N comments back in Open.，不說 annotations；任一筆已被領取時先跳出與卡片相同的確認框（UXR-048） |
+| close notice | | 關閉通知 | 關閉、隱藏 | 派工通知的關閉鈕；Esc 也能關（UXR-048） |
 | mailbox | 2 | 收件匣 | | |
 
 ## 二、動作
@@ -105,7 +108,10 @@
 | queued／claimed／delivered／addressed／failed／canceled（派工） | 排隊中／已領取／已送達／已處理／失敗／已取消 |
 | claimed／delivered（審閱白板的留言卡片） | 處理中（Working），和標題列「Agent 處理中」一致；其他頁面仍用已領取／已送達（UXR-046） |
 | Agent offline（白板等待控制） | 排隊中 · Agent 離線（UXR-046）；已領取後才離線時是「處理中 · Agent 離線」（Working · Agent offline，UXR-047） |
-| queued／working（審閱白板的留言卡片標籤） | 排隊中／處理中，兩種樣式要分得出來，都不用操作藍（UXR-047） |
+| queued／working（審閱白板的留言卡片標籤） | 排隊中／處理中，兩種樣式要分得出來，都不用操作藍（UXR-047）；處理中是中性底加 rule 階淡線（UXR-048） |
+| working, agent offline（審閱白板的留言卡片標籤） | 處理中 · 離線（Working · Offline），和標題列「處理中 · Agent 離線」一致（UXR-048） |
+| open comments, no agent（白板頁尾） | 未解決的留言等 Agent 連線（No agent connected），在 360px 留言欄不折行（UXR-048） |
+| wider than the window（窄版文件寬度選單） | 大於視窗，以 Npx 顯示（Wider than the window: shown at Npx，UXR-048） |
 | canceled dispatch（審閱白板的留言卡片） | 卡片照留言本身的狀態（未解決），不顯示紅色「已取消」；資訊列用中性色寫「已取消派工」（Dispatch canceled，UXR-047） |
 | agents offline（沒有已連線、只有離線） | 1 個 Agent 離線（1 agent offline），不寫「0 個 Agent 已連線 · 1 個離線」（UXR-047） |
 | idle／working／replying／disconnected（Agent 狀態） | 閒置／工作中／回覆中／已中斷連線 |

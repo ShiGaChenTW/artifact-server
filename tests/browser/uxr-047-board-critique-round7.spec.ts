@@ -146,8 +146,10 @@ test.describe("UXR-047 board critique, seventh round", () => {
     const canceledNote = first.locator("[data-dispatch-canceled]");
     await expect(canceledNote).toHaveText("Dispatch canceled");
     expect(await canceledNote.evaluate((node) => getComputedStyle(node).color)).not.toBe(danger);
-    // The canceled button left the card; focus stays on the card, not the body.
-    await expect(first).toBeFocused();
+    // The canceled button left the card; focus never falls to the body. A
+    // pointer cancel puts it on the comment list since UXR-048 (a keyboard
+    // cancel keeps it on the card, proved in UXR-048-B).
+    await expect(inspector(page).locator(".as-comment-list")).toBeFocused();
     expect(await focusOnBody(page)).toBe(false);
 
     // The notice's clock stops while the pointer rests on it: past its
@@ -213,7 +215,8 @@ test.describe("UXR-047 board critique, seventh round", () => {
     await expect(notice(page).getByRole("button", {name: "Send again", exact: true})).toBeVisible();
     await expect(notice(page).getByRole("button", {name: "Undo", exact: true})).toHaveCount(0);
     await expect.poll(() => counts(page)).toEqual([2, 2, 0, 0, 0]);
-    await expect(card(page, "First point")).toBeFocused();
+    // A pointer cancel: the comment list, since UXR-048.
+    await expect(inspector(page).locator(".as-comment-list")).toBeFocused();
     expect(await focusOnBody(page)).toBe(false);
     await expect(card(page, "First point").locator("[data-dispatch-canceled]")).toHaveText("Dispatch canceled");
     clock.advance(1_000);
@@ -331,7 +334,8 @@ test.describe("UXR-047 board critique, seventh round", () => {
     const outline = page.getByRole("navigation", {name: "Outline", exact: true});
     const current = outline.locator('[aria-current="location"]:not([data-title-entry="true"])');
     await expect(current).toHaveText("Context");
-    const mark = await current.evaluate((node) => ({background: getComputedStyle(node).backgroundColor, weight: Number(getComputedStyle(node).fontWeight)}));
+    // The 600 is on the row's words, so the row keeps the button standard (UXR-048, UXR-029).
+    const mark = await current.evaluate((node) => ({background: getComputedStyle(node).backgroundColor, weight: Number(getComputedStyle(node.querySelector("span") ?? node).fontWeight)}));
     expect(mark.background).not.toBe("rgba(0, 0, 0, 0)");
     expect(mark.weight).toBeGreaterThanOrEqual(600);
     const other = await outline.getByRole("button", {name: "Risks", exact: true}).evaluate((node) => getComputedStyle(node).backgroundColor);

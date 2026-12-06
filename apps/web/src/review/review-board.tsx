@@ -12,8 +12,8 @@ const cardsWidthKey = "artifact-server.review.board-cards-width";
 const cardsWidthBounds: WidthBounds = {initial: 300, max: 480, min: 160};
 
 export const boardText = defineMessages({
-  en: {context: "Context", board: "Board view", view: "Document position", centered: "Centered", free: "Free view", width: "Document width", widthOption: {narrow: "Narrow", original: "Original", wide: "Wide"}, fit: "Fit width", zoom: "Zoom", move: "Move document (arrow keys)", reset: "Reset position"},
-  "zh-TW": {context: "脈絡", board: "白板檢視", view: "文件位置", centered: "置中", free: "自由視角", width: "文件寬度", widthOption: {narrow: "窄版寬度", original: "原始寬度", wide: "寬版寬度"}, fit: "符合寬度", zoom: "縮放", move: "移動文件（方向鍵）", reset: "重設位置"},
+  en: {context: "Context", board: "Board view", view: "Document position", centered: "Centered", free: "Free view", width: "Document width", widthOption: {narrow: "Narrow", original: "Original", wide: "Wide"}, widerThanWindow: (shown: number) => `Wider than the window: shown at ${shown}px`, fit: "Fit width", zoom: "Zoom", move: "Move document (arrow keys)", reset: "Reset position"},
+  "zh-TW": {context: "脈絡", board: "白板檢視", view: "文件位置", centered: "置中", free: "自由視角", width: "文件寬度", widthOption: {narrow: "窄版寬度", original: "原始寬度", wide: "寬版寬度"}, widerThanWindow: (shown) => `大於視窗，以 ${shown}px 顯示`, fit: "符合寬度", zoom: "縮放", move: "移動文件（方向鍵）", reset: "重設位置"},
 });
 
 /**
@@ -125,6 +125,13 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
   const widthLabel = (candidate: (typeof boardDocumentWidths)[number]) => `${boardText.widthOption[candidate.label]} ${candidate.width}px`;
   const currentWidth = boardDocumentWidths.find((candidate) => candidate.width === width) ?? boardDocumentWidths[1];
   const [widthMenuOpen, setWidthMenuOpen] = useState(false);
+  // At 760 pixels and below a width wider than the board is said to be so,
+  // with the width it is shown at, instead of promising 780px in a 700px
+  // window (UXR-048).
+  const fitWidth = Math.max(1, available - 48);
+  const widerNote = (candidate: (typeof boardDocumentWidths)[number]) =>
+    narrow && available > 0 && candidate.width > fitWidth ? boardText.widerThanWindow(fitWidth) : null;
+  const currentNote = widerNote(currentWidth);
   // On wide screens the controls lead the cards column instead of taking a
   // full-width row above the sheet, so the sheet starts one row higher
   // (UXR-042); at 760 pixels and below they are a wrapping row again.
@@ -139,14 +146,18 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
       </div>
       {/* Width and zoom open the shared popover menu, not a native select (UXR-042). */}
       <Popover.Root open={widthMenuOpen} onOpenChange={setWidthMenuOpen}>
-        <Popover.Trigger render={<button type="button" className="as-board__menu-trigger as-board__width-trigger" aria-label={boardText.width} aria-describedby="as-board-width-current" />}>
+        <Popover.Trigger render={<button type="button" className="as-board__menu-trigger as-board__width-trigger" aria-label={boardText.width} aria-describedby={currentNote === null ? "as-board-width-current" : "as-board-width-current as-board-width-note"} title={currentNote ?? undefined} />}>
           <span id="as-board-width-current">{widthLabel(currentWidth)}</span>
+          {currentNote === null ? null : <span className="as-visually-hidden" id="as-board-width-note">{currentNote}</span>}
           <HugeiconsIcon aria-hidden="true" className="as-board__chevron" icon={ArrowDown01Icon} size={14} strokeWidth={1.8} />
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Positioner align="start" className="as-more-positioner" sideOffset={6}>
             <Popover.Popup aria-label={boardText.width} className="as-more-menu as-board-menu">
-              {boardDocumentWidths.map((candidate) => <button type="button" className="as-more-menu__item" key={candidate.width} data-board-width={candidate.width} aria-pressed={candidate.width === width} onClick={() => {setWidth(candidate.width); setWidthMenuOpen(false);}}>{widthLabel(candidate)}</button>)}
+              {boardDocumentWidths.map((candidate) => {
+                const note = widerNote(candidate);
+                return <button type="button" className="as-more-menu__item" key={candidate.width} data-board-width={candidate.width} data-board-width-wider={note !== null ? "true" : undefined} aria-pressed={candidate.width === width} onClick={() => {setWidth(candidate.width); setWidthMenuOpen(false);}}><span className="as-board-menu__label">{widthLabel(candidate)}</span>{note === null ? null : <span className="as-board-menu__note">{note}</span>}</button>;
+              })}
             </Popover.Popup>
           </Popover.Positioner>
         </Popover.Portal>

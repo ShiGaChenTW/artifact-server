@@ -34,7 +34,6 @@
 .as-board-cards section { background: color-mix(in oklab, var(--as-surface) 72%, transparent); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); border: 1px solid color-mix(in oklab, var(--as-border) 70%, transparent); padding: 10px; margin-bottom: 12px; border-radius: 6px; }
 .as-board-cards header { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
 .as-board-cards nav button { display: block; width: 100%; text-align: start; border: 0; overflow-wrap: anywhere; }
-.as-board-cards [aria-current] { font-weight: 700; text-decoration: underline; }
 .as-board-cards [data-level="2"] { padding-inline-start: 16px; }
 .as-board-cards [data-level="3"] { padding-inline-start: 24px; }
 .as-board-connections { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; }
@@ -110,7 +109,7 @@
 /* Reading sits on the same board as Annotate (ARTSV-33), so the board's own
    controls and the outline card follow the component standard (UXR-029):
    32px buttons and fields with 6px corners at 13px/500; outline entries are
-   32px rows whose current section is marked by the underline, not by weight. */
+   32px rows, the current one marked the board's one way (below, UXR-048). */
 .as-board__controls button,
 .as-board__controls select,
 .as-board__handle,
@@ -147,8 +146,40 @@
   padding-block: 0;
 }
 .as-board-cards nav button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.as-board-cards [aria-current] { font-weight: 500; }
-.as-board-cards [aria-current] span { text-decoration: underline 2px; text-underline-offset: 4px; }
+/* The board marks where you are one way at every width (UXR-048): the
+   current outline section, on the wide card and in the narrow dropped list,
+   and the current choice in a board menu are a chosen row, the hover fill
+   and 600, with the 2px Ocean underline under their words. Ocean is where
+   you are, never Baltic (the Two Blues Rule).
+   The row keeps the button standard's shape and 500 (UXR-029); the 600 is
+   on its words. */
+.as-board-cards nav [aria-current="location"],
+.as-board-menu [aria-pressed="true"] {
+  background: var(--as-hover);
+  color: var(--as-text);
+}
+.as-board-cards nav [aria-current="location"] span,
+.as-board-menu [aria-pressed="true"] .as-board-menu__label {
+  font-weight: 600;
+  text-decoration: underline 2px var(--color-rail, var(--color-focus));
+  text-underline-offset: 4px;
+}
+/* The outline's label clips its own overflow for the ellipsis, so it keeps
+   room below the words for the underline. */
+.as-board-cards nav button span { padding-block: 6px; }
+/* A width wider than the narrow board says so under its name (UXR-048). */
+.as-board-menu [data-board-width-wider="true"] {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 2px;
+  height: auto;
+  padding-block: 6px;
+}
+.as-board-menu__note {
+  color: var(--color-muted, var(--as-muted));
+  font-size: 12px;
+  font-weight: 400;
+}
 .as-board-cards nav [data-level="2"] { padding-inline-start: 24px; }
 .as-board-cards nav [data-level="3"] { padding-inline-start: 36px; }
 
@@ -294,7 +325,6 @@
 .as-board__menu-trigger svg { flex: none; opacity: 0.7; }
 .as-board__zoom-trigger { font-family: var(--font-outlier); font-variant-numeric: tabular-nums; }
 .as-board-menu { min-width: 11rem; }
-.as-board-menu [aria-pressed="true"] { background: var(--as-hover); font-weight: 600; }
 .as-board-menu__zoom {
   align-items: center;
   display: grid;
@@ -531,8 +561,8 @@
 
 /* Narrow: the sections trigger names the current section, then n/N
    (背景 1/3); a long name ends in an ellipsis so the row never scrolls
-   sideways (UXR-047). In the dropped list the current section is a chosen
-   row, the hover fill and full ink, not an underline alone. */
+   sideways (UXR-047). In the dropped list the current section is marked
+   as on a wide screen (UXR-048). */
 @media (max-width: 760px) {
   /* The triggers take what the row has left, at least 9rem, so a long name
      shrinks its own label rather than wrapping the row or pushing past it. */
@@ -548,11 +578,4 @@
   }
   .as-board-outline__toggle-count { color: var(--as-muted, currentColor); flex: none; }
   .as-board__controls .as-board-cards .as-board-status__trigger { align-items: center; }
-  .as-board__controls .as-board-cards section[data-outline-expanded="true"] nav [aria-current] {
-    background: var(--as-hover);
-    border-radius: 4px;
-    color: var(--as-text);
-    font-weight: 600;
-  }
-  .as-board__controls .as-board-cards section[data-outline-expanded="true"] nav [aria-current] span { text-decoration: none; }
 }

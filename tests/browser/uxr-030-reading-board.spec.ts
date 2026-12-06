@@ -256,7 +256,10 @@ test.describe("UXR-030 Reading on the whiteboard board", () => {
     await page.setViewportSize({width: 390, height: 844});
     await expect.poll(() => noSidewaysScroll(page)).toBe(true);
     await expect.poll(async () => (await sheetGeometry(page)).gapBelowViewportTop).toBeGreaterThanOrEqual(23.5);
+    // Since UXR-046 the narrow outline is a trigger in the board controls.
+    await page.locator(".as-board-outline__toggle").click();
     await expect(page.getByRole("navigation", {name: "Outline"})).toBeVisible();
+    await page.keyboard.press("Escape");
     await zoomToLimit(page);
     await expect.poll(async () => (await sheetGeometry(page)).gapBelowViewportTop).toBeGreaterThanOrEqual(23.5);
     await boardZoom(page, "fit");

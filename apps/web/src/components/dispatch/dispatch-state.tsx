@@ -9,8 +9,12 @@ export function dispatchIsCancelable(state: AgentDispatchState): boolean {
   return state === "queued" || state === "claimed";
 }
 
-/** Delivery state of the send that carried one annotation away. */
-export function DispatchStateChip({state}: {readonly state: AgentDispatchState}) {
+/**
+ * Delivery state of the send that carried one annotation away. A surface may
+ * name a state in its own words (the board reads claimed and delivered as
+ * Working, UXR-046) without changing what the state means elsewhere.
+ */
+export function DispatchStateChip({label, state}: {readonly label?: string | undefined; readonly state: AgentDispatchState}) {
   return (
     <StatusBadge
       tone={state === "failed" || state === "canceled"
@@ -19,7 +23,7 @@ export function DispatchStateChip({state}: {readonly state: AgentDispatchState})
           ? "neutral"
           : "primary"}
     >
-      {stateLabels[state]}
+      {label ?? stateLabels[state]}
     </StatusBadge>
   );
 }

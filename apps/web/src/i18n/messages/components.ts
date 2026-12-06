@@ -65,6 +65,9 @@ export const componentsText = defineMessages({
           `Too late to undo — ${name} already carried this send past the point of cancelling.`,
         undo: "Undo",
         undoing: "Undoing…",
+        canceled: (count: number, name: string) =>
+          `Canceled the dispatch to ${name}: ${threadsWord(count)} back in Open.`,
+        resent: (count: number, name: string) => `Sent ${threadsWord(count)} to ${name} again.`,
       },
     },
     presence: {
@@ -149,6 +152,9 @@ export const componentsText = defineMessages({
           `來不及復原：${name} 已經處理到無法取消的階段。`,
         undo: "復原",
         undoing: "復原中…",
+        canceled: (count: number, name: string) =>
+          `已取消交給 ${name} 的派工，${count} 則留言回到未解決。`,
+        resent: (count: number, name: string) => `已重新把 ${count} 則留言交給 ${name}。`,
       },
     },
     presence: {

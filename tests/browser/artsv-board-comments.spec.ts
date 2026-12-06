@@ -86,7 +86,8 @@ test.describe("Board comment workflow", () => {
     await expectCounts(fixture.page, 1, 1);
     await expect(gate.getByRole("button", {name: /^Send to /u})).toHaveCount(0);
     await send.click();
-    await expect(gate.getByRole("status").last()).toHaveText("No comments to send to an agent");
+    // While threads are held the footer says it once (UXR-046).
+    await expect(gate.getByRole("status").last()).toHaveText("No open comments to resolve. Dispatched comments wait for the agent.");
     // Both are now held by the new dispatch, so they count as Dispatched only (UXR-043).
     await expectCounts(fixture.page, 0, 0);
     await expect(inspector.locator(".as-comment-card")).toHaveCount(2);
@@ -98,7 +99,7 @@ test.describe("Board comment workflow", () => {
     // offered to it and stay held (UXR-044).
     await expect(gate.getByRole("button", {name: "Resolve all open threads (0)"})).toBeDisabled();
     await expectCounts(fixture.page, 0, 0);
-    await expect(gate.getByRole("status").last()).toHaveText("No comments to send to an agent");
+    await expect(gate.getByRole("status").last()).toHaveText("No open comments to resolve. Dispatched comments wait for the agent.");
     const dispatch = dispatchEnvelopeSchema.parse(await (await owner.getDispatch(sent.dispatch.id, published.artifact.projectId)).json());
     expect(dispatch.dispatch.state).toBe("addressed");
   });

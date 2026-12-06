@@ -388,7 +388,7 @@
     background: var(--as-surface);
     border: 1px solid var(--as-border);
     border-radius: 6px;
-    box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+    box-shadow: var(--shadow-overlay);
     inset-inline: 0;
     max-height: min(60vh, 360px);
     overflow-y: auto;
@@ -400,4 +400,124 @@
 }
 @media (max-width: 760px) and (pointer: coarse) {
   .as-board-cards .as-board-outline__toggle { height: 44px; }
+}
+
+/* Narrow: the outline and the status card fold into the board controls row as
+   two small triggers, ▾ n/N and the chosen status with its count (UXR-046),
+   so no cards row sits between the controls and the sheet and the sheet
+   starts at least 60px higher. Each trigger drops its list below it, over the
+   sheet, anchored to the row's end so nothing scrolls sideways. Wide screens
+   show the cards as before and no trigger. */
+.as-board-cards .as-board-status__trigger { display: none; }
+@media (max-width: 760px) {
+  .as-board__controls .as-board-cards {
+    align-items: center;
+    display: flex;
+    gap: 8px;
+    margin-inline-start: auto;
+    max-height: none;
+    order: 0;
+    padding: 0;
+    position: relative;
+    /* Above the sheet, below the narrow comments drawer (z-index 5). */
+    z-index: 4;
+  }
+  .as-board__controls .as-board-cards section {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: none;
+    border: 0;
+    display: block;
+    flex: none;
+    margin: 0;
+    min-height: 0;
+    min-width: 0;
+    padding: 0;
+    position: static;
+  }
+  .as-board__controls .as-board-cards section header,
+  .as-board__controls .as-board-cards section[data-outline-empty="true"] { display: none; }
+  .as-board__controls .as-board-outline__row { display: block; }
+  .as-board__controls .as-board-cards .as-board-outline__toggle,
+  .as-board__controls .as-board-cards .as-board-status__trigger {
+    border: 1px solid var(--as-border);
+    color: var(--as-text);
+    display: inline-flex;
+    font-family: var(--font-outlier);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    gap: 6px;
+    height: 32px;
+    padding-inline: 10px;
+  }
+  .as-board__controls .as-board-cards .as-board-status__trigger { max-width: 160px; }
+  .as-board-status__trigger-label {
+    font-family: var(--font-sans, inherit);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .as-board-status__trigger-count { flex: none; }
+  .as-board__controls .as-board-cards [aria-expanded="true"] { background: var(--as-hover); }
+  /* Collapsed, a trigger is all that shows; opened, its list drops below. */
+  .as-board__controls .as-board-cards section[data-card="outline"]:not([data-outline-expanded="true"]) nav,
+  .as-board__controls .as-board-cards section[data-card="status"]:not([data-status-expanded="true"]) .as-board-status { display: none; }
+  .as-board__controls .as-board-cards section[data-outline-expanded="true"] nav,
+  .as-board__controls .as-board-cards section[data-status-expanded="true"] .as-board-status {
+    -webkit-mask-image: none;
+    mask-image: none;
+    background: var(--as-surface);
+    border: 1px solid var(--as-border);
+    border-radius: 6px;
+    box-shadow: var(--shadow-overlay);
+    inset-inline: auto 0;
+    margin: 0;
+    max-height: min(60vh, 360px);
+    overflow-y: auto;
+    padding: 4px;
+    position: absolute;
+    top: calc(100% + 4px);
+    width: min(320px, calc(100vw - 32px));
+    z-index: 20;
+  }
+  .as-board__controls .as-board-cards section[data-status-expanded="true"] .as-board-status {
+    display: grid;
+    gap: 2px;
+    grid-template-columns: minmax(0, 1fr);
+    width: min(260px, calc(100vw - 32px));
+  }
+  /* Each number stays 4px after its own label, as in the narrow strip
+     before (UXR-045); the rows stack, so no number reads against the next. */
+  .as-board__controls .as-board-cards section[data-card="status"] .as-board-status button {
+    gap: 4px;
+    justify-content: flex-start;
+    padding-inline: 8px;
+  }
+  .as-board__controls .as-board-cards .as-board-status__label { font-size: 13px; white-space: nowrap; }
+  .as-board__controls .as-board-cards .as-board-status__count { font-size: 13px; }
+  .as-board__controls .as-board-cards nav button,
+  .as-board__controls .as-board-cards .as-board-status button { height: 32px; }
+}
+@media (max-width: 760px) and (pointer: coarse) {
+  .as-board__controls .as-board-cards .as-board-outline__toggle,
+  .as-board__controls .as-board-cards .as-board-status__trigger,
+  .as-board__controls .as-board-cards nav button,
+  .as-board__controls .as-board-cards .as-board-status button { height: 44px; }
+}
+
+/* Narrow: with no cards row left to take the place of, the expanded context
+   drops below the board controls over the sheet, so expanding it never
+   shrinks the document (UXR-013, UXR-040, UXR-046). */
+@media (max-width: 760px) {
+  .as-board__controls { position: relative; }
+  .as-board__controls > .as-board-context {
+    border: 1px solid var(--as-border);
+    border-radius: 6px;
+    box-shadow: var(--shadow-overlay);
+    inset-inline: 8px;
+    position: absolute;
+    top: calc(100% + 4px);
+    z-index: 4;
+  }
 }

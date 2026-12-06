@@ -47,6 +47,7 @@ import {
 } from "@/components/dispatch/dispatch-state";
 import {useDispatchUndo} from "@/components/dispatch/dispatch-toast";
 import {PresenceAvatar} from "@/components/dispatch/presence-avatar";
+import {ConfirmDialog} from "@/components/product";
 import {SendToAgentControl} from "@/components/dispatch/send-to-agent-dialog";
 import {useResolveAllUndo} from "./resolve-all-undo.tsx";
 import type {BoardFilter} from "./board-details.tsx";
@@ -870,14 +871,30 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
     linkedCard.current?.scrollIntoView({block: "nearest"});
   }, [linkedThread, session.revealThread]);
 
+  // Canceling calls back the whole dispatch (UXR-045). A successful cancel
+  // reports itself in the dispatch toast, a status region, whose Undo sends
+  // the same threads to the same agent again (UXR-046).
+  const [confirmingCancel, setConfirmingCancel] = useState<AgentDispatch | null>(null);
+  const [canceling, setCanceling] = useState(false);
   const cancelDispatch = async (dispatch: AgentDispatch): Promise<void> => {
     setSentError(null);
+    setCanceling(true);
     try {
-      await api.cancelAgentDispatch(session.projectId, dispatch.id);
+      const canceled = await api.cancelAgentDispatch(session.projectId, dispatch.id);
+      dispatchUndo.canceled(canceled);
       await reloadDispatchSurface();
     } catch (caught) {
       setSentError(caught instanceof Error ? caught : new Error(text.failure.cancel));
+    } finally {
+      setCanceling(false);
+      setConfirmingCancel(null);
     }
+  };
+  // Once an agent has claimed the dispatch it may already be working on it,
+  // so the cancel asks first (UXR-046); a queued dispatch cancels at once.
+  const requestCancel = (dispatch: AgentDispatch): void => {
+    if (dispatch.state === "claimed" || dispatch.state === "delivered") setConfirmingCancel(dispatch);
+    else void cancelDispatch(dispatch);
   };
 
   const onSent = async (): Promise<void> => {
@@ -912,6 +929,9 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
     return state === "claimed" || state === "delivered";
   });
   const waitingId = useId();
+  // The waiting control says when the agent it waits on is offline, in the
+  // warning ink, instead of looking like an ordinary queue (UXR-046).
+  const waitingOffline = agentConnected === false && !agentWorking;
   // With nothing open to resolve the footer says why in words, which are
   // also the disabled Resolve all's description (UXR-045).
   const resolveNoneReason = heldThreads.length > 0
@@ -923,6 +943,16 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
     <div className="as-comments" data-board-mode={boardMode}>
       {dispatchUndo.element}
       {resolveAllUndo.element}
+      <ConfirmDialog
+        confirmLabel={boardCommentsText.cancelConfirm}
+        description={confirmingCancel === null ? "" : boardCommentsText.cancelConfirmDescription(confirmingCancel.threadIds.length, confirmingCancel.agentDisplayName)}
+        onConfirm={() => { if (confirmingCancel !== null) void cancelDispatch(confirmingCancel); }}
+        onOpenChange={(open) => { if (!open) setConfirmingCancel(null); }}
+        open={confirmingCancel !== null}
+        pending={canceling}
+        pendingLabel={boardCommentsText.canceling}
+        title={boardCommentsText.cancelConfirmTitle}
+      />
       {/* The board keeps agent presence on one line (UXR-040); its one way to
           connect an agent is the title bar's, never repeated here (UXR-043). */}
       <div className="as-comments__agents" data-compact={boardMode}>
@@ -1005,6 +1035,15 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
           ))}
         </nav>
       )}
+      {filterOwned && view === "sent" && agentConnected === false && heldThreads.length > 0 ? (
+        // The Dispatched view, opened from the offline waiting control, offers
+        // the way to connect an agent: the same MCP settings link the title
+        // bar's Connect agent uses (UXR-046).
+        <p className="as-comments__offline-held">
+          {boardCommentsText.offlineHeld}{" "}
+          <a href="/review/settings/mcp">{boardCommentsText.connect}</a>
+        </p>
+      ) : null}
       {canComment && !composing ? (
         <p className="as-comments__reading" data-reading-no-composer>
           {onRequestAnnotate === undefined ? reviewAppText.focus.readingNoComposerPhone : reviewAppText.focus.readingNoComposer}{" "}
@@ -1074,7 +1113,9 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                   <strong>{commentAuthorName(thread.author, principalId)}</strong>
                   {sentDispatch === undefined
                     ? <span data-state={thread.state}>{text.state[thread.state]}</span>
-                    : <DispatchStateChip state={sentDispatch.state} />}
+                    // The board names a claimed or delivered dispatch Working,
+                    // the title bar's word (UXR-046).
+                    : <DispatchStateChip label={boardMode && (sentDispatch.state === "claimed" || sentDispatch.state === "delivered") ? boardCommentsText.working : undefined} state={sentDispatch.state} />}
                 </header>
                 <div className="as-comment-card__body">
                   <p>{thread.body}</p>
@@ -1098,10 +1139,13 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                       {(view === "sent" || (boardMode && held)) && sentDispatch !== undefined && dispatchIsCancelable(sentDispatch.state) ? (
                         <button
                           className="as-button"
-                          onClick={() => void cancelDispatch(sentDispatch)}
+                          disabled={canceling}
+                          onClick={() => requestCancel(sentDispatch)}
                           type="button"
                         >
-                          {text.cancelSend}
+                          {/* Canceling calls back the whole dispatch, so a
+                              card carried with others says how many (UXR-046). */}
+                          {sentDispatch.threadIds.length > 1 ? boardCommentsText.cancelSendCount(sentDispatch.threadIds.length) : text.cancelSend}
                         </button>
                       ) : null}
                       {canComment && thread.state === "open" && (!boardMode || sendableThreads.some((candidate) => candidate.id === thread.id)) ? (
@@ -1203,7 +1247,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                 <button
                   aria-describedby={waitingId}
                   className="as-bar-button as-bar-button--line as-comments__waiting"
-                  data-board-waiting={agentWorking ? "working" : "queued"}
+                  data-board-waiting={agentWorking ? "working" : waitingOffline ? "offline" : "queued"}
                   onClick={() => {
                     boardFilter?.onChange("sent");
                     onShowDispatched?.();
@@ -1211,7 +1255,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                   title={agentConnected === false ? boardCommentsText.waitingOfflineTitle : boardCommentsText.waitingTitle}
                   type="button"
                 >
-                  {agentWorking ? boardCommentsText.waitingWorking : boardCommentsText.waitingQueued}
+                  {agentWorking ? boardCommentsText.waitingWorking : waitingOffline ? boardCommentsText.waitingOffline : boardCommentsText.waitingQueued}
                   <HugeiconsIcon aria-hidden="true" icon={ArrowRight01Icon} size={14} strokeWidth={1.8} />
                 </button>
                 <span className="as-visually-hidden" id={waitingId}>
@@ -1252,10 +1296,17 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
           })()}
           <div className="as-comments__board-gate-row">
             <div className="as-comments__board-gate-words">
-              <p role="status">{boardSendable.length === 0
-                ? boardCommentsText.nothingToSend
-                : agentConnected === false ? boardCommentsText.readyNoAgent : boardCommentsText.readyToSend}</p>
-              {resolvable.length === 0 && !resolvingAll ? <p id={resolveNoneId}>{resolveNoneReason}</p> : null}
+              {/* While an agent holds threads and nothing is left to send or
+                  resolve, the footer says so once: the reason Resolve all is
+                  empty already says no open comment is left (UXR-046). */}
+              {heldThreads.length > 0 && boardSendable.length === 0 && resolvable.length === 0 && !resolvingAll
+                ? <p id={resolveNoneId} role="status">{resolveNoneReason}</p>
+                : <>
+                  <p role="status">{boardSendable.length === 0
+                    ? boardCommentsText.nothingToSend
+                    : agentConnected === false ? boardCommentsText.readyNoAgent : boardCommentsText.readyToSend}</p>
+                  {resolvable.length === 0 && !resolvingAll ? <p id={resolveNoneId}>{resolveNoneReason}</p> : null}
+                </>}
             </div>
             <button
               aria-busy={resolvingAll}

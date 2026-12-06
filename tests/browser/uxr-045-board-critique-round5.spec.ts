@@ -84,7 +84,7 @@ test.describe("UXR-045 board critique, fifth round", () => {
     const sentRow = statusCard(page).locator('[data-status="sent"]');
     await sentRow.focus();
     await expect(sentRow).toBeFocused();
-    await expect(sentRow).toHaveAccessibleDescription(/sent to an agent/u);
+    await expect(sentRow).toHaveAccessibleDescription(/dispatched to an agent/u);
     await Promise.all(["all", "open", "awaiting", "resolved"].map(async (status) => {
       const row = statusCard(page).locator(`[data-status="${status}"]`);
       expect((await row.getAttribute("aria-describedby")) ?? "").not.toBe("");
@@ -100,7 +100,7 @@ test.describe("UXR-045 board critique, fifth round", () => {
     await expect(waiting(page)).toHaveAttribute("data-board-waiting", "queued");
 
     // Resolve all keeps its action count, and at zero the footer says why in words.
-    await expect(resolveAll(page)).toHaveText("Resolve all open threads (0)");
+    await expect(resolveAll(page)).toHaveText("Resolve all open comments (0)");
     await expect(resolveAll(page)).toBeDisabled();
     await expect(footerWords(page)).toContainText("No open comments to resolve. Dispatched comments wait for the agent.");
     await expect(footerWords(page).getByText("No open comments to resolve. Dispatched comments wait for the agent.")).toBeVisible();
@@ -113,7 +113,7 @@ test.describe("UXR-045 board critique, fifth round", () => {
     await expect(statusCard(page).locator('[data-status="all"]')).toHaveAttribute("aria-pressed", "true");
     await expect(cards(page)).toHaveCount(2);
     await Promise.all((await cards(page).all()).map(async (card) => {
-      await expect(card.getByRole("button", {name: "Cancel send (2)", exact: true})).toBeVisible();
+      await expect(card.getByRole("button", {name: "Cancel dispatch (2)", exact: true})).toBeVisible();
       await expect(card.getByRole("button", {name: "Resolve", exact: true})).toHaveCount(0);
     }));
 
@@ -141,13 +141,13 @@ test.describe("UXR-045 board critique, fifth round", () => {
     // Cancel send in All calls back the claimed dispatch, which carried both
     // threads, so both return to Open and the send position offers Send again.
     // The dispatch is claimed, so since UXR-046 the cancel asks first.
-    await cards(page).filter({hasText: "First point"}).getByRole("button", {name: "Cancel send (2)", exact: true}).click();
+    await cards(page).filter({hasText: "First point"}).getByRole("button", {name: "Cancel dispatch (2)", exact: true}).click();
     // Since UXR-047 the dialog's confirm reads Withdraw 2 comments.
     await page.getByRole("dialog", {name: "Cancel this dispatch?"}).getByRole("button", {name: "Withdraw 2 comments", exact: true}).click();
     await expect.poll(() => counts(page)).toEqual([2, 2, 0, 0, 0]);
     await expect(titlebar(page).getByRole("button", {name: "Send to Fifth reviewer", exact: true})).toBeVisible();
     await expect(cards(page).filter({hasText: "First point"}).getByRole("button", {name: "Resolve", exact: true})).toBeVisible();
-    await expect(resolveAll(page)).toHaveText("Resolve all open threads (2)");
+    await expect(resolveAll(page)).toHaveText("Resolve all open comments (2)");
     await expect(inspector(page).locator(".as-comments__board-gate-words p")).toHaveCount(1);
   });
 
@@ -260,7 +260,7 @@ test.describe("UXR-045 board critique, fifth round", () => {
     await expect(page.locator("#review-comments-drawer")).toBeVisible();
     await expect(statusCard(page).locator('[data-status="sent"]')).toHaveAttribute("aria-pressed", "true");
     await expect(cards(page)).toHaveCount(2);
-    await expect(cards(page).first().getByRole("button", {name: "Cancel send (2)", exact: true})).toBeVisible();
+    await expect(cards(page).first().getByRole("button", {name: "Cancel dispatch (2)", exact: true})).toBeVisible();
     await expect(cards(page).first().getByRole("button", {name: "Resolve", exact: true})).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
   });

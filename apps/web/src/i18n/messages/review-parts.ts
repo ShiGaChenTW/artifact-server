@@ -97,8 +97,8 @@ export const reviewPartsText = defineMessages({
         sent: (count: number) => `Sent (${count})`,
       },
       state: {
-        open: "open",
-        resolved: "resolved",
+        open: "Open",
+        resolved: "Resolved",
       },
       loading: "Loading comments…",
       empty: {
@@ -112,7 +112,7 @@ export const reviewPartsText = defineMessages({
       wholeVersion: "Whole version",
       pagePrefix: "Page ",
       locationUnavailable: "Location unavailable in this version",
-      cancelSend: "Cancel send",
+      cancelSend: "Cancel dispatch",
       showInPage: "Show in page",
       resolve: "Resolve",
       reopen: "Reopen",

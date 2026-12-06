@@ -100,18 +100,18 @@ test.describe("Board critique fixes", () => {
     await expect(inspector).toBeVisible();
     await expect(titlebar(page).getByRole("button", {name: "Send to Critique reviewer", exact: true})).toBeVisible();
     await expect(titlebar(page).getByRole("link", {name: "Connect agent"})).toHaveCount(0);
-    await expect(footer.getByRole("status")).toHaveText("Open comments are ready to send to an agent");
+    await expect(footer.getByRole("status")).toHaveText("Open comments are ready to dispatch to an agent");
 
     // Resolve all leaves an Undo that reopens exactly what it resolved.
     await expect(statusCount(page, "Open")).toHaveText("2");
-    await footer.getByRole("button", {name: "Resolve all open threads"}).click();
+    await footer.getByRole("button", {name: "Resolve all open comments"}).click();
     const notice = page.locator(".as-resolve-all-toast");
-    await expect(notice).toContainText("Resolved 2 threads.");
+    await expect(notice).toContainText("Resolved 2 comments.");
     await expect(statusCount(page, "Open")).toHaveText("0");
     await expect(statusCount(page, "Resolved")).toHaveText("2");
-    await expect(footer.getByRole("status")).toHaveText("No comments to send to an agent");
+    await expect(footer.getByRole("status")).toHaveText("No comments to dispatch to an agent");
     await notice.getByRole("button", {name: "Undo"}).click();
-    await expect(notice).toContainText("Reopened 2 threads.");
+    await expect(notice).toContainText("Reopened 2 comments.");
     await expect(statusCount(page, "Open")).toHaveText("2");
     await expect(statusCount(page, "Resolved")).toHaveText("0");
 
@@ -195,14 +195,14 @@ test.describe("Board critique fixes", () => {
       else await route.fallback();
     });
     const footer = page.locator(".as-comments__board-gate");
-    await footer.getByRole("button", {name: "Resolve all open threads"}).click();
+    await footer.getByRole("button", {name: "Resolve all open comments"}).click();
     await expect(page.locator(".as-resolve-all-toast")).toContainText("Resolved 1; 1 could not be resolved. Try again.");
     await expect(statusCount(page, "Open")).toHaveText("1");
     await expect(statusCount(page, "Resolved")).toHaveText("1");
     await page.unroute(`**/api/v1/artifacts/*/comments/${failing.id}?*`);
 
     // With an agent connected and nothing left to send, the disabled send says why.
-    await footer.getByRole("button", {name: "Resolve all open threads"}).click();
+    await footer.getByRole("button", {name: "Resolve all open comments"}).click();
     await expect(statusCount(page, "Open")).toHaveText("0");
     await connectAgent(fixture, "Narrow reviewer");
     await page.reload();
@@ -211,7 +211,7 @@ test.describe("Board critique fixes", () => {
     await expect(send).toHaveAttribute("title", "Nothing open to send.");
     await expect(send).toHaveAccessibleDescription("Nothing open to send.");
     await expect(titlebar(page).getByRole("button", {name: "Choose agent or send with a note"})).toHaveAccessibleDescription("Nothing open to send.");
-    await expect(page.locator(".as-comments__board-gate").getByRole("status")).toHaveText("No comments to send to an agent");
+    await expect(page.locator(".as-comments__board-gate").getByRole("status")).toHaveText("No comments to dispatch to an agent");
 
     // Compare appears by the version once there are two, outside the mode group.
     await publishVersion(fixture.server, fixture.installation, {artifactId: published.artifact.id, content: content("Narrow report").replace("Body", "Revised"), expectedCurrentVersionId: published.version.id, idempotencyKey: "uxr041-version-2"});

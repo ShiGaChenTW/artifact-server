@@ -383,6 +383,10 @@ function ReviewKeyboardShortcuts({info}: {readonly info: boolean}) {
             <dd><kbd>Esc</kbd></dd>
           </div>
           <div>
+            <dt>{reviewAppText.shortcuts.dispatchNotice}</dt>
+            <dd><kbd>N</kbd></dd>
+          </div>
+          <div>
             <dt>{reviewAppText.shortcuts.revealControls}</dt>
             <dd><kbd>⌘ / Ctrl</kbd><span>+</span><kbd>\</kbd></dd>
           </div>
@@ -1546,6 +1550,19 @@ function ArtifactReview({
         return;
       }
 
+      // N moves focus to the dispatch notice, to its action when it has one,
+      // which holds its clock (UXR-049); with no notice shown it does nothing.
+      if (key === "n") {
+        const notices = [...document.querySelectorAll<HTMLElement>("section[data-dispatch-notice]")]
+          .filter((notice) => notice.getClientRects().length > 0);
+        const notice = notices.at(-1);
+        if (notice === undefined) return;
+        event.preventDefault();
+        const target = notice.querySelector<HTMLElement>("[data-dispatch-notice-action]:not(:disabled)") ?? notice;
+        target.focus();
+        return;
+      }
+
       if (key === "f" && selectedVersionId !== null) {
         event.preventDefault();
         if (focusMode) exitFocusMode();
@@ -2469,6 +2486,7 @@ function ArtifactReview({
                     onSendRequestHandled={() => setSendRequested(false)}
                     sendRequested={sendRequested && focusCommentsOpen}
                     principalId={session.principal.id}
+                    railShown={focusCommentsOpen}
                     ref={commentsInspectorRef}
                     session={comments}
                     versionId={selectedVersionId}
@@ -2619,6 +2637,7 @@ function ArtifactReview({
                     linkedThreadId={linkedThreadId}
                     onSendRequestHandled={() => setSendRequested(false)}
                     principalId={session.principal.id}
+                    railShown={commentsDrawerShown}
                     ref={commentsInspectorRef}
                     sendRequested={sendRequested}
                     sendTarget={boardSendsFromPanel ? boardSendSlot : null}

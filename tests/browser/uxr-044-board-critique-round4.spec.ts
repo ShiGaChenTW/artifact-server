@@ -96,7 +96,7 @@ test.describe("UXR-044 board critique, fourth round", () => {
     // Every status row explains itself; the agent row names what is connected.
     const titles = await statusCard(page).locator("button").evaluateAll((rows) => rows.map((row) => [row.getAttribute("data-status"), (row.getAttribute("title") ?? "").length > 12]));
     expect(titles).toEqual([["all", true], ["open", true], ["awaiting", true], ["sent", true], ["resolved", true]]);
-    await expect(statusCard(page).locator('[data-status="sent"]')).toHaveAttribute("title", /sent to an agent/u);
+    await expect(statusCard(page).locator('[data-status="sent"]')).toHaveAttribute("title", /dispatched to an agent/u);
     await expect(inspector(page).locator(".as-comments__agents")).toContainText("1 agent connected");
 
     // All, chosen at rest, is quiet: no fill, unlike the title bar's send.
@@ -105,7 +105,7 @@ test.describe("UXR-044 board critique, fourth round", () => {
     expect(allPaint.shadow).toBe("none");
 
     // Resolve all names how many open threads it takes.
-    await expect(resolveAll(page)).toHaveText("Resolve all open threads (2)");
+    await expect(resolveAll(page)).toHaveText("Resolve all open comments (2)");
     await expect(resolveAll(page)).toBeEnabled();
 
     // Reply is a quiet button, not a link.
@@ -122,7 +122,7 @@ test.describe("UXR-044 board critique, fourth round", () => {
     await expect(titlebar(page).locator(".as-titlebar__send button:disabled")).toHaveCount(0);
 
     // Nothing open is left, so Resolve all is disabled and says why.
-    await expect(resolveAll(page)).toHaveText("Resolve all open threads (0)");
+    await expect(resolveAll(page)).toHaveText("Resolve all open comments (0)");
     await expect(resolveAll(page)).toBeDisabled();
     await expect(resolveAll(page)).toHaveAttribute("title", /No open comments to resolve/u);
     await expect(resolveAll(page)).toHaveAccessibleDescription(/No open comments to resolve/u);
@@ -160,9 +160,9 @@ test.describe("UXR-044 board critique, fourth round", () => {
 
     // Resolve all takes only that open thread; the two dispatched stay held.
     await expect.poll(() => counts(page)).toEqual([3, 1, 0, 2, 0]);
-    await expect(resolveAll(page)).toHaveText("Resolve all open threads (1)");
+    await expect(resolveAll(page)).toHaveText("Resolve all open comments (1)");
     await resolveAll(page).click();
-    await expect(page.getByText("Resolved 1 thread.")).toBeVisible();
+    await expect(page.getByText("Resolved 1 comment.")).toBeVisible();
     await expect.poll(() => counts(page)).toEqual([3, 0, 0, 2, 1]);
     await expect(waiting).toBeVisible();
 

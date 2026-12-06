@@ -142,7 +142,8 @@ test.describe("UXR-045 board critique, fifth round", () => {
     // threads, so both return to Open and the send position offers Send again.
     // The dispatch is claimed, so since UXR-046 the cancel asks first.
     await cards(page).filter({hasText: "First point"}).getByRole("button", {name: "Cancel send (2)", exact: true}).click();
-    await page.getByRole("dialog", {name: "Cancel this dispatch?"}).getByRole("button", {name: "Cancel send", exact: true}).click();
+    // Since UXR-047 the dialog's confirm reads Withdraw 2 comments.
+    await page.getByRole("dialog", {name: "Cancel this dispatch?"}).getByRole("button", {name: "Withdraw 2 comments", exact: true}).click();
     await expect.poll(() => counts(page)).toEqual([2, 2, 0, 0, 0]);
     await expect(titlebar(page).getByRole("button", {name: "Send to Fifth reviewer", exact: true})).toBeVisible();
     await expect(cards(page).filter({hasText: "First point"}).getByRole("button", {name: "Resolve", exact: true})).toBeVisible();
@@ -196,9 +197,12 @@ test.describe("UXR-045 board critique, fifth round", () => {
     const outline = page.getByRole("navigation", {name: "Outline", exact: true});
     const toggle = page.locator(".as-board-outline__toggle");
     await expect(toggle).toBeVisible();
-    await expect(toggle).toHaveAccessibleName("1/3 · Show all sections");
+    // Since UXR-047 the toggle names the current section before n/N and ends
+    // in the board controls' chevron icon instead of a ▾ character.
+    await expect(toggle).toHaveAccessibleName("Context 1/3 · Show all sections");
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await expect(toggle).toHaveText(/▾\s*1\/3/u);
+    await expect(toggle).toHaveText(/Context\s*1\/3/u);
+    await expect(toggle.locator("svg.as-board__chevron")).toHaveCount(1);
     const frame = async () => page.evaluate(() => {
       const sheet = document.querySelector(".as-board__sheet")?.getBoundingClientRect();
       const cardsRow = document.querySelector(".as-board-cards")?.getBoundingClientRect();
@@ -232,7 +236,7 @@ test.describe("UXR-045 board critique, fifth round", () => {
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     // Closed, the narrow list is hidden (UXR-046); its entries keep their state.
     await expect(page.getByRole("navigation", {name: "Outline", exact: true, includeHidden: true}).getByRole("button", {name: "Risks", exact: true, includeHidden: true})).toHaveAttribute("aria-current", "location");
-    await expect(toggle).toHaveAccessibleName("3/3 · Show all sections");
+    await expect(toggle).toHaveAccessibleName("Risks 3/3 · Show all sections");
     expect((await frame()).sideways).toBe(false);
 
     // Send both, then the agent goes offline (its heartbeat ages out): the
@@ -241,7 +245,7 @@ test.describe("UXR-045 board critique, fifth round", () => {
     await expect.poll(() => counts(page)).toEqual([2, 0, 0, 2, 0]);
     await expect(waiting(page)).toHaveAccessibleName("Queued · Waiting for agent");
     clock.advance(100_000);
-    await expect(inspector(page).locator(".as-comments__agents")).toContainText("0 agents connected · 1 offline", {timeout: 30_000});
+    await expect(inspector(page).locator(".as-comments__agents")).toContainText("1 agent offline", {timeout: 30_000});
     await expect.poll(() => counts(page)).toEqual([2, 0, 0, 2, 0]);
     await expect(waiting(page)).toBeVisible();
     // Since UXR-046 the offline queue names itself.

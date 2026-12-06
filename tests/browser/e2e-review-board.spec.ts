@@ -268,11 +268,23 @@ test.describe("Review board", () => {
     // Opened by keyboard, as the panel is then driven by keyboard.
     await page.locator(".as-board-outline__toggle").focus();
     await page.keyboard.press("Enter");
+    // The list keeps the current section in view (UXR-044), and the reading
+    // position can still settle after the list opens, so the test starts
+    // from wherever the list rests once it stops moving.
+    const scrollTop = () => outline.evaluate((node) => node.scrollTop);
+    let rest = -1;
+    await expect.poll(async () => {
+      const before = await scrollTop();
+      await page.waitForTimeout(250);
+      const after = await scrollTop();
+      rest = after;
+      return before === after;
+    }).toBe(true);
     await outline.focus();
     await outline.press("ArrowDown");
-    await expect.poll(() => outline.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+    await expect.poll(scrollTop).toBeGreaterThan(rest);
     await outline.press("ArrowUp");
-    await expect.poll(() => outline.evaluate((node) => node.scrollTop)).toBe(0);
+    await expect.poll(scrollTop).toBe(rest);
     expect(new URL(page.url()).searchParams.get("artifact")).toBe(artifact);
   });
 

@@ -521,3 +521,38 @@
     z-index: 4;
   }
 }
+
+/* One trailing chevron for the board controls' four menus, width, zoom,
+   sections and statuses, the project's Hugeicons arrow; it turns over while
+   its list is open (UXR-047). */
+.as-board__chevron { flex: none; opacity: 0.7; transition: rotate 120ms ease-out; }
+.as-board__controls [aria-expanded="true"] > .as-board__chevron { rotate: 180deg; }
+@media (prefers-reduced-motion: reduce) { .as-board__chevron { transition: none; } }
+
+/* Narrow: the sections trigger names the current section, then n/N
+   (背景 1/3); a long name ends in an ellipsis so the row never scrolls
+   sideways (UXR-047). In the dropped list the current section is a chosen
+   row, the hover fill and full ink, not an underline alone. */
+@media (max-width: 760px) {
+  /* The triggers take what the row has left, at least 9rem, so a long name
+     shrinks its own label rather than wrapping the row or pushing past it. */
+  .as-board__controls .as-board-cards { flex: 1 1 0; justify-content: flex-end; min-width: 9rem; }
+  .as-board__controls .as-board-cards section[data-card="outline"] { flex: 0 1 auto; max-width: 168px; min-width: 0; }
+  .as-board__controls .as-board-cards .as-board-outline__toggle { align-items: center; max-width: 100%; min-width: 0; }
+  .as-board-outline__toggle-label {
+    font-family: var(--font-sans, inherit);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .as-board-outline__toggle-count { color: var(--as-muted, currentColor); flex: none; }
+  .as-board__controls .as-board-cards .as-board-status__trigger { align-items: center; }
+  .as-board__controls .as-board-cards section[data-outline-expanded="true"] nav [aria-current] {
+    background: var(--as-hover);
+    border-radius: 4px;
+    color: var(--as-text);
+    font-weight: 600;
+  }
+  .as-board__controls .as-board-cards section[data-outline-expanded="true"] nav [aria-current] span { text-decoration: none; }
+}

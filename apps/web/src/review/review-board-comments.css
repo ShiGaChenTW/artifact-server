@@ -147,19 +147,63 @@
 /* Offline, the waiting control reads 排隊中 · Agent 離線 in the warning ink
    (UXR-046), and the Dispatched view it opens offers the way to connect. */
 :root .as-bar-button--line.as-comments__waiting[data-board-waiting="offline"],
-:root .as-bar-button--line.as-comments__waiting[data-board-waiting="offline"]:hover:not(:disabled) {
+:root .as-bar-button--line.as-comments__waiting[data-board-waiting="offline"]:hover:not(:disabled),
+:root .as-bar-button--line.as-comments__waiting[data-board-waiting="working-offline"],
+:root .as-bar-button--line.as-comments__waiting[data-board-waiting="working-offline"]:hover:not(:disabled) {
   color: var(--color-warn);
 }
+/* Claimed and then offline (UXR-047), the line adds Cancel send after its
+   words, so the reviewer can call the comments back from where it says so. */
 .as-comments__offline-held {
+  align-items: center;
   border-bottom: 1px solid var(--as-border);
   color: var(--color-warn);
+  display: flex;
+  flex-wrap: wrap;
   font-size: var(--text-xs);
+  gap: 6px 8px;
   margin: 0;
   padding: 0.5rem 0.75rem;
 }
+.as-comments__offline-held p {
+  flex: 1 1 14rem;
+  margin: 0;
+  min-width: 0;
+}
+.as-comments__offline-held > button { flex: none; }
+/* Connect agent never breaks across lines (UXR-047). */
 .as-comments__offline-held a {
   color: var(--as-text);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+/* The board's dispatch chips: Queued in quiet neutral ink on no fill,
+   Working in full ink on the neutral fill with a solid ink rule, so the two read apart, and
+   neither in the action blue (UXR-047). The chip standard holds: 20px,
+   4px corners, 12px at 500, a hairline. */
+.as-board-dispatch-chip {
+  align-items: center;
+  border: 1px solid var(--color-rule-2, var(--as-border));
+  border-radius: 4px;
+  display: inline-flex;
+  flex: none;
+  font-size: 12px;
+  font-weight: 500;
+  height: 20px;
+  line-height: 1;
+  padding-inline: 6px;
+  white-space: nowrap;
+}
+.as-board-dispatch-chip[data-dispatch-state="queued"] {
+  background: transparent;
+  border-style: dashed;
+  color: var(--color-muted, var(--as-muted));
+}
+.as-board-dispatch-chip[data-dispatch-state="working"] {
+  background: var(--color-paper-3, var(--as-hover));
+  border-color: var(--color-ink-2, var(--as-text));
+  color: var(--color-ink, var(--as-text));
 }

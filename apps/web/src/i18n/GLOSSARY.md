@@ -28,6 +28,9 @@
 | ✅ dispatch | 22 | 派工 | 指派、送交 | 把留言打包交給 agent 處理 |
 | send to agent | 19 | 交給 Agent | 傳給 Agent | |
 | bundle | 1 | 一批留言 | 批次 | |
+| 派工流程裡的 annotation／thread | | 留言 | 標註、留言串 | 送出、取消、復原的通知與「附上備註傳送」一律說「留言」（UXR-047）；「標註」只當模式名稱（閱讀／標註） |
+| cancel dispatch（確認框） | | 保留派工／撤回 N 則留言（單則：撤回留言） | 取消／取消派工 | 確認框兩顆按鈕不能都叫「取消」（Keep dispatch／Withdraw N comments，UXR-047） |
+| send again（取消已領取的派工後） | | 重新派工 | 復原 | 已領取的派工不能還原，只能重新排隊，所以不叫「復原」（Send again，UXR-047） |
 | mailbox | 2 | 收件匣 | | |
 
 ## 二、動作
@@ -40,7 +43,7 @@
 | download | 下載 | | |
 | delete | 刪除 | | |
 | trash／move to trash | 垃圾桶／移到垃圾桶 | 資源回收筒 | 可復原的刪除 |
-| recover（垃圾桶）／undo | 復原 | 救回、還原 | 「還原」保留給版本還原 |
+| recover（垃圾桶）／undo | 復原 | 救回、還原 | 「還原」保留給版本還原；進行中寫「正在復原…」，白板上的派工與全部標為已解決通知一致（UXR-047） |
 | purge | 永久刪除 | 清除 | 無法復原；目前不會釋出磁碟空間 |
 | move / rename | 移動／重新命名 | | |
 | restore | 還原 | | |
@@ -101,7 +104,10 @@
 |---|---|
 | queued／claimed／delivered／addressed／failed／canceled（派工） | 排隊中／已領取／已送達／已處理／失敗／已取消 |
 | claimed／delivered（審閱白板的留言卡片） | 處理中（Working），和標題列「Agent 處理中」一致；其他頁面仍用已領取／已送達（UXR-046） |
-| Agent offline（白板等待控制） | 排隊中 · Agent 離線（UXR-046） |
+| Agent offline（白板等待控制） | 排隊中 · Agent 離線（UXR-046）；已領取後才離線時是「處理中 · Agent 離線」（Working · Agent offline，UXR-047） |
+| queued／working（審閱白板的留言卡片標籤） | 排隊中／處理中，兩種樣式要分得出來，都不用操作藍（UXR-047） |
+| canceled dispatch（審閱白板的留言卡片） | 卡片照留言本身的狀態（未解決），不顯示紅色「已取消」；資訊列用中性色寫「已取消派工」（Dispatch canceled，UXR-047） |
+| agents offline（沒有已連線、只有離線） | 1 個 Agent 離線（1 agent offline），不寫「0 個 Agent 已連線 · 1 個離線」（UXR-047） |
 | idle／working／replying／disconnected（Agent 狀態） | 閒置／工作中／回覆中／已中斷連線 |
 | in sync／modified／missing／unreadable（連結來源） | 已同步／已修改／找不到／無法讀取 |
 | active／archived（專案） | 使用中／已歸檔 |
@@ -144,3 +150,7 @@
 5. 錯誤訊息的寫法：先說發生什麼事，能說明原因就說，最後說怎麼處理；不用「哎呀」，不用驚嘆號。
 6. 數字、單位、日期：數字和單位之間有空格（`213.0 kB`）；日期和相對時間跟著介面語言格式化（例如「3 小時前」）。
 7. 規格逐字鎖定的英文文案（例如 SND-002）：英文模式照原文；繁中模式另訂譯文，並補一個繁中測試。
+
+## 名稱插進句子（UXR-047）
+
+- Agent 名稱等外來名稱插進繁中句子時，漢字和英文字母、數字之間留一個空格，漢字和漢字之間不留：「交給 Sixth reviewer」「交給審閱 Agent」。用 `apps/web/src/i18n/cjk-spacing.ts` 的 `joinZh`，不要在字串樣板裡手寫空格。英文照常。

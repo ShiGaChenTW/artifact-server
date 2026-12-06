@@ -199,6 +199,7 @@ export function resolveListState({
  * `useUndoNotice` notice instead (ARTSV-34 decision 5).
  */
 export function ConfirmDialog({
+  cancelLabel,
   children,
   confirmLabel,
   description,
@@ -210,6 +211,8 @@ export function ConfirmDialog({
   title,
   tone = "danger",
 }: {
+  /** The keep choice's words when plain Cancel would read like the action (UXR-047). */
+  readonly cancelLabel?: string;
   readonly children?: ReactNode;
   readonly confirmLabel: string;
   readonly description: string;
@@ -231,7 +234,7 @@ export function ConfirmDialog({
         {children}
         <DialogFooter>
           <Button disabled={pending} onClick={() => onOpenChange(false)} type="button" variant="outline">
-            {componentsText.states.cancel}
+            {cancelLabel ?? componentsText.states.cancel}
           </Button>
           <Button
             disabled={pending}

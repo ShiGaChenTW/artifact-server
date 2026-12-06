@@ -223,7 +223,8 @@ test.describe("PRS-006 presence avatar", () => {
       fixture.clock.advance(100_000);
       await expect(page.getByRole("button", {name: "pres — Disconnected"}))
         .toBeVisible({timeout: 30_000});
-      await expect(page.getByText("0 agents connected · 1 offline", {exact: true}))
+      // Since UXR-047 an agent row with none connected names only the offline ones.
+      await expect(page.getByText("1 agent offline", {exact: true}))
         .toBeVisible();
 
       // Add another open comment so the disconnected default and replacement

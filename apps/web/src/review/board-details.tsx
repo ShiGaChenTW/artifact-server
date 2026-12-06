@@ -1,5 +1,5 @@
 import {useEffect, useId, useRef, useState} from "react";
-import {Cancel01Icon} from "@hugeicons/core-free-icons";
+import {ArrowDown01Icon, Cancel01Icon} from "@hugeicons/core-free-icons";
 import {HugeiconsIcon} from "@hugeicons/react";
 import type {ArtifactVersion, CommentThread, Version} from "@/api/client";
 import {formatBytes} from "@/lib/presentation";
@@ -9,8 +9,8 @@ import {boardCommentsText} from "@/i18n/messages/review-board-comments";
 import {commentAuthorName} from "./review-comments.tsx";
 
 export const boardDetailsText = defineMessages({
-  en: {context: "Document context", expand: "Expand context", collapse: "Collapse context", people: "Publisher and reviewers", history: "Version history", none: "None", outline: "Outline", cards: "Board cards", status: "Comment status", close: "Close", empty: "No headings in this preview", targets: "Dispatch targets are shown on comment threads", showSections: (current: number, total: number) => `${current}/${total} · Show all sections`, hideSections: "Hide the section list", showStatuses: (label: string, count: number) => `${label} ${count} · Show comment statuses`, hideStatuses: "Hide the comment statuses"},
-  "zh-TW": {context: "文件脈絡", expand: "展開脈絡", collapse: "收合脈絡", people: "發布者與審閱者", history: "版本歷程", none: "無", outline: "文件大綱", cards: "白板卡片", status: "留言狀態", close: "關閉", empty: "此預覽沒有章節標題", targets: "派工對象顯示於留言串", showSections: (current, total) => `${current}/${total} · 顯示全部章節`, hideSections: "收合章節清單", showStatuses: (label, count) => `${label} ${count} · 顯示留言狀態`, hideStatuses: "收合留言狀態"},
+  en: {context: "Document context", expand: "Expand context", collapse: "Collapse context", people: "Publisher and reviewers", history: "Version history", none: "None", outline: "Outline", cards: "Board cards", status: "Comment status", close: "Close", empty: "No headings in this preview", targets: "Dispatch targets are shown on comment threads", showSections: (title: string, current: number, total: number) => `${title} ${current}/${total} · Show all sections`, hideSections: "Hide the section list", showStatuses: (label: string, count: number) => `${label} ${count} · Show comment statuses`, hideStatuses: "Hide the comment statuses"},
+  "zh-TW": {context: "文件脈絡", expand: "展開脈絡", collapse: "收合脈絡", people: "發布者與審閱者", history: "版本歷程", none: "無", outline: "文件大綱", cards: "白板卡片", status: "留言狀態", close: "關閉", empty: "此預覽沒有章節標題", targets: "派工對象顯示於留言串", showSections: (title, current, total) => `${title} ${current}/${total} · 顯示全部章節`, hideSections: "收合章節清單", showStatuses: (label, count) => `${label} ${count} · 顯示留言狀態`, hideStatuses: "收合留言狀態"},
 });
 /**
  * The four statuses partition the version's threads (UXR-043): Open is open
@@ -87,6 +87,7 @@ export function BoardCards({outline, stats, showStatus, filter, onFilterChange, 
   const titleEntry = outline.length > 1 && outline[0]?.level === 1;
   const sections = titleEntry ? outline.slice(1) : outline;
   const sectionIndex = Math.max(0, sections.findIndex((entry) => entry.active));
+  const sectionTitle = sections[sectionIndex]?.title ?? "";
   useEffect(() => {
     if (!sectionsOpen) return undefined;
     const outside = (event: PointerEvent) => {
@@ -167,6 +168,8 @@ export function BoardCards({outline, stats, showStatus, filter, onFilterChange, 
     if (returnFocus) statusesTrigger.current?.focus();
   };
   const close = <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} size={14} strokeWidth={1.8} />;
+  // The same trailing chevron as the width and zoom menus (UXR-047).
+  const chevron = <HugeiconsIcon aria-hidden="true" className="as-board__chevron" icon={ArrowDown01Icon} size={14} strokeWidth={1.8} />;
   return <aside className="as-board-cards" aria-label={boardDetailsText.cards}>
     {contents ? <section data-card="outline" data-outline-expanded={sectionsOpen} data-outline-empty={sections.length === 0}><header><strong>{boardDetailsText.outline}</strong><button type="button" className="as-board-cards__close" aria-label={`${boardDetailsText.close} ${boardDetailsText.outline}`} onClick={() => setContents(false)}>{close}</button></header>
       <div className="as-board-outline__row">
@@ -179,8 +182,10 @@ export function BoardCards({outline, stats, showStatus, filter, onFilterChange, 
             }
           }}
         >{outline.length === 0 ? <p>{boardDetailsText.empty}</p> : outline.map((entry, index) => <button type="button" key={entry.id} data-level={entry.level} data-title-entry={index === 0 && titleEntry ? "true" : undefined} aria-current={entry.active ? "location" : undefined} onClick={() => {scrollTo(entry.id); if (sectionsOpen) closeSections(true);}} title={entry.title}><span>{entry.title}</span></button>)}</nav>
-        {sections.length > 0 ? <button type="button" className="as-board-outline__toggle" ref={sectionsToggle} aria-controls={outlineId} aria-expanded={sectionsOpen} aria-label={sectionsOpen ? boardDetailsText.hideSections : boardDetailsText.showSections(sectionIndex + 1, sections.length)} onClick={() => sectionsOpen ? closeSections(false) : openSections()}>
-          <span aria-hidden="true">{sectionsOpen ? "▴" : "▾"}</span><span aria-hidden="true">{sectionIndex + 1}/{sections.length}</span>
+        {sections.length > 0 ? <button type="button" className="as-board-outline__toggle" ref={sectionsToggle} aria-controls={outlineId} aria-expanded={sectionsOpen} aria-label={sectionsOpen ? boardDetailsText.hideSections : boardDetailsText.showSections(sectionTitle, sectionIndex + 1, sections.length)} onClick={() => sectionsOpen ? closeSections(false) : openSections()}>
+          {/* The trigger names the current section, then n/N, then the
+              board controls' one trailing chevron (UXR-047). */}
+          <span className="as-board-outline__toggle-label" aria-hidden="true">{sectionTitle}</span><span className="as-board-outline__toggle-count" aria-hidden="true">{sectionIndex + 1}/{sections.length}</span>{chevron}
         </button> : null}
       </div>
     </section> : <button type="button" onClick={() => setContents(true)}>{boardDetailsText.outline}</button>}
@@ -188,7 +193,7 @@ export function BoardCards({outline, stats, showStatus, filter, onFilterChange, 
         comments panel, pressing the chosen one again returns to All (UXR-042, UXR-043). */}
     {!showStatus ? null : status ? <section data-card="status" data-status-expanded={statusesOpen}><header><strong>{boardDetailsText.status}</strong><button type="button" className="as-board-cards__close" aria-label={`${boardDetailsText.close} ${boardDetailsText.status}`} onClick={() => setStatus(false)}>{close}</button></header>
       <button type="button" className="as-board-status__trigger" ref={statusesTrigger} aria-controls={statusGroupId} aria-expanded={statusesOpen} aria-label={statusesOpen ? boardDetailsText.hideStatuses : boardDetailsText.showStatuses(boardCommentsText.status[filter], boardFilterCount(stats, filter))} onClick={() => statusesOpen ? closeStatuses(false) : openStatuses()}>
-        <span className="as-board-status__trigger-label" aria-hidden="true">{boardCommentsText.status[filter]}</span><span className="as-board-status__trigger-count" aria-hidden="true">{boardFilterCount(stats, filter)}</span><span aria-hidden="true">{statusesOpen ? "▴" : "▾"}</span>
+        <span className="as-board-status__trigger-label" aria-hidden="true">{boardCommentsText.status[filter]}</span><span className="as-board-status__trigger-count" aria-hidden="true">{boardFilterCount(stats, filter)}</span>{chevron}
       </button>
       <div className="as-board-status" role="group" aria-label={boardDetailsText.status} id={statusGroupId} ref={statusGroup}
         onKeyDown={(event) => {

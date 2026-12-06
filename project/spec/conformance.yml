@@ -6655,6 +6655,23 @@ requirements:
         result: pass
         run: project/evidence/browser.json
         recorded_at: "2026-12-06T08:21:39.793Z"
+  - id: UXR-047
+    kind: behavior
+    behavior: In Annotate, a card whose newest dispatch was canceled shows the comment's own state with a neutral Dispatch canceled note instead of a red Canceled; a queued dispatch cancels at once with Undo while a claimed one asks with Keep dispatch and Withdraw N comments and offers Send again, which says it queues anew; a claimed dispatch whose agent goes offline reads Working · Agent offline in the warning ink with Connect agent and Cancel send in the Dispatched view; at 760 pixels and below the sections trigger names the current section before n/N and truncates within the row, the four board menus share one chevron, and the current section is a chosen row; the dispatch notice pauses under the pointer, in focus and during its own request, and focus after a cancel lands on the card or the list; and the flow says comments, one pending word, distinct non-blue chips, an unbroken Connect agent, N agents offline and no space between Han characters and an agent's name.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: board-critique-round7}
+    acceptance:
+      behavior: {id: UXR-047-B, description: "At 1600 by 1000 pixels with two open comments and an agent named 審閱 Agent, after Send to agent the cards' Queued chip is neither --color-accent nor --color-cool; Cancel send (2) on the queued dispatch opens no dialog, the notice reads Canceled the dispatch to 審閱 Agent: 2 comments back in Open. with Undo, the card shows its open state with no Canceled and Dispatch canceled in a colour other than --color-bad, and the card has focus; the notice is still shown after 9 seconds under the pointer and leaves after the pointer does; with the Undo request held 9 seconds the notice stays reading Undoing… and then Sent 2 comments to 審閱 Agent again.; after the agent claims over the API the Working chip differs from Queued and is not blue; Cancel send (2) asks with Keep dispatch and Withdraw 2 comments, Keep keeps it, Withdraw cancels it with a notice adding Send again queues them for the agent anew., a Send again button and no Undo, focus on the card, and Send again sends 2 comments again; in Traditional Chinese the chip reads 處理中 then 排隊中, the dialog says 審閱 Agent 已領取這次派工 with 保留派工 and 撤回 2 則留言, the notices read 已取消交給審閱 Agent 的派工，2 則留言回到未解決。 (with 重新派工 after a claimed cancel), 已把 2 則留言交給審閱 Agent。 and 已重新把 2 則留言交給審閱 Agent。, its pending Undo reads 正在復原…, the card 未解決 and 已取消派工, and the title bar 交給審閱 Agent; a claimed dispatch of one comment asks with Withdraw comment."}
+      failure: {id: UXR-047-F, description: "At 700 by 900 pixels the sections trigger is named Context 1/3 · Show all sections and shows Context and 1/3; the width, zoom, sections and statuses triggers each end in one chevron icon with no ▾; the sheet starts at most 214 pixels down, 24 below the row, both triggers within the row, with no sideways scroll; opened, the current section has a fill and weight 600 that Risks lacks; jumping to a long section names it with 2/3, cuts its label with an ellipsis and leaves the row, the sheet and the page width unchanged; after Send to agent, a claim over the API and the heartbeat aging out the agent row reads 1 agent offline (1 個 Agent 離線), never 0 agents connected, and the waiting control reads Working · Agent offline (處理中 · Agent 離線) with data-board-waiting working-offline in the --color-warn ink; pressing it opens Dispatched whose offline line says 審閱 Agent claimed these comments and then went offline., with a Connect agent link to /review/settings/mcp on one line (white-space nowrap) and Cancel send (2), which asks first and, withdrawn, offers Send again and leaves focus on the comment list, not the body."}
+    deployments: [local]
+    status: verified
+    depends_on: [UXR-045, UXR-046]
+    evidence:
+      - deployment: local
+        tests: [UXR-047-B, UXR-047-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-06T11:59:42.837Z"
   - id: DSC-001
     kind: behavior
     behavior: An artifact carries an optional short description (1-30 characters, one line) and long description (1-200 characters), set, changed and cleared over HTTP, MCP and CLI under the current-version guard, returned by every artifact read with its author and anchor version, matched by file search on the short text, and never changing a version, content token, comment or link.

@@ -141,7 +141,7 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
       <Popover.Root open={widthMenuOpen} onOpenChange={setWidthMenuOpen}>
         <Popover.Trigger render={<button type="button" className="as-board__menu-trigger as-board__width-trigger" aria-label={boardText.width} aria-describedby="as-board-width-current" />}>
           <span id="as-board-width-current">{widthLabel(currentWidth)}</span>
-          <HugeiconsIcon aria-hidden="true" icon={ArrowDown01Icon} size={14} strokeWidth={1.8} />
+          <HugeiconsIcon aria-hidden="true" className="as-board__chevron" icon={ArrowDown01Icon} size={14} strokeWidth={1.8} />
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Positioner align="start" className="as-more-positioner" sideOffset={6}>
@@ -154,7 +154,7 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
       <Popover.Root>
         <Popover.Trigger render={<button type="button" className="as-board__menu-trigger as-board__zoom-trigger" />}>
           <span className="as-visually-hidden">{boardText.zoom} </span><span className="as-board__zoom-value">{Math.round(scale * 100)}%</span>
-          <HugeiconsIcon aria-hidden="true" icon={ArrowDown01Icon} size={14} strokeWidth={1.8} />
+          <HugeiconsIcon aria-hidden="true" className="as-board__chevron" icon={ArrowDown01Icon} size={14} strokeWidth={1.8} />
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Positioner align="start" className="as-more-positioner" sideOffset={6}>

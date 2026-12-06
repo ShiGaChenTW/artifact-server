@@ -61,7 +61,8 @@ test.describe("Board critique fixes", () => {
     await expect(connect).toHaveAttribute("href", "/review/settings/mcp");
     await expect(inspector.locator(".as-comments__agents").getByRole("link")).toHaveCount(0);
     await expect(visibleSendButtons(page)).toHaveCount(0);
-    await expect(footer.getByRole("status")).toHaveText("Open comments are waiting, but no agent is connected");
+    // Shortened to fit one line in a 360px rail since UXR-048.
+    await expect(footer.getByRole("status")).toHaveText("No agent connected");
     await expect(inspector.locator(".as-comments__presence-dot")).toHaveCount(0);
     await expect(inspector.locator(".as-comment-card header strong").first()).toHaveText("Local");
 

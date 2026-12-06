@@ -65,7 +65,7 @@ export const componentsText = defineMessages({
         sent: (count: number, name: string) => `Sent ${threadsWord(count)} to ${name}.`,
         sentPartially: (count: number, name: string, unsent: number) =>
           `Sent ${threadsWord(count)} to ${name}; ${threadsWord(unsent)} could not be sent.`,
-        undone: "Send canceled — the annotations are back.",
+        undone: (count: number) => `Canceled the dispatch: ${commentsWord(count)} back in Open.`,
         tooLate: (name: string) =>
           `Too late to undo — ${name} already carried this send past the point of cancelling.`,
         undo: "Undo",
@@ -74,6 +74,11 @@ export const componentsText = defineMessages({
           `Canceled the dispatch to ${name}: ${commentsWord(count)} back in Open.`,
         canceledClaimed: (count: number, name: string) =>
           `Canceled the dispatch to ${name}: ${commentsWord(count)} back in Open. Send again queues them for the agent anew.`,
+        canceledMany: (dispatches: number, count: number, name: string) =>
+          `Canceled ${dispatches} dispatches to ${name}: ${commentsWord(count)} back in Open.`,
+        canceledManyClaimed: (dispatches: number, count: number, name: string) =>
+          `Canceled ${dispatches} dispatches to ${name}: ${commentsWord(count)} back in Open. Send again queues them for the agent anew.`,
+        close: "Close notice",
         sendAgain: "Send again",
         sendingAgain: "Sending again…",
         resent: (count: number, name: string) => `Sent ${commentsWord(count)} to ${name} again.`,
@@ -156,7 +161,7 @@ export const componentsText = defineMessages({
         sent: (count: number, name: string) => joinZh(`已把 ${count} 則留言交給`, name, "。"),
         sentPartially: (count: number, name: string, unsent: number) =>
           joinZh(`已把 ${count} 則留言交給`, name, `，另有 ${unsent} 則沒能送出。`),
-        undone: "已取消傳送，留言已放回清單。",
+        undone: (count: number) => `已取消派工，${count} 則留言回到未解決。`,
         tooLate: (name: string) =>
           joinZh("來不及復原：", name, "已經處理到無法取消的階段。"),
         undo: "復原",
@@ -165,6 +170,11 @@ export const componentsText = defineMessages({
           joinZh("已取消交給", name, `的派工，${count} 則留言回到未解決。`),
         canceledClaimed: (count: number, name: string) =>
           joinZh("已取消交給", name, `的派工，${count} 則留言回到未解決。重新派工會把它們重新排進 Agent 的佇列。`),
+        canceledMany: (dispatches: number, count: number, name: string) =>
+          joinZh("已取消交給", name, `的 ${dispatches} 次派工，${count} 則留言回到未解決。`),
+        canceledManyClaimed: (dispatches: number, count: number, name: string) =>
+          joinZh("已取消交給", name, `的 ${dispatches} 次派工，${count} 則留言回到未解決。重新派工會把它們重新排進 Agent 的佇列。`),
+        close: "關閉通知",
         sendAgain: "重新派工",
         sendingAgain: "正在重新派工…",
         resent: (count: number, name: string) => joinZh(`已重新把 ${count} 則留言交給`, name, "。"),

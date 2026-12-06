@@ -120,7 +120,8 @@ test.describe("PRS-004 one-click send and undo", () => {
       // Undo while the send is still queued: the annotation comes back.
       await page.getByRole("button", {name: "Undo"}).click();
       await expect(
-        page.getByText("Send canceled — the annotations are back."),
+        // Since UXR-048 the words are the dispatch's, not annotations.
+        page.getByText("Canceled the dispatch: 2 comments back in Open."),
       ).toBeVisible();
       await expect(cards).toHaveCount(2);
       // The undo really canceled the dispatch on the server.

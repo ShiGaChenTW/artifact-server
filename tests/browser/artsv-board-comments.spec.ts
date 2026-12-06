@@ -122,7 +122,8 @@ test.describe("Board comment workflow", () => {
     const inspector = fixture.page.locator('.as-comments[data-board-mode="true"]');
     const gate = inspector.locator(".as-comments__board-gate");
     // No agent is connected in this fixture, so the footer says so (UXR-041).
-    await expect(gate.getByRole("status").last()).toHaveText("Open comments are waiting, but no agent is connected");
+    // Shortened to fit one line in a 360px rail since UXR-048.
+    await expect(gate.getByRole("status").last()).toHaveText("No agent connected");
     await expectCounts(fixture.page, 2, 0);
     await gate.getByRole("button", {name: "Resolve all open threads"}).click();
     // Resolve all tries every thread and says how many did not change (UXR-041).

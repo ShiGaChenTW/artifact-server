@@ -698,6 +698,12 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   readonly linkedThreadId?: string | null;
   readonly onRequestAnnotate?: (() => void) | undefined;
   readonly principalId: string;
+  /**
+   * False while the rail holding this panel is closed. Shown, the dispatch
+   * notice is a row of the panel after the comment list; closed, it floats
+   * at the window's bottom (UXR-049).
+   */
+  readonly railShown?: boolean;
   readonly onSendRequestHandled?: () => void;
   readonly sendRequested?: boolean;
   /**
@@ -719,6 +725,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   linkedThreadId = null,
   onRequestAnnotate,
   principalId,
+  railShown = true,
   onSendRequestHandled,
   sendRequested = false,
   sendTarget = null,
@@ -802,16 +809,19 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
     await Promise.all([session.reload(), loadSent(), loadAgents()]);
   }, [loadAgents, loadSent, session.reload]);
   useImperativeHandle(ref, () => ({reload: reloadDispatchSurface}), [reloadDispatchSurface]);
-  // The dispatch notice sits at the comments rail's foot at its width while
-  // the rail is shown, on top of the board's footer so Resolve all stays in
-  // reach, and closing it hands focus to the list (UXR-048).
-  const inspectorRoot = useRef<HTMLDivElement>(null);
+  // While the rail is shown the dispatch notice is one of its rows, right
+  // after the comment list and before the board's footer, so it covers no
+  // card and comes next in Tab order; closing it hands focus to the list
+  // (UXR-048, UXR-049).
   const commentList = useRef<HTMLOListElement>(null);
   const dispatchUndo = useDispatchUndo(session.projectId, reloadDispatchSurface, {
-    above: () => inspectorRoot.current?.querySelector<HTMLElement>(":scope > .as-comments__board-gate") ?? null,
-    anchor: () => inspectorRoot.current,
+    inline: railShown,
     returnFocus: () => commentList.current,
   });
+  // After a pointer cancel the card under the pointer would show its
+  // hover-only send without the pointer moving; the panel keeps those sends
+  // quiet until the pointer really moves (UXR-049).
+  const [hoverQuiet, setHoverQuiet] = useState<{readonly x: number; readonly y: number} | null>(null);
   const resolveAllUndo = useResolveAllUndo(session.setThreadsState, loadSent);
 
   useEffect(() => {
@@ -930,8 +940,10 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   // offers Undo, the Undo-Over-Confirm Rule.
   // A keyboard press (a click with no pointer detail) keeps focus on its
   // card afterwards; a pointer press does not (UXR-048).
-  const requestCancel = (dispatch: AgentDispatch, threadId: string | null, viaKeyboard: boolean): void => {
+  const requestCancel = (dispatch: AgentDispatch, threadId: string | null, pointer: {readonly x: number; readonly y: number} | null): void => {
+    const viaKeyboard = pointer === null;
     const focusTarget = viaKeyboard ? threadId : null;
+    if (pointer !== null) setHoverQuiet(pointer);
     if (dispatch.state === "claimed" || dispatch.state === "delivered") setConfirmingCancel({dispatch, threadId: focusTarget});
     else void cancelDispatch(dispatch, focusTarget);
   };
@@ -993,7 +1005,25 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   const resolveNoneId = useId();
 
   return (
-    <div className="as-comments" data-board-mode={boardMode} ref={inspectorRoot}>
+    <div
+      className="as-comments"
+      data-board-mode={boardMode}
+      data-hover-quiet={hoverQuiet !== null}
+      onKeyDown={(event) => {
+        // Escape anywhere in the panel closes a shown dispatch notice first
+        // (UXR-049); a field, a menu or a dialog keeps its own Escape, and
+        // with no notice shown the review's Escape goes on as before.
+        if (event.key !== "Escape" || event.defaultPrevented || event.nativeEvent.isComposing) return;
+        const target = event.target instanceof Element ? event.target : null;
+        if (target?.closest("input, textarea, select, [contenteditable]:not([contenteditable='false']), [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox']")) return;
+        if (!dispatchUndo.escape()) return;
+        event.preventDefault();
+        event.stopPropagation();
+      }}
+      onPointerMove={hoverQuiet === null ? undefined : (event) => {
+        if (Math.abs(event.clientX - hoverQuiet.x) + Math.abs(event.clientY - hoverQuiet.y) > 4) setHoverQuiet(null);
+      }}
+    >
       {dispatchUndo.element}
       {resolveAllUndo.element}
       {/* The choices say what each keeps: 保留派工 keeps the dispatch, 撤回
@@ -1110,7 +1140,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                 className="as-button"
                 disabled={canceling}
                 key={dispatch.id}
-                onClick={(event) => requestCancel(dispatch, null, event.detail === 0)}
+                onClick={(event) => requestCancel(dispatch, null, event.detail === 0 ? null : {x: event.clientX, y: event.clientY})}
                 type="button"
               >
                 {dispatch.threadIds.length > 1 ? boardCommentsText.cancelSendCount(dispatch.threadIds.length) : text.cancelSend}
@@ -1229,7 +1259,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                         <button
                           className="as-button"
                           disabled={canceling}
-                          onClick={(event) => requestCancel(sentDispatch, thread.id, event.detail === 0)}
+                          onClick={(event) => requestCancel(sentDispatch, thread.id, event.detail === 0 ? null : {x: event.clientX, y: event.clientY})}
                           type="button"
                         >
                           {/* Canceling calls back the whole dispatch, so a
@@ -1322,6 +1352,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
           );
         })}
       </ol>
+      {dispatchUndo.row}
       {boardMode && canComment ? (
         <footer aria-label={boardCommentsText.gateLabel} className="as-comments__board-gate">
           {(() => {
@@ -1383,7 +1414,10 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
             );
             return sendTarget === null ? send : createPortal(send, sendTarget);
           })()}
-          <div className="as-comments__board-gate-row">
+          {/* With nothing to resolve, the sentence takes the whole line and
+              the disabled Resolve all goes under it, so neither is squeezed
+              into a narrow column (UXR-049). */}
+          <div className="as-comments__board-gate-row" data-resolve-none={resolvable.length === 0 && !resolvingAll}>
             <div className="as-comments__board-gate-words">
               {/* While an agent holds threads and nothing is left to send or
                   resolve, the footer says so once: the reason Resolve all is

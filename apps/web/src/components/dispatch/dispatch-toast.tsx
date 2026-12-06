@@ -2,7 +2,6 @@ import {
   useEffect,
   useRef,
   useState,
-  type CSSProperties,
   type FocusEvent,
   type KeyboardEvent,
   type ReactNode,
@@ -44,27 +43,35 @@ export interface DispatchUndo {
   /**
    * Reports a dispatch the reviewer canceled. Its action sends the same
    * threads to the same agent again with the same note (UXR-046): Undo for a
-   * dispatch that was still queued, Send again, which says it queues them
-   * anew, for one an agent had claimed (UXR-047).
+   * dispatch that was still queued, Dispatch again, which says it queues
+   * them anew, for one an agent had claimed (UXR-047).
    */
   readonly canceled: (dispatch: AgentDispatch, wasClaimed: boolean) => void;
   readonly element: ReactNode;
+  /**
+   * Closes the shown notice for an Escape pressed elsewhere in its rail
+   * (UXR-049). Returns false, and does nothing, while no notice is shown, its
+   * request runs or its dialog asks.
+   */
+  readonly escape: () => boolean;
   readonly feedback: DispatchFeedback;
+  /**
+   * The notice as one row of the comments rail while placement.inline holds
+   * (UXR-049); the surface renders it right after its comment list. Null
+   * while the notice floats or nothing is shown.
+   */
+  readonly row: ReactNode;
 }
 
-/** Where the notice sits and where focus goes when it closes (UXR-048). */
+/** Where the notice sits and where focus goes when it closes (UXR-048, UXR-049). */
 export interface DispatchUndoPlacement {
   /**
-   * The comments rail the notice belongs to. While it is shown the notice
-   * sits on its bottom edge at its width, never over the document; while it
-   * is hidden the notice falls back to the bottom of the window.
+   * True while the surface's comments rail is shown. The notice is then a
+   * row of the rail, in its flow right after the comment list (the surface
+   * renders `row` there), so it covers no card and comes next in Tab order;
+   * otherwise it floats at the bottom of the window.
    */
-  readonly anchor?: () => HTMLElement | null;
-  /**
-   * A bar at the rail's foot the notice sits on rather than covers, such as
-   * the board's footer with Resolve all.
-   */
-  readonly above?: () => HTMLElement | null;
+  readonly inline?: boolean;
   /** Where focus goes when the notice closes with focus inside it. */
   readonly returnFocus?: () => HTMLElement | null;
 }
@@ -73,9 +80,24 @@ export interface DispatchUndoPlacement {
 const sentToastMilliseconds = 8_000;
 const noticeToastMilliseconds = 6_000;
 const minimumResumeMilliseconds = 2_000;
+/**
+ * While another notice waits its turn, the pointer or focus resting in the
+ * shown one holds it this long at most; then it steps to the back of the
+ * queue, its action still standing, and the next one shows (UXR-049).
+ */
+const heldWithQueueMilliseconds = 15_000;
+
+/**
+ * Part of a send its Undo could not call back (UXR-049): how many comments
+ * stayed with the agent, and whether that was because it already had them.
+ */
+interface KeptPart {
+  readonly count: number;
+  readonly delivered: boolean;
+}
 
 type Toast =
-  | {readonly kind: "canceled"; readonly dispatches: readonly AgentDispatch[]; readonly wasClaimed: boolean}
+  | {readonly kind: "canceled"; readonly dispatches: readonly AgentDispatch[]; readonly kept?: KeptPart; readonly wasClaimed: boolean}
   | {readonly kind: "notice"; readonly text: string}
   | {readonly kind: "sent"; readonly sent: SentDispatch};
 
@@ -100,6 +122,8 @@ function toastThreads(toast: Toast): ReadonlySet<string> {
  */
 function merged(current: Toast, next: Toast): Toast | null {
   if (current.kind === "canceled" && next.kind === "canceled") {
+    // A partial Undo reports its own split; it is never folded into another.
+    if (current.kept !== undefined || next.kept !== undefined) return null;
     const agentId = current.dispatches[0]?.agentId;
     if (agentId === undefined || next.dispatches.some((dispatch) => dispatch.agentId !== agentId)) return null;
     const known = new Set(current.dispatches.map((dispatch) => dispatch.id));
@@ -121,46 +145,13 @@ function merged(current: Toast, next: Toast): Toast | null {
 }
 
 /**
- * While the notice is shown, follows the comments rail's bottom edge, so the
- * notice can sit on it at its width (UXR-048). Null while the rail is hidden.
- */
-function useAnchorRect(anchor: (() => HTMLElement | null) | undefined, above: (() => HTMLElement | null) | undefined, active: boolean) {
-  const [rect, setRect] = useState<{readonly bottom: number; readonly left: number; readonly width: number} | null>(null);
-  const anchorRef = useRef(anchor);
-  anchorRef.current = anchor;
-  const aboveRef = useRef(above);
-  aboveRef.current = above;
-  const anchored = anchor !== undefined;
-  useEffect(() => {
-    if (!active || !anchored) {
-      setRect(null);
-      return undefined;
-    }
-    let frame = 0;
-    const measure = () => {
-      const element = anchorRef.current?.() ?? null;
-      const box = element?.getBoundingClientRect();
-      const bar = aboveRef.current?.()?.getBoundingClientRect();
-      const foot = bar !== undefined && bar.height > 0 ? bar.top : box?.bottom ?? 0;
-      const next = box === undefined || box.width === 0 || box.height === 0
-        ? null
-        : {bottom: Math.round(window.innerHeight - foot), left: Math.round(box.left), width: Math.round(box.width)};
-      setRect((current) => current?.bottom === next?.bottom && current?.left === next?.left && current?.width === next?.width ? current : next);
-      frame = requestAnimationFrame(measure);
-    };
-    measure();
-    return () => cancelAnimationFrame(frame);
-  }, [active, anchored]);
-  return rect;
-}
-
-/**
  * The undo toast behind one-click sends: confirmation is replaced by a short
  * window to call the send back. Undo first reads where each dispatch has got:
  * still queued, it cancels at once; claimed by the agent since, it asks with
- * the card's own dialog and then offers Send again (UXR-048). A send the
+ * the card's own dialog and then offers Dispatch again (UXR-048). A send the
  * agent already carried past cancelable reports the conflict honestly
- * instead of pretending it was undone.
+ * instead of pretending it was undone, and a send only part of which came
+ * back says how much of each (UXR-049).
  */
 export function useDispatchUndo(
   projectId: string,
@@ -174,16 +165,24 @@ export function useDispatchUndo(
   const section = useRef<HTMLElement>(null);
   const current = useRef<Shown | null>(null);
   // Notices that could not be merged wait their turn instead of silently
-  // replacing one whose action still stands (UXR-048).
+  // replacing one whose action still stands (UXR-048); how many wait shows
+  // on the notice as +N (UXR-049).
   const queue = useRef<Shown[]>([]);
+  const [waitingCount, setWaitingCount] = useState(0);
+  const setQueue = (next: Shown[]) => {
+    queue.current = next;
+    setWaitingCount(next.length);
+  };
   const focusBefore = useRef<HTMLElement | null>(null);
   // The notice's clock stops while the pointer is over it, while focus is in
-  // it, and while its Undo or Send again request runs, then goes on with
+  // it, and while its Undo or Dispatch again request runs, then goes on with
   // the time it had left (UXR-047, WCAG 2.2.1).
   const timer = useRef<number | null>(null);
+  const heldTimer = useRef<number | null>(null);
   const remaining = useRef(0);
   const startedAt = useRef(0);
   const holds = useRef({focus: false, hover: false, pending: false});
+  const inline = placement.inline === true;
 
   const stopClock = () => {
     if (timer.current === null) return;
@@ -203,11 +202,30 @@ export function useDispatchUndo(
       dismiss(false);
     }, Math.max(remaining.current, minimumResumeMilliseconds));
   };
+  // The pointer or focus resting in the notice never keeps another agent's
+  // notice waiting for ever (UXR-049): with one queued, the hold lasts
+  // heldWithQueueMilliseconds and then the shown notice steps to the back
+  // of the queue. A running request is never stepped past.
+  function watchHeld() {
+    const held = holds.current;
+    const resting = (held.focus || held.hover) && !held.pending;
+    if (!resting || queue.current.length === 0) {
+      if (heldTimer.current !== null) window.clearTimeout(heldTimer.current);
+      heldTimer.current = null;
+      return;
+    }
+    if (heldTimer.current !== null) return;
+    heldTimer.current = window.setTimeout(() => {
+      heldTimer.current = null;
+      if (!holds.current.pending) showNext();
+    }, heldWithQueueMilliseconds);
+  }
   const hold = (reason: "focus" | "hover" | "pending", on: boolean) => {
     if (holds.current[reason] === on) return;
     if (on) stopClock();
     holds.current = {...holds.current, [reason]: on};
     if (!on) runClock();
+    watchHeld();
   };
 
   // A button inside the notice that is about to be disabled or replaced
@@ -220,7 +238,7 @@ export function useDispatchUndo(
   };
 
   // Replaces what is shown, for the notice's own outcome or a new one.
-  const show = (next: Toast, lifetime: number) => {
+  function show(next: Toast, lifetime: number) {
     focusNoticeFirst();
     if (timer.current !== null) window.clearTimeout(timer.current);
     timer.current = null;
@@ -229,7 +247,21 @@ export function useDispatchUndo(
     current.current = {lifetime, toast: next};
     setShown(current.current);
     runClock();
-  };
+    watchHeld();
+  }
+
+  // Puts the shown notice at the back of the queue, its action and the time
+  // it had left kept, and shows the first waiting one (UXR-049).
+  function showNext() {
+    const [next, ...rest] = queue.current;
+    const showing = current.current;
+    if (next === undefined || showing === null) return;
+    stopClock();
+    if (heldTimer.current !== null) window.clearTimeout(heldTimer.current);
+    heldTimer.current = null;
+    setQueue([...rest, {lifetime: Math.max(remaining.current, minimumResumeMilliseconds), toast: showing.toast}]);
+    show(next.toast, next.lifetime);
+  }
 
   // A notice from outside: merged into one whose action still stands, queued
   // behind it when it cannot be, and shown at once otherwise. A notice whose
@@ -250,7 +282,8 @@ export function useDispatchUndo(
       show(next, lifetime);
       return;
     }
-    queue.current = [...queue.current, {lifetime, toast: next}];
+    setQueue([...queue.current, {lifetime, toast: next}]);
+    watchHeld();
   };
 
   function dismiss(byPerson: boolean) {
@@ -260,15 +293,19 @@ export function useDispatchUndo(
     const focusInside = section.current?.contains(document.activeElement) === true;
     if (byPerson || focusInside) {
       const before = focusBefore.current;
-      const target = before !== null && before.isConnected ? before : placement.returnFocus?.() ?? null;
+      const target = before !== null && before.isConnected && !(section.current?.contains(before) ?? false)
+        ? before
+        : placement.returnFocus?.() ?? null;
       target?.focus({preventScroll: true});
     }
     focusBefore.current = null;
     if (timer.current !== null) window.clearTimeout(timer.current);
     timer.current = null;
+    if (heldTimer.current !== null) window.clearTimeout(heldTimer.current);
+    heldTimer.current = null;
     holds.current = {focus: false, hover: false, pending: false};
     const [next, ...rest] = queue.current;
-    queue.current = rest;
+    setQueue(rest);
     if (next === undefined) {
       current.current = null;
       setShown(null);
@@ -280,17 +317,32 @@ export function useDispatchUndo(
   useEffect(
     () => () => {
       if (timer.current !== null) window.clearTimeout(timer.current);
+      if (heldTimer.current !== null) window.clearTimeout(heldTimer.current);
     },
     [],
   );
 
+  // Moving between the rail and the window's bottom remounts the notice, so
+  // the pointer and focus it held are no longer in it.
+  const placedInline = useRef(inline);
+  useEffect(() => {
+    if (placedInline.current === inline) return;
+    placedInline.current = inline;
+    holds.current = {...holds.current, focus: false, hover: false};
+    if (current.current !== null && !holds.current.pending) runClock();
+    watchHeld();
+  });
+
   // An action that replaces the notice's button leaves focus in the notice,
-  // not on the page body.
+  // not on the page body: on the next frame, and again once a closing
+  // dialog has handed focus back to a button that may be gone or disabled.
   const keepFocusInNotice = () => {
-    requestAnimationFrame(() => {
+    const place = () => {
       const active = document.activeElement;
-      if (active === null || active === document.body) section.current?.focus();
-    });
+      if (active === null || active === document.body) section.current?.focus({preventScroll: true});
+    };
+    requestAnimationFrame(place);
+    for (const delay of [250, 600]) window.setTimeout(place, delay);
   };
 
   const feedback: DispatchFeedback = {
@@ -347,21 +399,29 @@ export function useDispatchUndo(
   };
 
   // Calls the send back. A claimed send was confirmed first, so its notice
-  // offers Send again with the canceled dispatches; a queued one says the
-  // comments are back in Open.
+  // offers Dispatch again with the canceled dispatches; a queued one says
+  // the comments are back in Open. When only part of it could be called back
+  // the notice says how many of each and offers to dispatch again the part
+  // that came back, never only that it was too late (UXR-049).
   const cancelSent = async (sent: SentDispatch, wasClaimed: boolean) => {
     const results = await Promise.allSettled(
       sent.dispatches.map((dispatch) => api.cancelAgentDispatch(projectId, dispatch.id)),
     );
     const done = results.flatMap((result) => result.status === "fulfilled" ? [result.value] : []);
+    const failed = sent.dispatches.filter((_, index) => results[index]?.status === "rejected");
     const failures = results.flatMap((result) => result.status === "rejected" ? [result.reason] : []);
+    const conflict = failures.some((failure) =>
+      failure instanceof ApiError && failure.code === "DISPATCH_STATE_CONFLICT"
+    );
     if (failures.length === 0) {
       if (wasClaimed) show({dispatches: done, kind: "canceled", wasClaimed: true}, sentToastMilliseconds);
-      else show({kind: "notice", text: text.undone(threadCount(done))}, noticeToastMilliseconds);
-    } else {
-      const conflict = failures.some((failure) =>
-        failure instanceof ApiError && failure.code === "DISPATCH_STATE_CONFLICT"
+      else show({kind: "notice", text: text.undone(threadCount(done), sent.agent.displayName)}, noticeToastMilliseconds);
+    } else if (done.length > 0) {
+      show(
+        {dispatches: done, kind: "canceled", kept: {count: threadCount(failed), delivered: conflict}, wasClaimed: true},
+        sentToastMilliseconds,
       );
+    } else {
       const firstFailure = failures[0];
       show(
         {
@@ -426,14 +486,19 @@ export function useDispatchUndo(
   };
 
   const toast = shown?.toast ?? null;
-  const rect = useAnchorRect(placement.anchor, placement.above, toast !== null);
-  const anchoredStyle: CSSProperties | undefined = rect === null
-    ? undefined
-    : {bottom: rect.bottom, left: rect.left, width: rect.width};
+
+  const escape = (): boolean => {
+    if (toast === null || undoPending || cancelPending || claimedCancel !== null) return false;
+    // Focus stays where it was in the rail; it only moves when it was in
+    // the notice.
+    dismiss(false);
+    return true;
+  };
 
   const action = (label: string, onClick: () => void) => (
     <Button
       className="shrink-0"
+      data-dispatch-notice-action=""
       disabled={undoPending || cancelPending}
       onClick={onClick}
       size="xs"
@@ -449,10 +514,14 @@ export function useDispatchUndo(
     : toast.kind === "canceled"
       // A queued dispatch canceled at once offers Undo; one an agent had
       // claimed was confirmed first and cannot be put back as it was, so its
-      // action says it sends again and the words say it queues anew (UXR-047).
-      ? toast.dispatches.length > 1
-        ? (toast.wasClaimed ? text.canceledManyClaimed : text.canceledMany)(toast.dispatches.length, threadCount(toast.dispatches), toast.dispatches[0]?.agentDisplayName ?? "")
-        : (toast.wasClaimed ? text.canceledClaimed : text.canceled)(threadCount(toast.dispatches), toast.dispatches[0]?.agentDisplayName ?? "")
+      // action says it dispatches again and the words say it queues anew
+      // (UXR-047). A partial Undo says how many came back and how many
+      // stayed with the agent (UXR-049).
+      ? toast.kept !== undefined
+        ? (toast.kept.delivered ? text.partlyUndoneDelivered : text.partlyUndone)(threadCount(toast.dispatches), toast.kept.count, toast.dispatches[0]?.agentDisplayName ?? "")
+        : toast.dispatches.length > 1
+          ? (toast.wasClaimed ? text.canceledManyClaimed : text.canceledMany)(toast.dispatches.length, threadCount(toast.dispatches), toast.dispatches[0]?.agentDisplayName ?? "")
+          : (toast.wasClaimed ? text.canceledClaimed : text.canceled)(threadCount(toast.dispatches), toast.dispatches[0]?.agentDisplayName ?? "")
       : toast.kind === "sent"
         ? toast.sent.incompleteCount === undefined
           ? toast.sent.agent.capabilities?.evidence === "mailbox"
@@ -461,14 +530,30 @@ export function useDispatchUndo(
           : text.sentPartially(threadCount(toast.sent.dispatches), toast.sent.agent.displayName, toast.sent.incompleteCount)
         : toast.text;
 
+  // Notices waiting their turn show as +N; pressing it shows the next one
+  // and puts this one at the back, its action kept (UXR-049).
+  const waitingBadge = waitingCount === 0 ? null : (
+    <button
+      aria-label={text.waiting(waitingCount)}
+      className="as-dispatch-notice__waiting"
+      data-dispatch-notice-waiting=""
+      disabled={undoPending || cancelPending}
+      onClick={showNext}
+      title={text.waiting(waitingCount)}
+      type="button"
+    >
+      +{waitingCount}
+    </button>
+  );
+
   const notice = toast === null
     ? null
     : (
       <section
-        className={rect === null
-          ? "fixed bottom-4 left-1/2 z-50 flex w-[min(28rem,calc(100%-2rem))] -translate-x-1/2 items-center justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--color-rule-2)] bg-popover p-3 text-sm text-popover-foreground focus-visible:outline-2 focus-visible:outline-[var(--color-focus)]"
-          : "fixed z-50 flex items-center justify-between gap-3 border-t border-[var(--color-rule-2)] bg-popover p-3 shadow-[var(--shadow-overlay)] text-sm text-popover-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-focus)]"}
-        data-anchored={rect !== null}
+        className={inline
+          ? "as-dispatch-notice flex items-center justify-between gap-3 border-t border-[var(--color-rule-2)] bg-popover px-3 py-2.5 text-sm text-popover-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+          : "as-dispatch-notice fixed bottom-4 left-1/2 z-50 flex w-[min(28rem,calc(100%-2rem))] -translate-x-1/2 items-center justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--color-rule-2)] bg-popover p-3 text-sm text-popover-foreground focus-visible:outline-2 focus-visible:outline-[var(--color-focus)]"}
+        data-anchored={inline}
         data-dispatch-notice=""
         onBlur={(event: FocusEvent<HTMLElement>) => {
           if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) hold("focus", false);
@@ -491,10 +576,10 @@ export function useDispatchUndo(
         onPointerLeave={() => hold("hover", false)}
         ref={section}
         role="status"
-        style={anchoredStyle}
         tabIndex={-1}
       >
         <p className="min-w-0 flex-1 leading-5">{words}</p>
+        {waitingBadge}
         {toast.kind === "canceled"
           ? action(
             toast.wasClaimed
@@ -521,7 +606,7 @@ export function useDispatchUndo(
 
   const element = (
     <>
-      {notice === null ? null : createPortal(notice, document.body)}
+      {notice === null || inline ? null : createPortal(notice, document.body)}
       <CancelDispatchDialog
         onConfirm={() => void confirmClaimedCancel()}
         onKeep={keepClaimed}
@@ -531,5 +616,5 @@ export function useDispatchUndo(
     </>
   );
 
-  return {canceled, element, feedback};
+  return {canceled, element, escape, feedback, row: inline ? notice : null};
 }

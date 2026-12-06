@@ -34,12 +34,20 @@
 /* One line under the list: whether anything can go to an agent, then
    Resolve all. The send control itself sits in the title bar (UXR-040).
    Two fixed columns, words left and the button right, with or without an
-   agent: only the words wrap, the button never drops to a second line (UXR-043). */
+   agent: only the words wrap, the button never drops to a second line (UXR-043).
+   With nothing to resolve the words take the whole line and the disabled
+   button goes under them, so the sentence is never squeezed into a narrow
+   column: at most two lines in a 360px rail (UXR-049). */
 .as-comments__board-gate-row {
   align-items: center;
   display: grid;
   gap: 0.6rem;
   grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.as-comments__board-gate-row[data-resolve-none="true"] {
+  gap: 0.4rem;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .as-comments__board-gate-words {
@@ -48,9 +56,10 @@
   min-width: 0;
 }
 
-/* With nothing open to resolve, a second sentence says why; it is also the
-   disabled Resolve all's description, so the reason never hides in a
-   tooltip (UXR-045). */
+/* The footer's sentence. While threads are held with nothing to send or
+   resolve it is the reason Resolve all is empty and the disabled button's
+   description (UXR-045, UXR-046); otherwise the reason is not printed and
+   stays the button's title and description (UXR-048). */
 .as-comments__board-gate-words > p {
   color: var(--as-muted);
   font-size: var(--text-xs);
@@ -219,4 +228,52 @@
    warning ink, as the title bar's waiting control does (UXR-048). */
 .as-board-dispatch-chip[data-dispatch-state="working-offline"] {
   color: var(--color-warn);
+}
+
+/* While the rail is shown the dispatch notice is a row of it, right after
+   the comment list (UXR-049). On the board the list scrolls by itself, so
+   the row takes its own height and covers no card; in the reading drawer
+   the whole panel scrolls, so the row stays at the drawer's foot while the
+   list scrolls under it and sits below the last card at the end. */
+.as-comments:not([data-board-mode="true"]) > .as-dispatch-notice {
+  bottom: 0;
+  position: sticky;
+  z-index: 1;
+}
+
+/* Notices waiting their turn read +N on the shown one (UXR-049): a quiet
+   20px chip that shows the next notice when pressed. */
+.as-dispatch-notice__waiting {
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--color-rule-2, var(--as-border));
+  border-radius: 4px;
+  color: var(--color-muted, var(--as-muted));
+  cursor: pointer;
+  display: inline-flex;
+  flex: none;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  height: 20px;
+  line-height: 1;
+  padding-inline: 6px;
+}
+
+.as-dispatch-notice__waiting:hover:not(:disabled) {
+  background: var(--as-hover);
+  color: var(--as-text);
+}
+
+.as-dispatch-notice__waiting:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+/* After a pointer cancel the card left under the pointer keeps its
+   hover-only send hidden until the pointer moves (UXR-049). */
+@media (hover: hover) {
+  .as-comments[data-hover-quiet="true"] .as-comment-card:not([data-selected="true"], :focus-within) .as-comment-card__secondary {
+    display: none;
+  }
 }

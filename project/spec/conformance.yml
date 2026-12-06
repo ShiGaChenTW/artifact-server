@@ -6689,6 +6689,23 @@ requirements:
         result: pass
         run: project/evidence/browser.json
         recorded_at: "2026-12-06T16:49:28.784Z"
+  - id: UXR-049
+    kind: behavior
+    behavior: In Annotate, while the comments rail is shown the dispatch notice is a row of the rail right after the comment list in the DOM and in Tab order, covers no card and is not positioned by measurement, floating at the window's bottom only while the rail is closed; N moves focus to the shown notice and does nothing without one, and is listed in the keyboard shortcuts; Escape elsewhere in the panel closes a shown notice and keeps focus; a send's Undo that calls back only part of the send says how many comments came back and how many stayed with the agent and offers Dispatch again for the part that came back; notices waiting their turn show as +N and the pointer or focus holds the shown one at most 15 seconds while another waits; with nothing to resolve the footer's sentence takes the whole line, at most two lines in a 360-pixel rail, with Resolve all under it; the English dispatch flow says dispatch and comment and status names start with a capital; the Traditional Chinese queued Undo notice names the agent; and after a pointer cancel no hover-only send appears until the pointer moves.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: board-critique-round9}
+    acceptance:
+      behavior: {id: UXR-049-B, description: "At 1600 by 1000 pixels with two open comments and an agent named 審閱 Agent the cards' status reads Open; after Send to agent the notice reads Dispatched 2 comments to 審閱 Agent., data-anchored true, is the comments panel's child right after the comment list and right before the footer, ends on the footer's top, starts at or below the list's bottom, spans the panel's left and width and has no style attribute; Tab from the last card's Reply focuses the notice's Undo; N from that Reply focuses Undo; Escape from that Reply closes the notice, keeps focus on Reply and Annotate; N with no notice keeps focus; the keyboard shortcuts list Go to the dispatch notice with N; a pointer Cancel dispatch (2) reads Canceled the dispatch to 審閱 Agent: 2 comments back in Open. and the card under the pointer shows no send until the pointer moves; two card sends merge into Dispatched 2 comments, the agent claims and delivers the older over the API, and Undo reads Canceled part of the dispatch to 審閱 Agent: 1 comment back in Open, 1 already delivered and could not be called back. with Dispatch again, which reads Dispatched 1 comment to 審閱 Agent again.; with both held Resolve all open comments (0) is disabled, the footer row has data-resolve-none true, its sentence takes at most two lines in a rail of 340 to 380 pixels and the button sits under it."}
+      failure: {id: UXR-049-F, description: "In Traditional Chinese at 700 by 900 pixels a card send's notice 已把 1 則留言交給審閱 Agent。 is a row of the comments drawer right after the list and before the footer; closing the drawer floats it, data-anchored false, within 24 pixels of the window's bottom, and opening it puts it back; at 1600 by 1000 pixels a pointer 取消派工 of another comment's dispatch queues behind the send notice, which shows +1 named 還有 1 則通知在排隊，按下顯示下一則; with the pointer resting on the notice the queued 已取消交給審閱 Agent 的派工，1 則留言回到未解決。 shows within 25 seconds still +1 with 復原, and +1 brings the send notice back; a queued 復原 reads 已取消交給審閱 Agent 的派工，1 則留言回到未解決。; two merged card sends with the older delivered over the API make 復原 read 已取消交給審閱 Agent 的部分派工：1 則留言回到未解決，1 則已送達、無法撤回。 with 重新派工, which reads 已重新把 1 則留言交給審閱 Agent。; with both held 全部標為已解決（0） is disabled under a sentence of at most two lines; the shortcuts list 跳到派工通知 with N; and the English page then offers Cancel dispatch and Resolve all open comments (0)."}
+    deployments: [local]
+    status: verified
+    depends_on: [UXR-047, UXR-048]
+    evidence:
+      - deployment: local
+        tests: [UXR-049-B, UXR-049-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-06T18:41:03.599Z"
   - id: DSC-001
     kind: behavior
     behavior: An artifact carries an optional short description (1-30 characters, one line) and long description (1-200 characters), set, changed and cleared over HTTP, MCP and CLI under the current-version guard, returned by every artifact read with its author and anchor version, matched by file search on the short text, and never changing a version, content token, comment or link.

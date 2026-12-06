@@ -350,7 +350,7 @@ function journeys(viewport: Viewport): void {
       const second = commentsDrawer.getByRole("article").filter({hasText: "The second claim overstates the result."});
       await second.focus();
       await second.getByRole("button", {name: "Send to Journey agent", exact: true}).click();
-      await expect(page.getByText("Sent 1 thread to Journey agent")).toBeVisible();
+      await expect(page.getByText("Dispatched 1 comment to Journey agent")).toBeVisible();
       await expect(second).toHaveCount(0);
 
       // The default listing hides a thread an agent now holds (DSP-004).

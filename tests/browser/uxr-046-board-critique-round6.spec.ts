@@ -92,8 +92,8 @@ test.describe("UXR-046 board critique, sixth round", () => {
     // One send carries both threads: each card's cancel says it calls back two.
     await titlebar(page).getByRole("button", {name: "Send to Sixth reviewer", exact: true}).click();
     await expect.poll(() => counts(page)).toEqual([2, 0, 0, 2, 0]);
-    await expect(card(page, "First point").getByRole("button", {name: "Cancel send (2)", exact: true})).toBeVisible();
-    await expect(card(page, "Second point").getByRole("button", {name: "Cancel send (2)", exact: true})).toBeVisible();
+    await expect(card(page, "First point").getByRole("button", {name: "Cancel dispatch (2)", exact: true})).toBeVisible();
+    await expect(card(page, "Second point").getByRole("button", {name: "Cancel dispatch (2)", exact: true})).toBeVisible();
 
     // Held with nothing to send, the footer has one sentence, which is its
     // status and the disabled Resolve all's description.
@@ -102,7 +102,7 @@ test.describe("UXR-046 board critique, sixth round", () => {
     await expect(inspector(page).locator(".as-comments__board-gate-row > button")).toHaveAccessibleDescription("No open comments to resolve. Dispatched comments wait for the agent.");
 
     // A queued dispatch cancels at once; the toast is a status region with Undo.
-    await card(page, "First point").getByRole("button", {name: "Cancel send (2)", exact: true}).click();
+    await card(page, "First point").getByRole("button", {name: "Cancel dispatch (2)", exact: true}).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(toast(page)).toContainText("Canceled the dispatch to Sixth reviewer: 2 comments back in Open.");
     await expect.poll(() => counts(page)).toEqual([2, 2, 0, 0, 0]);
@@ -112,10 +112,10 @@ test.describe("UXR-046 board critique, sixth round", () => {
     // clock moves on first, so the new dispatch is the newest by time.
     clock.advance(1_000);
     await toast(page).getByRole("button", {name: "Undo", exact: true}).click();
-    await expect(page.locator("section[role='status']")).toContainText("Sent 2 comments to Sixth reviewer again.");
+    await expect(page.locator("section[role='status']")).toContainText("Dispatched 2 comments to Sixth reviewer again.");
     await expect.poll(() => counts(page)).toEqual([2, 0, 0, 2, 0]);
     await expect(waiting(page)).toHaveAccessibleName("Queued · Waiting for agent");
-    await expect(card(page, "Second point").getByRole("button", {name: "Cancel send (2)", exact: true})).toBeVisible();
+    await expect(card(page, "Second point").getByRole("button", {name: "Cancel dispatch (2)", exact: true})).toBeVisible();
 
     // The agent claims the re-sent dispatch over the real API: the board's
     // cards read Working, the title bar's word, not Claimed.
@@ -126,7 +126,7 @@ test.describe("UXR-046 board critique, sixth round", () => {
     await expect(card(page, "First point").locator("header")).not.toContainText("Claimed");
 
     // Claimed, the cancel asks first and says the agent may have started.
-    await card(page, "First point").getByRole("button", {name: "Cancel send (2)", exact: true}).click();
+    await card(page, "First point").getByRole("button", {name: "Cancel dispatch (2)", exact: true}).click();
     const confirm = page.getByRole("dialog", {name: "Cancel this dispatch?"});
     await expect(confirm).toBeVisible();
     await expect(confirm).toContainText("The agent may have started working.");
@@ -148,7 +148,7 @@ test.describe("UXR-046 board critique, sixth round", () => {
     await zh.close();
 
     // Confirmed, the whole claimed dispatch comes back and the cancel is announced.
-    await card(page, "First point").getByRole("button", {name: "Cancel send (2)", exact: true}).click();
+    await card(page, "First point").getByRole("button", {name: "Cancel dispatch (2)", exact: true}).click();
     await confirm.getByRole("button", {name: "Withdraw 2 comments", exact: true}).click();
     await expect(toast(page)).toContainText("Canceled the dispatch to Sixth reviewer: 2 comments back in Open.");
     await expect.poll(() => counts(page)).toEqual([2, 2, 0, 0, 0]);
@@ -159,7 +159,7 @@ test.describe("UXR-046 board critique, sixth round", () => {
     await first.hover();
     await first.getByRole("button", {name: "Send to Sixth reviewer", exact: true}).click();
     await expect.poll(() => counts(page)).toEqual([2, 1, 0, 1, 0]);
-    await expect(first.getByRole("button", {name: "Cancel send", exact: true})).toBeVisible();
+    await expect(first.getByRole("button", {name: "Cancel dispatch", exact: true})).toBeVisible();
   });
 
   test("UXR-046-F: at 700 by 900 the outline and status fold into the board controls and the sheet starts at most 214 pixels down, and an offline queue says so in warning ink with Connect agent in the Dispatched view", async ({browser}) => {
@@ -203,7 +203,7 @@ test.describe("UXR-046 board critique, sixth round", () => {
     const rows = statusCard(page).locator("button");
     await expect(rows).toHaveCount(5);
     await expect(statusCard(page).locator('[data-status="all"]')).toBeFocused();
-    await expect(statusCard(page).locator('[data-status="sent"]')).toHaveAccessibleDescription(/sent to an agent/u);
+    await expect(statusCard(page).locator('[data-status="sent"]')).toHaveAccessibleDescription(/dispatched to an agent/u);
     expect((await frame()).top).toBe(before.top);
     expect((await frame()).sideways).toBe(false);
     await page.keyboard.press("Escape");

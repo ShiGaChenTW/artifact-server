@@ -133,7 +133,7 @@ test.describe("UXR-047 board critique, seventh round", () => {
     }
 
     // A queued dispatch cancels at once: no dialog, a notice with Undo.
-    await card(page, "First point").getByRole("button", {name: "Cancel send (2)", exact: true}).click();
+    await card(page, "First point").getByRole("button", {name: "Cancel dispatch (2)", exact: true}).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(notice(page)).toContainText(`Canceled the dispatch to ${agentName}: 2 comments back in Open.`);
     await expect(notice(page).getByRole("button", {name: "Undo", exact: true})).toBeVisible();
@@ -165,7 +165,7 @@ test.describe("UXR-047 board critique, seventh round", () => {
     clock.advance(1_000);
     await titlebar(page).getByRole("button", {name: `Send to ${agentName}`, exact: true}).click();
     await expect.poll(() => counts(page)).toEqual([2, 0, 0, 2, 0]);
-    await card(page, "First point").getByRole("button", {name: "Cancel send (2)", exact: true}).click();
+    await card(page, "First point").getByRole("button", {name: "Cancel dispatch (2)", exact: true}).click();
     await expect(notice(page)).toContainText("2 comments back in Open.");
     const {held, release} = requestGate();
     await page.route("**/api/v1/agent-dispatches?*", async (route) => {
@@ -180,7 +180,7 @@ test.describe("UXR-047 board critique, seventh round", () => {
     await page.waitForTimeout(9_000);
     await expect(notice(page)).toBeVisible();
     release();
-    await expect(notice(page)).toContainText(`Sent 2 comments to ${agentName} again.`);
+    await expect(notice(page)).toContainText(`Dispatched 2 comments to ${agentName} again.`);
     await page.unroute("**/api/v1/agent-dispatches?*");
     await expect.poll(() => counts(page)).toEqual([2, 0, 0, 2, 0]);
 
@@ -199,7 +199,7 @@ test.describe("UXR-047 board critique, seventh round", () => {
     expect([working.background, working.borderStyle, working.color].join()).not.toBe([queued.background, queued.borderStyle, queued.color].join());
 
     // A claimed dispatch asks first; the choices say what each keeps.
-    await card(page, "First point").getByRole("button", {name: "Cancel send (2)", exact: true}).click();
+    await card(page, "First point").getByRole("button", {name: "Cancel dispatch (2)", exact: true}).click();
     const confirm = page.getByRole("dialog", {name: "Cancel this dispatch?"});
     await expect(confirm).toBeVisible();
     await expect(confirm.getByRole("button")).toHaveText(["Keep dispatch", "Withdraw 2 comments"]);
@@ -209,10 +209,10 @@ test.describe("UXR-047 board critique, seventh round", () => {
 
     // Withdrawn, the notice says it was canceled and offers Send again,
     // which queues anew, not Undo; focus lands on the card.
-    await card(page, "First point").getByRole("button", {name: "Cancel send (2)", exact: true}).click();
+    await card(page, "First point").getByRole("button", {name: "Cancel dispatch (2)", exact: true}).click();
     await confirm.getByRole("button", {name: "Withdraw 2 comments", exact: true}).click();
-    await expect(notice(page)).toContainText(`Canceled the dispatch to ${agentName}: 2 comments back in Open. Send again queues them for the agent anew.`);
-    await expect(notice(page).getByRole("button", {name: "Send again", exact: true})).toBeVisible();
+    await expect(notice(page)).toContainText(`Canceled the dispatch to ${agentName}: 2 comments back in Open. Dispatch again queues them for the agent anew.`);
+    await expect(notice(page).getByRole("button", {name: "Dispatch again", exact: true})).toBeVisible();
     await expect(notice(page).getByRole("button", {name: "Undo", exact: true})).toHaveCount(0);
     await expect.poll(() => counts(page)).toEqual([2, 2, 0, 0, 0]);
     // A pointer cancel: the comment list, since UXR-048.
@@ -220,8 +220,8 @@ test.describe("UXR-047 board critique, seventh round", () => {
     expect(await focusOnBody(page)).toBe(false);
     await expect(card(page, "First point").locator("[data-dispatch-canceled]")).toHaveText("Dispatch canceled");
     clock.advance(1_000);
-    await notice(page).getByRole("button", {name: "Send again", exact: true}).click();
-    await expect(notice(page)).toContainText(`Sent 2 comments to ${agentName} again.`);
+    await notice(page).getByRole("button", {name: "Dispatch again", exact: true}).click();
+    await expect(notice(page)).toContainText(`Dispatched 2 comments to ${agentName} again.`);
     await expect.poll(() => counts(page)).toEqual([2, 0, 0, 2, 0]);
     // The pressed button left the notice; focus stays in the notice.
     expect(await focusOnBody(page)).toBe(false);
@@ -270,7 +270,7 @@ test.describe("UXR-047 board critique, seventh round", () => {
     await page.reload();
     await expect(page.getByRole("button", {name: "Annotate", exact: true})).toHaveAttribute("aria-pressed", "true");
     await expect(card(page, "First point").locator(".as-board-dispatch-chip")).toHaveText("Queued", {timeout: 20_000});
-    await card(page, "First point").getByRole("button", {name: "Cancel send (2)", exact: true}).click();
+    await card(page, "First point").getByRole("button", {name: "Cancel dispatch (2)", exact: true}).click();
     await expect.poll(() => counts(page)).toEqual([2, 2, 0, 0, 0]);
     clock.advance(1_000);
     const single = card(page, "First point");
@@ -279,7 +279,7 @@ test.describe("UXR-047 board critique, seventh round", () => {
     await expect.poll(() => counts(page)).toEqual([2, 1, 0, 1, 0]);
     expect((await worker.claim(agentId)).ok).toBe(true);
     await expect(single.locator(".as-board-dispatch-chip")).toHaveText("Working", {timeout: 20_000});
-    await single.getByRole("button", {name: "Cancel send", exact: true}).click();
+    await single.getByRole("button", {name: "Cancel dispatch", exact: true}).click();
     await expect(confirm.getByRole("button")).toHaveText(["Keep dispatch", "Withdraw comment"]);
     await confirm.getByRole("button", {name: "Keep dispatch", exact: true}).click();
   });
@@ -388,10 +388,10 @@ test.describe("UXR-047 board critique, seventh round", () => {
 
     // Its Cancel send asks first (claimed), then the comments leave the
     // Dispatched list and focus lands on the list, never the body.
-    await offline.getByRole("button", {name: "Cancel send (2)", exact: true}).click();
+    await offline.getByRole("button", {name: "Cancel dispatch (2)", exact: true}).click();
     const confirm = page.getByRole("dialog", {name: "Cancel this dispatch?"});
     await confirm.getByRole("button", {name: "Withdraw 2 comments", exact: true}).click();
-    await expect(notice(page).getByRole("button", {name: "Send again", exact: true})).toBeVisible();
+    await expect(notice(page).getByRole("button", {name: "Dispatch again", exact: true})).toBeVisible();
     await expect.poll(() => counts(page)).toEqual([2, 2, 0, 0, 0]);
     await expect(inspector(page).locator(".as-comment-list")).toBeFocused();
     expect(await focusOnBody(page)).toBe(false);

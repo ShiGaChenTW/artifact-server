@@ -1,16 +1,8 @@
 import {joinZh} from "../cjk-spacing.ts";
 import {defineMessages} from "../locale.ts";
 
-function threadsWord(count: number): string {
-  return count === 1 ? "1 thread" : `${count} threads`;
-}
-
 function commentsWord(count: number): string {
   return count === 1 ? "1 comment" : `${count} comments`;
-}
-
-function annotationCount(count: number): string {
-  return count === 1 ? "1 annotation" : `${count} annotations`;
 }
 
 /**
@@ -49,7 +41,7 @@ export const componentsText = defineMessages({
       sendWithNoteMenu: "Send with a note…",
       sendWithNoteTitle: "Send with a note",
       sendWithNoteDescription:
-        "The annotations in this send leave the open list when it succeeds. Undo can call them back while the agent has not completed the send.",
+        "The comments in this dispatch leave the Open list once it is queued. Undo can call them back until the agent has completed the dispatch.",
       readingAgents: "Reading connected agents…",
       connectedAgents: "Connected agents",
       connected: "Connected",
@@ -59,29 +51,34 @@ export const componentsText = defineMessages({
       noteTooLong: (maximum: number, over: number) =>
         `A note holds at most ${maximum} characters. Remove ${over}.`,
       cancel: "Cancel",
-      sendCount: (count: number) => `Send ${annotationCount(count)}`,
+      sendCount: (count: number) => `Send ${commentsWord(count)}`,
       toast: {
         queuedFor: (name: string) => `Queued for ${name} — it picks this up when it next checks in.`,
-        sent: (count: number, name: string) => `Sent ${threadsWord(count)} to ${name}.`,
+        sent: (count: number, name: string) => `Dispatched ${commentsWord(count)} to ${name}.`,
         sentPartially: (count: number, name: string, unsent: number) =>
-          `Sent ${threadsWord(count)} to ${name}; ${threadsWord(unsent)} could not be sent.`,
-        undone: (count: number) => `Canceled the dispatch: ${commentsWord(count)} back in Open.`,
+          `Dispatched ${commentsWord(count)} to ${name}; ${commentsWord(unsent)} could not be dispatched.`,
+        undone: (count: number, name: string) => `Canceled the dispatch to ${name}: ${commentsWord(count)} back in Open.`,
         tooLate: (name: string) =>
-          `Too late to undo — ${name} already carried this send past the point of cancelling.`,
+          `Too late to undo — ${name} already carried this dispatch past the point of canceling.`,
+        partlyUndone: (back: number, kept: number, name: string) =>
+          `Canceled part of the dispatch to ${name}: ${commentsWord(back)} back in Open, ${kept} could not be called back.`,
+        partlyUndoneDelivered: (back: number, kept: number, name: string) =>
+          `Canceled part of the dispatch to ${name}: ${commentsWord(back)} back in Open, ${kept} already delivered and could not be called back.`,
+        waiting: (count: number) => count === 1 ? "1 more notice waiting: show it" : `${count} more notices waiting: show the next`,
         undo: "Undo",
         undoing: "Undoing…",
         canceled: (count: number, name: string) =>
           `Canceled the dispatch to ${name}: ${commentsWord(count)} back in Open.`,
         canceledClaimed: (count: number, name: string) =>
-          `Canceled the dispatch to ${name}: ${commentsWord(count)} back in Open. Send again queues them for the agent anew.`,
+          `Canceled the dispatch to ${name}: ${commentsWord(count)} back in Open. Dispatch again queues them for the agent anew.`,
         canceledMany: (dispatches: number, count: number, name: string) =>
           `Canceled ${dispatches} dispatches to ${name}: ${commentsWord(count)} back in Open.`,
         canceledManyClaimed: (dispatches: number, count: number, name: string) =>
-          `Canceled ${dispatches} dispatches to ${name}: ${commentsWord(count)} back in Open. Send again queues them for the agent anew.`,
+          `Canceled ${dispatches} dispatches to ${name}: ${commentsWord(count)} back in Open. Dispatch again queues them for the agent anew.`,
         close: "Close notice",
-        sendAgain: "Send again",
-        sendingAgain: "Sending again…",
-        resent: (count: number, name: string) => `Sent ${commentsWord(count)} to ${name} again.`,
+        sendAgain: "Dispatch again",
+        sendingAgain: "Dispatching again…",
+        resent: (count: number, name: string) => `Dispatched ${commentsWord(count)} to ${name} again.`,
       },
     },
     presence: {
@@ -93,7 +90,7 @@ export const componentsText = defineMessages({
       },
       idleSentence: "Connected and idle — a send reaches it as one message.",
       workingSentence: (when: string) => `Working — took a bundle ${when}.`,
-      replyingSentence: "Replying — writing back to the annotations it was sent.",
+      replyingSentence: "Replying — writing back to the comments it was dispatched.",
       disconnectedSentence: (lastSeen: string) =>
         `Not connected — last seen ${lastSeen}. Restart the agent in its working directory to reconnect.`,
       isReplying: (name: string) => `${name} is replying…`,
@@ -161,9 +158,15 @@ export const componentsText = defineMessages({
         sent: (count: number, name: string) => joinZh(`已把 ${count} 則留言交給`, name, "。"),
         sentPartially: (count: number, name: string, unsent: number) =>
           joinZh(`已把 ${count} 則留言交給`, name, `，另有 ${unsent} 則沒能送出。`),
-        undone: (count: number) => `已取消派工，${count} 則留言回到未解決。`,
+        undone: (count: number, name: string) =>
+          joinZh("已取消交給", name, `的派工，${count} 則留言回到未解決。`),
         tooLate: (name: string) =>
           joinZh("來不及復原：", name, "已經處理到無法取消的階段。"),
+        partlyUndone: (back: number, kept: number, name: string) =>
+          joinZh("已取消交給", name, `的部分派工：${back} 則留言回到未解決，${kept} 則沒能撤回。`),
+        partlyUndoneDelivered: (back: number, kept: number, name: string) =>
+          joinZh("已取消交給", name, `的部分派工：${back} 則留言回到未解決，${kept} 則已送達、無法撤回。`),
+        waiting: (count: number) => `還有 ${count} 則通知在排隊，按下顯示下一則`,
         undo: "復原",
         undoing: "正在復原…",
         canceled: (count: number, name: string) =>

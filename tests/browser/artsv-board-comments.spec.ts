@@ -82,7 +82,7 @@ test.describe("Board comment workflow", () => {
     // The board's one Send to agent is in the title bar (UXR-040).
     const send = fixture.page.locator(".as-titlebar").getByRole("button", {name: "Send to Board reviewer", exact: true});
     // Addressed work is released by the existing service and can be sent again.
-    await expect(gate.getByRole("status").last()).toHaveText("Open comments are ready to send to an agent");
+    await expect(gate.getByRole("status").last()).toHaveText("Open comments are ready to dispatch to an agent");
     await expectCounts(fixture.page, 1, 1);
     await expect(gate.getByRole("button", {name: /^Send to /u})).toHaveCount(0);
     await send.click();
@@ -97,7 +97,7 @@ test.describe("Board comment workflow", () => {
     await expect(fixture.page.locator(".as-titlebar").getByRole("button", {name: "Queued · Waiting for agent", exact: true})).toBeVisible();
     // Resolve all takes only the Open row, so the dispatched threads are not
     // offered to it and stay held (UXR-044).
-    await expect(gate.getByRole("button", {name: "Resolve all open threads (0)"})).toBeDisabled();
+    await expect(gate.getByRole("button", {name: "Resolve all open comments (0)"})).toBeDisabled();
     await expectCounts(fixture.page, 0, 0);
     await expect(gate.getByRole("status").last()).toHaveText("No open comments to resolve. Dispatched comments wait for the agent.");
     const dispatch = dispatchEnvelopeSchema.parse(await (await owner.getDispatch(sent.dispatch.id, published.artifact.projectId)).json());
@@ -125,7 +125,7 @@ test.describe("Board comment workflow", () => {
     // Shortened to fit one line in a 360px rail since UXR-048.
     await expect(gate.getByRole("status").last()).toHaveText("No agent connected");
     await expectCounts(fixture.page, 2, 0);
-    await gate.getByRole("button", {name: "Resolve all open threads"}).click();
+    await gate.getByRole("button", {name: "Resolve all open comments"}).click();
     // Resolve all tries every thread and says how many did not change (UXR-041).
     await expect(fixture.page.locator(".as-resolve-all-toast")).toContainText("Resolved 1; 1 could not be resolved. Try again.");
     expect(attempts).toBe(2);
@@ -149,8 +149,8 @@ test.describe("Board comment workflow", () => {
     await expect(fixture.page.locator(".as-titlebar").getByRole("link", {name: "Connect agent", exact: true})).toHaveAttribute("href", "/review/settings/mcp");
     await expect(fixture.page.getByRole("button", {name: /^Send to /u}).filter({visible: true})).toHaveCount(0);
     await expect(gate.getByRole("button", {name: /^Send to /u})).toHaveCount(0);
-    await expect(gate.getByRole("button", {name: "Resolve all open threads"})).toBeDisabled();
-    await expect(gate.getByRole("status").last()).toHaveText("No comments to send to an agent");
+    await expect(gate.getByRole("button", {name: "Resolve all open comments"})).toBeDisabled();
+    await expect(gate.getByRole("status").last()).toHaveText("No comments to dispatch to an agent");
     await expectCounts(fixture.page, 0, 0);
     // The panel never repeats the title bar's Connect agent (UXR-043).
     await expect(inspector.locator(".as-comments__agents").getByRole("link")).toHaveCount(0);

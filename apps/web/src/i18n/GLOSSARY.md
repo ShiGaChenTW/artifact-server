@@ -30,9 +30,12 @@
 | bundle | 1 | 一批留言 | 批次 | |
 | 派工流程裡的 annotation／thread | | 留言 | 標註、留言串 | 送出、取消、復原的通知與「附上備註傳送」一律說「留言」（UXR-047）；「標註」只當模式名稱（閱讀／標註） |
 | cancel dispatch（確認框） | | 保留派工／撤回 N 則留言（單則：撤回留言） | 取消／取消派工 | 確認框兩顆按鈕不能都叫「取消」（Keep dispatch／Withdraw N comments，UXR-047） |
-| send again（取消已領取的派工後） | | 重新派工 | 復原 | 已領取的派工不能還原，只能重新排隊，所以不叫「復原」（Send again，UXR-047） |
-| 取消派工流程的動詞 | | 「取消」只接「派工」：取消派工、要取消這次派工嗎？、已取消派工、已取消交給…的派工；「撤回」只接「留言」：撤回 N 則留言 | 取消留言、撤回派工、單獨的「已取消」 | 卡片、確認框標題與按鈕、通知用同一組搭配；白板上不單獨寫「已取消」（Cancel send／Cancel this dispatch?／Withdraw N comments／Canceled the dispatch，UXR-048） |
-| undo a send（送出通知的復原，派工都還在排隊） | | 已取消派工，N 則留言回到未解決。 | 已取消傳送，留言已放回清單。 | 英文 Canceled the dispatch: N comments back in Open.，不說 annotations；任一筆已被領取時先跳出與卡片相同的確認框（UXR-048） |
+| send again（取消已領取的派工後） | | 重新派工 | 復原 | 已領取的派工不能還原，只能重新排隊，所以不叫「復原」（英文 Dispatch again，UXR-047、UXR-049） |
+| 取消派工流程的動詞 | | 「取消」只接「派工」：取消派工、要取消這次派工嗎？、已取消派工、已取消交給…的派工；「撤回」只接「留言」：撤回 N 則留言 | 取消留言、撤回派工、單獨的「已取消」 | 卡片、確認框標題與按鈕、通知用同一組搭配；白板上不單獨寫「已取消」（Cancel dispatch／Cancel this dispatch?／Withdraw N comments／Canceled the dispatch，UXR-048、UXR-049） |
+| undo a send（送出通知的復原，派工都還在排隊） | | 已取消交給 <Agent> 的派工，N 則留言回到未解決。 | 已取消派工，N 則留言回到未解決。（沒寫是哪個 Agent） | 英文 Canceled the dispatch to <agent>: N comments back in Open.；任一筆已被領取時先跳出與卡片相同的確認框（UXR-048）；要寫出 Agent 名稱（UXR-049） |
+| undo a send, partly（只撤回得了一部分） | | 已取消交給 <Agent> 的部分派工：N 則留言回到未解決，M 則已送達、無法撤回。（不是因為已送達時寫「M 則沒能撤回」） | 太晚了，無法復原 | 英文 Canceled part of the dispatch to <agent>: N comments back in Open, M already delivered and could not be called back.；按鈕「重新派工」只重送撤回成功的部分（UXR-049） |
+| notices waiting（排隊中的通知） | | +N；名稱「還有 N 則通知在排隊，按下顯示下一則」 | 更多通知 | 英文 N more notices waiting；按下顯示下一則（UXR-049） |
+| go to the dispatch notice（快捷鍵說明） | | 跳到派工通知（N） | 前往通知 | 英文 Go to the dispatch notice（UXR-049） |
 | close notice | | 關閉通知 | 關閉、隱藏 | 派工通知的關閉鈕；Esc 也能關（UXR-048） |
 | mailbox | 2 | 收件匣 | | |
 
@@ -160,3 +163,21 @@
 ## 名稱插進句子（UXR-047）
 
 - Agent 名稱等外來名稱插進繁中句子時，漢字和英文字母、數字之間留一個空格，漢字和漢字之間不留：「交給 Sixth reviewer」「交給審閱 Agent」。用 `apps/web/src/i18n/cjk-spacing.ts` 的 `joinZh`，不要在字串樣板裡手寫空格。英文照常。
+
+## 派工流程的英文用詞（UXR-049）
+
+繁中不變。英文版派工流程只用 dispatch 與 comment 兩個詞：
+
+| 位置 | 英文 | 不再用 |
+|---|---|---|
+| 開始派工的按鈕（規格鎖定） | Send to <agent>、Send with a note…、Send N comments | Send N annotations |
+| 派工成功 | Dispatched N comments to <agent>. | Sent N threads to … |
+| 重新派工 | Dispatch again／Dispatched N comments to <agent> again. | Send again／Sent … again |
+| 取消派工 | Cancel dispatch、Cancel dispatch (N) | Cancel send |
+| 撤回通知 | Canceled the dispatch to <agent>: N comments back in Open. | Canceled the dispatch: …（沒寫 Agent） |
+| 全部標為已解決 | Resolve all open comments (N)、Resolved N comments.、Reopened N comments. | Resolve all open threads、threads |
+| 頁尾 | No comments to dispatch to an agent、Open comments are ready to dispatch to an agent | … to send to an agent |
+| 狀態名稱 | 開頭大寫：Open、Resolved | open、resolved |
+
+「thread」留在非派工的頁面（例如專案頁的 Open threads），那些字串不動。
+

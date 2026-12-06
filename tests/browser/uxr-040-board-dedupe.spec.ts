@@ -94,13 +94,13 @@ test.describe("Board shows each thing once", () => {
     await expect(send).toBeVisible();
     const footer = inspector.locator(".as-comments__board-gate");
     await expect(footer.getByRole("button", {name: /^Send to /u})).toHaveCount(0);
-    await expect(footer.getByRole("status")).toHaveText("Open comments are ready to send to an agent");
+    await expect(footer.getByRole("status")).toHaveText("Open comments are ready to dispatch to an agent");
     await send.click();
     // While threads are held the footer says it once (UXR-046).
     await expect(footer.getByRole("status")).toHaveText("No open comments to resolve. Dispatched comments wait for the agent.");
     await expect(statusCount(page, "Dispatched")).toHaveText("2");
     // Resolve all takes only the Open row, now empty, and says so (UXR-044).
-    await expect(footer.getByRole("button", {name: "Resolve all open threads (0)"})).toBeDisabled();
+    await expect(footer.getByRole("button", {name: "Resolve all open comments (0)"})).toBeDisabled();
 
     // Traditional Chinese, in a context that stores that choice before load.
     const zhContext = await browser.newContext({viewport: {width: 1440, height: 960}});

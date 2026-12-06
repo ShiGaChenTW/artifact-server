@@ -164,6 +164,10 @@ test.describe("UXR-035 UI consistency cleanup", () => {
     await expect(page.locator("iframe.as-artifact-frame")).toBeVisible();
     await expect(page.getByRole("group", {name: "白板檢視"})).toBeVisible();
 
+    // The board's cards join the row once the document's outline has loaded;
+    // measure the row after that, not while the cards are still empty.
+    await expect.poll(async () => (await controlBoxes(page)).controls
+      .filter(({tag, box}) => tag !== "output" && box.height < 44).map(({name}) => name)).toEqual([]);
     const touch = await controlBoxes(page);
     expect(touch.controls.map(({name}) => name)).toEqual(expect.arrayContaining(["文件寬度", "縮放 100%"]));
     // Touch targets are 44 pixels, so the row wraps; nothing is cut off or hidden behind a scroll.

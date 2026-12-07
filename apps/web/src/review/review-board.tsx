@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from "react";
+import {useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode} from "react";
 import {Popover} from "@base-ui/react/popover";
 import {ArrowDown01Icon} from "@hugeicons/core-free-icons";
 import {HugeiconsIcon} from "@hugeicons/react";
@@ -55,6 +55,21 @@ export function useReviewMode() {
     setMode(storage === null ? next : writeReviewMode(storage, next));
   }, []);
   return useMemo(() => ({mode, annotate: mode === "annotate", change}), [change, mode]);
+}
+
+/**
+ * The sheet's size and place on the board. The zoom is also handed to the CSS
+ * as --as-board-scale, so the paper's edge, corners, shadow and halo divide by
+ * it and keep one on-screen size at every zoom (UXR-050).
+ */
+function sheetStyle(width: number, scale: number, position: {readonly x: number; readonly y: number}): CSSProperties {
+  const style: CSSProperties & Record<"--as-board-scale", string> = {
+    "--as-board-scale": String(scale),
+    height: `calc(100% / ${scale})`,
+    transform: `translate(${position.x}px, ${Math.max(0, position.y)}px) scale(${scale})`,
+    width,
+  };
+  return style;
 }
 
 const narrowQuery = "(max-width: 760px)";
@@ -204,7 +219,7 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
       onPointerUp={() => {drag.current = null;}}
       onPointerCancel={() => {drag.current = null;}}
     >
-      <div className="as-board__sheet" style={enabled ? {width: documentWidth, height: `calc(100% / ${scale})`, transform: `translate(${position.x}px, ${Math.max(0, position.y)}px) scale(${scale})`} : undefined}>
+      <div className="as-board__sheet" style={enabled ? sheetStyle(documentWidth, scale, position) : undefined}>
         {enabled && free ? <button className="as-board__handle" type="button" aria-label={boardText.move}
           onKeyDown={(event) => {
             const step = event.shiftKey ? 50 : 10;

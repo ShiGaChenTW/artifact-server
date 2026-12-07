@@ -1888,13 +1888,14 @@ function ArtifactReview({
             className="as-bar-button as-bar-button--line as-catalog-trigger"
             onClick={() => toggleDrawer("catalog")}
             ref={drawerTriggerRefs.catalog}
+            title={readerText.title.keyed(readerText.catalog.trigger, `T ${readerText.title.or} [`)}
             type="button"
           >
             <HugeiconsIcon aria-hidden="true" icon={LayoutLeftIcon} strokeWidth={1.6} />
             <span className="as-button__label">{readerText.catalog.trigger}</span>
-            {/* Annotate's ‹ n/N › already says how many artifacts there are (UXR-042). */}
-            {catalogCounted && !reviewMode.annotate ? <span className="as-bar-button__count">{catalogItems.length}</span> : null}
-            <kbd aria-hidden="true">T</kbd>
+            {/* Annotate's ‹ n/N › already says how many artifacts there are
+                (UXR-042); a count of none is not shown (UXR-050). */}
+            {catalogCounted && !reviewMode.annotate && catalogItems.length > 0 ? <span className="as-bar-button__count">{catalogItems.length}</span> : null}
           </button>
           {/* Annotate has no bottom bar, so the catalog's step controls sit
               beside it; Reading keeps them in its bottom bar (UXR-041). */}
@@ -1936,14 +1937,13 @@ function ArtifactReview({
               className="as-bar-button as-bar-button--line as-version-trigger"
               onClick={() => toggleDrawer("version")}
               ref={drawerTriggerRefs.version}
-              title={readerText.title.versionLabel(selectedVersion.version.number)}
+              title={readerText.title.keyed(readerText.title.versionLabel(selectedVersion.version.number), "V")}
               type="button"
             >
               <span className="as-version-trigger__number">v{selectedVersion.version.number}</span>
               <span className="as-version-trigger__tag">
                 {viewingCurrent ? readerText.title.currentVersion : readerText.title.earlierVersion}
               </span>
-              <kbd aria-hidden="true">V</kbd>
             </button>
           )}
           {/* Compare opens the version drawer, so it sits by the version, not
@@ -1971,10 +1971,10 @@ function ArtifactReview({
               className="as-bar-button as-bar-button--line as-info-trigger"
               onClick={() => toggleDrawer("info")}
               ref={drawerTriggerRefs.info}
+              title={readerText.title.keyed(descriptionText.trigger, "I")}
               type="button"
             >
               {descriptionText.trigger}
-              <kbd aria-hidden="true">I</kbd>
             </button>
           ) : null}
           <span className="as-titlebar__grow" />
@@ -2019,13 +2019,14 @@ function ArtifactReview({
             className="as-bar-button as-bar-button--line"
             onClick={() => toggleDrawer("comments")}
             ref={drawerTriggerRefs.comments}
+            title={readerText.title.keyed(readerText.title.comments, `C ${readerText.title.or} ]`)}
             type="button"
           >
             <HugeiconsIcon aria-hidden="true" icon={Comment01Icon} strokeWidth={1.6} />
             <span className="as-button__label">{readerText.title.comments}</span>
-            {!reviewMode.annotate ? <span className="as-bar-button__count">{openCommentCount}</span>
-              : boardStatusShown ? null : <span className="as-bar-button__count">{boardStats.open}</span>}
-            <kbd aria-hidden="true">C</kbd>
+            {/* A count shows only when there is something to count (UXR-050). */}
+            {!reviewMode.annotate ? (openCommentCount > 0 ? <span className="as-bar-button__count">{openCommentCount}</span> : null)
+              : boardStatusShown || boardStats.open === 0 ? null : <span className="as-bar-button__count">{boardStats.open}</span>}
           </button>
           {archived ? null : boardSendsFromPanel ? (
             <span className="as-titlebar__send" ref={setBoardSendSlot} />
@@ -2851,6 +2852,7 @@ function ArtifactReview({
             className="as-bar-button"
             disabled={selectedIndex <= 0}
             onClick={() => stepArtifact(-1)}
+            title={boardCommentsText.previousTitle}
             type="button"
           >
             <HugeiconsIcon aria-hidden="true" icon={ArrowLeft01Icon} strokeWidth={1.6} />
@@ -2865,6 +2867,7 @@ function ArtifactReview({
             className="as-bar-button"
             disabled={selectedIndex < 0 || selectedIndex >= catalogItems.length - 1}
             onClick={() => stepArtifact(1)}
+            title={boardCommentsText.nextTitle}
             type="button"
           >
             <span className="as-bottombar__label">{readerText.bottom.next}</span>
@@ -2879,12 +2882,8 @@ function ArtifactReview({
               <span>{formatBytes(previewBytes)}</span>
             </span>
           )}
-          <span aria-label={readerText.bottom.hints} className="as-bottombar__hints" role="group">
-            <span><kbd>←</kbd><kbd>→</kbd> {readerText.bottom.switch}</span>
-            <span><kbd>T</kbd> {readerText.bottom.catalog}</span>
-            <span><kbd>C</kbd> {readerText.bottom.comments}</span>
-            <span><kbd>V</kbd> {readerText.bottom.version}</span>
-          </span>
+          {/* The bar prints no shortcut hints; each control's tooltip and
+              aria-keyshortcuts name its keys, and ? lists them all (UXR-050). */}
           <button
             className="as-bar-button as-preview-footer__reload"
             disabled={comments.loading || selectedVersion === null}

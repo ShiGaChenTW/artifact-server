@@ -18,6 +18,7 @@ import "./styles/home.css";
 import "./styles/projects.css";
 import "./styles/settings.css";
 import "./styles/component-standard.css";
+import "./styles/quiet-review.css";
 
 // Transient controls (focus-mode chrome, the shortcuts sheet) hide at rest
 // only once script is running; without it they stay visible.

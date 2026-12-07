@@ -512,7 +512,7 @@ test.describe("Artifact Server frontend MVP", () => {
         .click();
       await expect(fixture.page.getByRole("complementary", {name: "Artifact catalog"}))
         .toBeHidden();
-      await fixture.page.getByRole("button", {name: /^Catalog \d/u})
+      await fixture.page.getByRole("button", {name: /^Catalog(?: \d+)?$/u})
         .click();
       await expect(fixture.page.getByRole("complementary", {name: "Artifact catalog"}))
         .toBeVisible();

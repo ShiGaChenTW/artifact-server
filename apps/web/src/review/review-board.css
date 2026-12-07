@@ -17,6 +17,35 @@
   background-size: 24px 24px, 120px 120px, 120px 120px;
 }
 .as-board[data-enabled="true"] .as-board__sheet { margin-inline: auto; flex: none; transform-origin: top center; }
+/* The sheet is paper lying on the board (UXR-050): a faint hairline edge,
+   three soft shadows from near to far and 8px corners (6px in Borderloop),
+   inside a halo one step lighter than the board. Everything that lights or
+   darkens the board ends inside the 24px Board Rule gutter: the shadows and
+   the halo are gone 16px from the paper, so when the paper sits 24px from
+   the board's edge (a 1440 screen with the comments open) the board meets
+   the left panel and the bottom with no step of its own. Under them lies a
+   layer in the board's own colour, opaque at the paper's edge and gone 192px
+   out, that covers the grid's dots near the paper and lets them come back
+   with distance: the grid fades toward the paper without a mask or a
+   measured position, and since it matches the board it leaves no seam where
+   the board viewport clips it. Every length divides by the zoom
+   (--as-board-scale, set beside the transform), so the edge, corners,
+   shadows and halo keep one on-screen size while the paper scales, and they
+   move with it when it scrolls or is dragged in free view. Colours are the
+   palette's --sheet-* tokens; the document inside the frame is never painted
+   over. */
+.as-board[data-enabled="true"] .as-board__content {
+  --as-sheet-unit: calc(1px / var(--as-board-scale, 1));
+  border-radius: calc(var(--sheet-radius, 8px) / var(--as-board-scale, 1));
+  box-shadow:
+    0 0 0 var(--as-sheet-unit) var(--sheet-edge, color-mix(in oklab, var(--color-ink) 9%, transparent)),
+    0 var(--as-sheet-unit) calc(2 * var(--as-sheet-unit)) color-mix(in oklab, var(--sheet-shadow, var(--color-overlay-shadow)) 70%, transparent),
+    0 calc(2 * var(--as-sheet-unit)) calc(6 * var(--as-sheet-unit)) calc(-1 * var(--as-sheet-unit)) var(--sheet-shadow, var(--color-overlay-shadow)),
+    0 calc(4 * var(--as-sheet-unit)) calc(12 * var(--as-sheet-unit)) calc(-4 * var(--as-sheet-unit)) var(--sheet-shadow, var(--color-overlay-shadow)),
+    0 0 calc(12 * var(--as-sheet-unit)) calc(4 * var(--as-sheet-unit)) var(--sheet-halo, transparent),
+    0 0 calc(128 * var(--as-sheet-unit)) calc(64 * var(--as-sheet-unit)) var(--sheet-ground, var(--color-surround, var(--color-stage)));
+  overflow: clip;
+}
 .as-board__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; background: var(--as-surface); color: var(--as-text); }
 .as-board__controls button, .as-board__controls select, .as-board__handle { background: var(--as-surface); color: var(--as-text); border: 1px solid var(--as-border); border-radius: 4px; padding: 6px 10px; }
 .as-board__controls [aria-pressed="true"] { background: var(--as-hover); }
@@ -578,4 +607,26 @@
   }
   .as-board-outline__toggle-count { color: var(--as-muted, currentColor); flex: none; }
   .as-board__controls .as-board-cards .as-board-status__trigger { align-items: center; }
+}
+
+/* The left panel is a flat sidebar, not cards on the board (UXR-050): its
+   groups lie on the stage beside the grid, apart by space and a small muted
+   heading alone. The controls keep their own boundaries; only the cards'
+   frame, fill and glass go. */
+@media (min-width: 761px) {
+  .as-board[data-enabled="true"] .as-board__rail {
+    gap: 20px;
+    padding: 12px;
+  }
+  .as-board__rail .as-board__controls,
+  .as-board__rail .as-board-cards section {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: none;
+    border: 0;
+    border-radius: 0;
+  }
+  .as-board__rail .as-board__controls { padding: 0; }
+  .as-board__rail .as-board-cards section { margin-bottom: 20px; padding: 0; }
+  .as-board__rail .as-board-cards section header strong { color: var(--as-subtle); font-size: 12px; font-weight: 600; }
 }

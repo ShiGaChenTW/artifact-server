@@ -6304,7 +6304,7 @@ requirements:
     owner: web-application
     source: {file: review-refinements-spec.md, anchor: action-bar}
     acceptance:
-      behavior: {id: UXR-025-B, description: "The catalog trigger is the action bar's first control, before the artifact name, and absent from the top bar; it keeps its label, count, T hint and aria-keyshortcuts, and T or a click opens and closes the catalog drawer; Make current is a real button with no border or fill, normal weight, underlined, in the drawer's body color, shows a 2px focus ring from the keyboard, and confirming it makes that version current."}
+      behavior: {id: UXR-025-B, description: "The catalog trigger is the action bar's first control, before the artifact name, and absent from the top bar; it keeps its label, count and aria-keyshortcuts and, since UXR-050, names T in its tooltip instead of printing it, and T or a click opens and closes the catalog drawer; Make current is a real button with no border or fill, normal weight, underlined, in the drawer's body color, shows a 2px focus ring from the keyboard, and confirming it makes that version current."}
       failure: {id: UXR-025-F, description: "While a held Make current request is pending the trigger is disabled and reads muted with a dotted underline, then the version becomes current once the request completes; at 390 pixels the catalog still leads the action bar inside the viewport, T still opens it, and the page does not scroll sideways."}
     deployments: [local]
     status: verified
@@ -6321,7 +6321,7 @@ requirements:
     owner: web-application
     source: {file: review-refinements-spec.md, anchor: resizable-panels}
     acceptance:
-      behavior: {id: UXR-026-B, description: "The cards column starts at 300 pixels, its cards are translucent over a blur on a whiteboard grid, and the comments drawer starts at 360; dragging the cards handle right by 80 and pressing ArrowRight makes the column 396 pixels, dragging the comments handle left by 100 and pressing ArrowLeft makes the drawer 476 pixels, both widths survive a reload, and a double-click or Enter restores each default."}
+      behavior: {id: UXR-026-B, description: "The cards column starts at 300 pixels, its cards lie flat with no fill, frame or blur (UXR-050, before it translucent over a blur) beside a whiteboard grid, and the comments drawer starts at 360; dragging the cards handle right by 80 and pressing ArrowRight makes the column 396 pixels, dragging the comments handle left by 100 and pressing ArrowLeft makes the drawer 476 pixels, both widths survive a reload, and a double-click or Enter restores each default."}
       failure: {id: UXR-026-F, description: "Home, End, ArrowLeft at the minimum and drags past either bound stop at 160 and 480 for the cards and 280 and 720 for the drawer; a stored width that is not a number or is out of bounds falls back to the default; with local storage refused the Traditional Chinese handle still resizes the drawer; and at 390 pixels neither handle is shown and the page does not scroll sideways."}
     deployments: [local]
     status: verified
@@ -6706,6 +6706,23 @@ requirements:
         result: pass
         run: project/evidence/browser.json
         recorded_at: "2026-12-06T18:41:03.599Z"
+  - id: UXR-050
+    kind: behavior
+    behavior: In Review the board's sheet has a hairline edge, layered shadows and 6- to 8-pixel corners that keep their on-screen size at every zoom and in free view, inside a halo a step lighter than the board that is spent within the 24-pixel gutter, over a board-coloured layer that fades the grid toward the paper, both moving with it, with per-palette values for the light scheme and Borderloop; the title bar and the Reading bottom bar print no shortcut hints while every shortcut works and is named in the control's tooltip, its aria-keyshortcuts and the keyboard shortcuts; the catalog and comments buttons show no count of zero; Send to agent and Connect agent are a line in the accent and no other title-bar control is filled with it; the title bar's line buttons have no hairline of their own and the board's left panel has no card fill, frame or blur, with the focus ring and control heights kept.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: quiet-review}
+    acceptance:
+      behavior: {id: UXR-050-B, description: "At 1600 by 1000 pixels in English, in the dark and the light scheme, Reading's sheet has at least five shadow layers starting with a one-pixel ring, a corner of 6 to 8 pixels, overflow clip and no style attribute; its layer before last is an opaque halo whose spread and blur add up to at most 16 pixels and whose colour is lighter than the board and darker than white, and its last layer is opaque, in the board's own colour and blurred at least 64 pixels; read from a screenshot, the grid's dots vary down a 48-pixel strip far from the paper and vary less than half as much within 14 pixels of it, and the board 4 to 12 pixels from the paper is lighter than far away; the title and bottom bars hold no kbd and no hints group, and Catalog, Version, Info, Comments, Previous and Next carry aria-keyshortcuts and a title ending in their keys; the catalog trigger has no border colour, is 32 pixels tall and draws a solid 2px focus ring; the left panel's groups have no fill, blur or border; the catalog counts 2 and Comments 1, and the uncommented artifact's Comments has no count and is named Comments; Send to agent has no fill, a one-pixel accent border and accent words at 32 pixels and nothing else in the title bar is filled with the accent; arrows, J and K step, T, [, C, ], V and I toggle their drawers, Escape switches the mode, ? lists every key and F enters and leaves full screen; in Annotate with an agent the lent split send is the same line, and at 70% in free view after a 50-pixel move the corner is 8 screen pixels and the edge one screen pixel."}
+      failure: {id: UXR-050-F, description: "In Traditional Chinese at 1600 by 1000 pixels, in both schemes, the paper and halo hold as in UXR-050-B, the catalog is titled 目錄（T 或 [）, the uncommented artifact's 留言 has no count and is named 留言, 交給 Agent and, with no agent in Annotate, 連接 Agent are lines in the accent, the left panel is flat, and typing T into a comment field types T and leaves the catalog closed; at 1440 by 900 pixels in Annotate with the comments drawer open, where the centred paper sits at most 32 pixels from the board's left edge, read from a screenshot the median luminance just inside the board differs from just outside by less than 1.5 of 255 levels at its left edge and at its bottom edge, in both schemes of the reader palette and of Borderloop; in Borderloop's dark scheme zoomed to its 40% floor the corner is 6 screen pixels and the halo is lighter than the board; at 700 by 900 pixels in English the title bar holds no kbd, Connect agent is a line, the sheet keeps its five layers and the page does not scroll sideways."}
+    deployments: [local]
+    status: verified
+    depends_on: [UXR-011, UXR-026, UXR-028, UXR-049]
+    evidence:
+      - deployment: local
+        tests: [UXR-050-B, UXR-050-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-07T09:45:15.854Z"
   - id: DSC-001
     kind: behavior
     behavior: An artifact carries an optional short description (1-30 characters, one line) and long description (1-200 characters), set, changed and cleared over HTTP, MCP and CLI under the current-version guard, returned by every artifact read with its author and anchor version, matched by file search on the short text, and never changing a version, content token, comment or link.

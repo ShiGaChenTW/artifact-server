@@ -49,6 +49,12 @@
   --color-kbd: #FFFFFF;
   --stage-light: none;
   --shadow-overlay: 0 0 0 1px #7C8294;
+  /* Borderloop draws edges, not depth (UXR-050): a firmer hairline from its
+     rule, one light shadow tone, a paler halo and its tighter 6px corner. */
+  --sheet-edge: color-mix(in oklab, var(--color-rule) 45%, transparent);
+  --sheet-shadow: color-mix(in oklab, var(--color-overlay-shadow) 70%, transparent);
+  --sheet-halo: color-mix(in oklab, var(--color-stage) 50%, var(--color-sheet));
+  --sheet-radius: 6px;
   --radius: 4px;
   --radius-card: 4px;
   --radius-pill: 4px;
@@ -91,6 +97,10 @@
   --color-overlay-shadow: rgb(0 0 0 / 0);
   --color-kbd: #15171E;
   --shadow-overlay: 0 0 0 1px #858B9D;
+  --sheet-edge: color-mix(in oklab, var(--color-rule) 30%, transparent);
+  --sheet-shadow: color-mix(in oklab, var(--color-stage) 80%, transparent);
+  --sheet-halo: color-mix(in oklab, var(--color-stage) 40%, var(--color-paper-2));
+  --sheet-radius: 6px;
 }
 
 .as-palette-select__control {

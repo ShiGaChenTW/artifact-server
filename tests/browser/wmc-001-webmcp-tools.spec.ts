@@ -230,7 +230,7 @@ test.describe("WMC-001 WebMCP review tools", () => {
         await installFakeModelContext(toggled);
         const page = await toggled.newPage();
         await page.goto(reviewUrl);
-        await expect(page.getByRole("button", {name: /^Comments \d/u})).toBeVisible();
+        await expect(page.getByRole("button", {name: /^Comments(?: \d+)?$/u})).toBeVisible();
         await expect.poll(() => registeredToolNames(page)).toEqual([...expectedToolNames]);
 
         await page.evaluate(() => {
@@ -240,7 +240,7 @@ test.describe("WMC-001 WebMCP review tools", () => {
         await expect.poll(() => registeredToolNames(page)).toEqual([]);
 
         await page.goto(reviewUrl);
-        await expect(page.getByRole("button", {name: /^Comments \d/u})).toBeVisible();
+        await expect(page.getByRole("button", {name: /^Comments(?: \d+)?$/u})).toBeVisible();
         expect(await registeredToolNames(page)).toEqual([]);
 
         await page.goto(`${fixture.server.baseUrl}/review/settings/mcp`);
@@ -261,7 +261,7 @@ test.describe("WMC-001 WebMCP review tools", () => {
         await expect(toggle).not.toBeChecked();
         await toggle.check();
         await page.goto(reviewUrl);
-        await expect(page.getByRole("button", {name: /^Comments \d/u})).toBeVisible();
+        await expect(page.getByRole("button", {name: /^Comments(?: \d+)?$/u})).toBeVisible();
         await expect.poll(() => registeredToolNames(page)).toEqual([...expectedToolNames]);
       } finally {
         await toggled.close();

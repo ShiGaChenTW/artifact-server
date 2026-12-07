@@ -125,7 +125,10 @@ jobs:
     if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.tier == 'pr')
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # PR #64's job took 12 min 55 s for 183 tests; on slower runners PR #65's
+    # 185 tests hit the old 15-minute limit at 174 with none failing. 20 minutes
+    # matches the macOS portability job and leaves room as the suite grows.
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

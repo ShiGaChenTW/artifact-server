@@ -71,8 +71,10 @@
   --color-paper-3: #1A1D25;
   --color-panel: #1F222C;
   --color-hover: #272B37;
-  --color-stage: #0D0F15;
-  --color-surround: #0D0F15;
+  /* The board one step above the bars' #15171E (UXR-052). */
+  --color-stage: #1C1F28;
+  --color-surround: #1C1F28;
+  --color-sheet: #F5F6F9;
   --color-ink: #E6E8F0;
   --color-ink-2: #BCC1D0;
   --color-muted: #8E94A6;
@@ -98,9 +100,11 @@
   --color-kbd: #15171E;
   --shadow-overlay: 0 0 0 1px #858B9D;
   --sheet-edge: color-mix(in oklab, var(--color-rule) 30%, transparent);
-  --sheet-shadow: color-mix(in oklab, var(--color-stage) 80%, transparent);
-  --sheet-halo: color-mix(in oklab, var(--color-stage) 40%, var(--color-paper-2));
+  --sheet-shadow: color-mix(in oklab, var(--color-paper) 85%, transparent);
+  --sheet-halo: color-mix(in oklab, var(--color-stage) 90%, var(--color-ink));
   --sheet-radius: 6px;
+  --board-dot: rgb(140 152 166 / 0.1);
+  --board-line: rgb(140 152 166 / 0.035);
 }
 
 .as-palette-select__control {

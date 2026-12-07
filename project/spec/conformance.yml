@@ -6740,6 +6740,23 @@ requirements:
         result: pass
         run: project/evidence/browser.json
         recorded_at: "2026-12-07T18:56:31.837Z"
+  - id: UXR-052
+    kind: behavior
+    behavior: In Review's dark scheme the board is a step lighter than the bars and drawers (Reader #15212C, Borderloop #1C1F28) with a lighter halo, a darker shadow and softer grid dots, and each palette's sheet ground is a soft white without touching the artifact; the paper always ends 24 pixels above the board's visible bottom so its four 8-pixel (Borderloop 6-pixel) corners show at every zoom, in free view and at a 1600-pixel width, clipping the document and its scrollbar to the corners; no accent frame is drawn inside the paper in Annotate, and Tab into the document draws a focus ring outside the paper; the light scheme is unchanged.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: dark-board}
+    acceptance:
+      behavior: {id: UXR-052-B, description: "At 1440 by 900 pixels in the Reader dark scheme the board is within 3 levels per channel of #15212C, lighter than the title bar and the open catalog drawer, and --color-sheet is #F5F7F9; read from a screenshot, the grid's dots rise 1 to 14 levels above the board; the paper starts and ends at least 24 pixels from the board's top and visible bottom, its four corners are 8 screen pixels with overflow clip, the outermost pixel of each corner is board, not paper, and the page does not scroll sideways; in Annotate the viewer's armed ring is hidden, no element inside the paper draws an accent box shadow, outline or border, and the pixel just inside the paper's left edge is neutral white; Borderloop's dark board is lighter than its bars and than its former #0D0F15 with the same margins and 6-pixel corners; the Reader and Borderloop light boards are rgb(225, 233, 239) and rgb(227, 229, 236) as before, with the same margins."}
+      failure: {id: UXR-052-F, description: "In the Reader dark scheme at 1440 by 900 pixels, zoomed to its 40% floor the paper keeps 24 pixels of board below it and four visible 8-pixel corners; in free view after a pointer drag of 40 by 80 pixels and a Shift+ArrowDown of 50 pixels on the move handle the paper has moved by exactly that and still keeps 24 pixels below it and its corners; a pointer click into the document draws no focus ring, while Tab into the document draws a solid 2-pixel ring in the focus colour outside the paper, read from the screen 4 pixels left of the paper, which goes when a click lands outside it; at 520 by 900 pixels Original zooms to 200% with 24 pixels below the paper and 8-pixel corners; at 1920 by 1080 pixels with Custom width 1600px stored the paper is at least 1500 pixels wide with 24 pixels below it and its corners; the page never scrolls sideways."}
+    deployments: [local]
+    status: verified
+    depends_on: [UXR-050, UXR-051]
+    evidence:
+      - deployment: local
+        tests: [UXR-052-B, UXR-052-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-07T20:37:13.519Z"
   - id: DSC-001
     kind: behavior
     behavior: An artifact carries an optional short description (1-30 characters, one line) and long description (1-200 characters), set, changed and cleared over HTTP, MCP and CLI under the current-version guard, returned by every artifact read with its author and anchor version, matched by file search on the short text, and never changing a version, content token, comment or link.

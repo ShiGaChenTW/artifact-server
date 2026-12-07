@@ -4,10 +4,11 @@
 .as-board[data-enabled="true"] .as-board__viewport { display: block; overflow: auto; padding: 24px; }
 /* The board surface reads as a whiteboard: a faint dot every 24px and a fainter
    line every 120px, in a translucent neutral grey that sits quietly on a dark or
-   light stage. The grid scrolls with the board (ARTSV-26). */
+   light stage. The grid scrolls with the board (ARTSV-26). A palette's night
+   board may soften both with --board-dot and --board-line (UXR-052). */
 .as-board[data-enabled="true"] .as-board__viewport {
-  --as-board-dot: rgb(140 152 166 / 0.22);
-  --as-board-line: rgb(140 152 166 / 0.07);
+  --as-board-dot: var(--board-dot, rgb(140 152 166 / 0.22));
+  --as-board-line: var(--board-line, rgb(140 152 166 / 0.07));
   background-attachment: local;
   background-image:
     radial-gradient(circle at 1px 1px, var(--as-board-dot) 1px, transparent 1.4px),
@@ -45,6 +46,12 @@
     0 0 calc(12 * var(--as-sheet-unit)) calc(4 * var(--as-sheet-unit)) var(--sheet-halo, transparent),
     0 0 calc(128 * var(--as-sheet-unit)) calc(64 * var(--as-sheet-unit)) var(--sheet-ground, var(--color-surround, var(--color-stage)));
   overflow: clip;
+}
+/* Keyboard focus in the document is a ring outside the paper, never a frame
+   inside it, kept one on-screen size at every zoom (UXR-052). */
+.as-board[data-enabled="true"] .as-board__content[data-keyboard-focus="true"] {
+  outline: calc(2px / var(--as-board-scale, 1)) solid var(--color-focus);
+  outline-offset: calc(3px / var(--as-board-scale, 1));
 }
 .as-board__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; background: var(--as-surface); color: var(--as-text); }
 .as-board__controls button, .as-board__controls select, .as-board__handle { background: var(--as-surface); color: var(--as-text); border: 1px solid var(--as-border); border-radius: 4px; padding: 6px 10px; }

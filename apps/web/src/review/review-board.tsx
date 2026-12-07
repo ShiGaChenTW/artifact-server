@@ -88,16 +88,23 @@ export function useReviewMode() {
   return useMemo(() => ({mode, annotate: mode === "annotate", change}), [change, mode]);
 }
 
+/** The least on-screen height the sheet keeps when free view moves it far down. */
+const minimumSheetHeight = 160;
+
 /**
  * The sheet's size and place on the board. The zoom is also handed to the CSS
  * as --as-board-scale, so the paper's edge, corners, shadow and halo divide by
- * it and keep one on-screen size at every zoom (UXR-050).
+ * it and keep one on-screen size at every zoom (UXR-050). The sheet ends the
+ * board's 24px padding above the board's bottom at every zoom, and a free-view
+ * move down shortens it by the same amount, so its lower corners stay on the
+ * board instead of running past its bottom edge (UXR-052).
  */
 function sheetStyle(width: number, scale: number, position: {readonly x: number; readonly y: number}): CSSProperties {
+  const top = Math.max(0, position.y);
   const style: CSSProperties & Record<"--as-board-scale", string> = {
     "--as-board-scale": String(scale),
-    height: `calc(100% / ${scale})`,
-    transform: `translate(${position.x}px, ${Math.max(0, position.y)}px) scale(${scale})`,
+    height: top === 0 ? `calc(100% / ${scale})` : `calc(max(${minimumSheetHeight}px, 100% - ${top}px) / ${scale})`,
+    transform: `translate(${position.x}px, ${top}px) scale(${scale})`,
     width,
   };
   return style;
@@ -135,6 +142,34 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
   // "Context" toggle, with the file name and its details shown only expanded.
   const [contextExpanded, setContextExpanded] = useState(false);
   const drag = useRef<{x: number; y: number; left: number; top: number} | null>(null);
+  // Keyboard focus on the document is drawn outside the paper (UXR-052).
+  // Focus that moves into the artifact's frame fires no focus event here, only
+  // this window's blur with the frame left as the active element; Tab sets the
+  // keyboard flag and a pointer press clears it.
+  const content = useRef<HTMLDivElement>(null);
+  const keyboardFocus = useRef(false);
+  const [documentFocused, setDocumentFocused] = useState(false);
+  useEffect(() => {
+    const key = (event: KeyboardEvent) => { if (event.key === "Tab") keyboardFocus.current = true; };
+    const pointer = () => { keyboardFocus.current = false; };
+    const blur = () => {
+      const active = document.activeElement;
+      setDocumentFocused(keyboardFocus.current && active instanceof HTMLIFrameElement && content.current?.contains(active) === true);
+    };
+    const focus = () => setDocumentFocused(false);
+    window.addEventListener("keydown", key, true);
+    window.addEventListener("pointerdown", pointer, true);
+    window.addEventListener("blur", blur);
+    window.addEventListener("focus", focus);
+    document.addEventListener("focusin", focus);
+    return () => {
+      window.removeEventListener("keydown", key, true);
+      window.removeEventListener("pointerdown", pointer, true);
+      window.removeEventListener("blur", blur);
+      window.removeEventListener("focus", focus);
+      document.removeEventListener("focusin", focus);
+    };
+  }, []);
   const contextShown = enabled && context !== undefined;
   useEffect(() => onContextExpandedChange?.(contextShown && contextExpanded), [contextExpanded, contextShown, onContextExpandedChange]);
   useEffect(() => {
@@ -271,7 +306,7 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
           onPointerUp={() => {drag.current = null;}}
           onPointerCancel={() => {drag.current = null;}}
         >{boardText.move}</button> : null}
-        <div className="as-board__content">{children}</div>
+        <div className="as-board__content" data-keyboard-focus={enabled && documentFocused ? "true" : undefined} ref={content}>{children}</div>
       </div>
     </div>
     </div>

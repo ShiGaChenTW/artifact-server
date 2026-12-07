@@ -31,6 +31,16 @@ body {
 }
 
 /*
+ * UXR-052: HtmlViewer draws a 2px accent ring inside the document while
+ * Annotate is armed. On the board it read as a blue frame inside the paper;
+ * the title bar's pressed Annotate already says which mode is on, and the
+ * host draws keyboard focus outside the paper, so the ring is not drawn.
+ */
+[data-annotate-armed-ring] {
+  display: none;
+}
+
+/*
  * This document follows the scheme of the shell's frame element, so its canvas
  * stays transparent over the shell instead of painting a light page while the
  * stylesheet and theme are still on their way.

@@ -1099,3 +1099,34 @@ Added December 8, 2026 (Backlog ARTSV-56). The owner found Wide too narrow for r
         run: project/evidence/browser.json
         recorded_at: "2026-12-07T18:56:31.837Z"
 ```
+
+## 36. Dark board and sheet margin
+
+<a id="dark-board"></a>
+
+Added December 8, 2026 (Backlog ARTSV-57). The owner found the night board too dark: a near-black #050B11 board under a white document made the step from board to page the harshest edge on the screen, the paper ran to the bottom of the board on some views so its lower corners were lost, and in Annotate a thin blue frame sat inside the document. This section changes the board's night colours, the sheet's lower margin and the document's focus and Annotate marks. It supersedes section 34's "the dark stage token ... unchanged" and its night halo "one step up toward the panel" (UXR-050) for the dark scheme. The light scheme, the corner radii (8 pixels, 6 in Borderloop), the hairline edge, the halo's 16-pixel reach, the board-coloured fade layer and UXR-050's 1.5-level seam limit are unchanged.
+
+- **The night board is one step above the panels (UXR-052).** In the dark scheme the board, and the review surround it lies on, is a step lighter than the chrome instead of a pit below it: Reader #15212C, just above the drawers' #12202B and the bars' #0D1923; Borderloop #1C1F28, above its bars' #15171E; and the Plannotator base palette's oklch(0.215 0.02 260), above its paper at 0.15 and its raised paper at 0.2 lightness. The left panel stays flat on the board (section 34), so the board still meets it with no step. The halo is the board mixed 10% toward the ink, a step lighter than the board and still spent within 16 pixels; the paper's shadow is the palette's deepest paper, darker than the board; the board-coloured fade layer follows the board. The grid's dots and lines are softer at night (--board-dot at 10% and --board-line at 3.5% of the same grey, from 22% and 7%), so a dot is only a little lighter than the board, about 12 of 255 levels where it was about 30.
+- **The sheet's own ground is a soft white.** Each night palette's --color-sheet is a soft white, Reader #F5F7F9, for what Review itself paints as paper. The document's page is the artifact's own: an artifact that paints its body white, and one the browser shows on its light canvas because it does not support a dark scheme, still read on their own white. Review does not inject styles into the artifact, tint it or lay a filter over it, since a tint would lower the contrast of an author's own grey text below what the author chose.
+- **The paper ends above the board's bottom.** The sheet always ends the board's 24-pixel padding above the bottom of the board's visible area, as it starts 24 pixels below its top, so all four rounded corners show: at every zoom from 40% to 200%, at every width up to Custom width 1600px, and in free view, where moving the paper down shortens it by the same distance (never below 160 pixels on screen) instead of running it past the board's bottom edge. The document still scrolls inside the paper. The paper clips everything inside it to its rounded corners, the document's own scrollbar included, so nothing sticks out past a corner; the scrollbar belongs to the artifact's document and is not restyled.
+- **No frame inside the paper.** The document viewer's 2-pixel accent ring, drawn inside the document while Annotate is armed, is not drawn; the title bar's pressed Annotate already says which mode is on. Keyboard focus on the document is drawn outside the paper instead: when Tab moves focus into the document, the paper gets a 2-pixel ring in the focus colour 3 pixels outside its edge, kept one screen pixel size at every zoom; a pointer click into the document draws no ring, and focus leaving the document removes it.
+
+```yaml
+  - id: UXR-052
+    kind: behavior
+    behavior: In Review's dark scheme the board is a step lighter than the bars and drawers (Reader #15212C, Borderloop #1C1F28) with a lighter halo, a darker shadow and softer grid dots, and each palette's sheet ground is a soft white without touching the artifact; the paper always ends 24 pixels above the board's visible bottom so its four 8-pixel (Borderloop 6-pixel) corners show at every zoom, in free view and at a 1600-pixel width, clipping the document and its scrollbar to the corners; no accent frame is drawn inside the paper in Annotate, and Tab into the document draws a focus ring outside the paper; the light scheme is unchanged.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: dark-board}
+    acceptance:
+      behavior: {id: UXR-052-B, description: "At 1440 by 900 pixels in the Reader dark scheme the board is within 3 levels per channel of #15212C, lighter than the title bar and the open catalog drawer, and --color-sheet is #F5F7F9; read from a screenshot, the grid's dots rise 1 to 14 levels above the board; the paper starts and ends at least 24 pixels from the board's top and visible bottom, its four corners are 8 screen pixels with overflow clip, the outermost pixel of each corner is board, not paper, and the page does not scroll sideways; in Annotate the viewer's armed ring is hidden, no element inside the paper draws an accent box shadow, outline or border, and the pixel just inside the paper's left edge is neutral white; Borderloop's dark board is lighter than its bars and than its former #0D0F15 with the same margins and 6-pixel corners; the Reader and Borderloop light boards are rgb(225, 233, 239) and rgb(227, 229, 236) as before, with the same margins."}
+      failure: {id: UXR-052-F, description: "In the Reader dark scheme at 1440 by 900 pixels, zoomed to its 40% floor the paper keeps 24 pixels of board below it and four visible 8-pixel corners; in free view after a pointer drag of 40 by 80 pixels and a Shift+ArrowDown of 50 pixels on the move handle the paper has moved by exactly that and still keeps 24 pixels below it and its corners; a pointer click into the document draws no focus ring, while Tab into the document draws a solid 2-pixel ring in the focus colour outside the paper, read from the screen 4 pixels left of the paper, which goes when a click lands outside it; at 520 by 900 pixels Original zooms to 200% with 24 pixels below the paper and 8-pixel corners; at 1920 by 1080 pixels with Custom width 1600px stored the paper is at least 1500 pixels wide with 24 pixels below it and its corners; the page never scrolls sideways."}
+    deployments: [local]
+    status: verified
+    depends_on: [UXR-050, UXR-051]
+    evidence:
+      - deployment: local
+        tests: [UXR-052-B, UXR-052-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-07T20:37:13.519Z"
+```

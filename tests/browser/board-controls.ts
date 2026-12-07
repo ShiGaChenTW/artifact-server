@@ -30,7 +30,7 @@ export async function boardZoom(page: Page, action: ZoomAction, times = 1, gestu
 }
 
 /** Chooses a document width from the width menu, which closes on the choice. */
-export async function chooseWidth(page: Page, width: 560 | 780 | 1040): Promise<void> {
+export async function chooseWidth(page: Page, width: 560 | 780 | 1280): Promise<void> {
   await page.locator(".as-board__controls .as-board__width-trigger").click();
   const option = page.locator(`[data-board-width="${width}"]`);
   await option.click();

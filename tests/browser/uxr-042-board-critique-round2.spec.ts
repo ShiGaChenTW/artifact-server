@@ -154,12 +154,12 @@ test.describe("UXR-042 board critique, second round", () => {
     await expect(width).toHaveAccessibleDescription("Original 780px");
     await width.click();
     const widths = page.getByRole("dialog", {name: "Document width", exact: true}).getByRole("button");
-    await expect(widths).toHaveText(["Narrow 560px", "Original 780px", "Wide 1040px"]);
+    await expect(widths).toHaveText(["Narrow 560px", "Original 780px", "Wide 1280px"]);
     await expect(widths.nth(1)).toHaveAttribute("aria-pressed", "true");
     await widths.nth(2).click();
-    await expect(width).toHaveAccessibleDescription("Wide 1040px");
-    // Wide lays out at 1040px or the board's width less 48px, whichever is less.
-    const wideWidth = await page.locator(".as-board__viewport").evaluate((viewport) => Math.min(1040, viewport.clientWidth - 48));
+    await expect(width).toHaveAccessibleDescription("Wide 1280px");
+    // Wide lays out at 1280px or the board's width less 48px, whichever is less.
+    const wideWidth = await page.locator(".as-board__viewport").evaluate((viewport) => Math.min(1280, viewport.clientWidth - 48));
     expect(wideWidth).toBeGreaterThan(780);
     await expect.poll(async () => Math.round((await sheet.boundingBox())?.width ?? 0)).toBe(wideWidth);
 

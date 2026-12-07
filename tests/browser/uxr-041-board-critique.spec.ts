@@ -71,7 +71,7 @@ test.describe("Board critique fixes", () => {
     await expect(view.getByRole("button")).toHaveText(["Centered", "Free view"]);
     // The width menu replaced the select (UXR-042); its options read the same.
     await page.getByRole("button", {name: "Document width", exact: true}).click();
-    await expect(page.getByRole("dialog", {name: "Document width"}).getByRole("button")).toHaveText(["Narrow 560px", "Original 780px", "Wide 1040px"]);
+    await expect(page.getByRole("dialog", {name: "Document width"}).getByRole("button")).toHaveText(["Narrow 560px", "Original 780px", "Wide 1280px"]);
     await page.keyboard.press("Escape");
 
     // Catalog stepping beside the catalog, with its shortcuts in the tooltip.
@@ -131,7 +131,7 @@ test.describe("Board critique fixes", () => {
     await expect(zhInspector.locator(".as-comment-card header strong").first()).toHaveText("本機");
     await expect(zh.getByRole("group", {name: "文件位置"}).getByRole("button")).toHaveText(["置中", "自由視角"]);
     await zh.getByRole("button", {name: "文件寬度", exact: true}).click();
-    await expect(zh.getByRole("dialog", {name: "文件寬度"}).getByRole("button")).toHaveText(["窄版寬度 560px", "原始寬度 780px", "寬版寬度 1040px"]);
+    await expect(zh.getByRole("dialog", {name: "文件寬度"}).getByRole("button")).toHaveText(["窄版寬度 560px", "原始寬度 780px", "寬版寬度 1280px"]);
     await zh.keyboard.press("Escape");
     await expect(zh.locator(".as-titlebar").getByRole("group", {name: "切換 Artifact"}).getByRole("button", {name: "下一個 Artifact"})).toHaveAttribute("title", "下一個 Artifact（→ 或 J）");
     await zhContext.close();

@@ -55,10 +55,10 @@ test.describe("Review board", () => {
     await expect(outline).toBeVisible();
     const checkWidth = async (width: number) => {
       await page.setViewportSize({width, height: 1000});
-      await chooseWidth(page, 1040);
+      await chooseWidth(page, 1280);
       await expect.poll(() => page.locator(".as-board__sheet").evaluate((element) => {
         const sheet = element.getBoundingClientRect(); const viewport = element.parentElement?.getBoundingClientRect();
-        return sheet.width <= 1041 && viewport !== undefined && sheet.top >= viewport.top + 23;
+        return sheet.width <= 1281 && viewport !== undefined && sheet.top >= viewport.top + 23;
       })).toBe(true);
       await page.screenshot({animations: "disabled", path: `test-results/board/board-width-${width}.png`});
     };

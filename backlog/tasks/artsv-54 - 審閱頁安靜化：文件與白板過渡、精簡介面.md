@@ -1,9 +1,10 @@
 ---
 id: ARTSV-54
 title: 審閱頁安靜化：文件與白板過渡、精簡介面
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-07T08:53:28Z'
+updated_date: '2026-12-07T15:42:51Z'
 labels: []
 dependencies: []
 priority: high
@@ -18,7 +19,7 @@ Scott 2026-12-07 要求審閱頁「安靜專業」，並指出文件與白板之
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 白板文件框有 1px 淡外框、2–3 層柔和陰影、6–8px 圓角，縮放與自由視角下正確
+- [x] #1 白板文件框有 1px 淡外框、2–3 層柔和陰影、6–8px 圓角，縮放與自由視角下正確
 - [ ] #2 紙周圍有比底色亮一階的光暈，網格點離紙越近越淡，遠處網格保留；淺色模式與 Borderloop 各有對應值
 - [ ] #3 審閱頁頂列與底列不再顯示按鍵提示，快捷鍵仍可用且出現在 tooltip/aria-keyshortcuts 與快捷鍵說明；數字為 0 的計數不顯示
 - [ ] #4 交給 Agent 改為外框樣式，審閱頁其他強調色只用於目前選中狀態
@@ -26,3 +27,9 @@ Scott 2026-12-07 要求審閱頁「安靜專業」，並指出文件與白板之
 - [ ] #6 規格新增 §34 / UXR-050，B/F 瀏覽器測試，pnpm verify:iteration exit 0
 - [ ] #7 截圖以繁中為主，另英文寬版、窄版各一，深淺色都有
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+PR #65 merged. Linux CI green on 6d31c42 (build, unit, browser, Cloudflare). macOS portability never ran: GitHub could not acquire a macOS arm64 runner 5 times; Scott approved merging without it. Follow-ups in the PR: halo kept within 24px to avoid a seam at the viewport edge; phone head note gives way so row count is font-independent; PR browser job timeout 15→20 min. Pre-existing flakes seen: DRF-001, FLD-004-F (slow runner).
+<!-- SECTION:NOTES:END -->

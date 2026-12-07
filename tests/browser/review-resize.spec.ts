@@ -54,14 +54,13 @@ test.describe("Resizable Review panels", () => {
     expect(await width(cards)).toBe(300);
     expect(await width(drawer)).toBe(360);
 
-    // The cards are frosted glass over the stage: a translucent fill with a blur behind it.
-    const glass = await page.locator(".as-board-cards section").first().evaluate((node) => {
+    // Since UXR-050 the cards are groups of a flat side panel, not frosted
+    // glass over the stage: no fill, no frame and no blur behind them.
+    const flat = await page.locator(".as-board-cards section").first().evaluate((node) => {
       const style = getComputedStyle(node);
-      return {background: style.backgroundColor, blur: style.backdropFilter};
+      return {background: style.backgroundColor, blur: style.backdropFilter, border: style.borderTopWidth};
     });
-    expect(glass.blur).toContain("blur(");
-    // A translucent colour: "color(srgb … / 0.72)", "oklab(… / 0.72)" or "rgba(…, 0.72)".
-    expect(glass.background).toMatch(/(?:\/\s*|,\s*)0?\.\d+\)$/u);
+    expect(flat).toEqual({background: "rgba(0, 0, 0, 0)", blur: "none", border: "0px"});
 
     // The board surface behind the document is a faint whiteboard grid, not a flat colour.
     const surface = await page.locator(".as-board__viewport").evaluate((node) => getComputedStyle(node).backgroundImage);

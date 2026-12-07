@@ -53,6 +53,12 @@
   --color-kbd: #FFFFFF;
   --stage-light: none;
   --shadow-overlay: 0 1px 0 rgb(10 34 57 / 0.05), 0 8px 24px rgb(10 34 57 / 0.10);
+  /* The board's sheet (UXR-050): a hairline edge, the overlay shadow kept
+     light, and a halo paler than the stage, toward the white sheet. */
+  --sheet-edge: color-mix(in oklab, var(--color-ink) 10%, transparent);
+  --sheet-shadow: var(--color-overlay-shadow);
+  --sheet-halo: color-mix(in oklab, var(--color-stage) 45%, var(--color-sheet));
+  --sheet-radius: 8px;
   --radius: 6px;
   --radius-card: 6px;
   --radius-pill: 6px;
@@ -105,6 +111,14 @@
   --stage-light: none;
   /* Dark layers separate with a border, never a shadow. */
   --shadow-overlay: 0 0 0 1px #2F4454;
+  /* Night's sheet (UXR-050): the overlay shadow is clear in the dark, so the
+     paper's shadow is the stage itself, deepened, inside a halo one step up
+     toward the panel, a middle brightness between the dark board and the
+     white paper. */
+  --sheet-edge: color-mix(in oklab, var(--color-ink) 9%, transparent);
+  --sheet-shadow: color-mix(in oklab, var(--color-stage) 85%, transparent);
+  --sheet-halo: color-mix(in oklab, var(--color-stage) 30%, var(--color-paper-2));
+  --sheet-radius: 8px;
 }
 
 /* ── Components, as the comp draws them ─────────────────────────────────── */

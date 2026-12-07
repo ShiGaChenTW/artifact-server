@@ -100,7 +100,7 @@ const chinese: ReaderLabels = {next: "下一個 Artifact", previous: "上一個 
  */
 async function checkReaderDrawersAndStepping(page: Page, labels: ReaderLabels): Promise<void> {
   const catalog = page.getByRole("button", {name: /^(?:Catalog|目錄)(?: \d|$)/u});
-  const comments = page.getByRole("button", {name: /^(?:Comments|留言) \d/u});
+  const comments = page.getByRole("button", {name: /^(?:Comments|留言)(?: \d+)?$/u});
   const version = page.locator(".as-version-trigger");
   const heading = page.getByRole("heading", {level: 1});
   const position = page.locator(".as-bottombar__position");
@@ -459,7 +459,8 @@ function journeys(viewport: Viewport): void {
 
       // The reader's catalog for the folder no longer offers the trashed artifact.
       await page.goto(`${fixture.server.baseUrl}/review?project=${projectId}&folder=${folderId}`);
-      await expect(page.getByRole("button", {name: "Catalog 0"})).toBeVisible();
+      // An empty catalog shows no count since UXR-050.
+      await expect(page.getByRole("button", {name: "Catalog", exact: true})).toBeVisible();
       await page.keyboard.press("t");
       const catalog = page.getByRole("complementary", {name: "Artifact catalog"});
       await expect(catalog.getByRole("navigation", {name: "Location"})).toContainText("Journey folder");

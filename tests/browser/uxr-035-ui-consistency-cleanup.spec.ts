@@ -127,6 +127,12 @@ test.describe("UXR-035 UI consistency cleanup", () => {
     await openReview(page, fixture, "borderloop");
     expect(await boardGeometry(page)).toEqual(reader390);
     expect((await controlBoxes(page)).controls.filter(({inside}) => !inside)).toEqual([]);
+    // A platform whose fonts measure wider (Linux in CI) must not add a head row: with every
+    // title-bar letter 1.5 pixels wider the note gives way and the board stays the Reader board.
+    await page.locator(".as-titlebar").evaluate((bar) => {
+      for (const element of bar.querySelectorAll<HTMLElement>("*")) element.style.setProperty("letter-spacing", "1.5px", "important");
+    });
+    await expect.poll(() => boardGeometry(page)).toEqual(reader390);
     await page.screenshot({animations: "disabled", path: "test-results/uxr-035/board-controls-borderloop-390.png"});
     await page.setViewportSize({height: 900, width: 1440});
     await openReview(page, fixture, "reader");

@@ -62,9 +62,11 @@
 
 /* On a phone the head's second row holds the note or the mode, share,
    comments, Send to agent and More. With no count beside it, a button whose
-   words step aside for its icon is a 32px square like More, and the note
-   sets in the 12px caption, so the row fits 390 pixels in every palette's
-   face and Borderloop keeps the Reader board (UXR-035, UXR-050). */
+   words step aside for its icon is a 32px square like More. The note sets in
+   the 12px caption on 16px lines and is the one item that gives way: it
+   shrinks and wraps onto a second line inside the buttons' 32px, so the row
+   stays one row whatever the palette's face or the platform's font measures,
+   and Borderloop keeps the Reader board (UXR-035, UXR-050). */
 @media (max-width: 760px) {
   :root .as-titlebar .as-bar-button--line:has(> .as-button__label):not(:has(> .as-bar-button__count)) {
     justify-content: center;
@@ -73,6 +75,10 @@
   }
 
   :root .as-titlebar > p[role="note"] {
+    flex: 1 1 0;
     font-size: var(--type-caption, 12px);
+    line-height: 16px;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 }

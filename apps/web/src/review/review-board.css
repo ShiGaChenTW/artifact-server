@@ -366,8 +366,43 @@
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
+/* The custom width sits under the three widths, divided by the menu's own
+   rule, in the same ink and size as its items (UXR-051). */
+.as-board-menu__custom {
+  align-items: center;
+  border-top: 1px solid var(--color-rule);
+  display: grid;
+  gap: 4px 8px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-top: 4px;
+  padding: 8px 10px 6px;
+}
+.as-board-menu__custom-label {
+  color: var(--color-ink);
+  font-size: var(--text-md);
+}
+.as-board-menu__custom[data-board-width-custom="true"] .as-board-menu__custom-label {
+  font-weight: 600;
+  text-decoration: underline 2px var(--color-rail, var(--color-focus));
+  text-underline-offset: 4px;
+}
+.as-board-menu__custom-value {
+  color: var(--color-muted, var(--as-muted));
+  font-family: var(--font-outlier);
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+}
+.as-board-menu__range {
+  accent-color: var(--color-ink);
+  grid-column: 1 / -1;
+  margin: 0;
+  min-height: 24px;
+  width: 100%;
+}
+.as-board-menu__custom .as-board-menu__note { grid-column: 1 / -1; }
 @media (pointer: coarse) {
   .as-board-menu .as-more-menu__item { min-height: 44px; }
+  .as-board-menu__range { min-height: 44px; }
   .as-board-cards header button { min-height: 44px; min-width: 44px; }
 }
 

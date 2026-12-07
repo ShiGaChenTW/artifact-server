@@ -122,7 +122,7 @@ test.describe("UXR-030 Reading on the whiteboard board", () => {
 
     // Every width mode, zoomed as far as it goes, stays within its display cap,
     // centred, 24 pixels below the controls, at 1440, 1920 and 2560.
-    const caps = [[560, 840], [780, 1040], [1040, 1040]] as const;
+    const caps = [[560, 840], [780, 1040], [1280, 1280]] as const;
     await inOrder([1440, 1920, 2560], async (viewportWidth) => {
       await page.setViewportSize({width: viewportWidth, height: 1000});
       await inOrder(caps, async ([mode, cap]) => {
@@ -135,7 +135,10 @@ test.describe("UXR-030 Reading on the whiteboard board", () => {
         await expectTopGap(page);
         await boardZoom(page, "fit");
         await expect(zoomReadout(page)).toHaveText("100%");
-        await expect.poll(async () => (await sheetGeometry(page)).width).toBeCloseTo(mode, 0);
+        // Fit lays out at the mode's width, or the board's width less 48px
+        // where that is narrower (Wide's 1280 at 1440, UXR-051).
+        const room = await page.locator(".as-board__viewport").evaluate((viewport) => viewport.clientWidth - 48);
+        await expect.poll(async () => (await sheetGeometry(page)).width).toBeCloseTo(Math.min(mode, room), 0);
         await expectTopGap(page);
       });
       await chooseWidth(page, 780);

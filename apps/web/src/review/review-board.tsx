@@ -12,32 +12,63 @@ const cardsWidthKey = "artifact-server.review.board-cards-width";
 const cardsWidthBounds: WidthBounds = {initial: 300, max: 480, min: 160};
 
 export const boardText = defineMessages({
-  en: {context: "Context", board: "Board view", view: "Document position", centered: "Centered", free: "Free view", width: "Document width", widthOption: {narrow: "Narrow", original: "Original", wide: "Wide"}, widerThanWindow: (shown: number) => `Wider than the window: shown at ${shown}px`, fit: "Fit width", zoom: "Zoom", move: "Move document (arrow keys)", reset: "Reset position"},
-  "zh-TW": {context: "脈絡", board: "白板檢視", view: "文件位置", centered: "置中", free: "自由視角", width: "文件寬度", widthOption: {narrow: "窄版寬度", original: "原始寬度", wide: "寬版寬度"}, widerThanWindow: (shown) => `大於視窗，以 ${shown}px 顯示`, fit: "符合寬度", zoom: "縮放", move: "移動文件（方向鍵）", reset: "重設位置"},
+  en: {context: "Context", board: "Board view", view: "Document position", centered: "Centered", free: "Free view", width: "Document width", widthOption: {narrow: "Narrow", original: "Original", wide: "Wide"}, customWidth: "Custom width", widerThanWindow: (shown: number) => `Wider than the window: shown at ${shown}px`, fit: "Fit width", zoom: "Zoom", move: "Move document (arrow keys)", reset: "Reset position"},
+  "zh-TW": {context: "脈絡", board: "白板檢視", view: "文件位置", centered: "置中", free: "自由視角", width: "文件寬度", widthOption: {narrow: "窄版寬度", original: "原始寬度", wide: "寬版寬度"}, customWidth: "自訂寬度", widerThanWindow: (shown) => `大於視窗，以 ${shown}px 顯示`, fit: "符合寬度", zoom: "縮放", move: "移動文件（方向鍵）", reset: "重設位置"},
 });
 
 /**
  * Each document width is a layout width (what the artifact lays out at) and a
  * display cap (the widest the sheet may ever look on screen, after zoom). The
- * reasons are in review-board-spec.html, Document widths: Narrow is a prose
- * measure and only magnifies to 150%, so it never outgrows Original's layout;
- * Original and Wide stop at 1040px, the widest sheet that stays inside the
- * central field of view at desk distance. Past the cap the sheet stays
- * centred and only the board around it grows (ARTSV-7.3, ARTSV-33).
+ * reasons are in review-board-spec.html, Document widths, and the product
+ * spec's Reading width (UXR-051): Narrow is a prose measure and only magnifies
+ * to 150%, so it never outgrows Original's layout; Original stops at 1040px;
+ * Wide lays out at 1280px and a custom width at whatever the reader chose, and
+ * neither magnifies past its own width. Past the cap the sheet stays centred
+ * and only the board around it grows (ARTSV-7.3, ARTSV-33, ARTSV-56).
  */
 export const boardDocumentWidths = [
   {width: 560, cap: 840, label: "narrow"},
   {width: 780, cap: 1040, label: "original"},
-  {width: 1040, cap: 1040, label: "wide"},
+  {width: 1280, cap: 1280, label: "wide"},
 ] as const;
-type BoardDocumentWidth = (typeof boardDocumentWidths)[number]["width"];
+type BoardWidthPreset = (typeof boardDocumentWidths)[number];
+/** The custom width slider's range and step (UXR-051). */
+export const boardCustomWidthBounds = {min: 480, max: 1600, step: 20} as const;
+const defaultBoardWidth = 780;
+export const boardWidthStorageKey = "artifact-server.review.board-document-width";
 const minimumZoom = 0.4;
 const maximumZoom = 2;
 
-/** The largest zoom that keeps the sheet within its mode's display cap. */
-export function boardZoomLimit(width: BoardDocumentWidth, documentWidth: number): number {
-  const cap = boardDocumentWidths.find((candidate) => candidate.width === width)?.cap ?? 1040;
+/** The largest zoom that keeps the sheet within its width's display cap. */
+export function boardZoomLimit(width: number, documentWidth: number): number {
+  const cap = boardDocumentWidths.find((candidate) => candidate.width === width)?.cap ?? width;
   return Math.max(minimumZoom, Math.min(maximumZoom, cap / documentWidth));
+}
+
+/** A chosen width held to 480–1600 on the 20px step; a width that is not a number is Original. */
+export function heldBoardWidth(width: number): number {
+  if (!Number.isFinite(width)) return defaultBoardWidth;
+  const {min, max, step} = boardCustomWidthBounds;
+  return Math.min(max, Math.max(min, Math.round(width / step) * step));
+}
+
+/** A stored width: nothing, or anything that is not a number, is Original (UXR-051). */
+export function storedBoardWidth(stored: string | null): number {
+  if (stored === null || stored.trim() === "") return defaultBoardWidth;
+  return heldBoardWidth(Number(stored));
+}
+
+/** Unreadable storage starts at Original; a width that cannot be stored is kept for this tab. */
+function useBoardWidth() {
+  const [width, setWidth] = useState(() => {
+    try { return storedBoardWidth(window.localStorage.getItem(boardWidthStorageKey)); } catch { return defaultBoardWidth; }
+  });
+  const change = useCallback((next: number) => {
+    const chosen = heldBoardWidth(next);
+    setWidth(chosen);
+    try { window.localStorage.setItem(boardWidthStorageKey, String(chosen)); } catch { /* kept for this tab only */ }
+  }, []);
+  return [width, change] as const;
 }
 
 function browserStorage(): ModeStorage | null {
@@ -96,7 +127,7 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
     board.current?.style.setProperty("--as-board-cards-width", `${cardsWidth.width}px`);
   }, [cardsWidth.width]);
   const [available, setAvailable] = useState(0);
-  const [width, setWidth] = useState<BoardDocumentWidth>(780);
+  const [width, setWidth] = useBoardWidth();
   const [zoom, setZoom] = useState(1);
   const [free, setFree] = useState(false);
   const [position, setPosition] = useState({x: 0, y: 0});
@@ -137,16 +168,17 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
     element.addEventListener("wheel", wheel, {passive: false});
     return () => element.removeEventListener("wheel", wheel);
   }, [enabled, zoomBy]);
-  const widthLabel = (candidate: (typeof boardDocumentWidths)[number]) => `${boardText.widthOption[candidate.label]} ${candidate.width}px`;
-  const currentWidth = boardDocumentWidths.find((candidate) => candidate.width === width) ?? boardDocumentWidths[1];
+  const widthLabel = (candidate: BoardWidthPreset) => `${boardText.widthOption[candidate.label]} ${candidate.width}px`;
+  const currentPreset = boardDocumentWidths.find((candidate) => candidate.width === width);
+  const currentLabel = currentPreset === undefined ? `${boardText.customWidth} ${width}px` : widthLabel(currentPreset);
   const [widthMenuOpen, setWidthMenuOpen] = useState(false);
   // At 760 pixels and below a width wider than the board is said to be so,
   // with the width it is shown at, instead of promising 780px in a 700px
-  // window (UXR-048).
+  // window (UXR-048); a custom width is told the same (UXR-051).
   const fitWidth = Math.max(1, available - 48);
-  const widerNote = (candidate: (typeof boardDocumentWidths)[number]) =>
-    narrow && available > 0 && candidate.width > fitWidth ? boardText.widerThanWindow(fitWidth) : null;
-  const currentNote = widerNote(currentWidth);
+  const widerNote = (candidate: number) =>
+    narrow && available > 0 && candidate > fitWidth ? boardText.widerThanWindow(fitWidth) : null;
+  const currentNote = widerNote(width);
   // On wide screens the controls lead the cards column instead of taking a
   // full-width row above the sheet, so the sheet starts one row higher
   // (UXR-042); at 760 pixels and below they are a wrapping row again.
@@ -162,7 +194,7 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
       {/* Width and zoom open the shared popover menu, not a native select (UXR-042). */}
       <Popover.Root open={widthMenuOpen} onOpenChange={setWidthMenuOpen}>
         <Popover.Trigger render={<button type="button" className="as-board__menu-trigger as-board__width-trigger" aria-label={boardText.width} aria-describedby={currentNote === null ? "as-board-width-current" : "as-board-width-current as-board-width-note"} title={currentNote ?? undefined} />}>
-          <span id="as-board-width-current">{widthLabel(currentWidth)}</span>
+          <span id="as-board-width-current">{currentLabel}</span>
           {currentNote === null ? null : <span className="as-visually-hidden" id="as-board-width-note">{currentNote}</span>}
           <HugeiconsIcon aria-hidden="true" className="as-board__chevron" icon={ArrowDown01Icon} size={14} strokeWidth={1.8} />
         </Popover.Trigger>
@@ -170,9 +202,16 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
           <Popover.Positioner align="start" className="as-more-positioner" sideOffset={6}>
             <Popover.Popup aria-label={boardText.width} className="as-more-menu as-board-menu">
               {boardDocumentWidths.map((candidate) => {
-                const note = widerNote(candidate);
+                const note = widerNote(candidate.width);
                 return <button type="button" className="as-more-menu__item" key={candidate.width} data-board-width={candidate.width} data-board-width-wider={note !== null ? "true" : undefined} aria-pressed={candidate.width === width} onClick={() => {setWidth(candidate.width); setWidthMenuOpen(false);}}><span className="as-board-menu__label">{widthLabel(candidate)}</span>{note === null ? null : <span className="as-board-menu__note">{note}</span>}</button>;
               })}
+              {/* Any width from 480 to 1600 on a 20px step, applied while it moves (UXR-051). */}
+              <div className="as-board-menu__custom" data-board-width-custom={currentPreset === undefined ? "true" : undefined}>
+                <label className="as-board-menu__custom-label" htmlFor="as-board-width-custom">{boardText.customWidth}</label>
+                <output className="as-board-menu__custom-value" htmlFor="as-board-width-custom">{width}px</output>
+                <input id="as-board-width-custom" className="as-board-menu__range" type="range" min={boardCustomWidthBounds.min} max={boardCustomWidthBounds.max} step={boardCustomWidthBounds.step} value={width} aria-valuetext={`${width}px`} aria-describedby={currentNote === null ? undefined : "as-board-width-custom-note"} onChange={(event) => setWidth(Number(event.currentTarget.value))} />
+                {currentNote === null ? null : <span className="as-board-menu__note" id="as-board-width-custom-note">{currentNote}</span>}
+              </div>
             </Popover.Popup>
           </Popover.Positioner>
         </Popover.Portal>

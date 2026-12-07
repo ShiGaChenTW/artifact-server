@@ -177,7 +177,7 @@ async function boardStrip(page: Page): Promise<{readonly near: number; readonly 
   return {
     near: Math.max(...near.map((column) => column.spread)),
     far: Math.max(...far.map((column) => column.spread)),
-    haloLuminance: Math.max(...band(30, 50).map((column) => column.median)),
+    haloLuminance: Math.max(...band(4, 12).map((column) => column.median)),
     boardLuminance: Math.min(...far.map((column) => column.median)),
   };
 }
@@ -193,24 +193,91 @@ async function expectPaper(page: Page, theme: Theme): Promise<void> {
   // Nothing measured or injected: the paper carries no style of its own.
   expect(centred.style).toBeNull();
 
-  // The halo is the last layer: opaque, spread and blurred, a step lighter than the board.
-  const halo = centred.layers.at(-1) ?? "";
+  // The halo is the layer before last: opaque, a step lighter than the board
+  // and darker than white, and spent inside the 24px gutter (its spread plus
+  // its blur reach at most 16 pixels), so a board edge 24 pixels away shows
+  // no step. The last layer is the board's own colour, opaque, spread and
+  // blurred at least 64 pixels: it fades the grid toward the paper and,
+  // matching the board, leaves no seam where the viewport clips it.
+  const halo = centred.layers.at(-2) ?? "";
   expect(halo).not.toMatch(/\/ 0\.\d+\)/u);
-  const [, blur = "0", spread = "0"] = /(\d+)px (\d+)px$/u.exec(halo) ?? [];
+  const [, haloBlur = "99", haloSpread = "99"] = /(\d+)px (\d+)px$/u.exec(halo) ?? [];
+  expect(Number(haloBlur) + Number(haloSpread), `${theme}: halo ${halo}`).toBeLessThanOrEqual(16);
+  const ground = centred.layers.at(-1) ?? "";
+  expect(ground).not.toMatch(/\/ 0\.\d+\)/u);
+  const [, blur = "0", spread = "0"] = /(\d+)px (\d+)px$/u.exec(ground) ?? [];
   expect(Number(blur)).toBeGreaterThanOrEqual(64);
   expect(Number(spread)).toBeGreaterThan(0);
   const board = await page.locator(".as-preview-panel").evaluate((node) => getComputedStyle(node).backgroundColor);
+  expect(layerColor(ground), `${theme}: ground over board`).toBe(board);
   const haloValue = await luminance(page, layerColor(halo));
   const boardValue = await luminance(page, board);
   expect(haloValue, `${theme}: halo ${layerColor(halo)} over board ${board}`).toBeGreaterThan(boardValue);
   expect(haloValue).toBeLessThan(await luminance(page, "white"));
 
   // Read from the screen: the grid's dots are there far from the paper and
-  // gone next to it, and the board near the paper is lighter than far away.
+  // gone next to it, and the board just beside the paper (4 to 12 pixels out,
+  // inside the halo's 16) is lighter than far away.
   const strip = await boardStrip(page);
   expect(strip.far, `${theme}: far dots ${strip.far}`).toBeGreaterThan(4);
   expect(strip.near, `${theme}: near ${strip.near} far ${strip.far}`).toBeLessThan(strip.far / 2);
   expect(strip.haloLuminance, `${theme}: halo ${strip.haloLuminance} board ${strip.boardLuminance}`).toBeGreaterThan(strip.boardLuminance);
+}
+
+/**
+ * The board's edges, read from a real screenshot: the median luminance (0 to
+ * 255) of a band of pixels just inside the board viewport against a band just
+ * outside it, on the left edge (beside the left panel) and the bottom edge.
+ * Each pixel column (or row) takes its median first, so the sparse grid dots
+ * never set the value, and then the band takes the median of those.
+ */
+async function edgeSeams(page: Page): Promise<{readonly left: {readonly inside: number; readonly outside: number}; readonly bottom: {readonly inside: number; readonly outside: number}}> {
+  const viewport = await page.locator(".as-board__viewport").boundingBox();
+  const box = await sheet(page).boundingBox();
+  const size = page.viewportSize();
+  if (viewport === null || box === null || size === null) throw new Error("The board had no geometry.");
+  const top = Math.ceil(Math.max(box.y, viewport.y) + 40);
+  const bottom = Math.floor(viewport.y + viewport.height);
+  const left = Math.floor(viewport.x);
+  const right = Math.floor(Math.min(box.x + box.width, viewport.x + viewport.width - 24));
+  // Each band: a column of pixels (vertical: true) or a row, and its span.
+  const bands = [
+    ...[2, 3, 4, 5, 6, 7].map((offset) => ({vertical: true, at: left + offset, from: top, to: bottom - 40, side: "leftInside"})),
+    ...[2, 3, 4, 5, 6, 7].map((offset) => ({vertical: true, at: left - 1 - offset, from: top, to: bottom - 40, side: "leftOutside"})),
+    ...[2, 3, 4, 5, 6, 7].map((offset) => ({vertical: false, at: bottom - 1 - offset, from: left + 40, to: right, side: "bottomInside"})),
+    ...[2, 3, 4, 5, 6, 7].map((offset) => ({vertical: false, at: bottom + offset, from: left + 40, to: right, side: "bottomOutside"})),
+  ].filter((band) => band.at >= 0 && band.at < (band.vertical ? size.width : size.height));
+  const image = (await page.screenshot()).toString("base64");
+  const medians = await page.evaluate(async ({source, lines}) => {
+    const picture = new Image();
+    picture.src = `data:image/png;base64,${source}`;
+    await picture.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = picture.width;
+    canvas.height = picture.height;
+    const context = canvas.getContext("2d");
+    if (context === null) return [];
+    context.drawImage(picture, 0, 0);
+    const {data, width} = context.getImageData(0, 0, picture.width, picture.height);
+    return lines.map((line) => {
+      const values: number[] = [];
+      for (let step = line.from; step < line.to; step += 1) {
+        const offset = ((line.vertical ? step : line.at) * width + (line.vertical ? line.at : step)) * 4;
+        values.push(0.2126 * (data[offset] ?? 0) + 0.7152 * (data[offset + 1] ?? 0) + 0.0722 * (data[offset + 2] ?? 0));
+      }
+      return {side: line.side, median: values.toSorted((first, second) => first - second)[Math.floor(values.length / 2)] ?? Number.NaN};
+    });
+  }, {source: image, lines: bands});
+  const side = (name: string) => middle(medians.filter((entry) => entry.side === name).map((entry) => entry.median));
+  return {
+    left: {inside: side("leftInside"), outside: side("leftOutside")},
+    bottom: {inside: side("bottomInside"), outside: side("bottomOutside")},
+  };
+}
+
+/** The median of a list of numbers. */
+function middle(values: readonly number[]): number {
+  return values.toSorted((first, second) => first - second)[Math.floor(values.length / 2)] ?? Number.NaN;
 }
 
 /** The title bar's controls: no printed keys, each key in the tooltip and aria-keyshortcuts. */
@@ -424,6 +491,32 @@ test.describe("UXR-050 quiet review", () => {
     await proveScheme("moon");
     await proveScheme("dawn");
 
+    // A tight board: at 1440 by 900 in Annotate with the comments drawer
+    // open, the centred paper sits 24 pixels from the board's left edge. The
+    // halo must have faded out by then, or the board viewport reads as one
+    // lighter slab with a straight seam beside the left panel and along its
+    // bottom. The threshold is 1.5 of 255 luminance levels: a straight edge
+    // hundreds of pixels long is the easiest step for the eye to find, and on
+    // a near-black board a 2-level step already shows as a line, while 1 level
+    // is under what an 8-bit panel shows evenly (Chromium's blur itself rounds
+    // a near-black board down by about 1 level). Before this rule the step was
+    // 4.5 to 6.7 levels. expectPaper still proves the halo lifts the board
+    // beside the paper and the grid fades, so the check cannot pass by
+    // dropping them.
+    const proveSeams = async (theme: Theme, palette: "reader" | "borderloop") => {
+      const {close, page} = await reviewPage(browser, fixture, {locale: "zh-TW", theme, mode: "annotate", width: 1440, height: 900, palette});
+      if (await commentsTrigger(page).getAttribute("aria-expanded") !== "true") await commentsTrigger(page).click();
+      await expect(commentsTrigger(page)).toHaveAttribute("aria-expanded", "true");
+      const box = await sheet(page).boundingBox();
+      const viewport = await page.locator(".as-board__viewport").boundingBox();
+      expect(Math.round((box?.x ?? 0) - (viewport?.x ?? 0))).toBeLessThanOrEqual(32);
+      const seams = await edgeSeams(page);
+      expect(Math.abs(seams.left.inside - seams.left.outside), `${palette} ${theme}: left edge ${JSON.stringify(seams.left)}`).toBeLessThan(1.5);
+      expect(Math.abs(seams.bottom.inside - seams.bottom.outside), `${palette} ${theme}: bottom edge ${JSON.stringify(seams.bottom)}`).toBeLessThan(1.5);
+      await close();
+    };
+    await inOrder([() => proveSeams("moon", "reader"), () => proveSeams("dawn", "reader"), () => proveSeams("moon", "borderloop"), () => proveSeams("dawn", "borderloop")]);
+
     // Borderloop: a 6px corner, its own halo, held at the 40% floor.
     const {close: closeLoop, page: loop} = await reviewPage(browser, fixture, {locale: "zh-TW", theme: "moon", mode: "annotate", width: 1600, height: 1000, palette: "borderloop"});
     const controls = loop.getByRole("group", {name: "白板檢視"});
@@ -433,7 +526,7 @@ test.describe("UXR-050 quiet review", () => {
     const floor = await paper(loop);
     expect(floor.scale).toBeCloseTo(0.4, 2);
     expect(floor.screenRadius).toBeCloseTo(6, 1);
-    const halo = floor.layers.at(-1) ?? "";
+    const halo = floor.layers.at(-2) ?? "";
     const board = await loop.locator(".as-preview-panel").evaluate((node) => getComputedStyle(node).backgroundColor);
     expect(await luminance(loop, layerColor(halo))).toBeGreaterThan(await luminance(loop, board));
     await closeLoop();

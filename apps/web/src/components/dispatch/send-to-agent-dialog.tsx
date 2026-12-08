@@ -111,14 +111,25 @@ async function createDispatchBatches(
   }
 }
 
+/** Connected agents first, each group in the order the server listed them. */
+function connectedFirst(agents: readonly AgentPresence[]): readonly AgentPresence[] {
+  return [
+    ...agents.filter((agent) => agent.connected),
+    ...agents.filter((agent) => !agent.connected),
+  ];
+}
+
 /**
  * Send one exact annotation set to an agent with an honest tier-aware control.
  *
  * The remembered destination is a per-principal, per-project convenience. A
  * disconnected remembered agent disables the main action instead of silently
- * choosing another. The caret remains available to pick a connected agent or
- * add the optional bundle note. Sets above the server's per-dispatch bound are
- * split into ordered batches while one human click remains the initiating act.
+ * choosing another while a connected agent could take the work. With no agent
+ * connected, a registered offline agent is still a destination: the dispatch
+ * queues in its inbox until it next checks in (UXR-053). The caret lists every
+ * registered agent, connected ones first and offline ones labelled, and the
+ * optional bundle note. Sets above the server's per-dispatch bound are split
+ * into ordered batches while one human click remains the initiating act.
  */
 export function SendToAgentControl({
   agents,
@@ -188,6 +199,7 @@ export function SendToAgentControl({
     ? rememberedPreference.agent
     : null;
   const knownConnected = agents?.filter((agent) => agent.connected) ?? null;
+  const anyConnected = knownConnected !== null && knownConnected.length > 0;
   const rememberedAgent = agents?.find((agent) => agent.id === rememberedDefault?.id) ?? null;
   const rememberedDefaultMissing = agents !== null
     && rememberedDefault !== null
@@ -203,16 +215,23 @@ export function SendToAgentControl({
     setRememberedPreference({agent: null, storageKey});
   }, [rememberedDefaultMissing, storageKey]);
 
-  const mainAgent = rememberedAgent?.connected === true
+  // The main action never falls through silently: a remembered agent that is
+  // offline stays the destination when no agent is connected (its inbox
+  // queues the work, UXR-053), and asks for another only when a connected
+  // agent could take it instead (UXR-041). With nothing remembered, the one
+  // connected agent, or else the one registered agent, is the destination.
+  const unremembered = rememberedDefault === null || rememberedDefaultMissing;
+  const mainAgent = rememberedAgent !== null && (rememberedAgent.connected || !anyConnected)
     ? rememberedAgent
-    : (rememberedDefault === null || rememberedDefaultMissing)
-        && knownConnected?.length === 1
+    : unremembered && knownConnected?.length === 1
       ? knownConnected[0] ?? null
-      : null;
-  const disconnectedDefaultName = rememberedAgent !== null && !rememberedAgent.connected
+      : unremembered && !anyConnected && agents?.length === 1
+        ? agents[0] ?? null
+        : null;
+  const disconnectedDefaultName = rememberedAgent !== null && !rememberedAgent.connected && anyConnected
     ? rememberedAgent.displayName
     : null;
-  const noAgents = knownConnected !== null && knownConnected.length === 0;
+  const noAgents = agents !== null && agents.length === 0;
   const nothingToSend = openCount === 0;
   const mainReason = nothingToSend
     ? text.nothingOpen
@@ -221,6 +240,11 @@ export function SendToAgentControl({
       : noAgents
         ? text.noAgentConnected
         : null;
+  // An enabled send to an offline agent says where the work goes, without
+  // disabling anything (UXR-053).
+  const mainOfflineNote = mainReason === null && mainAgent !== null && !mainAgent.connected
+    ? text.offlineQueues(mainAgent.displayName)
+    : null;
   const mainLabel = mainAgent === null
     ? disconnectedDefaultName === null || oneAgentLabel === undefined
       ? label
@@ -230,7 +254,7 @@ export function SendToAgentControl({
       : oneAgentLabel(mainAgent.displayName);
   const trimmedNote = note.trim();
   const noteTooLong = trimmedNote.length > maximumDispatchNoteCharacters;
-  const connectedDialogAgents = dialogAgents.filter((agent) => agent.connected);
+  const orderedDialogAgents = connectedFirst(dialogAgents);
   const threadIds = bundle?.threadIds ?? [];
 
   const rememberAgent = (agent: AgentPresence): void => {
@@ -319,9 +343,13 @@ export function SendToAgentControl({
       ]);
       setDialogAgents(listedAgents);
       setBundle(resolved);
+      // Connected first; an offline agent is preselected only when none is
+      // connected, the remembered one before the others (UXR-053).
       const preferred = listedAgents.find((agent) =>
         agent.id === rememberedDefault?.id && agent.connected
-      ) ?? listedAgents.find((agent) => agent.connected) ?? null;
+      ) ?? listedAgents.find((agent) => agent.connected)
+        ?? listedAgents.find((agent) => agent.id === rememberedDefault?.id)
+        ?? listedAgents[0] ?? null;
       setAgentId(preferred?.id ?? null);
       setNow(Date.now());
     } catch (caught) {
@@ -348,9 +376,7 @@ export function SendToAgentControl({
   };
 
   const sendWithNote = async (): Promise<void> => {
-    const chosen = dialogAgents.find((agent) =>
-      agent.id === agentId && agent.connected
-    ) ?? null;
+    const chosen = dialogAgents.find((agent) => agent.id === agentId) ?? null;
     if (chosen === null || bundle === null || threadIds.length === 0 || noteTooLong) return;
     const batches = dispatchBatches(threadIds);
     if (attemptKeys.current.length !== batches.length) {
@@ -373,9 +399,9 @@ export function SendToAgentControl({
     }
   };
 
-  const menuAgents = knownConnected?.filter((agent) =>
+  const menuAgents = connectedFirst(agents ?? []).filter((agent) =>
     mainAgent === null || agent.id !== mainAgent.id
-  ) ?? [];
+  );
   const caretDisabled = agents === null || noAgents || nothingToSend || quickPending;
 
   return (
@@ -383,7 +409,7 @@ export function SendToAgentControl({
       <span className="as-send-to-agent__buttons inline-flex">
         <Button
           aria-busy={quickPending || agents === null}
-          aria-describedby={mainReason === null ? undefined : `${dialogId}-reason`}
+          aria-describedby={mainReason === null && mainOfflineNote === null ? undefined : `${dialogId}-reason`}
           className="as-send-to-agent__primary"
           disabled={mainAgent === null || mainReason !== null || quickPending}
           onClick={() => {
@@ -446,6 +472,11 @@ export function SendToAgentControl({
                       <span className="block truncate text-xs text-muted-foreground">
                         {agent.workingDirectory}
                       </span>
+                      {agent.connected ? null : (
+                        <span className="as-send-to-agent__offline block truncate text-xs text-muted-foreground">
+                          {text.offlineInbox}
+                        </span>
+                      )}
                     </span>
                   </button>
                 ))}
@@ -468,11 +499,13 @@ export function SendToAgentControl({
       </span>
       {/* A disabled send always says why: shown beside the buttons, or kept
           for assistive technology and the hover title (UXR-041). */}
-      {mainReason === null ? null : reasonDisplay === "hidden" ? (
-        <span className="sr-only" id={`${dialogId}-reason`}>{mainReason}</span>
+      {/* An enabled send to an offline agent carries where the work goes the
+          same way (UXR-053). */}
+      {mainReason === null && mainOfflineNote === null ? null : reasonDisplay === "hidden" ? (
+        <span className="sr-only" id={`${dialogId}-reason`}>{mainReason ?? mainOfflineNote}</span>
       ) : (
         <span className="text-xs text-muted-foreground" id={`${dialogId}-reason`} role="status">
-          {mainReason}
+          {mainReason ?? mainOfflineNote}
         </span>
       )}
 
@@ -491,7 +524,7 @@ export function SendToAgentControl({
 
           {loading ? (
             <p className="text-sm text-muted-foreground">{text.readingAgents}</p>
-          ) : connectedDialogAgents.length === 0 ? (
+          ) : dialogAgents.length === 0 ? (
             <p className="text-sm leading-6 text-muted-foreground">
               {text.noAgentConnected}
             </p>
@@ -499,14 +532,14 @@ export function SendToAgentControl({
             <>
               <fieldset className="grid gap-2">
                 <legend className="mb-2 text-sm font-medium">
-                  {text.connectedAgents}
+                  {dialogAgents.some((agent) => !agent.connected) ? text.registeredAgents : text.connectedAgents}
                 </legend>
-                {dialogAgents.map((agent) => (
+                {orderedDialogAgents.map((agent) => (
                   <label className="flex items-start gap-3 rounded-[var(--radius-pill)] border p-3" key={agent.id}>
                     <input
                       checked={agentId === agent.id}
                       className="mt-1 size-4 accent-primary"
-                      disabled={!agent.connected || pending}
+                      disabled={pending}
                       name={`${dialogId}-agent`}
                       onChange={() => {
                         setAgentId(agent.id);
@@ -564,7 +597,7 @@ export function SendToAgentControl({
             <DialogClose render={<Button type="button" variant="ghost" />}>
               {text.cancel}
             </DialogClose>
-            {connectedDialogAgents.length === 0 ? null : (
+            {dialogAgents.length === 0 ? null : (
               <Button
                 disabled={pending || loading || agentId === null
                   || threadIds.length === 0 || noteTooLong}

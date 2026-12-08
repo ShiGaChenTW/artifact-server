@@ -3098,7 +3098,7 @@ requirements:
     source: {file: send-all-spec.md, anchor: conformance-ids-reserved-ledger-entries-land-with-the-build}
     acceptance:
       behavior: {id: SND-002-B, description: "Send to one connected agent, choose and remember a project default from the multi-agent caret menu, and send to a mailbox-tier agent while the control and toast state the true destination and queue behavior."}
-      failure: {id: SND-002-F, description: "No connected agent, no open thread, and a present-but-disconnected remembered default disable the main action with their exact reasons; a missing remembered registration is forgotten, and a disconnected default never falls through to another connected agent."}
+      failure: {id: SND-002-F, description: "No registered agent (UXR-053), no open thread, and a present-but-disconnected remembered default while another agent is connected disable the main action with their exact reasons; a missing remembered registration is forgotten, and a disconnected default never falls through to another connected agent."}
     deployments: [local]
     status: behavior_verified
     proof_gap: Local browser evidence uses one principal; it proves a disconnected default by aging a still-listed registration beyond the heartbeat window and separately proves that a deleted registration is forgotten. Other principals and deployments remain unrecorded.
@@ -6555,7 +6555,7 @@ requirements:
         recorded_at: "2026-12-04T06:15:34.668Z"
   - id: UXR-041
     kind: behavior
-    behavior: In Annotate, with no agent connected the title bar's send position is Connect agent and the comments footer distinguishes nothing to send, ready to send, and waiting without a connected agent; every disabled send explains itself by title and accessible description; at 760 pixels and below the status card shows all its counts without scrolling and the Comments button counts whenever the status card is not visible; Compare sits beside the version chip and is absent with one version, leaving the mode group to Reading and Annotate; the title bar steps through the catalog with ‹ n/N › named with its keys; the board view choice is segmented, widths read without a middle dot, the agent row has no dot, card actions align, the local token's author reads 本機 in Traditional Chinese; and Resolve all offers Undo and reports how many threads it could not resolve.
+    behavior: In Annotate, with no agent connected (no agent registered, since UXR-053) the title bar's send position is Connect agent and the comments footer distinguishes nothing to send, ready to send, and waiting without a connected agent; every disabled send explains itself by title and accessible description; at 760 pixels and below the status card shows all its counts without scrolling and the Comments button counts whenever the status card is not visible; Compare sits beside the version chip and is absent with one version, leaving the mode group to Reading and Annotate; the title bar steps through the catalog with ‹ n/N › named with its keys; the board view choice is segmented, widths read without a middle dot, the agent row has no dot, card actions align, the local token's author reads 本機 in Traditional Chinese; and Resolve all offers Undo and reports how many threads it could not resolve.
     owner: web-application
     source: {file: review-refinements-spec.md, anchor: board-critique}
     acceptance:
@@ -6757,6 +6757,23 @@ requirements:
         result: pass
         run: project/evidence/browser.json
         recorded_at: "2026-12-07T20:37:13.519Z"
+  - id: UXR-053
+    kind: behavior
+    behavior: When at least one agent is registered, connected or not, Review's comments panel and Annotate's send position show the send control instead of Connect agent; the send menu and the send-with-note dialog list offline agents as selectable destinations labelled offline, connected agents first; a send to an offline agent queues an ordinary dispatch, the threads show the waiting-for-inbox state, and the agent's next dispatch_inbox claim takes the bundle; a remembered offline agent asks for another only while a connected agent exists; with no agent registered Connect agent replaces the send as UXR-041 specifies.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: offline-agent-dispatch}
+    acceptance:
+      behavior: {id: UXR-053-B, description: "With one mailbox agent registered over dispatch_inbox and aged past the presence window, Reading's comments panel offers Send all open (2) to Mailbox Claude, enabled and described as offline with the inbox wait, with no Connect an agent; the send-with-note dialog's legend reads Agents and its row is enabled, preselected and reads Offline, last seen ... — waits in its inbox until it checks in; in Annotate the title bar offers Send to Mailbox Claude and no Connect agent, the footer reads Open comments are ready to dispatch to an agent, and sending shows Queued for Mailbox Claude and creates one queued dispatch to that agent holding both threads; the waiting control reads Queued · Waiting for the agent to check its inbox (排隊中 · 等 Agent 收件 in Traditional Chinese) and the Dispatched view says the comments wait in its inbox; a dispatch_inbox claim over /mcp returns that dispatch with both threads, the dispatch turns claimed and the control reads Agent working."}
+      failure: {id: UXR-053-F, description: "With no agent registered the Reading panel shows No agent connected — connect one to send. with Connect an agent and no send button, and Annotate's title bar shows Connect agent and no send, its footer No agent connected; with two mailbox agents registered and offline and none remembered, Send to agent is disabled and the menu lists both with Offline — waits in its inbox; choosing South queues one dispatch to South only, North's claim returns nothing and South's claim returns both threads; once North checks in again and South is remembered but offline, Send to South mailbox is disabled with South mailbox disconnected — pick another and no dispatch is created."}
+    deployments: [local]
+    status: verified
+    depends_on: [UXR-041, UXR-046, SND-002, BRP-002]
+    evidence:
+      - deployment: local
+        tests: [UXR-053-B, UXR-053-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-08T13:40:19.084Z"
   - id: DSC-001
     kind: behavior
     behavior: An artifact carries an optional short description (1-30 characters, one line) and long description (1-200 characters), set, changed and cleared over HTTP, MCP and CLI under the current-version guard, returned by every artifact read with its author and anchor version, matched by file search on the short text, and never changing a version, content token, comment or link.

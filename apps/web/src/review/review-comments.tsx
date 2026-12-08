@@ -965,6 +965,11 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
     }
   };
   const agentConnected = agents === null ? null : agents.some((agent) => agent.connected);
+  // Any registered agent, connected or not, can take a dispatch: an offline
+  // one finds it in its inbox when it next checks in, so the send position
+  // offers Connect agent only when no agent is registered at all (UXR-053,
+  // amending UXR-041).
+  const agentRegistered = agents === null ? null : agents.length > 0;
   // Nothing left to send while an agent holds threads: the board's send
   // position shows the wait instead of a disabled send (UXR-044), whether or
   // not an agent is connected right now (UXR-045), because the held threads
@@ -1059,7 +1064,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
       )}
       {canComment && !boardMode ? (
         <div className="as-comments__send-all" ref={sendAllRef}>
-          {agents !== null && !agents.some((agent) => agent.connected) ? (
+          {agentRegistered === false ? (
             <p className="as-comments__connect">
               {componentsText.dispatch.noAgentConnected}{" "}
               <a href="/review/settings/mcp">{refinementText.connect}</a>
@@ -1382,9 +1387,10 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                   {workingOffline ? boardCommentsText.waitingWorkingOfflineTitle : agentConnected === false ? boardCommentsText.waitingOfflineTitle : boardCommentsText.waitingTitle}
                 </span>
               </div>
-            ) : agentConnected === false ? (
-              // With no agent connected the one send position offers the way
-              // to connect one instead of a disabled send (UXR-041).
+            ) : agentRegistered === false ? (
+              // With no agent registered the one send position offers the way
+              // to connect one instead of a disabled send (UXR-041); a
+              // registered offline agent still takes a send (UXR-053).
               <div className="as-comments__send-all" ref={sendAllRef}>
                 <a
                   className="as-bar-button as-bar-button--accent as-comments__connect-agent"
@@ -1427,7 +1433,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                 : <>
                   <p role="status">{boardSendable.length === 0
                     ? boardCommentsText.nothingToSend
-                    : agentConnected === false ? boardCommentsText.readyNoAgent : boardCommentsText.readyToSend}</p>
+                    : agentRegistered === false ? boardCommentsText.readyNoAgent : boardCommentsText.readyToSend}</p>
                   {/* The title bar and the status card already say nothing
                       is open, so the reason is not printed as a second line;
                       it stays the disabled button's title and accessible

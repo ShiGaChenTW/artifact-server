@@ -240,7 +240,8 @@ test.describe("UXR-045 board critique, fifth round", () => {
     expect((await frame()).sideways).toBe(false);
 
     // Send both, then the agent goes offline (its heartbeat ages out): the
-    // waiting control stays and its description says to connect one.
+    // waiting control stays and its description says the comments wait in
+    // the agent's inbox (UXR-053).
     await titlebar(page).getByRole("button", {name: "Send to Fifth reviewer", exact: true}).click();
     await expect.poll(() => counts(page)).toEqual([2, 0, 0, 2, 0]);
     await expect(waiting(page)).toHaveAccessibleName("Queued · Waiting for agent");
@@ -249,9 +250,9 @@ test.describe("UXR-045 board critique, fifth round", () => {
     await expect.poll(() => counts(page)).toEqual([2, 0, 0, 2, 0]);
     await expect(waiting(page)).toBeVisible();
     // Since UXR-046 the offline queue names itself.
-    await expect(waiting(page)).toHaveAccessibleName("Queued · Agent offline");
+    await expect(waiting(page)).toHaveAccessibleName("Queued · Waiting for the agent to check its inbox");
     await expect(waiting(page)).toHaveAttribute("title", /No agent is connected/u);
-    await expect(waiting(page)).toHaveAccessibleDescription(/connect one/u);
+    await expect(waiting(page)).toHaveAccessibleDescription(/wait in its inbox until the agent checks in/u);
     await expect(titlebar(page).getByRole("link", {name: "Connect agent", exact: true})).toHaveCount(0);
 
     // Pressing it still opens the comments drawer on Dispatched, where the

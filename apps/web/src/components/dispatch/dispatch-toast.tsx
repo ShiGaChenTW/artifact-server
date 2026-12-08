@@ -524,7 +524,9 @@ export function useDispatchUndo(
           : (toast.wasClaimed ? text.canceledClaimed : text.canceled)(threadCount(toast.dispatches), toast.dispatches[0]?.agentDisplayName ?? "")
       : toast.kind === "sent"
         ? toast.sent.incompleteCount === undefined
-          ? toast.sent.agent.capabilities?.evidence === "mailbox"
+          // A mailbox agent, or any agent offline when the work was sent,
+          // picks the dispatch up when it next checks in (UXR-053).
+          ? toast.sent.agent.capabilities?.evidence === "mailbox" || !toast.sent.agent.connected
             ? text.queuedFor(toast.sent.agent.displayName)
             : text.sent(threadCount(toast.sent.dispatches), toast.sent.agent.displayName)
           : text.sentPartially(threadCount(toast.sent.dispatches), toast.sent.agent.displayName, toast.sent.incompleteCount)

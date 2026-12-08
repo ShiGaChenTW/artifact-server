@@ -241,7 +241,7 @@ test.describe("UXR-046 board critique, sixth round", () => {
     await expect(waiting(page)).toHaveAccessibleName("Queued · Waiting for agent");
     clock.advance(100_000);
     await expect(inspector(page).locator(".as-comments__agents")).toContainText("1 agent offline", {timeout: 30_000});
-    await expect(waiting(page)).toHaveAccessibleName("Queued · Agent offline");
+    await expect(waiting(page)).toHaveAccessibleName("Queued · Waiting for the agent to check its inbox");
     await expect(waiting(page)).toHaveAttribute("data-board-waiting", "offline");
     // The bar button eases its colour, so read it once it has settled.
     await expect.poll(() => waiting(page).evaluate((node) => {
@@ -264,9 +264,10 @@ test.describe("UXR-046 board critique, sixth round", () => {
     await expect(connect).toHaveAttribute("href", "/review/settings/mcp");
     await expect(inspector(page).locator(".as-comments__offline-held")).toContainText("No agent is connected.");
 
-    // Traditional Chinese reads the offline queue.
+    // Traditional Chinese reads the offline queue as waiting for the
+    // agent to check its inbox (UXR-053).
     const zh = await chinesePage(browser, fixture, 700, 900);
-    await expect(zh.page.locator(".as-titlebar .as-comments__waiting")).toHaveAccessibleName("排隊中 · Agent 離線");
+    await expect(zh.page.locator(".as-titlebar .as-comments__waiting")).toHaveAccessibleName("排隊中 · 等 Agent 收件");
     await zh.close();
   });
 });

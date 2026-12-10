@@ -196,3 +196,29 @@
   display: inline-flex;
   gap: 2px;
 }
+
+/* Tooltips (ARTSV-59.2): a small raised label in the palette's own colours,
+   one line where it fits, never wider than a short sentence. */
+:root .as-tooltip {
+  background: var(--color-ink);
+  border-radius: 6px;
+  box-shadow: 0 4px 14px color-mix(in oklab, var(--color-ink) 22%, transparent);
+  color: var(--color-paper);
+  font: 500 var(--type-caption)/1.4 var(--font-sans, inherit);
+  max-width: 280px;
+  padding: 5px 8px;
+  transform-origin: var(--transform-origin);
+  transition: opacity 120ms var(--ease-out, ease), transform 120ms var(--ease-out, ease);
+}
+
+:root .as-tooltip[data-starting-style],
+:root .as-tooltip[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root .as-tooltip {
+    transition: none;
+  }
+}

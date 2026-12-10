@@ -104,6 +104,7 @@ import {isArchivedArtifact, ReviewArchiveBanner} from "./review-archive-banner.t
 import {ReviewSettings} from "./review-settings.tsx";
 import {AgentLogos, ReviewShareControl} from "./review-share.tsx";
 import {Kbd, KbdCombo} from "@/components/ui/kbd";
+import {Tooltip} from "@/components/ui/tooltip";
 import {useWebmcp, type WebmcpBindings} from "./webmcp.tsx";
 
 // The linked-folders page loads only when someone opens it.
@@ -1728,13 +1729,14 @@ function ArtifactReview({
           <Dialog.Backdrop className="as-home-overlay__backdrop" />
           <Dialog.Popup className="as-home-overlay">
             <Dialog.Title className="as-visually-hidden">{reviewAppText.home.title}</Dialog.Title>
-            <Dialog.Close
-              aria-label={reviewAppText.home.close}
-              className="as-icon-button as-home-overlay__close"
-              title={reviewAppText.home.close}
-            >
-              <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} strokeWidth={1.8} />
-            </Dialog.Close>
+            <Tooltip label={reviewAppText.home.close}>
+              <Dialog.Close
+                aria-label={reviewAppText.home.close}
+                className="as-icon-button as-home-overlay__close"
+              >
+                <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} strokeWidth={1.8} />
+              </Dialog.Close>
+            </Tooltip>
             <div className="as-home-overlay__content">
             <img
               alt=""
@@ -1884,31 +1886,33 @@ function ArtifactReview({
               beside it; Reading keeps them in its bottom bar (UXR-041). */}
           {reviewMode.annotate ? (
             <span aria-label={boardCommentsText.stepper} className="as-titlebar__stepper" role="group">
-              <button
-                aria-keyshortcuts="ArrowLeft K"
-                aria-label={reviewAppText.footer.previousArtifact}
-                className="as-bar-button as-bar-button--line as-bar-button--icon"
-                disabled={selectedIndex <= 0}
-                onClick={() => stepArtifact(-1)}
-                title={boardCommentsText.previousTitle}
-                type="button"
-              >
-                <HugeiconsIcon aria-hidden="true" icon={ArrowLeft01Icon} strokeWidth={1.6} />
-              </button>
+              <Tooltip label={boardCommentsText.previousTitle}>
+                <button
+                  aria-keyshortcuts="ArrowLeft K"
+                  aria-label={reviewAppText.footer.previousArtifact}
+                  className="as-bar-button as-bar-button--line as-bar-button--icon"
+                  disabled={selectedIndex <= 0}
+                  onClick={() => stepArtifact(-1)}
+                  type="button"
+                >
+                  <HugeiconsIcon aria-hidden="true" icon={ArrowLeft01Icon} strokeWidth={1.6} />
+                </button>
+              </Tooltip>
               <span aria-label={readerText.bottom.position} aria-live="polite" className="as-titlebar__position" role="status">
                 {catalogCounted ? `${selectedIndex < 0 ? "0" : selectedIndex + 1}/${catalogItems.length}` : "–"}
               </span>
-              <button
-                aria-keyshortcuts="ArrowRight J"
-                aria-label={reviewAppText.footer.nextArtifact}
-                className="as-bar-button as-bar-button--line as-bar-button--icon"
-                disabled={selectedIndex < 0 || selectedIndex >= catalogItems.length - 1}
-                onClick={() => stepArtifact(1)}
-                title={boardCommentsText.nextTitle}
-                type="button"
-              >
-                <HugeiconsIcon aria-hidden="true" icon={ArrowRight01Icon} strokeWidth={1.6} />
-              </button>
+              <Tooltip label={boardCommentsText.nextTitle}>
+                <button
+                  aria-keyshortcuts="ArrowRight J"
+                  aria-label={reviewAppText.footer.nextArtifact}
+                  className="as-bar-button as-bar-button--line as-bar-button--icon"
+                  disabled={selectedIndex < 0 || selectedIndex >= catalogItems.length - 1}
+                  onClick={() => stepArtifact(1)}
+                  type="button"
+                >
+                  <HugeiconsIcon aria-hidden="true" icon={ArrowRight01Icon} strokeWidth={1.6} />
+                </button>
+              </Tooltip>
             </span>
           ) : null}
           <h1 title={previewName}>{previewName}</h1>
@@ -2030,7 +2034,6 @@ function ArtifactReview({
                 <button
                   aria-label={readerText.title.more}
                   className="as-bar-button as-bar-button--line as-bar-button--icon"
-                  title={readerText.title.more}
                   type="button"
                 />
               )}
@@ -2320,11 +2323,13 @@ function ArtifactReview({
                         {listLoading ? reviewAppText.general.loading : reviewAppText.general.loadMore}
                       </button>
                     )}
-                    <button aria-label={reviewAppText.shortcuts.title} aria-keyshortcuts="?"
-                      className="as-keyboard-shortcuts__trigger" onClick={() => openKeyboardDialog("shortcuts")}
-                      title={reviewAppText.shortcuts.title} type="button">
-                      <HugeiconsIcon aria-hidden="true" icon={KeyboardIcon} strokeWidth={1.8} />
-                    </button>
+                    <Tooltip label={reviewAppText.shortcuts.title} side="top">
+                      <button aria-label={reviewAppText.shortcuts.title} aria-keyshortcuts="?"
+                        className="as-keyboard-shortcuts__trigger" onClick={() => openKeyboardDialog("shortcuts")}
+                        type="button">
+                        <HugeiconsIcon aria-hidden="true" icon={KeyboardIcon} strokeWidth={1.8} />
+                      </button>
+                    </Tooltip>
                   </div>
                 </footer>
               </>
@@ -2408,15 +2413,16 @@ function ArtifactReview({
                     <HugeiconsIcon aria-hidden="true" icon={ArrowShrinkIcon} strokeWidth={1.8} />
                     {reviewAppText.focus.exitFullScreen}
                   </button>
-                  <button
-                    aria-label={reviewAppText.focus.hideControls}
-                    className="as-icon-button as-focus-controls__collapse"
-                    onClick={hideFocusControls}
-                    title={reviewAppText.focus.hideControls}
-                    type="button"
-                  >
-                    <HugeiconsIcon aria-hidden="true" icon={ArrowRight01Icon} strokeWidth={1.8} />
-                  </button>
+                  <Tooltip label={reviewAppText.focus.hideControls}>
+                    <button
+                      aria-label={reviewAppText.focus.hideControls}
+                      className="as-icon-button as-focus-controls__collapse"
+                      onClick={hideFocusControls}
+                      type="button"
+                    >
+                      <HugeiconsIcon aria-hidden="true" icon={ArrowRight01Icon} strokeWidth={1.8} />
+                    </button>
+                  </Tooltip>
                 </div>
                 <button
                   aria-hidden={!focusControlsCollapsed}
@@ -3583,19 +3589,20 @@ function IconButton({
   readonly title?: string;
 }) {
   return (
-    <button
-      aria-keyshortcuts={keyShortcuts}
-      aria-label={label}
-      aria-pressed={active}
-      className="as-icon-button"
-      data-active={active}
-      disabled={disabled}
-      onClick={onClick}
-      title={title ?? label}
-      type="button"
-    >
-      {children}
-    </button>
+    <Tooltip label={title ?? label}>
+      <button
+        aria-keyshortcuts={keyShortcuts}
+        aria-label={label}
+        aria-pressed={active}
+        className="as-icon-button"
+        data-active={active}
+        disabled={disabled}
+        onClick={onClick}
+        type="button"
+      >
+        {children}
+      </button>
+    </Tooltip>
   );
 }
 

@@ -5,6 +5,7 @@ import type {MouseEvent as ReactMouseEvent, ReactNode} from "react";
 
 import {api, type Project, type Session} from "@/api/client";
 import {NativeSelect} from "@/components/ui/native-select";
+import {Tooltip} from "@/components/ui/tooltip";
 import {locale, setLocale} from "@/i18n/locale";
 import {commonText} from "@/i18n/messages/common";
 import {dashboardText} from "@/i18n/messages/dashboard";
@@ -117,9 +118,11 @@ export function AppTopBar({
         <span className="as-topbar__optional-label">{commonText.language.switchTo}</span>
       </button>
       <PaletteSelect className="as-topbar__wide" />
-      <button aria-label={themeLabel} className="as-icon-button as-topbar__wide" onClick={onThemeChange} title={themeLabel} type="button">
-        <HugeiconsIcon aria-hidden="true" icon={themeIcon} strokeWidth={1.6} />
-      </button>
+      <Tooltip label={themeLabel}>
+        <button aria-label={themeLabel} className="as-icon-button as-topbar__wide" onClick={onThemeChange} type="button">
+          <HugeiconsIcon aria-hidden="true" icon={themeIcon} strokeWidth={1.6} />
+        </button>
+      </Tooltip>
       <a aria-current={settingsCurrent} className="as-bar-button as-topbar__wide" href={settingsLink}>
         <HugeiconsIcon aria-hidden="true" icon={Settings02Icon} strokeWidth={1.6} />
         <span className="as-topbar__optional-label">{readerText.nav.settings}</span>
@@ -135,7 +138,6 @@ export function AppTopBar({
               <button
                 aria-label={readerText.title.more}
                 className="as-icon-button"
-                title={readerText.title.more}
                 type="button"
               />
             )}

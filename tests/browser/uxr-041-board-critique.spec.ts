@@ -82,11 +82,15 @@ test.describe("Board critique fixes", () => {
     const previous = stepper.getByRole("button", {name: "Previous artifact"});
     const next = stepper.getByRole("button", {name: "Next artifact"});
     await expect(previous).toBeDisabled();
-    await expect(next).toHaveAttribute("title", "Next artifact (→ or J)");
-    await expect(previous).toHaveAttribute("title", "Previous artifact (← or K)");
+    // The shortcut hint is a tooltip that keyboard focus opens too (ARTSV-59.2).
+    const tooltip = page.locator('[data-slot="tooltip"]');
+    await next.focus();
+    await expect(tooltip).toHaveText("Next artifact (→ or J)");
     await next.click();
     await expect(heading).toHaveText("Earlier report");
     await expect(position).toHaveText("2/2");
+    await previous.hover();
+    await expect(tooltip).toHaveText("Previous artifact (← or K)");
     await expect(next).toBeDisabled();
     await page.locator(".as-preview-panel").focus();
     await page.keyboard.press("k");
@@ -132,7 +136,8 @@ test.describe("Board critique fixes", () => {
     await zh.getByRole("button", {name: "文件寬度", exact: true}).click();
     await expect(zh.getByRole("dialog", {name: "文件寬度"}).getByRole("button")).toHaveText(["窄版寬度 560px", "原始寬度 780px", "寬版寬度 1040px"]);
     await zh.keyboard.press("Escape");
-    await expect(zh.locator(".as-titlebar").getByRole("group", {name: "切換 Artifact"}).getByRole("button", {name: "下一個 Artifact"})).toHaveAttribute("title", "下一個 Artifact（→ 或 J）");
+    await zh.locator(".as-titlebar").getByRole("group", {name: "切換 Artifact"}).getByRole("button", {name: "下一個 Artifact"}).hover();
+    await expect(zh.locator('[data-slot="tooltip"]')).toHaveText("下一個 Artifact（→ 或 J）");
     await zhContext.close();
   });
 

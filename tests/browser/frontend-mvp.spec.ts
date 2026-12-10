@@ -107,7 +107,11 @@ test.describe("Artifact Server frontend MVP", () => {
         name: "Keyboard shortcuts",
       });
       await expect(shortcutTrigger).toBeVisible();
-      await expect(shortcutTrigger).toHaveAttribute("title", "Keyboard shortcuts");
+      // The icon-only trigger explains itself in a tooltip on hover (ARTSV-59.2).
+      await shortcutTrigger.hover();
+      await expect(fixture.page.locator('[data-slot="tooltip"]')).toHaveText("Keyboard shortcuts");
+      await fixture.page.mouse.move(0, 0);
+      await expect(fixture.page.locator('[data-slot="tooltip"]')).toHaveCount(0);
       const catalogFooterBox = await catalogFooter.boundingBox();
       const shortcutTriggerBox = await shortcutTrigger.boundingBox();
       expect(catalogFooterBox).not.toBeNull();

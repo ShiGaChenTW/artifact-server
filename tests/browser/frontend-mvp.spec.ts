@@ -138,10 +138,19 @@ test.describe("Artifact Server frontend MVP", () => {
         "I",
         "F",
         "Esc",
-        "⌘ / Ctrl",
+        // Combinations render one cap per key (ARTSV-59.1).
+        "⌘",
         "\\",
-        "⌘K / Ctrl+K",
-        "⌘↵ / Ctrl+Enter",
+        "Ctrl",
+        "\\",
+        "⌘",
+        "K",
+        "Ctrl",
+        "K",
+        "⌘",
+        "↵",
+        "Ctrl",
+        "Enter",
         "?",
       ]);
       await fixture.page.keyboard.press("Escape");

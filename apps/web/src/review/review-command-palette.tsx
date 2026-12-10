@@ -4,6 +4,7 @@ import {HugeiconsIcon} from "@hugeicons/react";
 
 import {api, type ArtifactPage} from "@/api/client";
 import {Dialog, DialogContent, DialogTitle} from "@/components/ui/dialog";
+import {Kbd} from "@/components/ui/kbd";
 import {refinementText} from "@/i18n/messages/review-refinements";
 
 interface Command {
@@ -104,7 +105,7 @@ export function ReviewCommandPalette({
               : null}
             <span className="min-w-0 flex-1 truncate">{command.label}</span>
             {command.shortcut === undefined ? null : (
-              <kbd aria-hidden="true" className="as-command-item__shortcut">{command.shortcut}</kbd>
+              <Kbd aria-hidden="true" className="as-command-item__shortcut">{command.shortcut}</Kbd>
             )}
           </button>
         ))}

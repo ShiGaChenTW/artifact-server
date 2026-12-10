@@ -363,7 +363,7 @@ test.describe("Review interface refinements", () => {
     await expect(sheet).toBeVisible();
     const keys = await sheet.locator("kbd").allTextContents();
     expect(keys).toEqual(expect.arrayContaining([
-      "J", "K", "←", "→", "T", "C", "V", "F", "[", "]", "Esc", "\\", "⌘K / Ctrl+K", "⌘↵ / Ctrl+Enter",
+      "J", "K", "←", "→", "T", "C", "V", "F", "[", "]", "Esc", "\\", "⌘", "Ctrl", "↵", "Enter",
     ]));
   });
 

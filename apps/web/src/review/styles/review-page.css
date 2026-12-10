@@ -863,21 +863,6 @@
   font-size: var(--text-xs);
 }
 
-.as-keyboard-shortcuts kbd {
-  align-items: center;
-  background: var(--as-surface-raised);
-  border: 1px solid var(--as-border);
-  box-shadow: 0 1px 0 color-mix(in oklab, var(--as-text) 10%, transparent);
-  color: var(--as-text);
-  display: inline-flex;
-  font-family: var(--font-outlier);
-  font-size: var(--text-xs);
-  justify-content: center;
-  min-height: 1.35rem;
-  min-width: 1.35rem;
-  padding: 0.12rem 0.35rem;
-}
-
 .as-workspace {
   display: flex;
   flex: 1 1 0;
@@ -3233,19 +3218,6 @@
   font-family: var(--font-outlier);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
-}
-
-.as-bar-button kbd,
-.as-bottombar kbd {
-  background: var(--color-kbd, var(--color-paper-2));
-  border: 1px solid var(--color-rule-2);
-  border-radius: 4px;
-  color: var(--color-muted);
-  display: inline-block;
-  font: var(--type-caption)/1 var(--font-outlier);
-  min-width: 18px;
-  padding: 2px 4px;
-  text-align: center;
 }
 
 /* Title bar: the artifact's name, its version, then the actions. It is

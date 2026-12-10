@@ -164,3 +164,35 @@
     display: none;
   }
 }
+
+/* Key caps (ARTSV-59.1): one cap everywhere a shortcut is shown — the title
+   bar, the bottom bar, the command palette, and the shortcut sheet. A
+   combination keeps its caps on one line with a hairline gap. */
+:root .as-kbd {
+  align-items: center;
+  background: var(--color-kbd, var(--color-paper-2));
+  border: 1px solid var(--color-rule-2);
+  border-radius: 4px;
+  box-shadow: 0 1px 0 color-mix(in oklab, var(--color-ink) 8%, transparent);
+  color: var(--color-muted);
+  display: inline-flex;
+  font: var(--type-caption)/1 var(--font-outlier);
+  justify-content: center;
+  min-height: 18px;
+  min-width: 18px;
+  padding: 2px 4px;
+  white-space: nowrap;
+}
+
+:root .as-keyboard-shortcuts .as-kbd {
+  color: var(--color-ink);
+  min-height: 22px;
+  min-width: 22px;
+}
+
+:root .as-kbd-combo,
+:root .as-kbd-combo__caps {
+  align-items: center;
+  display: inline-flex;
+  gap: 2px;
+}

@@ -103,6 +103,7 @@ import {MoveToTrashButton, TrashPage, useTrashUndo} from "./review-trash.tsx";
 import {isArchivedArtifact, ReviewArchiveBanner} from "./review-archive-banner.tsx";
 import {ReviewSettings} from "./review-settings.tsx";
 import {AgentLogos, ReviewShareControl} from "./review-share.tsx";
+import {Kbd, KbdCombo} from "@/components/ui/kbd";
 import {useWebmcp, type WebmcpBindings} from "./webmcp.tsx";
 
 // The linked-folders page loads only when someone opens it.
@@ -345,11 +346,11 @@ function ReviewKeyboardShortcuts({info}: {readonly info: boolean}) {
         <dl>
           <div>
             <dt>{reviewAppText.shortcuts.previousArtifact}</dt>
-            <dd><kbd>←</kbd><span>{reviewAppText.shortcuts.or}</span><kbd>K</kbd><span>{reviewAppText.shortcuts.or}</span><kbd>↑</kbd></dd>
+            <dd><Kbd>←</Kbd><span>{reviewAppText.shortcuts.or}</span><Kbd>K</Kbd><span>{reviewAppText.shortcuts.or}</span><Kbd>↑</Kbd></dd>
           </div>
           <div>
             <dt>{reviewAppText.shortcuts.nextArtifact}</dt>
-            <dd><kbd>→</kbd><span>{reviewAppText.shortcuts.or}</span><kbd>J</kbd><span>{reviewAppText.shortcuts.or}</span><kbd>↓</kbd></dd>
+            <dd><Kbd>→</Kbd><span>{reviewAppText.shortcuts.or}</span><Kbd>J</Kbd><span>{reviewAppText.shortcuts.or}</span><Kbd>↓</Kbd></dd>
           </div>
         </dl>
       </section>
@@ -358,40 +359,40 @@ function ReviewKeyboardShortcuts({info}: {readonly info: boolean}) {
         <dl>
           <div>
             <dt>{readerText.shortcuts.catalog}</dt>
-            <dd><kbd>T</kbd><span>{reviewAppText.shortcuts.or}</span><kbd>[</kbd></dd>
+            <dd><Kbd>T</Kbd><span>{reviewAppText.shortcuts.or}</span><Kbd>[</Kbd></dd>
           </div>
           <div>
             <dt>{readerText.shortcuts.comments}</dt>
-            <dd><kbd>C</kbd><span>{reviewAppText.shortcuts.or}</span><kbd>]</kbd></dd>
+            <dd><Kbd>C</Kbd><span>{reviewAppText.shortcuts.or}</span><Kbd>]</Kbd></dd>
           </div>
           <div>
             <dt>{readerText.shortcuts.version}</dt>
-            <dd><kbd>V</kbd></dd>
+            <dd><Kbd>V</Kbd></dd>
           </div>
           {info ? (
             <div>
               <dt>{descriptionText.panel.title}</dt>
-              <dd><kbd>I</kbd></dd>
+              <dd><Kbd>I</Kbd></dd>
             </div>
           ) : null}
           <div>
             <dt>{reviewAppText.shortcuts.fullScreen}</dt>
-            <dd><kbd>F</kbd></dd>
+            <dd><Kbd>F</Kbd></dd>
           </div>
           <div>
             <dt>{reviewAppText.shortcuts.backOrClose}</dt>
-            <dd><kbd>Esc</kbd></dd>
+            <dd><Kbd>Esc</Kbd></dd>
           </div>
           <div>
             <dt>{reviewAppText.shortcuts.revealControls}</dt>
-            <dd><kbd>⌘ / Ctrl</kbd><span>+</span><kbd>\</kbd></dd>
+            <dd><KbdCombo keys={["⌘", "\\"]} /><span>{reviewAppText.shortcuts.or}</span><KbdCombo keys={["Ctrl", "\\"]} /></dd>
           </div>
         </dl>
       </section>
       <dl>
-        <div><dt>{refinementText.palette.title}</dt><dd><kbd>⌘K / Ctrl+K</kbd></dd></div>
-        <div><dt>{refinementText.palette.submit}</dt><dd><kbd>⌘↵ / Ctrl+Enter</kbd></dd></div>
-        <div><dt>{reviewAppText.shortcuts.title}</dt><dd><kbd>?</kbd></dd></div>
+        <div><dt>{refinementText.palette.title}</dt><dd><KbdCombo keys={["⌘", "K"]} /><span>{reviewAppText.shortcuts.or}</span><KbdCombo keys={["Ctrl", "K"]} /></dd></div>
+        <div><dt>{refinementText.palette.submit}</dt><dd><KbdCombo keys={["⌘", "↵"]} /><span>{reviewAppText.shortcuts.or}</span><KbdCombo keys={["Ctrl", "Enter"]} /></dd></div>
+        <div><dt>{reviewAppText.shortcuts.title}</dt><dd><Kbd>?</Kbd></dd></div>
       </dl>
     </div>
   );
@@ -1877,7 +1878,7 @@ function ArtifactReview({
             <span className="as-button__label">{readerText.catalog.trigger}</span>
             {/* Annotate's ‹ n/N › already says how many artifacts there are (UXR-042). */}
             {catalogCounted && !reviewMode.annotate ? <span className="as-bar-button__count">{catalogItems.length}</span> : null}
-            <kbd aria-hidden="true">T</kbd>
+            <Kbd aria-hidden="true">T</Kbd>
           </button>
           {/* Annotate has no bottom bar, so the catalog's step controls sit
               beside it; Reading keeps them in its bottom bar (UXR-041). */}
@@ -1926,7 +1927,7 @@ function ArtifactReview({
               <span className="as-version-trigger__tag">
                 {viewingCurrent ? readerText.title.currentVersion : readerText.title.earlierVersion}
               </span>
-              <kbd aria-hidden="true">V</kbd>
+              <Kbd aria-hidden="true">V</Kbd>
             </button>
           )}
           {/* Compare opens the version drawer, so it sits by the version, not
@@ -1957,7 +1958,7 @@ function ArtifactReview({
               type="button"
             >
               {descriptionText.trigger}
-              <kbd aria-hidden="true">I</kbd>
+              <Kbd aria-hidden="true">I</Kbd>
             </button>
           ) : null}
           <span className="as-titlebar__grow" />
@@ -2008,7 +2009,7 @@ function ArtifactReview({
             <span className="as-button__label">{readerText.title.comments}</span>
             {!reviewMode.annotate ? <span className="as-bar-button__count">{openCommentCount}</span>
               : boardStatusShown ? null : <span className="as-bar-button__count">{boardStats.open}</span>}
-            <kbd aria-hidden="true">C</kbd>
+            <Kbd aria-hidden="true">C</Kbd>
           </button>
           {archived ? null : boardSendsFromPanel ? (
             <span className="as-titlebar__send" ref={setBoardSendSlot} />
@@ -2861,10 +2862,10 @@ function ArtifactReview({
             </span>
           )}
           <span aria-label={readerText.bottom.hints} className="as-bottombar__hints" role="group">
-            <span><kbd>←</kbd><kbd>→</kbd> {readerText.bottom.switch}</span>
-            <span><kbd>T</kbd> {readerText.bottom.catalog}</span>
-            <span><kbd>C</kbd> {readerText.bottom.comments}</span>
-            <span><kbd>V</kbd> {readerText.bottom.version}</span>
+            <span><Kbd>←</Kbd><Kbd>→</Kbd> {readerText.bottom.switch}</span>
+            <span><Kbd>T</Kbd> {readerText.bottom.catalog}</span>
+            <span><Kbd>C</Kbd> {readerText.bottom.comments}</span>
+            <span><Kbd>V</Kbd> {readerText.bottom.version}</span>
           </span>
           <button
             className="as-bar-button as-preview-footer__reload"

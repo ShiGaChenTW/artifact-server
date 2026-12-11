@@ -236,7 +236,7 @@ test.describe("UXR-049 board critique, ninth round", () => {
     await expect(notice(page)).toContainText(`Dispatched 2 comments to ${agentName}.`);
     await claimAndDeliver(worker, agentId);
     await notice(page).getByRole("button", {name: "Undo", exact: true}).click();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.locator("[role=dialog], [role=alertdialog]")).toHaveCount(0);
     await expect(notice(page)).toContainText(`Canceled part of the dispatch to ${agentName}: 1 comment back in Open, 1 already delivered and could not be called back.`);
     await expect(notice(page)).not.toContainText("Too late");
     await expect.poll(() => counts(page)).toEqual([2, 1, 0, 1, 0]);

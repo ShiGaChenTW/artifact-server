@@ -415,7 +415,8 @@ test.describe("UXR-050 quiet review", () => {
       await page.keyboard.press("?");
       const shortcuts = page.getByRole("dialog", {name: "Keyboard shortcuts"});
       await expect(shortcuts).toBeVisible();
-      expect(await shortcuts.locator("kbd").allTextContents()).toEqual(expect.arrayContaining(["←", "K", "↑", "→", "J", "↓", "T", "[", "C", "]", "V", "I", "F", "Esc", "N", "\\", "⌘K / Ctrl+K", "?"]));
+      // ARTSV-59.1: a combination is one cap per key, so ⌘K / Ctrl+K reads ⌘, K, Ctrl, K.
+      expect(await shortcuts.locator("kbd").allTextContents()).toEqual(expect.arrayContaining(["←", "K", "↑", "→", "J", "↓", "T", "[", "C", "]", "V", "I", "F", "Esc", "N", "\\", "⌘", "Ctrl", "?"]));
       await page.keyboard.press("Escape");
       await expect(shortcuts).toHaveCount(0);
       await page.keyboard.press("f");

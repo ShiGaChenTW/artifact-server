@@ -134,7 +134,7 @@ test.describe("UXR-047 board critique, seventh round", () => {
 
     // A queued dispatch cancels at once: no dialog, a notice with Undo.
     await card(page, "First point").getByRole("button", {name: "Cancel dispatch (2)", exact: true}).click();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.locator("[role=dialog], [role=alertdialog]")).toHaveCount(0);
     await expect(notice(page)).toContainText(`Canceled the dispatch to ${agentName}: 2 comments back in Open.`);
     await expect(notice(page).getByRole("button", {name: "Undo", exact: true})).toBeVisible();
     await expect.poll(() => counts(page)).toEqual([2, 2, 0, 0, 0]);
@@ -200,7 +200,7 @@ test.describe("UXR-047 board critique, seventh round", () => {
 
     // A claimed dispatch asks first; the choices say what each keeps.
     await card(page, "First point").getByRole("button", {name: "Cancel dispatch (2)", exact: true}).click();
-    const confirm = page.getByRole("dialog", {name: "Cancel this dispatch?"});
+    const confirm = page.getByRole("alertdialog", {name: "Cancel this dispatch?"});
     await expect(confirm).toBeVisible();
     await expect(confirm.getByRole("button")).toHaveText(["Keep dispatch", "Withdraw 2 comments"]);
     await confirm.getByRole("button", {name: "Keep dispatch", exact: true}).click();
@@ -233,7 +233,7 @@ test.describe("UXR-047 board critique, seventh round", () => {
     const zhCard = zh.page.locator(".as-comment-card").filter({hasText: "First point"});
     await expect(zhCard.locator(".as-board-dispatch-chip")).toHaveText("處理中", {timeout: 20_000});
     await zhCard.getByRole("button", {name: "取消派工（2 則）", exact: true}).click();
-    const zhConfirm = zh.page.getByRole("dialog", {name: "要取消這次派工嗎？"});
+    const zhConfirm = zh.page.getByRole("alertdialog", {name: "要取消這次派工嗎？"});
     await expect(zhConfirm).toContainText(`Agent 可能已開始處理。${agentName} 已領取這次派工`);
     await expect(zhConfirm.getByRole("button")).toHaveText(["保留派工", "撤回 2 則留言"]);
     await zhConfirm.getByRole("button", {name: "撤回 2 則留言", exact: true}).click();
@@ -250,7 +250,7 @@ test.describe("UXR-047 board critique, seventh round", () => {
     await expect(zhNotice).toContainText(`已把 2 則留言交給${agentName}。`);
     await expect(zhCard.locator(".as-board-dispatch-chip")).toHaveText("排隊中");
     await zhCard.getByRole("button", {name: "取消派工（2 則）", exact: true}).click();
-    await expect(zh.page.getByRole("dialog")).toHaveCount(0);
+    await expect(zh.page.locator("[role=dialog], [role=alertdialog]")).toHaveCount(0);
     await expect(zhNotice).toContainText(`已取消交給${agentName} 的派工，2 則留言回到未解決。`);
     const {held: zhHeld, release: zhRelease} = requestGate();
     await zh.page.route("**/api/v1/agent-dispatches?*", async (route) => {
@@ -389,7 +389,7 @@ test.describe("UXR-047 board critique, seventh round", () => {
     // Its Cancel send asks first (claimed), then the comments leave the
     // Dispatched list and focus lands on the list, never the body.
     await offline.getByRole("button", {name: "Cancel dispatch (2)", exact: true}).click();
-    const confirm = page.getByRole("dialog", {name: "Cancel this dispatch?"});
+    const confirm = page.getByRole("alertdialog", {name: "Cancel this dispatch?"});
     await confirm.getByRole("button", {name: "Withdraw 2 comments", exact: true}).click();
     await expect(notice(page).getByRole("button", {name: "Dispatch again", exact: true})).toBeVisible();
     await expect.poll(() => counts(page)).toEqual([2, 2, 0, 0, 0]);

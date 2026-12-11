@@ -143,7 +143,7 @@ test.describe("UXR-045 board critique, fifth round", () => {
     // The dispatch is claimed, so since UXR-046 the cancel asks first.
     await cards(page).filter({hasText: "First point"}).getByRole("button", {name: "Cancel dispatch (2)", exact: true}).click();
     // Since UXR-047 the dialog's confirm reads Withdraw 2 comments.
-    await page.getByRole("dialog", {name: "Cancel this dispatch?"}).getByRole("button", {name: "Withdraw 2 comments", exact: true}).click();
+    await page.getByRole("alertdialog", {name: "Cancel this dispatch?"}).getByRole("button", {name: "Withdraw 2 comments", exact: true}).click();
     await expect.poll(() => counts(page)).toEqual([2, 2, 0, 0, 0]);
     await expect(titlebar(page).getByRole("button", {name: "Send to Fifth reviewer", exact: true})).toBeVisible();
     await expect(cards(page).filter({hasText: "First point"}).getByRole("button", {name: "Resolve", exact: true})).toBeVisible();

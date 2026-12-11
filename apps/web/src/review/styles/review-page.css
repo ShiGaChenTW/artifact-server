@@ -2260,7 +2260,7 @@
   white-space: nowrap;
 }
 
-.as-comment-card > header span:not(.as-comment-avatar) {
+.as-comment-card > header span:where(:not(.as-comment-avatar)) {
   background: var(--as-iris-soft);
   color: var(--as-iris);
   font-family: var(--font-body);
@@ -2268,7 +2268,7 @@
   padding: 0.15rem 0.35rem;
 }
 
-.as-comment-card > header span:not(.as-comment-avatar)[data-state="resolved"] {
+.as-comment-card > header span:where(:not(.as-comment-avatar))[data-state="resolved"] {
   background: var(--as-surface-raised);
   color: var(--as-subtle);
 }
@@ -3856,8 +3856,8 @@
   box-shadow: none;
 }
 
-.as-comment-card > header span:not(.as-comment-avatar),
-.as-comment-card > header span:not(.as-comment-avatar)[data-state="resolved"] {
+.as-comment-card > header span:where(:not(.as-comment-avatar)),
+.as-comment-card > header span:where(:not(.as-comment-avatar))[data-state="resolved"] {
   background: transparent;
   color: var(--color-muted);
   padding: 0;

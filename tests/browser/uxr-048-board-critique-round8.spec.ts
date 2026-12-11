@@ -233,7 +233,7 @@ test.describe("UXR-048 board critique, eighth round", () => {
     await shot(page, "working-chips");
 
     await notice(page).getByRole("button", {name: "Undo", exact: true}).click();
-    const confirm = page.getByRole("dialog", {name: "Cancel this dispatch?"});
+    const confirm = page.getByRole("alertdialog", {name: "Cancel this dispatch?"});
     await expect(confirm).toBeVisible();
     await expect(confirm).toContainText(`The agent may have started working. ${agentName} has claimed it`);
     await expect(confirm.getByRole("button")).toHaveText(["Keep dispatch", "Withdraw 2 comments"]);
@@ -284,7 +284,7 @@ test.describe("UXR-048 board critique, eighth round", () => {
     await expect(notice(page)).toContainText(`Dispatched 2 comments to ${agentName}.`);
     await expect(notice(page)).toHaveCount(1);
     await notice(page).getByRole("button", {name: "Undo", exact: true}).click();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.locator("[role=dialog], [role=alertdialog]")).toHaveCount(0);
     await expect(notice(page)).toContainText(`Canceled the dispatch to ${agentName}: 2 comments back in Open.`);
     await expect.poll(() => counts(page)).toEqual([2, 2, 0, 0, 0]);
 
@@ -324,11 +324,11 @@ test.describe("UXR-048 board critique, eighth round", () => {
     await expect(zhWorking.locator(".as-board-dispatch-chip")).toHaveText("處理中");
     await expect(zhQueued).toHaveCount(1);
     await zhWorking.getByRole("button", {name: "取消派工", exact: true}).click();
-    await zh.page.getByRole("dialog", {name: "要取消這次派工嗎？"}).getByRole("button", {name: "撤回留言", exact: true}).click();
-    await expect(zh.page.getByRole("dialog")).toHaveCount(0);
+    await zh.page.getByRole("alertdialog", {name: "要取消這次派工嗎？"}).getByRole("button", {name: "撤回留言", exact: true}).click();
+    await expect(zh.page.locator("[role=dialog], [role=alertdialog]")).toHaveCount(0);
     await expect(zhWorking).toHaveCount(0);
     await zhQueued.getByRole("button", {name: "取消派工", exact: true}).click();
-    await expect(zh.page.getByRole("dialog")).toHaveCount(0);
+    await expect(zh.page.locator("[role=dialog], [role=alertdialog]")).toHaveCount(0);
     const zhCard = zhCards.filter({hasText: "First point"});
     const zhNotice = zh.page.locator("section[role='status'][data-dispatch-notice]");
     await expect(zhNotice).toContainText(`已取消交給${agentName} 的 2 次派工，2 則留言回到未解決。重新派工會把它們重新排進 Agent 的佇列。`);
@@ -339,7 +339,7 @@ test.describe("UXR-048 board critique, eighth round", () => {
     expect((await worker.claim(agentId)).ok).toBe(true);
     await expect(zhCard.locator(".as-board-dispatch-chip")).toHaveText("處理中", {timeout: 20_000});
     await zhNotice.getByRole("button", {name: "復原", exact: true}).click();
-    const zhConfirm = zh.page.getByRole("dialog", {name: "要取消這次派工嗎？"});
+    const zhConfirm = zh.page.getByRole("alertdialog", {name: "要取消這次派工嗎？"});
     await expect(zhConfirm.getByRole("button")).toHaveText(["保留派工", "撤回 2 則留言"]);
     await zhConfirm.getByRole("button", {name: "撤回 2 則留言", exact: true}).click();
     await expect(zhNotice).toContainText(`已取消交給${agentName} 的派工，2 則留言回到未解決。重新派工會把它們重新排進 Agent 的佇列。`);
@@ -350,7 +350,7 @@ test.describe("UXR-048 board critique, eighth round", () => {
     await expect(zhNotice).toContainText(`已把 2 則留言交給${agentName}。`);
     await zhNotice.getByRole("button", {name: "復原", exact: true}).click();
     await expect(zhNotice).toContainText(`已取消交給${agentName} 的派工，2 則留言回到未解決。`);
-    await expect(zh.page.getByRole("dialog")).toHaveCount(0);
+    await expect(zh.page.locator("[role=dialog], [role=alertdialog]")).toHaveCount(0);
     await zh.close();
 
     // With nothing open to resolve, the footer prints no second line; the
@@ -480,7 +480,7 @@ test.describe("UXR-048 board critique, eighth round", () => {
     // Cancel send moves to the offline line, once, after Connect agent, and
     // the cards lose theirs.
     await card(page, "Second point").getByRole("button", {name: "Cancel dispatch", exact: true}).click();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.locator("[role=dialog], [role=alertdialog]")).toHaveCount(0);
     await expect.poll(() => counts(page)).toEqual([2, 1, 0, 1, 0]);
     await expect.poll(() => activeIsList(page)).toBe(true);
     await notice(page).getByRole("button", {name: "Close notice", exact: true}).click();
@@ -504,7 +504,7 @@ test.describe("UXR-048 board critique, eighth round", () => {
     // The offline line's Cancel send asks first, and a pointer cancel puts
     // focus on the comment list, never the body.
     await offline.getByRole("button", {name: "Cancel dispatch", exact: true}).click();
-    await page.getByRole("dialog", {name: "Cancel this dispatch?"}).getByRole("button", {name: "Withdraw comment", exact: true}).click();
+    await page.getByRole("alertdialog", {name: "Cancel this dispatch?"}).getByRole("button", {name: "Withdraw comment", exact: true}).click();
     await expect.poll(() => counts(page)).toEqual([2, 2, 0, 0, 0]);
     await expect.poll(() => activeIsList(page)).toBe(true);
     expect(await focusOnBody(page)).toBe(false);

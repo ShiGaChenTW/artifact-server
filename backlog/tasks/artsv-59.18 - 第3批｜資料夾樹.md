@@ -1,9 +1,10 @@
 ---
 id: ARTSV-59.18
 title: 第3批｜資料夾樹
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-10T23:14:43Z'
+updated_date: '2026-12-11T03:23:36Z'
 labels:
   - batch-3
 dependencies: []
@@ -22,6 +23,12 @@ ordinal: 117000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 新增可展開資料夾樹，檔案頁側欄與搬移對話框共用
-- [ ] #2 鍵盤方向鍵展開／收合
+- [x] #1 新增可展開資料夾樹，檔案頁側欄與搬移對話框共用
+- [x] #2 鍵盤方向鍵展開／收合
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Batch 3：新增 review/folder-tree.tsx（FolderTree / LoadedFolderTree / folderTreeKeys），檔案頁側欄與搬移對話框共用；子資料夾展開時才讀取。方向鍵：上下移動、右展開或進入、左收合或回上層、Home/End。CSS 類別改為 .as-folder-tree__*。搬移對話框的輸入框順手改用標準 Input。測試：artsv-59-batch3 ARTSV-59.18；files/folders/e2e-reader-journeys 的按鈕名稱改 exact。
+<!-- SECTION:NOTES:END -->

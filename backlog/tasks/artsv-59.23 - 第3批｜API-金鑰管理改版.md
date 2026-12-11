@@ -1,9 +1,10 @@
 ---
 id: ARTSV-59.23
 title: 第3批｜API 金鑰管理改版
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-10T23:14:50Z'
+updated_date: '2026-12-11T03:23:37Z'
 labels:
   - batch-3
 dependencies: []
@@ -22,7 +23,13 @@ ordinal: 122000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 建立後頂部顯示一次性金鑰與複製，關閉後不再顯示
-- [ ] #2 列表顯示名稱、範圍、建立與到期時間；撤銷有確認
-- [ ] #3 既有 API 金鑰測試通過
+- [x] #1 建立後頂部顯示一次性金鑰與複製，關閉後不再顯示
+- [x] #2 列表顯示名稱、範圍、建立與到期時間；撤銷有確認
+- [x] #3 既有 API 金鑰測試通過
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Batch 3：一次性金鑰改為頁面頂部橫幅（region，建立後聚焦，CopyButton，按「I stored it」後移除，不再顯示）；表格新增 Created 欄，撤銷／輪替走 AlertDialog 確認。測試：uxr-032 UXR-032-B（新增橫幅斷言）、frontend-mvp ADM-003/004/007。
+<!-- SECTION:NOTES:END -->

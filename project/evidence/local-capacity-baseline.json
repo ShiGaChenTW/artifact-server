@@ -25,60 +25,60 @@
     "platform": "darwin",
     "productVersion": "0.1.2"
   },
-  "generatedAt": "2026-12-11T02:42:28.285Z",
+  "generatedAt": "2026-12-11T03:37:06.826Z",
   "levels": [
     {
       "browse": {
         "completedJourneys": 3,
         "concurrentUsers": 1,
         "eventLoop": {
-          "maximumDelayMilliseconds": 27.82,
-          "meanDelayMilliseconds": 21.98,
-          "p95DelayMilliseconds": 27.82,
-          "utilization": 0.752
+          "maximumDelayMilliseconds": 26.33,
+          "meanDelayMilliseconds": 13.88,
+          "p95DelayMilliseconds": 26.33,
+          "utilization": 0.7392
         },
         "garbageCollection": "forced",
         "journeyLatency": {
           "count": 3,
-          "maximumMilliseconds": 38.67,
-          "meanMilliseconds": 26.4,
-          "minimumMilliseconds": 19.99,
-          "p50Milliseconds": 20.54,
-          "p95Milliseconds": 38.67,
-          "p99Milliseconds": 38.67
+          "maximumMilliseconds": 38.18,
+          "meanMilliseconds": 28.08,
+          "minimumMilliseconds": 22.86,
+          "p50Milliseconds": 23.21,
+          "p95Milliseconds": 38.18,
+          "p99Milliseconds": 38.18
         },
-        "journeysPerSecond": 37.85,
+        "journeysPerSecond": 35.59,
         "memory": {
           "peak": {
             "arrayBuffers": 10705715,
             "external": 20732779,
-            "heapTotal": 245202944,
-            "heapUsed": 165449280,
-            "rss": 323764224
+            "heapTotal": 244940800,
+            "heapUsed": 165259392,
+            "rss": 322682880
           },
-          "peakRssDeltaBytes": 22872064,
-          "retainedHeapDeltaBytes": 6984960,
+          "peakRssDeltaBytes": 21938176,
+          "retainedHeapDeltaBytes": 6988064,
           "settled": {
             "arrayBuffers": 333360,
             "external": 10360508,
-            "heapTotal": 243744768,
-            "heapUsed": 102153280,
-            "rss": 320585728
+            "heapTotal": 244006912,
+            "heapUsed": 102151776,
+            "rss": 319455232
           },
           "started": {
             "arrayBuffers": 324736,
             "external": 10351843,
-            "heapTotal": 240336896,
-            "heapUsed": 95168320,
-            "rss": 300892160
+            "heapTotal": 239812608,
+            "heapUsed": 95163712,
+            "rss": 300744704
           }
         },
         "profile": "browse",
         "serverCpu": {
-          "systemMilliseconds": 5.42,
-          "userMilliseconds": 88.33
+          "systemMilliseconds": 6.74,
+          "userMilliseconds": 92.61
         },
-        "totalMilliseconds": 79.27,
+        "totalMilliseconds": 84.3,
         "totalRequests": 12,
         "waves": 3
       },
@@ -87,53 +87,53 @@
         "completedJourneys": 3,
         "concurrentUsers": 1,
         "eventLoop": {
-          "maximumDelayMilliseconds": 10.65,
-          "meanDelayMilliseconds": 10.12,
-          "p95DelayMilliseconds": 10.65,
-          "utilization": 0.2911
+          "maximumDelayMilliseconds": 10.33,
+          "meanDelayMilliseconds": 10.21,
+          "p95DelayMilliseconds": 10.33,
+          "utilization": 0.3199
         },
         "garbageCollection": "forced",
         "journeyLatency": {
           "count": 3,
-          "maximumMilliseconds": 23.38,
-          "meanMilliseconds": 19.54,
-          "minimumMilliseconds": 16.85,
-          "p50Milliseconds": 18.39,
-          "p95Milliseconds": 23.38,
-          "p99Milliseconds": 23.38
+          "maximumMilliseconds": 26.92,
+          "meanMilliseconds": 21.77,
+          "minimumMilliseconds": 18.94,
+          "p50Milliseconds": 19.45,
+          "p95Milliseconds": 26.92,
+          "p99Milliseconds": 26.92
         },
-        "journeysPerSecond": 51.16,
+        "journeysPerSecond": 45.91,
         "memory": {
           "peak": {
             "arrayBuffers": 630218,
             "external": 10657282,
-            "heapTotal": 244269056,
-            "heapUsed": 107533000,
-            "rss": 320929792
+            "heapTotal": 244793344,
+            "heapUsed": 107535032,
+            "rss": 319815680
           },
-          "peakRssDeltaBytes": 262144,
-          "retainedHeapDeltaBytes": 364896,
+          "peakRssDeltaBytes": 278528,
+          "retainedHeapDeltaBytes": 363424,
           "settled": {
             "arrayBuffers": 333464,
             "external": 10360612,
-            "heapTotal": 244006912,
-            "heapUsed": 102445976,
-            "rss": 320929792
+            "heapTotal": 244793344,
+            "heapUsed": 102442656,
+            "rss": 319913984
           },
           "started": {
             "arrayBuffers": 333464,
             "external": 10360611,
-            "heapTotal": 244006912,
-            "heapUsed": 102081080,
-            "rss": 320667648
+            "heapTotal": 244269056,
+            "heapUsed": 102079232,
+            "rss": 319537152
           }
         },
         "profile": "publish",
         "serverCpu": {
-          "systemMilliseconds": 5.95,
-          "userMilliseconds": 26.38
+          "systemMilliseconds": 7.34,
+          "userMilliseconds": 31.97
         },
-        "totalMilliseconds": 58.64,
+        "totalMilliseconds": 65.34,
         "totalRequests": 9,
         "waves": 3
       }
@@ -143,53 +143,53 @@
         "completedJourneys": 30,
         "concurrentUsers": 10,
         "eventLoop": {
-          "maximumDelayMilliseconds": 79.56,
-          "meanDelayMilliseconds": 24.24,
-          "p95DelayMilliseconds": 61.83,
-          "utilization": 0.9917
+          "maximumDelayMilliseconds": 42.63,
+          "meanDelayMilliseconds": 17.77,
+          "p95DelayMilliseconds": 35.13,
+          "utilization": 0.9908
         },
         "garbageCollection": "forced",
         "journeyLatency": {
           "count": 30,
-          "maximumMilliseconds": 149.06,
-          "meanMilliseconds": 122.01,
-          "minimumMilliseconds": 54.48,
-          "p50Milliseconds": 122.66,
-          "p95Milliseconds": 143.71,
-          "p99Milliseconds": 149.06
+          "maximumMilliseconds": 155.2,
+          "meanMilliseconds": 116.51,
+          "minimumMilliseconds": 82.57,
+          "p50Milliseconds": 114.17,
+          "p95Milliseconds": 155.12,
+          "p99Milliseconds": 155.2
         },
-        "journeysPerSecond": 79.9,
+        "journeysPerSecond": 78.1,
         "memory": {
           "peak": {
-            "arrayBuffers": 41525243,
-            "external": 51552307,
-            "heapTotal": 338477056,
-            "heapUsed": 235402816,
-            "rss": 488161280
+            "arrayBuffers": 35285521,
+            "external": 45312585,
+            "heapTotal": 321945600,
+            "heapUsed": 238391336,
+            "rss": 479526912
           },
-          "peakRssDeltaBytes": 167231488,
-          "retainedHeapDeltaBytes": 1893184,
+          "peakRssDeltaBytes": 159596544,
+          "retainedHeapDeltaBytes": 1926192,
           "settled": {
             "arrayBuffers": 333464,
             "external": 10360612,
-            "heapTotal": 246628352,
-            "heapUsed": 104331112,
-            "rss": 475004928
+            "heapTotal": 246366208,
+            "heapUsed": 104361448,
+            "rss": 465829888
           },
           "started": {
             "arrayBuffers": 333464,
             "external": 10360611,
-            "heapTotal": 244269056,
-            "heapUsed": 102437928,
-            "rss": 320929792
+            "heapTotal": 244531200,
+            "heapUsed": 102435256,
+            "rss": 319930368
           }
         },
         "profile": "browse",
         "serverCpu": {
-          "systemMilliseconds": 35.27,
-          "userMilliseconds": 589.42
+          "systemMilliseconds": 43.52,
+          "userMilliseconds": 608.19
         },
-        "totalMilliseconds": 375.46,
+        "totalMilliseconds": 384.14,
         "totalRequests": 120,
         "waves": 3
       },
@@ -198,53 +198,53 @@
         "completedJourneys": 30,
         "concurrentUsers": 10,
         "eventLoop": {
-          "maximumDelayMilliseconds": 18.61,
-          "meanDelayMilliseconds": 12.01,
-          "p95DelayMilliseconds": 16.83,
-          "utilization": 0.6735
+          "maximumDelayMilliseconds": 18.14,
+          "meanDelayMilliseconds": 12.31,
+          "p95DelayMilliseconds": 16.89,
+          "utilization": 0.719
         },
         "garbageCollection": "forced",
         "journeyLatency": {
           "count": 30,
-          "maximumMilliseconds": 162.2,
-          "meanMilliseconds": 128.67,
-          "minimumMilliseconds": 90.12,
-          "p50Milliseconds": 127.4,
-          "p95Milliseconds": 160.21,
-          "p99Milliseconds": 162.2
+          "maximumMilliseconds": 160.85,
+          "meanMilliseconds": 122.73,
+          "minimumMilliseconds": 76.36,
+          "p50Milliseconds": 121.83,
+          "p95Milliseconds": 145.3,
+          "p99Milliseconds": 160.85
         },
-        "journeysPerSecond": 75.68,
+        "journeysPerSecond": 79.18,
         "memory": {
           "peak": {
             "arrayBuffers": 3916598,
             "external": 13943662,
             "heapTotal": 246628352,
-            "heapUsed": 151275104,
-            "rss": 481755136
+            "heapUsed": 151376544,
+            "rss": 472547328
           },
           "peakRssDeltaBytes": 6717440,
-          "retainedHeapDeltaBytes": 664496,
+          "retainedHeapDeltaBytes": 664712,
           "settled": {
             "arrayBuffers": 333464,
             "external": 10360612,
-            "heapTotal": 246366208,
-            "heapUsed": 104833360,
-            "rss": 481886208
+            "heapTotal": 246890496,
+            "heapUsed": 104858816,
+            "rss": 472776704
           },
           "started": {
             "arrayBuffers": 333464,
             "external": 10360611,
-            "heapTotal": 245841920,
-            "heapUsed": 104168864,
-            "rss": 475037696
+            "heapTotal": 246366208,
+            "heapUsed": 104194104,
+            "rss": 465829888
           }
         },
         "profile": "publish",
         "serverCpu": {
-          "systemMilliseconds": 63.22,
-          "userMilliseconds": 117.89
+          "systemMilliseconds": 65.43,
+          "userMilliseconds": 135.61
         },
-        "totalMilliseconds": 396.4,
+        "totalMilliseconds": 378.87,
         "totalRequests": 90,
         "waves": 3
       }
@@ -254,53 +254,53 @@
         "completedJourneys": 75,
         "concurrentUsers": 25,
         "eventLoop": {
-          "maximumDelayMilliseconds": 72.16,
-          "meanDelayMilliseconds": 20.54,
-          "p95DelayMilliseconds": 45.25,
-          "utilization": 0.9981
+          "maximumDelayMilliseconds": 70.84,
+          "meanDelayMilliseconds": 21.14,
+          "p95DelayMilliseconds": 53.61,
+          "utilization": 0.9976
         },
         "garbageCollection": "forced",
         "journeyLatency": {
           "count": 75,
-          "maximumMilliseconds": 360.36,
-          "meanMilliseconds": 276.15,
-          "minimumMilliseconds": 161.06,
-          "p50Milliseconds": 285.49,
-          "p95Milliseconds": 339.65,
-          "p99Milliseconds": 360.36
+          "maximumMilliseconds": 396.6,
+          "meanMilliseconds": 295.4,
+          "minimumMilliseconds": 84.35,
+          "p50Milliseconds": 325.91,
+          "p95Milliseconds": 367.3,
+          "p99Milliseconds": 396.6
         },
-        "journeysPerSecond": 81.98,
+        "journeysPerSecond": 75.9,
         "memory": {
           "peak": {
-            "arrayBuffers": 79387777,
-            "external": 89414841,
-            "heapTotal": 488833024,
-            "heapUsed": 401007136,
-            "rss": 696844288
+            "arrayBuffers": 89915050,
+            "external": 99942114,
+            "heapTotal": 493535232,
+            "heapUsed": 421734728,
+            "rss": 709378048
           },
-          "peakRssDeltaBytes": 214974464,
-          "retainedHeapDeltaBytes": -3551088,
+          "peakRssDeltaBytes": 236601344,
+          "retainedHeapDeltaBytes": -3579592,
           "settled": {
             "arrayBuffers": 333464,
             "external": 10356464,
             "heapTotal": 244596736,
-            "heapUsed": 101167656,
-            "rss": 655589376
+            "heapUsed": 101164608,
+            "rss": 656621568
           },
           "started": {
             "arrayBuffers": 333464,
             "external": 10360611,
-            "heapTotal": 246628352,
-            "heapUsed": 104718744,
-            "rss": 481869824
+            "heapTotal": 246366208,
+            "heapUsed": 104744200,
+            "rss": 472776704
           }
         },
         "profile": "browse",
         "serverCpu": {
-          "systemMilliseconds": 74.87,
-          "userMilliseconds": 1458.69
+          "systemMilliseconds": 102.27,
+          "userMilliseconds": 1541.65
         },
-        "totalMilliseconds": 914.84,
+        "totalMilliseconds": 988.19,
         "totalRequests": 300,
         "waves": 3
       },
@@ -309,53 +309,53 @@
         "completedJourneys": 75,
         "concurrentUsers": 25,
         "eventLoop": {
-          "maximumDelayMilliseconds": 26.64,
-          "meanDelayMilliseconds": 12.19,
-          "p95DelayMilliseconds": 19.27,
-          "utilization": 0.5926
+          "maximumDelayMilliseconds": 34.44,
+          "meanDelayMilliseconds": 12.35,
+          "p95DelayMilliseconds": 23.33,
+          "utilization": 0.6381
         },
         "garbageCollection": "forced",
         "journeyLatency": {
           "count": 75,
-          "maximumMilliseconds": 372.51,
-          "meanMilliseconds": 294.02,
-          "minimumMilliseconds": 212.55,
-          "p50Milliseconds": 301.47,
-          "p95Milliseconds": 366.48,
-          "p99Milliseconds": 372.51
+          "maximumMilliseconds": 367.9,
+          "meanMilliseconds": 307.12,
+          "minimumMilliseconds": 247.25,
+          "p50Milliseconds": 320.95,
+          "p95Milliseconds": 355.35,
+          "p99Milliseconds": 367.9
         },
-        "journeysPerSecond": 83.81,
+        "journeysPerSecond": 79.54,
         "memory": {
           "peak": {
-            "arrayBuffers": 4191420,
-            "external": 14214336,
-            "heapTotal": 252198912,
-            "heapUsed": 157650648,
-            "rss": 657014784
+            "arrayBuffers": 4202298,
+            "external": 14225214,
+            "heapTotal": 252723200,
+            "heapUsed": 158261664,
+            "rss": 658358272
           },
-          "peakRssDeltaBytes": 1425408,
-          "retainedHeapDeltaBytes": 653392,
+          "peakRssDeltaBytes": 1654784,
+          "retainedHeapDeltaBytes": 650656,
           "settled": {
             "arrayBuffers": 333464,
             "external": 10356464,
-            "heapTotal": 244334592,
-            "heapUsed": 101521144,
-            "rss": 657014784
+            "heapTotal": 244858880,
+            "heapUsed": 101507200,
+            "rss": 658358272
           },
           "started": {
             "arrayBuffers": 333464,
             "external": 10356463,
-            "heapTotal": 243810304,
-            "heapUsed": 100867752,
-            "rss": 655589376
+            "heapTotal": 244596736,
+            "heapUsed": 100856544,
+            "rss": 656703488
           }
         },
         "profile": "publish",
         "serverCpu": {
-          "systemMilliseconds": 140.9,
-          "userMilliseconds": 277.73
+          "systemMilliseconds": 167.58,
+          "userMilliseconds": 351.39
         },
-        "totalMilliseconds": 894.86,
+        "totalMilliseconds": 942.87,
         "totalRequests": 225,
         "waves": 3
       }
@@ -365,53 +365,53 @@
         "completedJourneys": 150,
         "concurrentUsers": 50,
         "eventLoop": {
-          "maximumDelayMilliseconds": 138.67,
-          "meanDelayMilliseconds": 28.08,
-          "p95DelayMilliseconds": 78.45,
-          "utilization": 0.9956
+          "maximumDelayMilliseconds": 233.57,
+          "meanDelayMilliseconds": 32.96,
+          "p95DelayMilliseconds": 80.61,
+          "utilization": 0.9986
         },
         "garbageCollection": "forced",
         "journeyLatency": {
           "count": 150,
-          "maximumMilliseconds": 1022.08,
-          "meanMilliseconds": 549.18,
-          "minimumMilliseconds": 292.17,
-          "p50Milliseconds": 572.7,
-          "p95Milliseconds": 723.28,
-          "p99Milliseconds": 920.12
+          "maximumMilliseconds": 1203.86,
+          "meanMilliseconds": 644.62,
+          "minimumMilliseconds": 430.64,
+          "p50Milliseconds": 643.38,
+          "p95Milliseconds": 1067.44,
+          "p99Milliseconds": 1195.45
         },
-        "journeysPerSecond": 80.09,
+        "journeysPerSecond": 69.59,
         "memory": {
           "peak": {
-            "arrayBuffers": 128415395,
-            "external": 138436876,
-            "heapTotal": 559808512,
-            "heapUsed": 475290456,
-            "rss": 863240192
+            "arrayBuffers": 86929006,
+            "external": 96950487,
+            "heapTotal": 496779264,
+            "heapUsed": 419318872,
+            "rss": 730234880
           },
-          "peakRssDeltaBytes": 206209024,
-          "retainedHeapDeltaBytes": -1453928,
+          "peakRssDeltaBytes": 71876608,
+          "retainedHeapDeltaBytes": -1455720,
           "settled": {
             "arrayBuffers": 333464,
             "external": 10355029,
-            "heapTotal": 244350976,
-            "heapUsed": 99769224,
-            "rss": 849903616
+            "heapTotal": 245137408,
+            "heapUsed": 99758640,
+            "rss": 692666368
           },
           "started": {
             "arrayBuffers": 333464,
             "external": 10356463,
-            "heapTotal": 244072448,
-            "heapUsed": 101223152,
-            "rss": 657031168
+            "heapTotal": 244596736,
+            "heapUsed": 101214360,
+            "rss": 658358272
           }
         },
         "profile": "browse",
         "serverCpu": {
-          "systemMilliseconds": 130.35,
-          "userMilliseconds": 2953.79
+          "systemMilliseconds": 153.13,
+          "userMilliseconds": 3274.33
         },
-        "totalMilliseconds": 1872.89,
+        "totalMilliseconds": 2155.58,
         "totalRequests": 600,
         "waves": 3
       },
@@ -420,53 +420,53 @@
         "completedJourneys": 150,
         "concurrentUsers": 50,
         "eventLoop": {
-          "maximumDelayMilliseconds": 41.75,
-          "meanDelayMilliseconds": 12.87,
-          "p95DelayMilliseconds": 27.67,
-          "utilization": 0.4883
+          "maximumDelayMilliseconds": 79.63,
+          "meanDelayMilliseconds": 15.2,
+          "p95DelayMilliseconds": 46.47,
+          "utilization": 0.5864
         },
         "garbageCollection": "forced",
         "journeyLatency": {
           "count": 150,
-          "maximumMilliseconds": 624.61,
-          "meanMilliseconds": 520.75,
-          "minimumMilliseconds": 411.87,
-          "p50Milliseconds": 539.31,
-          "p95Milliseconds": 588.46,
-          "p99Milliseconds": 596.44
+          "maximumMilliseconds": 926.46,
+          "meanMilliseconds": 685.64,
+          "minimumMilliseconds": 466.53,
+          "p50Milliseconds": 697.23,
+          "p95Milliseconds": 864.42,
+          "p99Milliseconds": 920.33
         },
-        "journeysPerSecond": 94.65,
+        "journeysPerSecond": 70.76,
         "memory": {
           "peak": {
-            "arrayBuffers": 5633208,
-            "external": 15654689,
-            "heapTotal": 268992512,
-            "heapUsed": 174809872,
-            "rss": 852836352
+            "arrayBuffers": 5690152,
+            "external": 15711633,
+            "heapTotal": 271613952,
+            "heapUsed": 174621072,
+            "rss": 695828480
           },
-          "peakRssDeltaBytes": 2932736,
-          "retainedHeapDeltaBytes": 1186272,
+          "peakRssDeltaBytes": 3162112,
+          "retainedHeapDeltaBytes": 1062832,
           "settled": {
             "arrayBuffers": 333464,
             "external": 10355029,
-            "heapTotal": 245137408,
-            "heapUsed": 100660264,
-            "rss": 852918272
+            "heapTotal": 246185984,
+            "heapUsed": 100485360,
+            "rss": 695877632
           },
           "started": {
             "arrayBuffers": 333464,
             "external": 10355028,
-            "heapTotal": 243826688,
-            "heapUsed": 99473992,
-            "rss": 849903616
+            "heapTotal": 245137408,
+            "heapUsed": 99422528,
+            "rss": 692666368
           }
         },
         "profile": "publish",
         "serverCpu": {
-          "systemMilliseconds": 287.55,
-          "userMilliseconds": 475.21
+          "systemMilliseconds": 413.29,
+          "userMilliseconds": 846.13
         },
-        "totalMilliseconds": 1584.85,
+        "totalMilliseconds": 2119.96,
         "totalRequests": 450,
         "waves": 3
       }
@@ -476,53 +476,53 @@
         "completedJourneys": 300,
         "concurrentUsers": 100,
         "eventLoop": {
-          "maximumDelayMilliseconds": 379.85,
-          "meanDelayMilliseconds": 40.89,
-          "p95DelayMilliseconds": 136.84,
-          "utilization": 0.9991
+          "maximumDelayMilliseconds": 332.92,
+          "meanDelayMilliseconds": 68.01,
+          "p95DelayMilliseconds": 140.9,
+          "utilization": 0.9995
         },
         "garbageCollection": "forced",
         "journeyLatency": {
           "count": 300,
-          "maximumMilliseconds": 3537.51,
-          "meanMilliseconds": 1058.23,
-          "minimumMilliseconds": 296.72,
-          "p50Milliseconds": 963.96,
-          "p95Milliseconds": 2208.62,
-          "p99Milliseconds": 3076.03
+          "maximumMilliseconds": 7772.27,
+          "meanMilliseconds": 2311.47,
+          "minimumMilliseconds": 485.42,
+          "p50Milliseconds": 1760.06,
+          "p95Milliseconds": 5421.68,
+          "p99Milliseconds": 7370.87
         },
-        "journeysPerSecond": 83.97,
+        "journeysPerSecond": 38.59,
         "memory": {
           "peak": {
-            "arrayBuffers": 160241017,
-            "external": 170262498,
-            "heapTotal": 676806656,
-            "heapUsed": 602601712,
-            "rss": 1011843072
+            "arrayBuffers": 108185109,
+            "external": 118206590,
+            "heapTotal": 578781184,
+            "heapUsed": 499495544,
+            "rss": 911785984
           },
-          "peakRssDeltaBytes": 158973952,
-          "retainedHeapDeltaBytes": 1214728,
+          "peakRssDeltaBytes": 215973888,
+          "retainedHeapDeltaBytes": 1054216,
           "settled": {
             "arrayBuffers": 333464,
             "external": 10355029,
-            "heapTotal": 246448128,
-            "heapUsed": 101247264,
-            "rss": 948158464
+            "heapTotal": 246710272,
+            "heapUsed": 101018024,
+            "rss": 859783168
           },
           "started": {
             "arrayBuffers": 333464,
             "external": 10355028,
-            "heapTotal": 244350976,
-            "heapUsed": 100032536,
-            "rss": 852869120
+            "heapTotal": 245399552,
+            "heapUsed": 99963808,
+            "rss": 695812096
           }
         },
         "profile": "browse",
         "serverCpu": {
-          "systemMilliseconds": 220.54,
-          "userMilliseconds": 5517.81
+          "systemMilliseconds": 548.76,
+          "userMilliseconds": 9416.29
         },
-        "totalMilliseconds": 3572.72,
+        "totalMilliseconds": 7774.02,
         "totalRequests": 1200,
         "waves": 3
       },
@@ -531,53 +531,53 @@
         "completedJourneys": 300,
         "concurrentUsers": 100,
         "eventLoop": {
-          "maximumDelayMilliseconds": 102.83,
-          "meanDelayMilliseconds": 13.5,
-          "p95DelayMilliseconds": 29.43,
-          "utilization": 0.4173
+          "maximumDelayMilliseconds": 193.59,
+          "meanDelayMilliseconds": 20.45,
+          "p95DelayMilliseconds": 77.79,
+          "utilization": 0.6798
         },
         "garbageCollection": "forced",
         "journeyLatency": {
           "count": 300,
-          "maximumMilliseconds": 1314.4,
-          "meanMilliseconds": 1011.01,
-          "minimumMilliseconds": 679,
-          "p50Milliseconds": 1030.19,
-          "p95Milliseconds": 1085.94,
-          "p99Milliseconds": 1270.99
+          "maximumMilliseconds": 1987.12,
+          "meanMilliseconds": 1565.37,
+          "minimumMilliseconds": 1053.85,
+          "p50Milliseconds": 1592.23,
+          "p95Milliseconds": 1782.53,
+          "p99Milliseconds": 1932.81
         },
-        "journeysPerSecond": 97.37,
+        "journeysPerSecond": 62.19,
         "memory": {
           "peak": {
-            "arrayBuffers": 8492514,
-            "external": 18576251,
-            "heapTotal": 316702720,
-            "heapUsed": 222985592,
-            "rss": 956039168
+            "arrayBuffers": 9479589,
+            "external": 19712734,
+            "heapTotal": 286556160,
+            "heapUsed": 187521776,
+            "rss": 868106240
           },
-          "peakRssDeltaBytes": 7880704,
-          "retainedHeapDeltaBytes": 1996720,
+          "peakRssDeltaBytes": 8306688,
+          "retainedHeapDeltaBytes": 1462744,
           "settled": {
             "arrayBuffers": 333464,
             "external": 10355029,
-            "heapTotal": 246710272,
-            "heapUsed": 102760288,
-            "rss": 956039168
+            "heapTotal": 246972416,
+            "heapUsed": 102071504,
+            "rss": 868171776
           },
           "started": {
             "arrayBuffers": 333464,
             "external": 10355028,
-            "heapTotal": 245399552,
-            "heapUsed": 100763568,
-            "rss": 948158464
+            "heapTotal": 246448128,
+            "heapUsed": 100608760,
+            "rss": 859799552
           }
         },
         "profile": "publish",
         "serverCpu": {
-          "systemMilliseconds": 591.23,
-          "userMilliseconds": 777.83
+          "systemMilliseconds": 996.41,
+          "userMilliseconds": 2148.15
         },
-        "totalMilliseconds": 3081.17,
+        "totalMilliseconds": 4824.28,
         "totalRequests": 900,
         "waves": 3
       }
@@ -585,13 +585,13 @@
   ],
   "server": {
     "measurementBoundary": "compiled child server process",
-    "pid": 58869,
-    "startupMilliseconds": 500.94
+    "pid": 81216,
+    "startupMilliseconds": 571.81
   },
   "summary": {
-    "finalRetainedHeapDeltaBytes": 7591968,
-    "maximumPeakHeapUsedBytes": 602601712,
-    "maximumPeakRssBytes": 1011843072
+    "finalRetainedHeapDeltaBytes": 6907792,
+    "maximumPeakHeapUsedBytes": 499495544,
+    "maximumPeakRssBytes": 911785984
   },
   "warnings": [
     "Server peak RSS exceeded 512 MiB; do not size a production process below the measured workload without a provider-specific capacity run."

@@ -1,5 +1,5 @@
 import {Dialog} from "@base-ui/react/dialog";
-import {useEffect, useState} from "react";
+import {useCallback, useEffect, useState} from "react";
 import type {FormEvent, ReactNode} from "react";
 
 import {
@@ -7,7 +7,9 @@ import {
 } from "@/api/client";
 import {folderText} from "@/i18n/messages/folders";
 import {displayError} from "@/lib/presentation";
+import {Input} from "@/components/ui/input";
 import {Select} from "@/components/ui/select";
+import {FolderTree} from "./folder-tree.tsx";
 
 type Subject = {readonly kind: "folder"; readonly record: Folder}
   | {readonly kind: "artifact"; readonly record: Artifact};
@@ -174,7 +176,7 @@ export function FolderDialog({
             {action.kind === "create" || action.kind === "rename" ? (
               <label>
                 {folderText.name}
-                <input disabled={pending} required value={name}
+                <Input disabled={pending} required value={name}
                   onChange={(event) => {setName(event.currentTarget.value); setKey(crypto.randomUUID());}} />
               </label>
             ) : null}
@@ -254,25 +256,33 @@ export function FolderDestinationPicker({
     }
   };
   const folders = page?.folders.filter(({id}) => id !== excludedId) ?? [];
+  // ARTSV-59.18: a folder opens in place to show what is inside it; choosing
+  // it still moves the destination there, so Move here acts on what it names.
+  const loadFolders = useCallback(async (parentId: string | null): Promise<readonly Folder[]> => {
+    const loaded = await api.folders(projectId, parentId, "");
+    return loaded.folders;
+  }, [projectId]);
   return (
     <fieldset disabled={disabled || creating} className="as-folder-picker">
       <FolderBreadcrumbs root={projectName} folders={page?.breadcrumbs ?? []} onNavigate={navigate} />
       <label>
         {folderText.search}
-        <input maxLength={200} value={query} onChange={(event) => {
+        <Input maxLength={200} value={query} onChange={(event) => {
           setPage(null);
           setError(null);
           setQuery(event.currentTarget.value);
         }} />
       </label>
-      <div className="as-folder-picker__list" aria-busy={page === null && error === null}>
+      <div className="as-folder-picker__list" aria-busy={page === null && error === null} data-folder-tree="">
         {page === null && error === null ? <p>{folderText.loading}</p> : null}
         {page !== null && folders.length === 0 ? <p>{folderText.noDestinations}</p> : null}
-        {folders.map(({id, name}) => (
-          <button key={id} type="button" className="as-button as-button--ghost" onClick={() => navigate(id)}>
-            {name} <span aria-hidden="true">›</span>
-          </button>
-        ))}
+        <FolderTree
+          excludedId={excludedId}
+          folders={folders}
+          load={loadFolders}
+          onSelect={(folder) => navigate(folder.id)}
+          selected={destination}
+        />
         {page === null || page.nextCursor === null ? null : (
           <button type="button" className="as-button" onClick={() => void more()}>{folderText.loadMore}</button>
         )}
@@ -280,7 +290,7 @@ export function FolderDestinationPicker({
       <form className="as-folder-picker__new" onSubmit={(event) => void create(event)}>
         <label>
           {folderText.newFolder}
-          <input required value={newName} onChange={(event) => setNewName(event.currentTarget.value)} />
+          <Input required value={newName} onChange={(event) => setNewName(event.currentTarget.value)} />
         </label>
         <button className="as-button" type="submit" disabled={!newName.trim()}>{folderText.newFolder}</button>
       </form>

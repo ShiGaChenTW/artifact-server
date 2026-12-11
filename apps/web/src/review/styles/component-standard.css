@@ -604,3 +604,194 @@
     transition: none;
   }
 }
+
+/* ui/skeleton (ARTSV-59.19): placeholder bars in the rule color with a slow
+   light sweep, laid out as the table rows or cards that are loading. */
+:root .as-skeleton {
+  background:
+    linear-gradient(90deg, transparent 0%, color-mix(in oklab, var(--color-paper) 55%, transparent) 50%, transparent 100%)
+    0 0 / 200% 100% no-repeat,
+    var(--color-rule);
+  border-radius: 4px;
+  display: block;
+  height: 10px;
+  max-width: 100%;
+  width: 70%;
+  animation: as-skeleton-sweep 1.6s ease-in-out infinite;
+}
+
+:root .as-skeleton--wide { width: 100%; }
+:root .as-skeleton--short { width: 45%; }
+:root .as-skeleton--figure { height: 22px; width: 35%; }
+
+:root .as-skeleton-table,
+:root .as-skeleton-cards {
+  align-self: stretch;
+  display: grid;
+  margin-top: 20px;
+}
+
+:root .as-skeleton-table { gap: 0; }
+
+:root .as-skeleton-table__row {
+  align-items: center;
+  border-bottom: 1px solid var(--color-rule);
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  height: 40px;
+}
+
+:root .as-skeleton-table__row[data-header] .as-skeleton {
+  height: 8px;
+  opacity: 0.6;
+}
+
+:root .as-skeleton-cards {
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+}
+
+:root .as-skeleton-cards__card {
+  border: 1px solid var(--color-rule);
+  border-radius: 6px;
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+}
+
+@keyframes as-skeleton-sweep {
+  from { background-position: 150% 0, 0 0; }
+  to { background-position: -50% 0, 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root .as-skeleton { animation: none; }
+}
+
+/* Agent avatar group (ARTSV-59.22): avatars overlap by a third, each cut out
+   of its neighbour by a paper ring; hover or focus lifts one to the front. */
+:root .as-avatar-group {
+  align-items: center;
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  min-width: 0;
+}
+
+:root .as-avatar-group > * {
+  border-radius: 999px;
+  box-shadow: 0 0 0 2px var(--color-paper);
+  position: relative;
+  transition: transform var(--dur-short, 160ms) var(--ease-out, ease);
+}
+
+:root .as-avatar-group[data-overlap] > * + * {
+  margin-left: -6px;
+}
+
+:root .as-avatar-group > :is(:hover, :focus-visible) {
+  transform: translateY(-1px);
+  z-index: 1;
+}
+
+:root .as-avatar-group__more {
+  align-items: center;
+  background: var(--color-paper-3, var(--color-paper-2));
+  border: 1px solid var(--color-rule-2);
+  color: var(--color-ink-2, var(--color-ink));
+  display: inline-flex;
+  font-size: 10px;
+  font-weight: 600;
+  height: 20px;
+  justify-content: center;
+  min-width: 20px;
+  padding: 0 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root .as-avatar-group > * { transition: none; }
+}
+
+/*
+ * A figure with its period change and sparkline (ARTSV-59.16). The value and
+ * change share the first line, the context sits under them, and the line of
+ * the period runs the width of the card. Each place sets the value's size.
+ */
+:root .as-stat {
+  min-width: 0;
+}
+
+:root .as-stat dt {
+  color: var(--color-muted);
+  font-size: var(--type-control);
+}
+
+:root .as-stat dd {
+  align-items: baseline;
+  column-gap: 6px;
+  display: grid;
+  grid-template-areas:
+    "value change"
+    "detail detail"
+    "trend trend";
+  grid-template-columns: auto minmax(0, 1fr);
+  margin: 2px 0 0;
+  min-width: 0;
+  row-gap: 2px;
+}
+
+:root .as-stat__value {
+  font-variant-numeric: tabular-nums;
+  grid-area: value;
+  white-space: nowrap;
+}
+
+:root .as-stat[data-tone="accent"] .as-stat__value {
+  color: var(--color-accent);
+}
+
+:root .as-stat__change {
+  align-items: center;
+  color: var(--color-ink-2);
+  display: inline-flex;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  gap: 2px;
+  grid-area: change;
+  justify-self: start;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+:root .as-stat__change[data-direction="flat"] {
+  color: var(--color-muted);
+}
+
+:root .as-stat__detail {
+  color: var(--color-muted);
+  font-size: var(--type-control);
+  font-variant-numeric: tabular-nums;
+  grid-area: detail;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root .as-stat__trend {
+  color: var(--insight-series, var(--color-accent));
+  display: block;
+  grid-area: trend;
+  height: 18px;
+  margin-top: 4px;
+  overflow: visible;
+  width: 100%;
+}
+
+:root .as-stat__trend polyline {
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}

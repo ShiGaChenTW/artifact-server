@@ -46,7 +46,7 @@ import {
   DispatchStateChip,
 } from "@/components/dispatch/dispatch-state";
 import {useDispatchUndo} from "@/components/dispatch/dispatch-toast";
-import {PresenceAvatar} from "@/components/dispatch/presence-avatar";
+import {PresenceAvatarGroup} from "@/components/dispatch/presence-avatar";
 import {SendToAgentControl} from "@/components/dispatch/send-to-agent-dialog";
 import {useResolveAllUndo} from "./resolve-all-undo.tsx";
 import type {BoardFilter} from "./board-details.tsx";
@@ -946,11 +946,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
             <span>{agentPresenceSummary(agents)}</span>
           </div>
         )}
-        <div aria-label={text.presenceLabel} role="group">
-          {agents?.map((agent) => (
-            <PresenceAvatar agent={agent} key={agent.id} now={now} />
-          ))}
-        </div>
+        <PresenceAvatarGroup agents={agents ?? []} label={text.presenceLabel} now={now} />
       </div>
       {agentError === null ? null : (
         <p className="as-comments__agent-error">{displayError(agentError)}</p>

@@ -1,9 +1,10 @@
 ---
 id: ARTSV-59.22
 title: 第3批｜Agent 頭像群
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-10T23:14:49Z'
+updated_date: '2026-12-11T03:23:37Z'
 labels:
   - batch-3
 dependencies: []
@@ -22,6 +23,12 @@ ordinal: 121000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 多個 Agent 時顯示重疊頭像群，hover 與鍵盤聚焦顯示名稱
-- [ ] #2 在線光環狀態保留
+- [x] #1 多個 Agent 時顯示重疊頭像群，hover 與鍵盤聚焦顯示名稱
+- [x] #2 在線光環狀態保留
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Batch 3：PresenceAvatarGroup（role=group，-6px 重疊 + paper 外框），超過 4 個收成 +N（Tooltip 與 aria-label 列出名稱）；個別頭像 hover／focus 開 popover，光環 data-presence-ring 保留。測試：artsv-59-batch3 ARTSV-59.22（6 個真實連線 agent）、prs-006。
+<!-- SECTION:NOTES:END -->

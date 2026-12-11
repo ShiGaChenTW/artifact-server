@@ -1,9 +1,10 @@
 ---
 id: ARTSV-59.20
 title: 第3批｜確認對話框對照 Alert Dialog
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-10T23:14:46Z'
+updated_date: '2026-12-11T03:23:37Z'
 labels:
   - batch-3
 dependencies: []
@@ -22,6 +23,12 @@ ordinal: 119000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 取消在左、危險按鈕在右，標題寫出動作與數量
-- [ ] #2 role=alertdialog，焦點預設在取消
+- [x] #1 取消在左、危險按鈕在右，標題寫出動作與數量
+- [x] #2 role=alertdialog，焦點預設在取消
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Batch 3：ConfirmDialog 改用 base-ui AlertDialog（role=alertdialog），initialFocus 在取消，取消在左、動作在右；標題寫出動作與對象（rotateTitle/revokeTitle/deactivateTitle 帶名稱）。測試：uxr-032 UXR-032-B、frontend-mvp。
+<!-- SECTION:NOTES:END -->

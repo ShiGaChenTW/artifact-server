@@ -238,7 +238,7 @@ export function MembersScreen() {
         open={deactivating !== null}
         pending={pending}
         pendingLabel={settingsText.members.deactivating}
-        title={settingsText.members.deactivateTitle}
+        title={deactivating === null ? "" : settingsText.members.deactivateTitle(deactivating.displayName)}
       />
     </div>
   );

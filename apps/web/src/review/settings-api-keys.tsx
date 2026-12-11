@@ -1,4 +1,5 @@
-import {useEffect, useState} from "react";
+import {useEffect, useRef, useState} from "react";
+import {HugeiconsIcon} from "@hugeicons/react";
 import {Key01Icon} from "@hugeicons/core-free-icons";
 
 import {
@@ -17,7 +18,8 @@ import {
   resolveListState,
   StatusBadge,
 } from "@/components/product";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -278,7 +280,7 @@ export function ApiKeysScreen() {
         title={settingsText.apiKeys.title}
       />
 
-      <SecretDialog issued={issued} onDiscard={() => setIssued(null)} />
+      <IssuedKeyBanner issued={issued} onDiscard={() => setIssued(null)} />
       {actionError === null || state === "error" ? null : <ErrorState error={actionError} />}
       {state === "loading"
         ? <LoadingState description={settingsText.apiKeys.loadingDescription} title={settingsText.apiKeys.loadingTitle} />
@@ -303,6 +305,7 @@ export function ApiKeysScreen() {
                       <th className="px-4 py-3 font-medium">{settingsText.apiKeys.columnOwner}</th>
                       <th className="px-4 py-3 font-medium">{settingsText.apiKeys.columnCapabilities}</th>
                       <th className="px-4 py-3 font-medium">{settingsText.apiKeys.columnStatus}</th>
+                      <th className="px-4 py-3 font-medium">{settingsText.apiKeys.columnCreated}</th>
                       <th className="px-4 py-3 font-medium">{settingsText.apiKeys.columnExpires}</th>
                       <th className="px-4 py-3 text-right font-medium">{settingsText.apiKeys.columnActions}</th>
                     </tr>
@@ -331,7 +334,10 @@ export function ApiKeysScreen() {
                           </StatusBadge>
                         </td>
                         <td className="px-4 py-4 whitespace-nowrap text-muted-foreground">
-                          {formatTimestamp(apiKey.expiresAt)}
+                          <time dateTime={apiKey.createdAt}>{formatTimestamp(apiKey.createdAt)}</time>
+                        </td>
+                        <td className="px-4 py-4 whitespace-nowrap text-muted-foreground">
+                          <time dateTime={apiKey.expiresAt}>{formatTimestamp(apiKey.expiresAt)}</time>
                         </td>
                         <td className="px-4 py-4">
                           {apiKey.revokedAt === null
@@ -376,7 +382,7 @@ export function ApiKeysScreen() {
         open={rotating !== null}
         pending={pending}
         pendingLabel={settingsText.apiKeys.rotating}
-        title={settingsText.apiKeys.rotateTitle}
+        title={rotating === null ? "" : settingsText.apiKeys.rotateTitle(rotating.name)}
       />
       <ConfirmDialog
         confirmLabel={settingsText.apiKeys.revokeApiKey}
@@ -386,55 +392,54 @@ export function ApiKeysScreen() {
         open={revoking !== null}
         pending={pending}
         pendingLabel={settingsText.apiKeys.revoking}
-        title={settingsText.apiKeys.revokeTitle}
+        title={revoking === null ? "" : settingsText.apiKeys.revokeTitle(revoking.name)}
       />
     </div>
   );
 }
 
-function SecretDialog({
+/**
+ * The new key's secret, once, at the top of the page (ARTSV-59.23, after the
+ * 21st API Key Manager): the token, Copy, and "I stored it". Dismissing it
+ * drops the secret from the page for good; the list keeps only its prefix.
+ */
+function IssuedKeyBanner({
   issued,
   onDiscard,
 }: {
   readonly issued: IssuedApiKey | null;
   readonly onDiscard: () => void;
 }) {
-  const [copied, setCopied] = useState(false);
+  const banner = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (issued !== null) banner.current?.focus();
+  }, [issued]);
   if (issued === null) return null;
   return (
-    <Dialog
-      onOpenChange={(open) => {
-        if (!open) {
-          setCopied(false);
-          onDiscard();
-        }
-      }}
-      open
+    <section
+      aria-labelledby="api-key-secret-title"
+      className="as-key-secret"
+      ref={banner}
+      tabIndex={-1}
     >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{settingsText.apiKeys.copyNowTitle}</DialogTitle>
-          <DialogDescription>
-            {settingsText.apiKeys.copyNowDescription}
-          </DialogDescription>
-        </DialogHeader>
-        <code className="max-h-32 overflow-auto rounded-[var(--radius-pill)] border bg-muted p-3 font-mono text-xs break-all">
-          {issued.token}
-        </code>
-        <DialogFooter>
-          <Button
-            onClick={() => {
-              void navigator.clipboard.writeText(issued.token).then(() => setCopied(true));
-            }}
-            type="button"
-          >
-            {copied ? settingsText.apiKeys.copied : settingsText.apiKeys.copyApiKey}
-          </Button>
-          <Button onClick={onDiscard} type="button" variant="outline">
-            {settingsText.apiKeys.stored}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      <HugeiconsIcon aria-hidden="true" className="as-key-secret__icon" icon={Key01Icon} size={18} strokeWidth={1.8} />
+      <div className="as-key-secret__body">
+        <h2 id="api-key-secret-title">{settingsText.apiKeys.copyNowTitle}</h2>
+        <p>{settingsText.apiKeys.copyNowDescription}</p>
+        <div className="as-key-secret__value" data-slot="input-group">
+          <code>{issued.token}</code>
+          <CopyButton
+            className={buttonVariants({className: "h-auto shrink-0 rounded-none border-y-0 border-r-0", size: "sm", variant: "outline"})}
+            copiedLabel={settingsText.apiKeys.copied}
+            label={settingsText.apiKeys.copyApiKey}
+            text={(copied) => (copied ? settingsText.apiKeys.copied : settingsText.apiKeys.copyApiKey)}
+            value={issued.token}
+          />
+        </div>
+      </div>
+      <Button className="as-key-secret__done" onClick={onDiscard} size="sm" type="button">
+        {settingsText.apiKeys.stored}
+      </Button>
+    </section>
   );
 }

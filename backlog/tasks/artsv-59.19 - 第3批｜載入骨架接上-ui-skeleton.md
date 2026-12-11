@@ -1,9 +1,10 @@
 ---
 id: ARTSV-59.19
 title: 第3批｜載入骨架接上 ui/skeleton
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-10T23:14:45Z'
+updated_date: '2026-12-11T03:23:37Z'
 labels:
   - batch-3
 dependencies: []
@@ -22,6 +23,12 @@ ordinal: 118000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 ui/skeleton 依 21st 樣式改寫
-- [ ] #2 表格與卡片載入改用骨架，保留螢幕閱讀器可讀的載入狀態
+- [x] #1 ui/skeleton 依 21st 樣式改寫
+- [x] #2 表格與卡片載入改用骨架，保留螢幕閱讀器可讀的載入狀態
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Batch 3：ui/skeleton 改寫（Skeleton/SkeletonTable/SkeletonCards，流光 + reduced-motion）；LoadingState 加 content=table|cards，StateCard 保留可讀的載入文字（aria）。首頁與專案頁用 cards。既有 UXR-032 等測試通過。
+<!-- SECTION:NOTES:END -->

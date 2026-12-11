@@ -1,9 +1,10 @@
 ---
 id: ARTSV-59.21
 title: 第3批｜封存橫幅改版
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-10T23:14:47Z'
+updated_date: '2026-12-11T03:23:37Z'
 labels:
   - batch-3
 dependencies: []
@@ -22,6 +23,12 @@ ordinal: 120000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 說明在左、動作在右的版式，月夜／黎明皆正確
-- [ ] #2 既有 ARV-008 測試通過
+- [x] #1 說明在左、動作在右的版式，月夜／黎明皆正確
+- [x] #2 既有 ARV-008 測試通過
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Batch 3：封存橫幅改為 圖示｜說明｜動作 的 grid 版式，左側 2px cool 邊；手機版改直排。ARV-008 測試通過。
+<!-- SECTION:NOTES:END -->

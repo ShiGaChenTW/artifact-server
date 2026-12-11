@@ -54,7 +54,7 @@ test("Review drills into folders, moves an artifact, and renames both records", 
     await inspector.getByRole("button", {name: "Move…", exact: true}).click();
     dialog = page.getByRole("dialog", {name: "Move Draft report"});
     await dialog.getByRole("textbox", {name: "Search this folder"}).fill("Final");
-    await dialog.getByRole("button", {name: /Final/u}).click();
+    await dialog.getByRole("button", {name: "Final", exact: true}).click();
     await expect(dialog.getByRole("navigation", {name: "Location"})).toContainText("Final");
     await dialog.getByRole("button", {name: "Move here"}).click();
     await expect(dialog).toBeHidden();

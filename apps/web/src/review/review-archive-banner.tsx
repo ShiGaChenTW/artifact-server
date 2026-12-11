@@ -1,3 +1,5 @@
+import {Archive02Icon} from "@hugeicons/core-free-icons";
+import {HugeiconsIcon} from "@hugeicons/react";
 import {useState} from "react";
 
 import {api, ApiError, type ArtifactDetails} from "@/api/client";
@@ -53,13 +55,23 @@ export function ReviewArchiveBanner({
     }
   };
 
+  // ARTSV-59.21, after the 21st Alert With Frame Actions: an icon and the
+  // explanation on the left, the action on the right, a failure under both.
   return (
     <section aria-label={archiveBannerText.label} className="as-archive-banner">
-      <p className="as-archive-banner__message">{archiveBannerText.message}</p>
+      <span aria-hidden="true" className="as-archive-banner__icon">
+        <HugeiconsIcon icon={Archive02Icon} size={16} strokeWidth={1.8} />
+      </span>
+      <div className="as-archive-banner__text">
+        <strong>{archiveBannerText.label}</strong>
+        <p className="as-archive-banner__message">{archiveBannerText.message}</p>
+      </div>
       {canUnarchive ? (
-        <Button disabled={pending} onClick={() => void unarchive()} size="sm" type="button" variant="outline">
-          {pending ? archiveBannerText.unarchiving : archiveBannerText.unarchive}
-        </Button>
+        <div className="as-archive-banner__actions">
+          <Button disabled={pending} onClick={() => void unarchive()} size="sm" type="button" variant="outline">
+            {pending ? archiveBannerText.unarchiving : archiveBannerText.unarchive}
+          </Button>
+        </div>
       ) : null}
       {error === null ? null : <p className="as-archive-banner__error" role="alert">{error}</p>}
     </section>

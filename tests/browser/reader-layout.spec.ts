@@ -46,8 +46,8 @@ async function publishThree(fixture: BrowserFixture): Promise<void> {
 
 function triggers(page: Page) {
   return {
-    catalog: page.getByRole("button", {name: /^Catalog \d/u}),
-    comments: page.getByRole("button", {name: /^Comments \d/u}),
+    catalog: page.getByRole("button", {name: /^Catalog(?: \d+)?$/u}),
+    comments: page.getByRole("button", {name: /^Comments(?: \d+)?$/u}),
     version: page.locator(".as-version-trigger"),
   };
 }
@@ -78,13 +78,13 @@ test.describe("Reader layout", () => {
     await page.getByRole("button", {name: "Annotate", exact: true}).click();
     await expect(page.getByRole("button", {name: "Annotate", exact: true})).toHaveAttribute("aria-pressed", "true");
     expect(await frame.evaluate((element, previous) => element === previous, original)).toBe(true);
-    await chooseWidth(page, 1040);
+    await chooseWidth(page, 1280);
     const checkWidth = async (width: number) => {
       await page.setViewportSize({height: 900, width});
       await expect.poll(async () => page.locator(".as-board__sheet").evaluate((element) => {
         const sheet = element.getBoundingClientRect();
         const viewport = element.parentElement?.getBoundingClientRect();
-        return sheet.width <= 1041 && viewport !== undefined && sheet.top >= viewport.top + 23;
+        return sheet.width <= 1281 && viewport !== undefined && sheet.top >= viewport.top + 23;
       })).toBe(true);
     };
     await checkWidth(1440);
@@ -259,7 +259,9 @@ test.describe("Reader layout", () => {
     await expect(version).toHaveText("v1");
     await expect(path).toHaveText("reports/beta.html");
     await expect(position).toHaveText("1 / 2");
-    await expect(page.locator(".as-bottombar__hints")).toContainText("Catalog");
+    // Since UXR-050 the bar prints no shortcut hints; the step buttons name their keys.
+    await expect(page.locator(".as-bottombar__hints")).toHaveCount(0);
+    await expect(page.locator(".as-bottombar").getByRole("button", {name: "Next artifact"})).toHaveAttribute("title", "Next artifact (→ or J)");
 
     await page.keyboard.press("ArrowRight");
     await expect(heading).toHaveText("Alpha plan");

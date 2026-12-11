@@ -94,12 +94,13 @@ test.describe("Board shows each thing once", () => {
     await expect(send).toBeVisible();
     const footer = inspector.locator(".as-comments__board-gate");
     await expect(footer.getByRole("button", {name: /^Send to /u})).toHaveCount(0);
-    await expect(footer.getByRole("status")).toHaveText("Open comments are ready to send to an agent");
+    await expect(footer.getByRole("status")).toHaveText("Open comments are ready to dispatch to an agent");
     await send.click();
-    await expect(footer.getByRole("status")).toHaveText("No comments to send to an agent");
+    // While threads are held the footer says it once (UXR-046).
+    await expect(footer.getByRole("status")).toHaveText("No open comments to resolve. Dispatched comments wait for the agent.");
     await expect(statusCount(page, "Dispatched")).toHaveText("2");
     // Resolve all takes only the Open row, now empty, and says so (UXR-044).
-    await expect(footer.getByRole("button", {name: "Resolve all open threads (0)"})).toBeDisabled();
+    await expect(footer.getByRole("button", {name: "Resolve all open comments (0)"})).toBeDisabled();
 
     // Traditional Chinese, in a context that stores that choice before load.
     const zhContext = await browser.newContext({viewport: {width: 1440, height: 960}});
@@ -114,7 +115,7 @@ test.describe("Board shows each thing once", () => {
     const zhControls = zh.getByRole("group", {name: "白板檢視"});
     await expect(zhControls.getByRole("button", {name: "展開脈絡", exact: true})).toHaveText("▸ 脈絡");
     const zhFooter = zh.locator(".as-comments__board-gate");
-    await expect(zhFooter.getByRole("status")).toHaveText("沒有可交給 Agent 的留言");
+    await expect(zhFooter.getByRole("status")).toHaveText("沒有未解決的留言，已派工的留言等 Agent 處理。");
     await expect(zhFooter.getByRole("button", {name: "全部標為已解決"})).toBeVisible();
     await expect(zh.getByRole("group", {name: "審閱模式"}).getByRole("button")).toHaveText(["閱讀", "標註"]);
     await zhContext.close();

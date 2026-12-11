@@ -4,6 +4,7 @@ import {publishNew, publishVersion} from "../support/publishing.js";
 import {boardZoom, chooseWidth, zoomReadout} from "./board-controls.js";
 import {clickTopBarControl, localLogin, startBrowserFixture, stopBrowserFixture, type BrowserFixture} from "./browser-fixture.js";
 
+const longOutline = `<!doctype html><title>Long board report</title><h1>Long board report</h1>${Array.from({length: 24}, (_, index) => `<section><h2>Part ${index + 1}</h2><p>Body</p></section>`).join("")}`;
 const content = '<!doctype html><title>Board report</title><style>section{min-height:900px}</style><h1>Board report</h1><section><h2>Context</h2><p>Long report context</p></section><section><h2>Decision</h2><p>Review decision</p></section>';
 
 test.describe("Review board", () => {
@@ -54,10 +55,10 @@ test.describe("Review board", () => {
     await expect(outline).toBeVisible();
     const checkWidth = async (width: number) => {
       await page.setViewportSize({width, height: 1000});
-      await chooseWidth(page, 1040);
+      await chooseWidth(page, 1280);
       await expect.poll(() => page.locator(".as-board__sheet").evaluate((element) => {
         const sheet = element.getBoundingClientRect(); const viewport = element.parentElement?.getBoundingClientRect();
-        return sheet.width <= 1041 && viewport !== undefined && sheet.top >= viewport.top + 23;
+        return sheet.width <= 1281 && viewport !== undefined && sheet.top >= viewport.top + 23;
       })).toBe(true);
       await page.screenshot({animations: "disabled", path: `test-results/board/board-width-${width}.png`});
     };
@@ -255,19 +256,35 @@ test.describe("Review board", () => {
 
   test("UXR-011-F UXR-014-F: arrow keys scroll a focused board panel instead of switching artifacts", async () => {
     const {page} = fixture;
-    await publishNew(fixture.server, fixture.installation, {accessSetting: "account_required", content, idempotencyKey: "board-report-second1", name: "Second board report"});
-    await page.reload();
+    // Since UXR-046 the narrow outline is a list dropped from the board
+    // controls, so it scrolls once it holds more sections than fit; this
+    // second report has enough of them.
+    const second = await publishNew(fixture.server, fixture.installation, {accessSetting: "account_required", content: longOutline, idempotencyKey: "board-report-second1", name: "Second board report"});
+    await page.goto(`${fixture.server.baseUrl}/review?project=prj_default&artifact=${second.body.artifact.id}`);
     await page.setViewportSize({width: 700, height: 844});
     await page.getByRole("button", {name: "Annotate", exact: true}).click();
     const artifact = new URL(page.url()).searchParams.get("artifact");
-    // The narrow status card shows all four counts without scrolling
-    // (UXR-041), so the scrollable panel here is the outline card.
     const outline = page.getByRole("navigation", {name: "Outline"});
+    // Opened by keyboard, as the panel is then driven by keyboard.
+    await page.locator(".as-board-outline__toggle").focus();
+    await page.keyboard.press("Enter");
+    // The list keeps the current section in view (UXR-044), and the reading
+    // position can still settle after the list opens, so the test starts
+    // from wherever the list rests once it stops moving.
+    const scrollTop = () => outline.evaluate((node) => node.scrollTop);
+    let rest = -1;
+    await expect.poll(async () => {
+      const before = await scrollTop();
+      await page.waitForTimeout(250);
+      const after = await scrollTop();
+      rest = after;
+      return before === after;
+    }).toBe(true);
     await outline.focus();
     await outline.press("ArrowDown");
-    await expect.poll(() => outline.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+    await expect.poll(scrollTop).toBeGreaterThan(rest);
     await outline.press("ArrowUp");
-    await expect.poll(() => outline.evaluate((node) => node.scrollTop)).toBe(0);
+    await expect.poll(scrollTop).toBe(rest);
     expect(new URL(page.url()).searchParams.get("artifact")).toBe(artifact);
   });
 
@@ -301,19 +318,32 @@ test.describe("Review board", () => {
     await expect.poll(() => page.locator("iframe.as-artifact-frame").evaluate((node) => node.getBoundingClientRect().height)).toBeGreaterThan(100);
     await page.getByRole("button", {name: "Collapse context", exact: true}).click();
     // Narrow cards retain independently scrollable, keyboard-accessible
-    // content; the status card's four counts fit without scrolling (UXR-041).
+    // content; the status card's counts fit without scrolling (UXR-041).
+    // Since UXR-046 both drop from triggers in the board controls, and the
+    // outline scrolls once it lists more sections than fit, as this long
+    // report does.
+    await page.locator(".as-board-status__trigger").click();
     const counts = page.locator(".as-board-status");
+    await expect(counts).toBeVisible();
     expect(await counts.evaluate((node) => node.scrollHeight <= node.clientHeight + 1)).toBe(true);
+    await page.keyboard.press("Escape");
+    const long = await publishNew(fixture.server, fixture.installation, {accessSetting: "account_required", content: longOutline, idempotencyKey: "board-report-long-01", name: "Long board report"});
+    await page.goto(`${fixture.server.baseUrl}/review?project=prj_default&artifact=${long.body.artifact.id}`);
+    await expect(page.locator("iframe.as-artifact-frame")).toBeVisible();
+    await page.locator(".as-board-outline__toggle").click();
     const outlineNavigation = page.getByRole("navigation", {name: "Outline"});
     await outlineNavigation.focus();
     await outlineNavigation.press("End");
     await expect.poll(() => outlineNavigation.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
-    await outlineNavigation.getByRole("button", {name: "Decision", exact: true}).focus();
+    // The longer list scrolls for a moment; let End reach the bottom first.
+    await expect.poll(() => outlineNavigation.evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop)).toBeLessThanOrEqual(1);
+    await outlineNavigation.getByRole("button", {name: "Part 2", exact: true}).focus();
     expect(await outlineNavigation.evaluate((node) => {
       const selected = document.activeElement?.getBoundingClientRect();
       const bounds = node.getBoundingClientRect();
       return selected !== undefined && selected.top >= bounds.top && selected.bottom <= bounds.bottom + 1;
     })).toBe(true);
+    await page.keyboard.press("Escape");
     const comments = page.getByRole("button", {name: /^Comments(?: \d+)?$/u});
     await comments.click();
     await expect(page.locator("#review-comments-drawer")).toBeVisible();
@@ -346,8 +376,9 @@ test.describe("Review board on a narrow touch screen", () => {
     const {page} = fixture;
     expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
     await page.getByRole("button", {name: "Annotate", exact: true}).click();
-    await expect(page.getByRole("navigation", {name: "Outline"})).toBeVisible();
-    await expect(page.locator(".as-board-status")).toBeVisible();
+    // Since UXR-046 the narrow outline and status are triggers in the board controls.
+    await expect(page.locator(".as-board-outline__toggle")).toBeVisible();
+    await expect(page.locator(".as-board-status__trigger")).toBeVisible();
     const previewHeight = () => page.locator("iframe.as-artifact-frame").evaluate((node) => node.getBoundingClientRect().height);
     const collapsed = await previewHeight();
     await page.getByRole("button", {name: "Expand context", exact: true}).click();
@@ -363,8 +394,14 @@ test.describe("Review board on a narrow touch screen", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await boardZoom(page, "reset");
     await page.getByRole("button", {name: "Collapse context", exact: true}).click();
+    await expect(page.locator(".as-board-outline__toggle")).toBeVisible();
+    await expect(page.locator(".as-board-status__trigger")).toBeVisible();
+    await page.locator(".as-board-outline__toggle").click();
     await expect(page.getByRole("navigation", {name: "Outline"})).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.locator(".as-board-status__trigger").click();
     await expect(page.locator(".as-board-status")).toBeVisible();
+    await page.keyboard.press("Escape");
     expect(await previewHeight()).toBe(collapsed);
   });
 });

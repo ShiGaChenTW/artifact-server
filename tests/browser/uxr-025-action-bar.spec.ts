@@ -67,7 +67,9 @@ test.describe("UXR-025 Review action bar", () => {
     const catalog = catalogTrigger(page);
     await expect(catalog).toHaveAttribute("aria-controls", "review-catalog-drawer");
     await expect(catalog).toHaveAttribute("aria-keyshortcuts", "T [");
-    await expect(catalog.locator("kbd")).toHaveText("T");
+    // Since UXR-050 the bar prints no key: T is named in the tooltip.
+    await expect(catalog.locator("kbd")).toHaveCount(0);
+    await expect(catalog).toHaveAttribute("title", "Catalog (T or [)");
     await expect(catalog.locator(".as-bar-button__count")).toHaveText(/^\d+$/u);
 
     // T opens and closes the catalog drawer; so does a click.

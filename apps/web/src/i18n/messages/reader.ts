@@ -30,6 +30,9 @@ export const readerText = defineMessages({
       sendToAgent: "Send to agent",
       more: "More actions",
       shortcuts: "Keyboard shortcuts",
+      // A control's tooltip names its keys, which the bars no longer print (UXR-050).
+      keyed: (label: string, keys: string) => `${label} (${keys})`,
+      or: "or",
     },
     drawer: {
       comments: "Comments",
@@ -43,11 +46,6 @@ export const readerText = defineMessages({
       next: "Next",
       position: "Artifact position",
       files: (count: number) => count === 1 ? "1 file" : `${count} files`,
-      hints: "Keyboard shortcuts",
-      switch: "Switch",
-      catalog: "Catalog",
-      comments: "Comments",
-      version: "Version",
     },
     shortcuts: {
       previousNext: "Previous or next artifact",
@@ -112,6 +110,8 @@ export const readerText = defineMessages({
       sendToAgent: "交給 Agent",
       more: "更多動作",
       shortcuts: "鍵盤快捷鍵",
+      keyed: (label: string, keys: string) => `${label}（${keys}）`,
+      or: "或",
     },
     drawer: {
       comments: "留言",
@@ -125,11 +125,6 @@ export const readerText = defineMessages({
       next: "下一個",
       position: "Artifact 位置",
       files: (count: number) => `${count} 個檔案`,
-      hints: "鍵盤快捷鍵",
-      switch: "切換",
-      catalog: "目錄",
-      comments: "留言",
-      version: "版本",
     },
     shortcuts: {
       previousNext: "上一個或下一個 Artifact",

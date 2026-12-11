@@ -104,9 +104,8 @@ test.describe("PRS-004 one-click send and undo", () => {
       // One click, no dialog: the primary button names its destination and
       // sends every open comment on the exact version.
       await page.getByRole("button", {name: "Send all open (2) to solo"}).click();
-      await expect(page.getByText("Sent 2 threads to solo")).toBeVisible();
-      // No confirmation dialog; the Undo toast (itself a non-modal dialog) is not one.
-      await expect(page.locator("[role=dialog]:not([data-slot=toast])")).toHaveCount(0);
+      await expect(page.getByText("Dispatched 2 comments to solo")).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
       await expect(cards).toHaveCount(0);
 
       // The server holds exactly one dispatch for it, still queued.
@@ -121,7 +120,8 @@ test.describe("PRS-004 one-click send and undo", () => {
       // Undo while the send is still queued: the annotation comes back.
       await page.getByRole("button", {name: "Undo"}).click();
       await expect(
-        page.getByText("Send canceled — the annotations are back."),
+        // Since UXR-048 the words are the dispatch's, not annotations.
+        page.getByText("Canceled the dispatch to solo: 2 comments back in Open."),
       ).toBeVisible();
       await expect(cards).toHaveCount(2);
       // The undo really canceled the dispatch on the server.
@@ -138,7 +138,7 @@ test.describe("PRS-004 one-click send and undo", () => {
       const secondCard = cards.filter({hasText: bodies.second});
       await secondCard.focus();
       await secondCard.getByRole("button", {name: "Send to solo"}).click();
-      await expect(page.getByText("Sent 1 thread to solo")).toBeVisible();
+      await expect(page.getByText("Dispatched 1 comment to solo")).toBeVisible();
       const claimed = await agent.client.claim(agent.agentId, 2);
       expect(claimed.status).toBe(200);
       const delivered =

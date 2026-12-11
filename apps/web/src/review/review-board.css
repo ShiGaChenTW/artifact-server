@@ -4,10 +4,11 @@
 .as-board[data-enabled="true"] .as-board__viewport { display: block; overflow: auto; padding: 24px; }
 /* The board surface reads as a whiteboard: a faint dot every 24px and a fainter
    line every 120px, in a translucent neutral grey that sits quietly on a dark or
-   light stage. The grid scrolls with the board (ARTSV-26). */
+   light stage. The grid scrolls with the board (ARTSV-26). A palette's night
+   board may soften both with --board-dot and --board-line (UXR-052). */
 .as-board[data-enabled="true"] .as-board__viewport {
-  --as-board-dot: rgb(140 152 166 / 0.22);
-  --as-board-line: rgb(140 152 166 / 0.07);
+  --as-board-dot: var(--board-dot, rgb(140 152 166 / 0.22));
+  --as-board-line: var(--board-line, rgb(140 152 166 / 0.07));
   background-attachment: local;
   background-image:
     radial-gradient(circle at 1px 1px, var(--as-board-dot) 1px, transparent 1.4px),
@@ -17,6 +18,41 @@
   background-size: 24px 24px, 120px 120px, 120px 120px;
 }
 .as-board[data-enabled="true"] .as-board__sheet { margin-inline: auto; flex: none; transform-origin: top center; }
+/* The sheet is paper lying on the board (UXR-050): a faint hairline edge,
+   three soft shadows from near to far and 8px corners (6px in Borderloop),
+   inside a halo one step lighter than the board. Everything that lights or
+   darkens the board ends inside the 24px Board Rule gutter: the shadows and
+   the halo are gone 16px from the paper, so when the paper sits 24px from
+   the board's edge (a 1440 screen with the comments open) the board meets
+   the left panel and the bottom with no step of its own. Under them lies a
+   layer in the board's own colour, opaque at the paper's edge and gone 192px
+   out, that covers the grid's dots near the paper and lets them come back
+   with distance: the grid fades toward the paper without a mask or a
+   measured position, and since it matches the board it leaves no seam where
+   the board viewport clips it. Every length divides by the zoom
+   (--as-board-scale, set beside the transform), so the edge, corners,
+   shadows and halo keep one on-screen size while the paper scales, and they
+   move with it when it scrolls or is dragged in free view. Colours are the
+   palette's --sheet-* tokens; the document inside the frame is never painted
+   over. */
+.as-board[data-enabled="true"] .as-board__content {
+  --as-sheet-unit: calc(1px / var(--as-board-scale, 1));
+  border-radius: calc(var(--sheet-radius, 8px) / var(--as-board-scale, 1));
+  box-shadow:
+    0 0 0 var(--as-sheet-unit) var(--sheet-edge, color-mix(in oklab, var(--color-ink) 9%, transparent)),
+    0 var(--as-sheet-unit) calc(2 * var(--as-sheet-unit)) color-mix(in oklab, var(--sheet-shadow, var(--color-overlay-shadow)) 70%, transparent),
+    0 calc(2 * var(--as-sheet-unit)) calc(6 * var(--as-sheet-unit)) calc(-1 * var(--as-sheet-unit)) var(--sheet-shadow, var(--color-overlay-shadow)),
+    0 calc(4 * var(--as-sheet-unit)) calc(12 * var(--as-sheet-unit)) calc(-4 * var(--as-sheet-unit)) var(--sheet-shadow, var(--color-overlay-shadow)),
+    0 0 calc(12 * var(--as-sheet-unit)) calc(4 * var(--as-sheet-unit)) var(--sheet-halo, transparent),
+    0 0 calc(128 * var(--as-sheet-unit)) calc(64 * var(--as-sheet-unit)) var(--sheet-ground, var(--color-surround, var(--color-stage)));
+  overflow: clip;
+}
+/* Keyboard focus in the document is a ring outside the paper, never a frame
+   inside it, kept one on-screen size at every zoom (UXR-052). */
+.as-board[data-enabled="true"] .as-board__content[data-keyboard-focus="true"] {
+  outline: calc(2px / var(--as-board-scale, 1)) solid var(--color-focus);
+  outline-offset: calc(3px / var(--as-board-scale, 1));
+}
 .as-board__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; background: var(--as-surface); color: var(--as-text); }
 .as-board__controls button, .as-board__controls select, .as-board__handle { background: var(--as-surface); color: var(--as-text); border: 1px solid var(--as-border); border-radius: 4px; padding: 6px 10px; }
 .as-board__controls [aria-pressed="true"] { background: var(--as-hover); }
@@ -34,7 +70,6 @@
 .as-board-cards section { background: color-mix(in oklab, var(--as-surface) 72%, transparent); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); border: 1px solid color-mix(in oklab, var(--as-border) 70%, transparent); padding: 10px; margin-bottom: 12px; border-radius: 6px; }
 .as-board-cards header { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
 .as-board-cards nav button { display: block; width: 100%; text-align: start; border: 0; overflow-wrap: anywhere; }
-.as-board-cards [aria-current] { font-weight: 700; text-decoration: underline; }
 .as-board-cards [data-level="2"] { padding-inline-start: 16px; }
 .as-board-cards [data-level="3"] { padding-inline-start: 24px; }
 .as-board-connections { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; }
@@ -110,7 +145,7 @@
 /* Reading sits on the same board as Annotate (ARTSV-33), so the board's own
    controls and the outline card follow the component standard (UXR-029):
    32px buttons and fields with 6px corners at 13px/500; outline entries are
-   32px rows whose current section is marked by the underline, not by weight. */
+   32px rows, the current one marked the board's one way (below, UXR-048). */
 .as-board__controls button,
 .as-board__controls select,
 .as-board__handle,
@@ -147,8 +182,40 @@
   padding-block: 0;
 }
 .as-board-cards nav button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.as-board-cards [aria-current] { font-weight: 500; }
-.as-board-cards [aria-current] span { text-decoration: underline 2px; text-underline-offset: 4px; }
+/* The board marks where you are one way at every width (UXR-048): the
+   current outline section, on the wide card and in the narrow dropped list,
+   and the current choice in a board menu are a chosen row, the hover fill
+   and 600, with the 2px Ocean underline under their words. Ocean is where
+   you are, never Baltic (the Two Blues Rule).
+   The row keeps the button standard's shape and 500 (UXR-029); the 600 is
+   on its words. */
+.as-board-cards nav [aria-current="location"],
+.as-board-menu [aria-pressed="true"] {
+  background: var(--as-hover);
+  color: var(--as-text);
+}
+.as-board-cards nav [aria-current="location"] span,
+.as-board-menu [aria-pressed="true"] .as-board-menu__label {
+  font-weight: 600;
+  text-decoration: underline 2px var(--color-rail, var(--color-focus));
+  text-underline-offset: 4px;
+}
+/* The outline's label clips its own overflow for the ellipsis, so it keeps
+   room below the words for the underline. */
+.as-board-cards nav button span { padding-block: 6px; }
+/* A width wider than the narrow board says so under its name (UXR-048). */
+.as-board-menu [data-board-width-wider="true"] {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 2px;
+  height: auto;
+  padding-block: 6px;
+}
+.as-board-menu__note {
+  color: var(--color-muted, var(--as-muted));
+  font-size: 12px;
+  font-weight: 400;
+}
 .as-board-cards nav [data-level="2"] { padding-inline-start: 24px; }
 .as-board-cards nav [data-level="3"] { padding-inline-start: 36px; }
 
@@ -294,7 +361,6 @@
 .as-board__menu-trigger svg { flex: none; opacity: 0.7; }
 .as-board__zoom-trigger { font-family: var(--font-outlier); font-variant-numeric: tabular-nums; }
 .as-board-menu { min-width: 11rem; }
-.as-board-menu [aria-pressed="true"] { background: var(--as-hover); font-weight: 600; }
 .as-board-menu__zoom {
   align-items: center;
   display: grid;
@@ -307,8 +373,43 @@
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
+/* The custom width sits under the three widths, divided by the menu's own
+   rule, in the same ink and size as its items (UXR-051). */
+.as-board-menu__custom {
+  align-items: center;
+  border-top: 1px solid var(--color-rule);
+  display: grid;
+  gap: 4px 8px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-top: 4px;
+  padding: 8px 10px 6px;
+}
+.as-board-menu__custom-label {
+  color: var(--color-ink);
+  font-size: var(--text-md);
+}
+.as-board-menu__custom[data-board-width-custom="true"] .as-board-menu__custom-label {
+  font-weight: 600;
+  text-decoration: underline 2px var(--color-rail, var(--color-focus));
+  text-underline-offset: 4px;
+}
+.as-board-menu__custom-value {
+  color: var(--color-muted, var(--as-muted));
+  font-family: var(--font-outlier);
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+}
+.as-board-menu__range {
+  accent-color: var(--color-ink);
+  grid-column: 1 / -1;
+  margin: 0;
+  min-height: 24px;
+  width: 100%;
+}
+.as-board-menu__custom .as-board-menu__note { grid-column: 1 / -1; }
 @media (pointer: coarse) {
   .as-board-menu .as-more-menu__item { min-height: 44px; }
+  .as-board-menu__range { min-height: 44px; }
   .as-board-cards header button { min-height: 44px; min-width: 44px; }
 }
 
@@ -388,7 +489,7 @@
     background: var(--as-surface);
     border: 1px solid var(--as-border);
     border-radius: 6px;
-    box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+    box-shadow: var(--shadow-overlay);
     inset-inline: 0;
     max-height: min(60vh, 360px);
     overflow-y: auto;
@@ -400,4 +501,174 @@
 }
 @media (max-width: 760px) and (pointer: coarse) {
   .as-board-cards .as-board-outline__toggle { height: 44px; }
+}
+
+/* Narrow: the outline and the status card fold into the board controls row as
+   two small triggers, ▾ n/N and the chosen status with its count (UXR-046),
+   so no cards row sits between the controls and the sheet and the sheet
+   starts at least 60px higher. Each trigger drops its list below it, over the
+   sheet, anchored to the row's end so nothing scrolls sideways. Wide screens
+   show the cards as before and no trigger. */
+.as-board-cards .as-board-status__trigger { display: none; }
+@media (max-width: 760px) {
+  .as-board__controls .as-board-cards {
+    align-items: center;
+    display: flex;
+    gap: 8px;
+    margin-inline-start: auto;
+    max-height: none;
+    order: 0;
+    padding: 0;
+    position: relative;
+    /* Above the sheet, below the narrow comments drawer (z-index 5). */
+    z-index: 4;
+  }
+  .as-board__controls .as-board-cards section {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: none;
+    border: 0;
+    display: block;
+    flex: none;
+    margin: 0;
+    min-height: 0;
+    min-width: 0;
+    padding: 0;
+    position: static;
+  }
+  .as-board__controls .as-board-cards section header,
+  .as-board__controls .as-board-cards section[data-outline-empty="true"] { display: none; }
+  .as-board__controls .as-board-outline__row { display: block; }
+  .as-board__controls .as-board-cards .as-board-outline__toggle,
+  .as-board__controls .as-board-cards .as-board-status__trigger {
+    border: 1px solid var(--as-border);
+    color: var(--as-text);
+    display: inline-flex;
+    font-family: var(--font-outlier);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    gap: 6px;
+    height: 32px;
+    padding-inline: 10px;
+  }
+  .as-board__controls .as-board-cards .as-board-status__trigger { max-width: 160px; }
+  .as-board-status__trigger-label {
+    font-family: var(--font-sans, inherit);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .as-board-status__trigger-count { flex: none; }
+  .as-board__controls .as-board-cards [aria-expanded="true"] { background: var(--as-hover); }
+  /* Collapsed, a trigger is all that shows; opened, its list drops below. */
+  .as-board__controls .as-board-cards section[data-card="outline"]:not([data-outline-expanded="true"]) nav,
+  .as-board__controls .as-board-cards section[data-card="status"]:not([data-status-expanded="true"]) .as-board-status { display: none; }
+  .as-board__controls .as-board-cards section[data-outline-expanded="true"] nav,
+  .as-board__controls .as-board-cards section[data-status-expanded="true"] .as-board-status {
+    -webkit-mask-image: none;
+    mask-image: none;
+    background: var(--as-surface);
+    border: 1px solid var(--as-border);
+    border-radius: 6px;
+    box-shadow: var(--shadow-overlay);
+    inset-inline: auto 0;
+    margin: 0;
+    max-height: min(60vh, 360px);
+    overflow-y: auto;
+    padding: 4px;
+    position: absolute;
+    top: calc(100% + 4px);
+    width: min(320px, calc(100vw - 32px));
+    z-index: 20;
+  }
+  .as-board__controls .as-board-cards section[data-status-expanded="true"] .as-board-status {
+    display: grid;
+    gap: 2px;
+    grid-template-columns: minmax(0, 1fr);
+    width: min(260px, calc(100vw - 32px));
+  }
+  /* Each number stays 4px after its own label, as in the narrow strip
+     before (UXR-045); the rows stack, so no number reads against the next. */
+  .as-board__controls .as-board-cards section[data-card="status"] .as-board-status button {
+    gap: 4px;
+    justify-content: flex-start;
+    padding-inline: 8px;
+  }
+  .as-board__controls .as-board-cards .as-board-status__label { font-size: 13px; white-space: nowrap; }
+  .as-board__controls .as-board-cards .as-board-status__count { font-size: 13px; }
+  .as-board__controls .as-board-cards nav button,
+  .as-board__controls .as-board-cards .as-board-status button { height: 32px; }
+}
+@media (max-width: 760px) and (pointer: coarse) {
+  .as-board__controls .as-board-cards .as-board-outline__toggle,
+  .as-board__controls .as-board-cards .as-board-status__trigger,
+  .as-board__controls .as-board-cards nav button,
+  .as-board__controls .as-board-cards .as-board-status button { height: 44px; }
+}
+
+/* Narrow: with no cards row left to take the place of, the expanded context
+   drops below the board controls over the sheet, so expanding it never
+   shrinks the document (UXR-013, UXR-040, UXR-046). */
+@media (max-width: 760px) {
+  .as-board__controls { position: relative; }
+  .as-board__controls > .as-board-context {
+    border: 1px solid var(--as-border);
+    border-radius: 6px;
+    box-shadow: var(--shadow-overlay);
+    inset-inline: 8px;
+    position: absolute;
+    top: calc(100% + 4px);
+    z-index: 4;
+  }
+}
+
+/* One trailing chevron for the board controls' four menus, width, zoom,
+   sections and statuses, the project's Hugeicons arrow; it turns over while
+   its list is open (UXR-047). */
+.as-board__chevron { flex: none; opacity: 0.7; transition: rotate 120ms ease-out; }
+.as-board__controls [aria-expanded="true"] > .as-board__chevron { rotate: 180deg; }
+@media (prefers-reduced-motion: reduce) { .as-board__chevron { transition: none; } }
+
+/* Narrow: the sections trigger names the current section, then n/N
+   (背景 1/3); a long name ends in an ellipsis so the row never scrolls
+   sideways (UXR-047). In the dropped list the current section is marked
+   as on a wide screen (UXR-048). */
+@media (max-width: 760px) {
+  /* The triggers take what the row has left, at least 9rem, so a long name
+     shrinks its own label rather than wrapping the row or pushing past it. */
+  .as-board__controls .as-board-cards { flex: 1 1 0; justify-content: flex-end; min-width: 9rem; }
+  .as-board__controls .as-board-cards section[data-card="outline"] { flex: 0 1 auto; max-width: 168px; min-width: 0; }
+  .as-board__controls .as-board-cards .as-board-outline__toggle { align-items: center; max-width: 100%; min-width: 0; }
+  .as-board-outline__toggle-label {
+    font-family: var(--font-sans, inherit);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .as-board-outline__toggle-count { color: var(--as-muted, currentColor); flex: none; }
+  .as-board__controls .as-board-cards .as-board-status__trigger { align-items: center; }
+}
+
+/* The left panel is a flat sidebar, not cards on the board (UXR-050): its
+   groups lie on the stage beside the grid, apart by space and a small muted
+   heading alone. The controls keep their own boundaries; only the cards'
+   frame, fill and glass go. */
+@media (min-width: 761px) {
+  .as-board[data-enabled="true"] .as-board__rail {
+    gap: 20px;
+    padding: 12px;
+  }
+  .as-board__rail .as-board__controls,
+  .as-board__rail .as-board-cards section {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: none;
+    border: 0;
+    border-radius: 0;
+  }
+  .as-board__rail .as-board__controls { padding: 0; }
+  .as-board__rail .as-board-cards section { margin-bottom: 20px; padding: 0; }
+  .as-board__rail .as-board-cards section header strong { color: var(--as-subtle); font-size: 12px; font-weight: 600; }
 }

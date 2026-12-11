@@ -34,12 +34,20 @@
 /* One line under the list: whether anything can go to an agent, then
    Resolve all. The send control itself sits in the title bar (UXR-040).
    Two fixed columns, words left and the button right, with or without an
-   agent: only the words wrap, the button never drops to a second line (UXR-043). */
+   agent: only the words wrap, the button never drops to a second line (UXR-043).
+   With nothing to resolve the words take the whole line and the disabled
+   button goes under them, so the sentence is never squeezed into a narrow
+   column: at most two lines in a 360px rail (UXR-049). */
 .as-comments__board-gate-row {
   align-items: center;
   display: grid;
   gap: 0.6rem;
   grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.as-comments__board-gate-row[data-resolve-none="true"] {
+  gap: 0.4rem;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .as-comments__board-gate-words {
@@ -48,9 +56,10 @@
   min-width: 0;
 }
 
-/* With nothing open to resolve, a second sentence says why; it is also the
-   disabled Resolve all's description, so the reason never hides in a
-   tooltip (UXR-045). */
+/* The footer's sentence. While threads are held with nothing to send or
+   resolve it is the reason Resolve all is empty and the disabled button's
+   description (UXR-045, UXR-046); otherwise the reason is not printed and
+   stays the button's title and description (UXR-048). */
 .as-comments__board-gate-words > p {
   color: var(--as-muted);
   font-size: var(--text-xs);
@@ -142,4 +151,129 @@
 .as-comments__waiting svg {
   flex: none;
   opacity: 0.7;
+}
+
+/* Offline, the waiting control reads 排隊中 · Agent 離線 in the warning ink
+   (UXR-046), and the Dispatched view it opens offers the way to connect. */
+:root .as-bar-button--line.as-comments__waiting[data-board-waiting="offline"],
+:root .as-bar-button--line.as-comments__waiting[data-board-waiting="offline"]:hover:not(:disabled),
+:root .as-bar-button--line.as-comments__waiting[data-board-waiting="working-offline"],
+:root .as-bar-button--line.as-comments__waiting[data-board-waiting="working-offline"]:hover:not(:disabled) {
+  color: var(--color-warn);
+}
+/* The offline line says what happened, then its actions as a row of their
+   own (UXR-048): Connect agent first, the filled one, and Cancel send after
+   it as the quiet second, shown once when every card belongs to the one
+   claimed dispatch (UXR-047). */
+.as-comments__offline-held {
+  border-bottom: 1px solid var(--as-border);
+  display: grid;
+  font-size: var(--text-xs);
+  gap: 8px;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+}
+.as-comments__offline-held p {
+  color: var(--color-warn);
+  margin: 0;
+  min-width: 0;
+}
+.as-comments__offline-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.as-comments__offline-actions > button { flex: none; }
+/* Connect agent never breaks across lines (UXR-047). */
+.as-comments__offline-connect {
+  align-items: center;
+  display: inline-flex;
+  flex: none;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* The board's dispatch chips: Queued in quiet neutral ink on no fill,
+   Working in full ink on the neutral fill with a solid ink rule, so the two read apart, and
+   neither in the action blue (UXR-047). The chip standard holds: 20px,
+   4px corners, 12px at 500, a hairline. */
+.as-board-dispatch-chip {
+  align-items: center;
+  border: 1px solid var(--color-rule-2, var(--as-border));
+  border-radius: 4px;
+  display: inline-flex;
+  flex: none;
+  font-size: 12px;
+  font-weight: 500;
+  height: 20px;
+  line-height: 1;
+  padding-inline: 6px;
+  white-space: nowrap;
+}
+.as-board-dispatch-chip[data-dispatch-state="queued"] {
+  background: transparent;
+  border-style: dashed;
+  color: var(--color-muted, var(--as-muted));
+}
+/* Working is the neutral fill with a rule-step hairline; only its words
+   are in full ink, so it no longer outweighs the card (UXR-048). */
+.as-board-dispatch-chip[data-dispatch-state="working"],
+.as-board-dispatch-chip[data-dispatch-state="working-offline"] {
+  background: var(--color-paper-3, var(--as-hover));
+  border-color: var(--color-rule-2, var(--as-border));
+  color: var(--color-ink, var(--as-text));
+}
+/* Claimed with no agent connected, the chip reads 處理中 · 離線 in the
+   warning ink, as the title bar's waiting control does (UXR-048). */
+.as-board-dispatch-chip[data-dispatch-state="working-offline"] {
+  color: var(--color-warn);
+}
+
+/* While the rail is shown the dispatch notice is a row of it, right after
+   the comment list (UXR-049). On the board the list scrolls by itself, so
+   the row takes its own height and covers no card; in the reading drawer
+   the whole panel scrolls, so the row stays at the drawer's foot while the
+   list scrolls under it and sits below the last card at the end. */
+.as-comments:not([data-board-mode="true"]) > .as-dispatch-notice {
+  bottom: 0;
+  position: sticky;
+  z-index: 1;
+}
+
+/* Notices waiting their turn read +N on the shown one (UXR-049): a quiet
+   20px chip that shows the next notice when pressed. */
+.as-dispatch-notice__waiting {
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--color-rule-2, var(--as-border));
+  border-radius: 4px;
+  color: var(--color-muted, var(--as-muted));
+  cursor: pointer;
+  display: inline-flex;
+  flex: none;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  height: 20px;
+  line-height: 1;
+  padding-inline: 6px;
+}
+
+.as-dispatch-notice__waiting:hover:not(:disabled) {
+  background: var(--as-hover);
+  color: var(--as-text);
+}
+
+.as-dispatch-notice__waiting:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+/* After a pointer cancel the card left under the pointer keeps its
+   hover-only send hidden until the pointer moves (UXR-049). */
+@media (hover: hover) {
+  .as-comments[data-hover-quiet="true"] .as-comment-card:not([data-selected="true"], :focus-within) .as-comment-card__secondary {
+    display: none;
+  }
 }

@@ -45,6 +45,11 @@
   --color-overlay-shadow: oklch(0.18 0.02 260 / 0.14);
   /* The lamp: light falls from above the stage onto the artifact. */
   --stage-light: radial-gradient(120% 70% at 50% -10%, oklch(1 0 0 / 0.9), transparent 70%);
+  /* The board's sheet (UXR-050). */
+  --sheet-edge: color-mix(in oklab, var(--color-ink) 10%, transparent);
+  --sheet-shadow: var(--color-overlay-shadow);
+  --sheet-halo: color-mix(in oklab, var(--color-stage) 45%, var(--color-sheet));
+  --sheet-radius: 8px;
 }
 
 :root.dark,
@@ -54,8 +59,10 @@
   --color-paper-2: oklch(0.2 0.02 260);
   --color-paper-3: oklch(0.12 0.02 260);
   --color-hover: oklch(0.25 0.02 260);
-  --color-stage: oklch(0.175 0.02 260);
-  --color-sheet: oklch(1 0 0);
+  /* The board one step above the panels (UXR-052). */
+  --color-stage: oklch(0.215 0.02 260);
+  --color-surround: oklch(0.215 0.02 260);
+  --color-sheet: oklch(0.975 0.003 250);
   --color-ink: oklch(0.92 0.01 260);
   --color-ink-2: oklch(0.82 0.015 260);
   --color-muted: oklch(0.7 0.02 260);
@@ -77,4 +84,10 @@
   --color-scrim: oklch(0.08 0.02 260 / 0.62);
   --color-overlay-shadow: oklch(0 0 0 / 0.5);
   --stage-light: radial-gradient(110% 60% at 50% -12%, oklch(0.75 0.18 280 / 0.08), transparent 72%);
+  --sheet-edge: color-mix(in oklab, var(--color-ink) 9%, transparent);
+  --sheet-shadow: var(--color-overlay-shadow);
+  --sheet-halo: color-mix(in oklab, var(--color-stage) 90%, var(--color-ink));
+  --sheet-radius: 8px;
+  --board-dot: rgb(140 152 166 / 0.1);
+  --board-line: rgb(140 152 166 / 0.035);
 }

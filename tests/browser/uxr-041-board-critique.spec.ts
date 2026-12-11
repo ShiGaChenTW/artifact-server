@@ -61,7 +61,8 @@ test.describe("Board critique fixes", () => {
     await expect(connect).toHaveAttribute("href", "/review/settings/mcp");
     await expect(inspector.locator(".as-comments__agents").getByRole("link")).toHaveCount(0);
     await expect(visibleSendButtons(page)).toHaveCount(0);
-    await expect(footer.getByRole("status")).toHaveText("Open comments are waiting, but no agent is connected");
+    // Shortened to fit one line in a 360px rail since UXR-048.
+    await expect(footer.getByRole("status")).toHaveText("No agent connected");
     await expect(inspector.locator(".as-comments__presence-dot")).toHaveCount(0);
     await expect(inspector.locator(".as-comment-card header strong").first()).toHaveText("Local");
 
@@ -70,7 +71,7 @@ test.describe("Board critique fixes", () => {
     await expect(view.getByRole("button")).toHaveText(["Centered", "Free view"]);
     // The width menu replaced the select (UXR-042); its options read the same.
     await page.getByRole("button", {name: "Document width", exact: true}).click();
-    await expect(page.getByRole("dialog", {name: "Document width"}).getByRole("button")).toHaveText(["Narrow 560px", "Original 780px", "Wide 1040px"]);
+    await expect(page.getByRole("dialog", {name: "Document width"}).getByRole("button")).toHaveText(["Narrow 560px", "Original 780px", "Wide 1280px"]);
     await page.keyboard.press("Escape");
 
     // Catalog stepping beside the catalog, with its shortcuts in the tooltip.
@@ -103,18 +104,18 @@ test.describe("Board critique fixes", () => {
     await expect(inspector).toBeVisible();
     await expect(titlebar(page).getByRole("button", {name: "Send to Critique reviewer", exact: true})).toBeVisible();
     await expect(titlebar(page).getByRole("link", {name: "Connect agent"})).toHaveCount(0);
-    await expect(footer.getByRole("status")).toHaveText("Open comments are ready to send to an agent");
+    await expect(footer.getByRole("status")).toHaveText("Open comments are ready to dispatch to an agent");
 
     // Resolve all leaves an Undo that reopens exactly what it resolved.
     await expect(statusCount(page, "Open")).toHaveText("2");
-    await footer.getByRole("button", {name: "Resolve all open threads"}).click();
+    await footer.getByRole("button", {name: "Resolve all open comments"}).click();
     const notice = page.locator(".as-toast--resolve-all");
-    await expect(notice).toContainText("Resolved 2 threads.");
+    await expect(notice).toContainText("Resolved 2 comments.");
     await expect(statusCount(page, "Open")).toHaveText("0");
     await expect(statusCount(page, "Resolved")).toHaveText("2");
-    await expect(footer.getByRole("status")).toHaveText("No comments to send to an agent");
+    await expect(footer.getByRole("status")).toHaveText("No comments to dispatch to an agent");
     await notice.getByRole("button", {name: "Undo"}).click();
-    await expect(notice).toContainText("Reopened 2 threads.");
+    await expect(notice).toContainText("Reopened 2 comments.");
     await expect(statusCount(page, "Open")).toHaveText("2");
     await expect(statusCount(page, "Resolved")).toHaveText("0");
 
@@ -134,7 +135,7 @@ test.describe("Board critique fixes", () => {
     await expect(zhInspector.locator(".as-comment-card header strong").first()).toHaveText("本機");
     await expect(zh.getByRole("group", {name: "文件位置"}).getByRole("button")).toHaveText(["置中", "自由視角"]);
     await zh.getByRole("button", {name: "文件寬度", exact: true}).click();
-    await expect(zh.getByRole("dialog", {name: "文件寬度"}).getByRole("button")).toHaveText(["窄版寬度 560px", "原始寬度 780px", "寬版寬度 1040px"]);
+    await expect(zh.getByRole("dialog", {name: "文件寬度"}).getByRole("button")).toHaveText(["窄版寬度 560px", "原始寬度 780px", "寬版寬度 1280px"]);
     await zh.keyboard.press("Escape");
     await zh.locator(".as-titlebar").getByRole("group", {name: "切換 Artifact"}).getByRole("button", {name: "下一個 Artifact"}).hover();
     await expect(zh.locator('[data-slot="tooltip"]')).toHaveText("下一個 Artifact（→ 或 J）");
@@ -156,7 +157,10 @@ test.describe("Board critique fixes", () => {
     await page.getByRole("button", {name: "Annotate", exact: true}).click();
 
     // All five counts (All and the four statuses, UXR-043) sit inside the status card's box with nothing to scroll.
+    // Since UXR-046 the narrow status rows drop from a trigger in the board controls.
+    await page.locator(".as-board-status__trigger").click();
     const card = page.locator(".as-board-status");
+    await expect(card).toBeVisible();
     await expect(statusCount(page, "Open")).toHaveText("2");
     const fits = await card.evaluate((list) => {
       const box = list.getBoundingClientRect();
@@ -170,6 +174,7 @@ test.describe("Board critique fixes", () => {
     expect(fits).toEqual({counts: 5, inside: true, scrolls: false});
     await Promise.all(["All", "Open", "Awaiting confirmation", "Dispatched", "Resolved"].map((label) => expect(statusCount(page, label)).toBeInViewport()));
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.keyboard.press("Escape");
 
     // The Comments button counts only while the status card cannot.
     const commentsCount = titlebar(page).getByRole("button", {name: /^Comments/u}).locator(".as-bar-button__count");
@@ -180,26 +185,29 @@ test.describe("Board critique fixes", () => {
     await expect(commentsCount).toHaveText("2");
     await controls.getByRole("button", {name: "Collapse context", exact: true}).click();
     await expect(commentsCount).toHaveCount(0);
+
+    // A closed status card moves the count to Comments. The narrow trigger
+    // has no close of its own since UXR-046, so the card closes on a wide screen.
+    await page.setViewportSize({width: 1440, height: 960});
     await page.getByRole("button", {name: "Close Comment status"}).click();
     await expect(commentsCount).toHaveText("2");
     await page.locator(".as-board-cards").getByRole("button", {name: "Comment status", exact: true}).click();
     await expect(commentsCount).toHaveCount(0);
 
     // A partial Resolve all says how many did not change and keeps them open.
-    await page.setViewportSize({width: 1440, height: 960});
     await page.route(`**/api/v1/artifacts/*/comments/${failing.id}?*`, async (route) => {
       if (route.request().method() === "PATCH") await route.fulfill({status: 503, contentType: "application/json", body: JSON.stringify({error: {code: "UNAVAILABLE", message: "Unavailable"}})});
       else await route.fallback();
     });
     const footer = page.locator(".as-comments__board-gate");
-    await footer.getByRole("button", {name: "Resolve all open threads"}).click();
+    await footer.getByRole("button", {name: "Resolve all open comments"}).click();
     await expect(page.locator(".as-toast--resolve-all")).toContainText("Resolved 1; 1 could not be resolved. Try again.");
     await expect(statusCount(page, "Open")).toHaveText("1");
     await expect(statusCount(page, "Resolved")).toHaveText("1");
     await page.unroute(`**/api/v1/artifacts/*/comments/${failing.id}?*`);
 
     // With an agent connected and nothing left to send, the disabled send says why.
-    await footer.getByRole("button", {name: "Resolve all open threads"}).click();
+    await footer.getByRole("button", {name: "Resolve all open comments"}).click();
     await expect(statusCount(page, "Open")).toHaveText("0");
     await connectAgent(fixture, "Narrow reviewer");
     await page.reload();
@@ -208,7 +216,7 @@ test.describe("Board critique fixes", () => {
     await expect(send).toHaveAttribute("title", "Nothing open to send.");
     await expect(send).toHaveAccessibleDescription("Nothing open to send.");
     await expect(titlebar(page).getByRole("button", {name: "Choose agent or send with a note"})).toHaveAccessibleDescription("Nothing open to send.");
-    await expect(page.locator(".as-comments__board-gate").getByRole("status")).toHaveText("No comments to send to an agent");
+    await expect(page.locator(".as-comments__board-gate").getByRole("status")).toHaveText("No comments to dispatch to an agent");
 
     // Compare appears by the version once there are two, outside the mode group.
     await publishVersion(fixture.server, fixture.installation, {artifactId: published.artifact.id, content: content("Narrow report").replace("Body", "Revised"), expectedCurrentVersionId: published.version.id, idempotencyKey: "uxr041-version-2"});

@@ -153,12 +153,12 @@ test.describe("UXR-042 board critique, second round", () => {
     await expect(width).toHaveAccessibleDescription("Original 780px");
     await width.click();
     const widths = page.getByRole("dialog", {name: "Document width", exact: true}).getByRole("button");
-    await expect(widths).toHaveText(["Narrow 560px", "Original 780px", "Wide 1040px"]);
+    await expect(widths).toHaveText(["Narrow 560px", "Original 780px", "Wide 1280px"]);
     await expect(widths.nth(1)).toHaveAttribute("aria-pressed", "true");
     await widths.nth(2).click();
-    await expect(width).toHaveAccessibleDescription("Wide 1040px");
-    // Wide lays out at 1040px or the board's width less 48px, whichever is less.
-    const wideWidth = await page.locator(".as-board__viewport").evaluate((viewport) => Math.min(1040, viewport.clientWidth - 48));
+    await expect(width).toHaveAccessibleDescription("Wide 1280px");
+    // Wide lays out at 1280px or the board's width less 48px, whichever is less.
+    const wideWidth = await page.locator(".as-board__viewport").evaluate((viewport) => Math.min(1280, viewport.clientWidth - 48));
     expect(wideWidth).toBeGreaterThan(780);
     await expect.poll(async () => Math.round((await sheet.boundingBox())?.width ?? 0)).toBe(wideWidth);
 
@@ -221,6 +221,8 @@ test.describe("UXR-042 board critique, second round", () => {
     // Narrow: pressing a status opens the comments over the board with the filter named.
     await page.setViewportSize({width: 700, height: 900});
     await expect(page.locator("#review-comments-drawer")).toBeHidden();
+    // Since UXR-046 the narrow status rows drop from a trigger in the board controls.
+    await page.locator(".as-board-status__trigger").click();
     await statusFilter(page, "Open").click();
     const drawer = page.locator("#review-comments-drawer");
     await expect(drawer).toBeVisible();
@@ -232,6 +234,7 @@ test.describe("UXR-042 board critique, second round", () => {
     await expect(drawer).toBeHidden();
 
     // An expanded context replaces the cards; the filter is still named in the comments.
+    await page.locator(".as-board-status__trigger").click();
     await statusFilter(page, "Open").click();
     await page.locator("[data-drawer-scrim]").click({position: {x: 10, y: 400}});
     await page.getByRole("group", {name: "Board view"}).getByRole("button", {name: "Expand context", exact: true}).click();

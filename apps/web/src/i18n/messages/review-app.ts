@@ -63,6 +63,7 @@ export const reviewAppText = defineMessages({
       fullScreen: "Full screen",
       backOrClose: "Back or close current layer",
       revealControls: "Reveal hidden viewer controls",
+      dispatchNotice: "Go to the dispatch notice",
     },
     catalog: {
       label: "Artifact catalog",
@@ -329,6 +330,7 @@ export const reviewAppText = defineMessages({
       fullScreen: "全螢幕",
       backOrClose: "返回或關閉目前這一層",
       revealControls: "顯示隱藏的檢視器控制項",
+      dispatchNotice: "跳到派工通知",
     },
     catalog: {
       label: "Artifact 目錄",

@@ -229,6 +229,7 @@ export function resolveListState({
  * `useUndoNotice` notice instead (ARTSV-34 decision 5).
  */
 export function ConfirmDialog({
+  cancelLabel,
   children,
   confirmLabel,
   description,
@@ -240,6 +241,8 @@ export function ConfirmDialog({
   title,
   tone = "danger",
 }: {
+  /** The keep choice's words when plain Cancel would read like the action (UXR-047). */
+  readonly cancelLabel?: string;
   readonly children?: ReactNode;
   readonly confirmLabel: string;
   readonly description: string;
@@ -272,7 +275,7 @@ export function ConfirmDialog({
           {/* Cancel on the left, the action on the right. */}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button disabled={pending} onClick={() => onOpenChange(false)} ref={cancel} type="button" variant="outline">
-              {componentsText.states.cancel}
+              {cancelLabel ?? componentsText.states.cancel}
             </Button>
             <Button
               disabled={pending}

@@ -3353,8 +3353,11 @@
   }
 }
 
-/* A utility's justify-start must win over the centred .as-button. */
-.as-button.justify-start {
+/* Command palette rows read left to right (UI-26): a utility's justify-start
+   must win over the centred .as-button. `.as-command-item` is the row's own
+   class for when the palette adopts it, with a trailing shortcut slot. */
+.as-button.justify-start,
+.as-command-item {
   justify-content: flex-start;
   text-align: left;
 }
@@ -3737,29 +3740,6 @@
   flex: none;
   gap: 12px;
   white-space: nowrap;
-}
-
-.as-bottombar__hints {
-  align-items: center;
-  border-left: 1px solid var(--color-rule);
-  color: var(--color-muted);
-  display: flex;
-  flex: none;
-  gap: 10px;
-  padding: 0 8px;
-  white-space: nowrap;
-}
-
-.as-bottombar__hints > span {
-  align-items: center;
-  display: inline-flex;
-  gap: 4px;
-}
-
-@media (max-width: 960px) {
-  .as-bottombar__hints {
-    display: none;
-  }
 }
 
 @media (max-width: 760px) {

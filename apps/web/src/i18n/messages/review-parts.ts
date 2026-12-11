@@ -1,3 +1,4 @@
+import {joinZh} from "../cjk-spacing.ts";
 import {defineMessages} from "../locale.ts";
 
 /**
@@ -76,6 +77,7 @@ export const reviewPartsText = defineMessages({
         none: "No agents connected",
         connected: (connected: number) => connected === 1 ? "1 agent connected" : `${connected} agents connected`,
         mixed: (connected: number, offline: number) => `${connected} ${connected === 1 ? "agent" : "agents"} connected · ${offline} offline`,
+        offlineOnly: (offline: number) => offline === 1 ? "1 agent offline" : `${offline} agents offline`,
       },
       agentsHeading: "Agents",
       presenceLabel: "Agent presence",
@@ -92,8 +94,8 @@ export const reviewPartsText = defineMessages({
         sent: (count: number) => `Sent (${count})`,
       },
       state: {
-        open: "open",
-        resolved: "resolved",
+        open: "Open",
+        resolved: "Resolved",
       },
       loading: "Loading comments…",
       empty: {
@@ -107,7 +109,7 @@ export const reviewPartsText = defineMessages({
       wholeVersion: "Whole version",
       pagePrefix: "Page ",
       locationUnavailable: "Location unavailable in this version",
-      cancelSend: "Cancel send",
+      cancelSend: "Cancel dispatch",
       showInPage: "Show in page",
       resolve: "Resolve",
       reopen: "Reopen",
@@ -283,13 +285,14 @@ export const reviewPartsText = defineMessages({
         none: "沒有已連線的 Agent",
         connected: (connected: number) => `${connected} 個 Agent 已連線`,
         mixed: (connected: number, offline: number) => `${connected} 個 Agent 已連線 · ${offline} 個離線`,
+        offlineOnly: (offline: number) => `${offline} 個 Agent 離線`,
       },
       agentsHeading: "Agent",
       presenceLabel: "Agent 在線狀態",
       sendAllOpen: (count: number) => `全部未解決交給…（${count}）`,
-      sendAllOpenTo: (count: number, name: string) => `把全部未解決（${count}）交給 ${name}`,
+      sendAllOpenTo: (count: number, name: string) => joinZh(`把全部未解決（${count}）交給`, name),
       send: "交給…",
-      sendTo: (name: string) => `交給 ${name}`,
+      sendTo: (name: string) => joinZh("交給", name),
       readOnly: "這個帳號、已歸檔的檔案或已歸檔的專案只能查看留言，無法新增或變更。",
       filtersLabel: "留言篩選",
       filter: {

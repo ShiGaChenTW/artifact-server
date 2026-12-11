@@ -38,12 +38,13 @@ already polls (`GET /api/v1/agents`: `connected`, `activity`,
 
 | Connected agents | Control | Click |
 | --- | --- | --- |
-| None | Disabled: `No agent connected — connect one to send.` | — |
+| None registered | No send control; the position offers `Connect agent` (UXR-041). | Opens MCP settings. |
+| None connected, some registered | Enabled: `Send all open (N) to ‹default›` when a default is remembered or exactly one agent is registered; otherwise `Send all open (N)…`. Offline targets are listed and labelled `Offline — waits in its inbox` (UXR-053). | Sends; the dispatch queues in that agent's inbox and the toast reads `Queued for ‹name›`. |
 | One | `Send all open (N) to ‹name›` with its presence avatar | Sends at once (PRS-004 rule: no dialog; undo toast). |
 | Several, default known | Split button: main part `Send all open (N) to ‹default›`; caret opens an inline menu of the others, each with its presence avatar | Main part sends to the default; picking from the menu makes that agent the default and sends. |
 | Several, no default yet | `Send all open (N)…`; the caret menu is the one-time prompt | Choosing sets the default and sends. |
-| Default disconnected | Disabled: `‹default› disconnected — pick another`; caret still open | Never falls through silently to a different agent. |
-| Target is mailbox tier (`evidence: "mailbox"`) | Enabled; label after send: `Queued for ‹name› — it picks this up when it next checks in.` | Sends; the tool-result nudges (NDG-001) make that promise real. |
+| Default disconnected, another connected | Disabled: `‹default› disconnected — pick another`; caret still open | Never falls through silently to a different agent. With no agent connected the offline default stays the target (row above). |
+| Target is mailbox tier (`evidence: "mailbox"`) or offline | Enabled; label after send: `Queued for ‹name› — it picks this up when it next checks in.` | Sends; the tool-result nudges (NDG-001) make that promise real. |
 
 The **default** is remembered per project (`localStorage`, key
 `dispatch-default:<principalId>:<projectId>`): the last agent sent to.
@@ -69,7 +70,7 @@ states are untouched.
 | ID | Behavior |
 | --- | --- |
 | SND-001 | The comments panel loads every comment page and shows all threads; the send control's count equals the exact number of open, undispatched threads on the version; with one connected agent, one click dispatches all of them, and the Sent filter, the Addressed badge after resolution, cancel returning threads to open, and pin removal all behave as the retired `dispatch-send` proof asserted. |
-| SND-002 | The control is tier-aware and honest: disabled with the stated reason when no agent is connected and when the remembered default has disconnected (no silent fall-through); with several agents a remembered default sends on one click and the caret menu switches it; a mailbox-tier target sends and labels the queue truthfully; `N = 0` disables. |
+| SND-002 | The control is tier-aware and honest: offers `Connect agent` when no agent is registered, sends to a registered offline agent's inbox when none is connected (UXR-053), and is disabled with the stated reason when the remembered default has disconnected while another agent is connected (no silent fall-through); with several agents a remembered default sends on one click and the caret menu switches it; a mailbox-tier target sends and labels the queue truthfully; `N = 0` disables. |
 
 ## 6. Cost
 

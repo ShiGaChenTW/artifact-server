@@ -152,7 +152,7 @@ test.describe("PRS-006 presence avatar", () => {
       // Send all open annotations and let the agent claim them: the dispatch
       // alone derives "working" — the agent never wrote an activity state.
       await sendButton.click();
-      await expect(page.getByText("Sent 2 threads to pres")).toBeVisible();
+      await expect(page.getByText("Dispatched 2 comments to pres")).toBeVisible();
       expect((await agent.client.claim(agent.agentId, 2)).status).toBe(200);
 
       // The Review agent strip follows live presence independently of the
@@ -223,7 +223,8 @@ test.describe("PRS-006 presence avatar", () => {
       fixture.clock.advance(100_000);
       await expect(page.getByRole("button", {name: "pres — Disconnected"}))
         .toBeVisible({timeout: 30_000});
-      await expect(page.getByText("0 agents connected · 1 offline", {exact: true}))
+      // Since UXR-047 an agent row with none connected names only the offline ones.
+      await expect(page.getByText("1 agent offline", {exact: true}))
         .toBeVisible();
 
       // Add another open comment so the disconnected default and replacement
@@ -238,10 +239,14 @@ test.describe("PRS-006 presence avatar", () => {
       // Annotate has no bottom bar; Reload is in More (UXR-040).
       await page.locator(".as-titlebar").getByRole("button", {name: "More actions", exact: true}).click();
       await page.getByRole("button", {name: "Reload", exact: true}).click();
-      await expect(page.getByRole("link", {name: "Connect an agent"})).toBeVisible();
+      // A registered agent that is offline still takes a send: its inbox
+      // queues the work, so no Connect an agent replaces the send (UXR-053).
+      await expect(page.getByRole("link", {name: "Connect an agent"})).toHaveCount(0);
+      await expect(page.getByRole("link", {name: "Connect agent", exact: true})).toHaveCount(0);
 
       // A second agent connects; the disconnected one keeps its hollow ring
-      // and its row refuses selection, stating when it was last seen.
+      // and stays selectable, labelled offline with when it was last seen
+      // (UXR-053).
       await connectFakeAgent(fixture, {
         connectionKey: "prs-006-backup-connection-key",
         name: "backup",
@@ -256,8 +261,9 @@ test.describe("PRS-006 presence avatar", () => {
       const presRow = dialog.locator("label").filter({hasText: "pres"});
       await expect(presRow.locator("[data-presence-ring=\"disconnected\"]"))
         .toHaveCount(1);
-      await expect(presRow.getByRole("radio")).toBeDisabled();
-      await expect(presRow.getByText(/Not connected, last seen/)).toBeVisible();
+      await expect(presRow.getByRole("radio")).toBeEnabled();
+      await expect(presRow.getByRole("radio")).not.toBeChecked();
+      await expect(presRow.getByText(/Offline, last seen/)).toBeVisible();
       const disconnectedRing = await presRow.locator(".presence-ring")
         .evaluate((ring) => {
           const style = getComputedStyle(ring);

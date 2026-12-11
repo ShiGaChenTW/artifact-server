@@ -1,10 +1,10 @@
 import {Popover} from "@base-ui/react/popover";
 import {
-  ArrowDown01Icon, ArrowRight01Icon, Calendar03Icon, Folder01Icon, MoreHorizontalIcon, Search01Icon,
+  ArrowDown01Icon, ArrowRight01Icon, Folder01Icon, MoreHorizontalIcon, Search01Icon,
 } from "@hugeicons/core-free-icons";
 import {HugeiconsIcon} from "@hugeicons/react";
 import {useCallback, useEffect, useMemo, useRef, useState} from "react";
-import type {FormEvent, KeyboardEvent, MouseEvent} from "react";
+import type {FormEvent, KeyboardEvent} from "react";
 
 import {
   api, ApiError, type BatchItem, type BatchOperation, type FileFacets, type FileItem, fileKinds, type Folder,
@@ -12,6 +12,7 @@ import {
 } from "@/api/client";
 import {EmptyState, ErrorState, LoadingState, StatusBadge, useUndoNotice} from "@/components/product";
 import {Button} from "@/components/ui/button";
+import {Checkbox} from "@/components/ui/checkbox";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
@@ -29,6 +30,7 @@ import {errorMessage, formatBytes, formatTimestamp, sourceFreshnessLabel} from "
 import {HomeHead, readHomeScope, setHomeScopeQuery, writeHomeScope} from "../home/home-head.tsx";
 import {AppTopBar, TopBarProjectSelect} from "./app-shell.tsx";
 import {FileDescriptionLine} from "./file-description.tsx";
+import {DateRangeFilter} from "./files-date-range.tsx";
 import {fullDate} from "./projects-dates.ts";
 import {FolderDestinationPicker, visibleArtifactName} from "./review-folders.tsx";
 import {filesPath, linkedFoldersPath} from "./review-routes.ts";
@@ -285,12 +287,11 @@ export function FilesPage({
       : {status: "ready", items: [...current.items, ...page.items], nextCursor: page.nextCursor});
   };
 
-  const toggle = (index: number, event: MouseEvent<HTMLInputElement>) => {
+  const toggle = (index: number, checked: boolean, shiftKey: boolean) => {
     const item = items[index];
     if (item === undefined) return;
-    const checked = event.currentTarget.checked;
-    const from = event.shiftKey && anchor.current !== null ? Math.min(anchor.current, index) : index;
-    const to = event.shiftKey && anchor.current !== null ? Math.max(anchor.current, index) : index;
+    const from = shiftKey && anchor.current !== null ? Math.min(anchor.current, index) : index;
+    const to = shiftKey && anchor.current !== null ? Math.max(anchor.current, index) : index;
     setSelected((current) => {
       const next = new Set(current);
       for (const {id} of items.slice(from, to + 1)) {
@@ -453,8 +454,7 @@ export function FilesPage({
               {facets?.tags.map(({tag}) => <option key={tag} value={tag} />)}
             </datalist>
           </label>
-          <DateFilter label={filesText.updatedAfter} onChange={(updatedAfter) => change({updatedAfter})} value={filters.updatedAfter} />
-          <DateFilter label={filesText.updatedBefore} onChange={(updatedBefore) => change({updatedBefore})} value={filters.updatedBefore} />
+          <DateRangeFilter onChange={change} updatedAfter={filters.updatedAfter} updatedBefore={filters.updatedBefore} />
           {session.capabilities.archive ? (
             <div aria-label={filesText.archivedGroup} className="as-files-archived" role="group">
               <button
@@ -688,63 +688,6 @@ function noticeText(operation: BatchOperation, count: number): string {
   }
 }
 
-/**
- * A date filter that reads in the interface language (UI-36). The browser's
- * date field formats by the browser's locale, so the typed field holds the
- * locale-neutral YYYY-MM-DD and a calendar button opens the native picker.
- */
-function DateFilter({label, onChange, value}: {
-  readonly label: string;
-  readonly onChange: (value: string) => void;
-  readonly value: string;
-}) {
-  const [draft, setDraft] = useState(value);
-  const picker = useRef<HTMLInputElement>(null);
-  useEffect(() => setDraft(value), [value]);
-  return (
-    <span className="as-files-field as-files-date">
-      <label className="contents">
-        <span>{label}</span>
-        <Input
-          autoComplete="off"
-          className="w-[7.5rem]"
-          inputMode="numeric"
-          maxLength={10}
-          onChange={(event) => {
-            const next = event.currentTarget.value;
-            setDraft(next);
-            if (next === "" || dateOnly(next) !== "") onChange(next);
-          }}
-          placeholder={filesText.datePlaceholder}
-          value={draft}
-        />
-      </label>
-      <button
-        aria-label={filesText.pickDate(label)}
-        className="as-icon-button as-files-date__pick"
-        onClick={() => {
-          try {
-            picker.current?.showPicker();
-          } catch {
-            picker.current?.focus();
-          }
-        }}
-        type="button"
-      >
-        <HugeiconsIcon aria-hidden="true" icon={Calendar03Icon} strokeWidth={1.6} />
-      </button>
-      <input
-        aria-hidden="true"
-        className="as-files-date__native"
-        onChange={(event) => onChange(event.currentTarget.value)}
-        tabIndex={-1}
-        type="date"
-        value={value}
-      />
-    </span>
-  );
-}
-
 function reviewHref(file: FileItem): string {
   return `/review?${new URLSearchParams({project: file.projectId, artifact: file.id})}`;
 }
@@ -759,7 +702,7 @@ function FileTable({
   readonly onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
   readonly onLoadMore: (cursor: string) => Promise<void>;
   readonly onSelectAll: (checked: boolean) => void;
-  readonly onToggle: (index: number, event: MouseEvent<HTMLInputElement>) => void;
+  readonly onToggle: (index: number, checked: boolean, shiftKey: boolean) => void;
   readonly projectNames: ReadonlyMap<string, string>;
   readonly selected: ReadonlySet<string>;
   /** The project column shows only when the list spans every project (ARTSV-28). */
@@ -772,6 +715,7 @@ function FileTable({
 }) {
   const [loadingMore, setLoadingMore] = useState(false);
   const allSelected = items.length > 0 && items.every(({id}) => selected.has(id));
+  const someSelected = !allSelected && items.some(({id}) => selected.has(id));
   return (
     <section aria-labelledby="files-table-title" className="as-files-table" onKeyDown={onKeyDown}>
       <div className="as-files-table__head">
@@ -783,12 +727,11 @@ function FileTable({
           <TableRow>
             {canSelect ? (
               <TableHead className="w-8">
-                <input
+                <Checkbox
                   aria-label={filesText.selectAll}
                   checked={allSelected}
-                  className="as-files-check"
-                  onChange={(event) => onSelectAll(event.currentTarget.checked)}
-                  type="checkbox"
+                  indeterminate={someSelected}
+                  onCheckedChange={(checked) => onSelectAll(checked)}
                 />
               </TableHead>
             ) : null}
@@ -808,13 +751,10 @@ function FileTable({
             <TableRow data-state={selected.has(item.id) ? "selected" : undefined} key={item.id}>
               {canSelect ? (
                 <TableCell>
-                  <input
+                  <Checkbox
                     aria-label={filesText.selectRow(item.name)}
                     checked={selected.has(item.id)}
-                    className="as-files-check"
-                    onChange={() => undefined}
-                    onClick={(event) => onToggle(index, event)}
-                    type="checkbox"
+                    onCheckedChange={(checked, details) => onToggle(index, checked, details.event instanceof MouseEvent && details.event.shiftKey)}
                   />
                 </TableCell>
               ) : null}

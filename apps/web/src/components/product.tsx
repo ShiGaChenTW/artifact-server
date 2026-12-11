@@ -1,4 +1,5 @@
 import {useCallback, useEffect, useRef, useState, type ReactNode} from "react";
+import {HugeiconsIcon, type IconSvgElement} from "@hugeicons/react";
 
 import { ApiError } from "@/api/client";
 import { Badge } from "@/components/ui/badge";
@@ -63,25 +64,38 @@ type StateKind = "empty" | "error" | "forbidden" | "loading";
 function StateCard({
   action,
   children,
+  compact = false,
   description,
+  icon,
   kind,
   title,
 }: {
   readonly action?: ReactNode;
   readonly children?: ReactNode;
+  readonly compact?: boolean | undefined;
   readonly description: string;
+  readonly icon?: IconSvgElement | undefined;
   readonly kind: StateKind;
   readonly title: string;
 }) {
   return (
     <section
       aria-busy={kind === "loading" ? true : undefined}
+      data-compact={compact ? "" : undefined}
       data-slot="empty-state"
       data-state={kind}
-      className="flex min-h-44 flex-col items-start justify-center rounded-[var(--radius-card)] border bg-card p-6"
+      className={cn(
+        "flex flex-col items-start justify-center rounded-[var(--radius-card)] border bg-card",
+        compact ? "p-4" : "min-h-44 p-6",
+      )}
       role={kind === "loading" ? "status" : kind === "error" ? "alert" : undefined}
     >
       {children}
+      {icon === undefined ? null : (
+        <span aria-hidden="true" className="as-empty-state__icon" data-slot="empty-state-icon">
+          <HugeiconsIcon icon={icon} strokeWidth={1.75} />
+        </span>
+      )}
       <h2 className="font-heading text-base font-semibold">{title}</h2>
       <p className="mt-1.5 max-w-2xl text-sm text-muted-foreground">
         {description}
@@ -107,16 +121,25 @@ export function LoadingState({
 }
 
 /** Loaded successfully and there is nothing to show: title, one sentence, optional action. */
+/**
+ * Nothing to show yet: an optional icon tile, a title, one sentence on what
+ * fills this place, and the next step when there is one (ARTSV-59.6).
+ * `compact` is for a section inside a page, such as Home's attention list.
+ */
 export function EmptyState({
   action,
+  compact,
   description,
+  icon,
   title,
 }: {
   readonly action?: ReactNode;
+  readonly compact?: boolean | undefined;
   readonly description: string;
+  readonly icon?: IconSvgElement | undefined;
   readonly title: string;
 }) {
-  return <StateCard action={action} description={description} kind="empty" title={title} />;
+  return <StateCard action={action} compact={compact} description={description} icon={icon} kind="empty" title={title} />;
 }
 
 /** The account cannot see this screen. Never drawn as empty data (ADM-006-F). */

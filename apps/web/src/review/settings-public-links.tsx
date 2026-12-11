@@ -1,6 +1,7 @@
 import {locale} from "@/i18n/locale";
 import {serverErrorMessage} from "@/i18n/messages/common";
 import {useEffect, useMemo, useState} from "react";
+import {Link01Icon} from "@hugeicons/core-free-icons";
 
 import {
   api,
@@ -316,7 +317,9 @@ export function PublicLinksScreen() {
       {loadedItems.length === 0 && fullyLoaded
         ? error !== null ? null : (
           <EmptyState
+            action={<ButtonLink href="/review" variant="outline">{settingsText.publicLinks.emptyAction}</ButtonLink>}
             description={settingsText.publicLinks.emptyDescription}
+            icon={Link01Icon}
             title={settingsText.publicLinks.emptyTitle}
           />
         )

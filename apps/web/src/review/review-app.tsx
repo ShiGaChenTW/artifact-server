@@ -40,6 +40,11 @@ import {
   MoreHorizontalIcon,
   RefreshIcon,
   Search01Icon,
+  GitCompareIcon,
+  InformationCircleIcon,
+  Layers01Icon,
+  PencilEdit02Icon,
+  Sun03Icon,
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -72,7 +77,7 @@ import {
 import {boardCommentsText} from "@/i18n/messages/review-board-comments";
 import {refinementText} from "@/i18n/messages/review-refinements";
 import {recordReviewVisit} from "@/lib/review-visits";
-import {ReviewCommandPalette, ReviewKeyboardDialog} from "./review-command-palette.tsx";
+import {paletteNavigation, ReviewCommandPalette, ReviewKeyboardDialog} from "./review-command-palette.tsx";
 import {ComparisonPreview} from "./comparison-preview.tsx";
 import {useCatalogOpenCounts} from "./use-catalog-open-counts.ts";
 import {reviewAppText} from "@/i18n/messages/review-app";
@@ -104,6 +109,15 @@ import {isArchivedArtifact, ReviewArchiveBanner} from "./review-archive-banner.t
 import {ReviewSettings} from "./review-settings.tsx";
 import {AgentLogos, ReviewShareControl} from "./review-share.tsx";
 import {Kbd, KbdCombo} from "@/components/ui/kbd";
+import {Checkbox} from "@/components/ui/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLinkItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {Tooltip} from "@/components/ui/tooltip";
 import {useWebmcp, type WebmcpBindings} from "./webmcp.tsx";
 
@@ -318,17 +332,13 @@ function CatalogFilters({
                 <p className="as-catalog-filter-popover__empty">{reviewAppText.filter.noTags}</p>
               ) : tags.map((tag) => (
                 <label className="as-catalog-filter-option" data-selected={tagFilters.includes(tag)} key={tag}>
-                  <input
+                  <Checkbox
                     checked={tagFilters.includes(tag)}
                     name="catalog-tag-filter"
-                    onChange={() => toggleTag(tag)}
-                    type="checkbox"
+                    onCheckedChange={() => toggleTag(tag)}
                     value={tag}
                   />
                   <span>{tag}</span>
-                  {tagFilters.includes(tag) ? (
-                    <HugeiconsIcon aria-hidden="true" icon={Tick02Icon} strokeWidth={2} />
-                  ) : null}
                 </label>
               ))}
             </fieldset>
@@ -2028,98 +2038,83 @@ function ArtifactReview({
               {readerText.title.sendToAgent}
             </button>
           )}
-          <Popover.Root>
-            <Popover.Trigger
-              render={(
-                <button
-                  aria-label={readerText.title.more}
-                  className="as-bar-button as-bar-button--line as-bar-button--icon"
-                  type="button"
-                />
+          <DropdownMenu>
+            <Tooltip label={readerText.title.more}>
+              <DropdownMenuTrigger
+                aria-label={readerText.title.more}
+                className="as-bar-button as-bar-button--line as-bar-button--icon"
+              >
+                <HugeiconsIcon aria-hidden="true" icon={MoreHorizontalIcon} strokeWidth={1.6} />
+              </DropdownMenuTrigger>
+            </Tooltip>
+            <DropdownMenuContent>
+              {/* At 760 pixels and below the board's title bar keeps only what it
+                  must; the version, Compare and Info move in here (UXR-042). */}
+              {reviewMode.annotate && selectedVersion !== null ? (
+                <DropdownMenuItem className="as-more-menu__narrow" onClick={() => setDrawer("version", true, true)}>
+                  {boardCommentsText.versionItem(selectedVersion.version.number, viewingCurrent ? readerText.title.currentVersion : readerText.title.earlierVersion)}
+                </DropdownMenuItem>
+              ) : null}
+              {reviewMode.annotate && selectedVersion !== null && versions.length > 1 ? (
+                <DropdownMenuItem
+                  className="as-more-menu__narrow"
+                  onClick={() => {
+                    setInspectorTab(comparison === null ? "versions" : "compare");
+                    setDrawer("version", true, true);
+                  }}
+                >
+                  {reviewAppText.inspector.compareTab}
+                </DropdownMenuItem>
+              ) : null}
+              {reviewMode.annotate && foldersAvailable ? (
+                <DropdownMenuItem className="as-more-menu__narrow" onClick={() => setDrawer("info", true, true)}>
+                  {descriptionText.trigger}
+                </DropdownMenuItem>
+              ) : null}
+              <DropdownMenuItem
+                disabled={selectedVersionId === null || opening}
+                icon={ExternalLinkIcon}
+                onClick={() => void openRawArtifact()}
+              >
+                {opening ? reviewAppText.preview.opening : reviewAppText.preview.openRaw}
+              </DropdownMenuItem>
+              {download === null ? (
+                <DropdownMenuItem disabled icon={Download04Icon}>{reviewAppText.download.label}</DropdownMenuItem>
+              ) : (
+                <DropdownMenuLinkItem download href={download.href} icon={Download04Icon} title={download.title}>
+                  {reviewAppText.download.label}
+                </DropdownMenuLinkItem>
               )}
-            >
-              <HugeiconsIcon aria-hidden="true" icon={MoreHorizontalIcon} strokeWidth={1.6} />
-            </Popover.Trigger>
-            <Popover.Portal>
-              <Popover.Positioner align="end" className="as-more-positioner" sideOffset={6}>
-                <Popover.Popup aria-label={readerText.title.more} className="as-more-menu">
-                  {/* At 760 pixels and below the board's title bar keeps only what it
-                      must; the version, Compare and Info move in here (UXR-042). */}
-                  {reviewMode.annotate && selectedVersion !== null ? (
-                    <button
-                      className="as-more-menu__item as-more-menu__narrow"
-                      onClick={() => setDrawer("version", true, true)}
-                      type="button"
-                    >
-                      {boardCommentsText.versionItem(selectedVersion.version.number, viewingCurrent ? readerText.title.currentVersion : readerText.title.earlierVersion)}
-                    </button>
-                  ) : null}
-                  {reviewMode.annotate && selectedVersion !== null && versions.length > 1 ? (
-                    <button
-                      className="as-more-menu__item as-more-menu__narrow"
-                      onClick={() => {
-                        setInspectorTab(comparison === null ? "versions" : "compare");
-                        setDrawer("version", true, true);
-                      }}
-                      type="button"
-                    >
-                      {reviewAppText.inspector.compareTab}
-                    </button>
-                  ) : null}
-                  {reviewMode.annotate && foldersAvailable ? (
-                    <button
-                      className="as-more-menu__item as-more-menu__narrow"
-                      onClick={() => setDrawer("info", true, true)}
-                      type="button"
-                    >
-                      {descriptionText.trigger}
-                    </button>
-                  ) : null}
-                  <button
-                    className="as-more-menu__item"
-                    disabled={selectedVersionId === null || opening}
-                    onClick={() => void openRawArtifact()}
-                    type="button"
-                  >
-                    <HugeiconsIcon aria-hidden="true" icon={ExternalLinkIcon} strokeWidth={1.6} />
-                    {opening ? reviewAppText.preview.opening : reviewAppText.preview.openRaw}
-                  </button>
-                  <ReviewDownloadControl className="as-more-menu__item" download={download} />
-                  <button
-                    aria-keyshortcuts="F"
-                    className="as-more-menu__item"
-                    disabled={selectedVersionId === null}
-                    onClick={enterFocusMode}
-                    type="button"
-                  >
-                    <HugeiconsIcon aria-hidden="true" icon={FullScreenIcon} strokeWidth={1.6} />
-                    {reviewAppText.preview.fullScreen}
-                  </button>
-                  <button
-                    aria-keyshortcuts="?"
-                    className="as-more-menu__item"
-                    onClick={() => openKeyboardDialog("shortcuts")}
-                    type="button"
-                  >
-                    <HugeiconsIcon aria-hidden="true" icon={KeyboardIcon} strokeWidth={1.6} />
-                    {reviewAppText.shortcuts.title}
-                  </button>
-                  {/* The board has no bottom bar (UXR-040), so its reload lives here. */}
-                  {reviewMode.annotate ? (
-                    <button
-                      className="as-more-menu__item"
-                      disabled={comments.loading || selectedVersion === null}
-                      onClick={() => void (commentsInspectorRef.current?.reload() ?? comments.reload())}
-                      type="button"
-                    >
-                      <HugeiconsIcon aria-hidden="true" icon={RefreshIcon} strokeWidth={1.6} />
-                      {comments.loading ? reviewAppText.general.loading : reviewAppText.footer.reload}
-                    </button>
-                  ) : null}
-                </Popover.Popup>
-              </Popover.Positioner>
-            </Popover.Portal>
-          </Popover.Root>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                aria-keyshortcuts="F"
+                disabled={selectedVersionId === null}
+                icon={FullScreenIcon}
+                onClick={enterFocusMode}
+                shortcut="F"
+              >
+                {reviewAppText.preview.fullScreen}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                aria-keyshortcuts="?"
+                icon={KeyboardIcon}
+                onClick={() => openKeyboardDialog("shortcuts")}
+                shortcut="?"
+              >
+                {reviewAppText.shortcuts.title}
+              </DropdownMenuItem>
+              {/* The board has no bottom bar (UXR-040), so its reload lives here. */}
+              {reviewMode.annotate ? (
+                <DropdownMenuItem
+                  disabled={comments.loading || selectedVersion === null}
+                  icon={RefreshIcon}
+                  onClick={() => void (commentsInspectorRef.current?.reload() ?? comments.reload())}
+                >
+                  {comments.loading ? reviewAppText.general.loading : reviewAppText.footer.reload}
+                </DropdownMenuItem>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       )}
 
@@ -2795,27 +2790,29 @@ function ArtifactReview({
             close={() => setKeyboardDialog(null)}
             restoreFocus={keyboardReturnFocus.current}
             title={keyboardDialog === "palette" ? refinementText.palette.title : reviewAppText.shortcuts.title}
+            wide={keyboardDialog === "palette"}
           >
             {keyboardDialog === "shortcuts" ? <ReviewKeyboardShortcuts info={foldersAvailable} /> : (
               <ReviewCommandPalette
                 commands={[
-                  {label: refinementText.palette.switchVersion, shortcut: "V", run: () => {
+                  {group: "action", icon: Layers01Icon, label: refinementText.palette.switchVersion, shortcut: "V", run: () => {
                     exitFocusMode();
                     openDrawer("version");
                     setInspectorTab("versions");
                   }},
-                  ...(phone || archived ? [] : [{label: refinementText.palette.annotate, shortcut: "Esc", run: () => reviewMode.change("annotate")}]),
-                  ...(archived ? [] : [{label: refinementText.palette.send, run: sendToAgent}]),
-                  {label: refinementText.palette.compare, run: () => {
+                  ...(phone || archived ? [] : [{group: "action" as const, icon: PencilEdit02Icon, label: refinementText.palette.annotate, shortcut: "Esc", run: () => reviewMode.change("annotate")}]),
+                  ...(archived ? [] : [{group: "action" as const, icon: ArrowRight02Icon, label: refinementText.palette.send, run: sendToAgent}]),
+                  {group: "action", icon: GitCompareIcon, label: refinementText.palette.compare, run: () => {
                     exitFocusMode();
                     openDrawer("version");
                     setInspectorTab(comparison === null ? "versions" : "compare");
                   }},
-                  {label: refinementText.palette.theme, run: onThemeChange},
-                  ...(foldersAvailable ? [{label: descriptionText.openPanel, shortcut: "I", run: () => {
+                  {group: "action", icon: Sun03Icon, label: refinementText.palette.theme, run: onThemeChange},
+                  ...(foldersAvailable ? [{group: "action" as const, icon: InformationCircleIcon, label: descriptionText.openPanel, shortcut: "I", run: () => {
                     exitFocusMode();
                     openDrawer("info");
                   }}] : []),
+                  ...paletteNavigation(projectId, session.capabilities.fileOverview),
                 ]}
                 onClose={() => setKeyboardDialog(null)}
                 onSelect={(artifactId, versionId) => {
@@ -2823,6 +2820,7 @@ function ArtifactReview({
                   selectArtifact(artifactId, versionId);
                 }}
                 projectId={projectId}
+                projectName={selectedProject?.name ?? null}
               />
             )}
           </ReviewKeyboardDialog>

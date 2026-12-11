@@ -146,5 +146,6 @@ export async function clickTopBarControl(
     return;
   }
   await more.click();
-  await page.locator(".as-topbar-menu").getByRole(role, {exact: true, name}).click();
+  // Inside the menu every control is a menu item (ARTSV-59.3).
+  await page.locator(".as-topbar-menu").getByRole("menuitem", {exact: true, name}).click();
 }

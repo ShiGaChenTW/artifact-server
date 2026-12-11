@@ -105,7 +105,8 @@ test.describe("PRS-004 one-click send and undo", () => {
       // sends every open comment on the exact version.
       await page.getByRole("button", {name: "Send all open (2) to solo"}).click();
       await expect(page.getByText("Sent 2 threads to solo")).toBeVisible();
-      await expect(page.getByRole("dialog")).toHaveCount(0);
+      // No confirmation dialog; the Undo toast (itself a non-modal dialog) is not one.
+      await expect(page.locator("[role=dialog]:not([data-slot=toast])")).toHaveCount(0);
       await expect(cards).toHaveCount(0);
 
       // The server holds exactly one dispatch for it, still queued.

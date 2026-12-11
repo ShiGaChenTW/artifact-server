@@ -4,6 +4,7 @@ import type {FormEvent} from "react";
 import {api, type BatchItem, type BatchOperation, type FileItem, type Project, type Session} from "@/api/client";
 import {EmptyState, ErrorState, LoadingState, StatusBadge} from "@/components/product";
 import {Button} from "@/components/ui/button";
+import {Checkbox} from "@/components/ui/checkbox";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
@@ -251,6 +252,7 @@ export function ProjectFiles({
 
   const canAdd = writable && (capabilities.crossProjectMove || principal.kind === "human");
   const allSelected = items.length > 0 && items.every(({id}) => selected.has(id));
+  const someSelected = !allSelected && items.some(({id}) => selected.has(id));
 
   return (
     <section aria-labelledby="project-files-title" className="as-projects__files">
@@ -323,12 +325,11 @@ export function ProjectFiles({
               <tr>
                 {canSelect ? (
                   <th className="as-projects__check">
-                    <input
+                    <Checkbox
                       aria-label={text.selectAll}
                       checked={allSelected}
-                      className="as-files-check"
-                      onChange={(event) => setSelected(event.currentTarget.checked ? new Set(items.map(({id}) => id)) : new Set())}
-                      type="checkbox"
+                      indeterminate={someSelected}
+                      onCheckedChange={(checked) => setSelected(checked ? new Set(items.map(({id}) => id)) : new Set())}
                     />
                   </th>
                 ) : null}
@@ -344,12 +345,10 @@ export function ProjectFiles({
                 <tr data-state={selected.has(file.id) ? "selected" : undefined} key={file.id}>
                   {canSelect ? (
                     <td className="as-projects__check">
-                      <input
+                      <Checkbox
                         aria-label={text.select(file.name)}
                         checked={selected.has(file.id)}
-                        className="as-files-check"
-                        onChange={(event) => toggle(file.id, event.currentTarget.checked)}
-                        type="checkbox"
+                        onCheckedChange={(checked) => toggle(file.id, checked)}
                       />
                     </td>
                   ) : null}
@@ -512,11 +511,9 @@ function AddDialog({
                     {files.items.map((file) => (
                       <li key={file.id}>
                         <label>
-                          <input
+                          <Checkbox
                             checked={picked.has(file.id)}
-                            className="as-files-check"
-                            onChange={(event) => togglePicked(file.id, event.currentTarget.checked)}
-                            type="checkbox"
+                            onCheckedChange={(checked) => togglePicked(file.id, checked)}
                           />
                           <span>{file.name}</span>
                         </label>

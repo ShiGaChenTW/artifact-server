@@ -138,14 +138,14 @@ export function ReviewInfoPanel({
     };
   }, [checkRequest, waiting]);
 
-  const dispatchUndo = useDispatchUndo(artifact.projectId, async () => {
+  const dispatchFeedback = useDispatchUndo(artifact.projectId, async () => {
     setRequest((current) => current === null ? null : {...current, ended: "canceled"});
     await loadAgents();
   });
   const requestFeedback: DispatchFeedback = {
-    sendFailed: dispatchUndo.feedback.sendFailed,
+    sendFailed: dispatchFeedback.sendFailed,
     sent: (sent) => {
-      dispatchUndo.feedback.sent(sent);
+      dispatchFeedback.sent(sent);
       setRequest({
         agentId: sent.agent.id,
         agentName: sent.agent.displayName,
@@ -251,7 +251,6 @@ export function ReviewInfoPanel({
 
   return (
     <div className="as-inspector-stack as-info-panel">
-      {dispatchUndo.element}
       <section className="as-inspector-section">
         <div className="as-inspector-section__body">
           <dl className="as-info-panel__field">

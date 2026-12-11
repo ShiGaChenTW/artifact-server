@@ -349,7 +349,25 @@ test.describe("Review interface refinements", () => {
     await page.keyboard.press("Control+k");
     const palette = page.getByRole("dialog", {name: "Command palette"});
     const search = palette.getByRole("searchbox");
+    // Empty, the palette lists its commands under Actions and Go to, each a
+    // listbox option; arrow keys move the highlight and the footer says how.
+    const results = palette.getByRole("listbox", {name: "Results"});
+    await expect(results.getByRole("group", {name: "Actions"})).toBeVisible();
+    await expect(results.getByRole("group", {name: "Go to"}).getByRole("option", {name: "Home"})).toBeVisible();
+    const options = results.getByRole("option");
+    await expect(options.first()).toHaveAttribute("aria-selected", "true");
+    await search.press("ArrowDown");
+    await expect(options.nth(1)).toHaveAttribute("aria-selected", "true");
+    await expect(search).toHaveAttribute("aria-activedescendant", (await options.nth(1).getAttribute("id")) ?? "");
+    await search.press("ArrowUp");
+    await expect(options.first()).toHaveAttribute("aria-selected", "true");
+    await expect(palette.locator(".as-palette__footer")).toContainText("move");
+    // A search finds the artifact under Artifacts, and its details show beside the list.
     await search.fill("palette arti");
+    await expect(results.getByRole("group", {name: "Artifacts"}).getByRole("option", {name: "Unique palette artifact"})).toBeVisible();
+    const details = palette.getByRole("complementary", {name: "Artifact details"});
+    await expect(details).toContainText("Unique palette artifact");
+    await expect(details).toContainText("v1");
     await search.press("Enter");
     await expect.poll(() => new URL(page.url()).searchParams.get("artifact")).toBe(item.artifact.id);
     const annotate = page.getByRole("group", {name: "Review mode"}).getByRole("button", {name: "Annotate", exact: true});

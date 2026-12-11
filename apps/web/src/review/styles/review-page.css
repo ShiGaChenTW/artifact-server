@@ -461,19 +461,7 @@
   color: var(--as-text);
 }
 
-.as-catalog-filter-option input {
-  height: 1px;
-  opacity: 0;
-  position: absolute;
-  width: 1px;
-}
-
-.as-catalog-filter-option:has(input:focus-visible) {
-  outline: 2px solid var(--as-iris);
-  outline-offset: -2px;
-}
-
-.as-catalog-filter-option > span {
+.as-catalog-filter-option > span:not([data-slot="checkbox"]) {
   flex: 1;
   min-width: 0;
   overflow-wrap: break-word;
@@ -3299,31 +3287,157 @@
   }
 }
 
-/* Shortcut hints step aside before the name does. */
-@media (max-width: 1180px) {
-  .as-titlebar kbd {
-    display: none;
-  }
-}
-
-/* Command palette rows read left to right (UI-26): a utility's justify-start
-   must win over the centred .as-button. `.as-command-item` is the row's own
-   class for when the palette adopts it, with a trailing shortcut slot. */
-.as-button.justify-start,
-.as-command-item {
+/* A utility's justify-start must win over the centred .as-button. */
+.as-button.justify-start {
   justify-content: flex-start;
   text-align: left;
 }
 
-.as-command-item {
+/* The command palette (ARTSV-59.8): search, grouped rows that read left to
+   right (UI-26), an artifact's details beside the list, key hints below. */
+.as-palette {
+  display: grid;
   gap: 10px;
-  width: 100%;
+  min-height: 0;
+}
+
+.as-palette__body {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  max-height: 50vh;
+  min-height: 0;
+}
+
+.as-palette__body[data-preview] {
+  grid-template-columns: minmax(0, 1fr) 13rem;
+}
+
+.as-palette__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  overflow: auto;
+}
+
+.as-palette__group + .as-palette__group {
+  border-top: 1px solid var(--color-rule);
+  margin-top: 4px;
+  padding-top: 4px;
+}
+
+.as-palette__group-label {
+  color: var(--color-muted);
+  font-size: var(--type-caption);
+  font-weight: 500;
+  padding: 6px 8px 4px;
+}
+
+.as-command-item {
+  align-items: center;
+  border-radius: 6px;
+  color: var(--color-ink);
+  cursor: pointer;
+  display: flex;
+  font-size: var(--type-control);
+  gap: 10px;
+  min-height: 32px;
+  padding: 0 8px;
+  text-align: left;
+}
+
+.as-command-item[data-active] {
+  background: var(--color-hover);
+}
+
+.as-command-item__icon {
+  color: var(--color-muted);
+  flex-shrink: 0;
+  height: 16px;
+  width: 16px;
+}
+
+.as-command-item__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .as-command-item__shortcut {
-  color: var(--color-muted);
-  font: var(--type-caption)/1 var(--font-mono);
   margin-left: auto;
+}
+
+.as-palette__empty {
+  color: var(--color-muted);
+  font-size: var(--type-control);
+  padding: 8px;
+}
+
+.as-palette__preview {
+  border-left: 1px solid var(--color-rule);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 0 6px 12px;
+}
+
+.as-palette__preview-icon {
+  color: var(--color-muted);
+  height: 20px;
+  width: 20px;
+}
+
+.as-palette__preview h3 {
+  font-size: var(--type-card-title);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.as-palette__preview dl {
+  display: grid;
+  font-size: var(--type-caption);
+  gap: 4px 10px;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.as-palette__preview dt {
+  color: var(--color-muted);
+}
+
+.as-palette__preview dd {
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+.as-palette__footer {
+  border-top: 1px solid var(--color-rule);
+  color: var(--color-muted);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--type-caption);
+  gap: 14px;
+  padding-top: 8px;
+}
+
+.as-palette__footer > span {
+  align-items: center;
+  display: inline-flex;
+  gap: 4px;
+}
+
+/* On a phone the list keeps the width; the details step aside. */
+@media (max-width: 560px) {
+  .as-palette__body[data-preview] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .as-palette__preview {
+    display: none;
+  }
 }
 
 /* The stage: drawer, preview on its surround, drawer. */
@@ -3577,8 +3691,7 @@
 }
 
 @media (max-width: 960px) {
-  .as-bottombar__hints,
-  .as-bar-button kbd {
+  .as-bottombar__hints {
     display: none;
   }
 }

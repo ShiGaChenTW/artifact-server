@@ -149,29 +149,157 @@
   text-decoration-color: currentColor;
 }
 
-/* The date filter: a typed YYYY-MM-DD field and a calendar button for the
-   browser's picker, so the field never shows the browser's mm/dd/yyyy (UI-36). */
-.as-files-date {
-  position: relative;
+/* The updated-date filter (ARTSV-59.7): one trigger naming the range, and a
+   popup in the palette's own paper, never the browser's white date picker. */
+.as-files-date-range {
+  gap: 6px;
 }
 
-/* A 32px icon button from the component standard (UXR-029). */
-.as-files-date__pick {
-  font-weight: 500;
+.as-files-date-range__label {
+  color: var(--color-muted);
+}
+
+.as-files-date-range[data-filled] .as-files-date-range__value {
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.as-date-range-positioner {
+  z-index: 50;
+}
+
+.as-date-range {
+  background: var(--color-paper);
+  border: 1px solid var(--color-rule);
+  border-radius: 8px;
+  box-shadow: var(--shadow-overlay);
+  color: var(--color-ink);
+  padding: 10px;
+}
+
+.as-date-range__body {
+  display: flex;
+  gap: 12px;
+}
+
+.as-date-range__presets {
+  border-right: 1px solid var(--color-rule);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 7.5rem;
+  padding-right: 10px;
+}
+
+.as-date-range__preset {
+  border-radius: 6px;
+  color: var(--color-ink);
+  font-size: var(--type-control);
+  height: 30px;
+  padding: 0 8px;
+  text-align: left;
+}
+
+.as-date-range__preset:hover,
+.as-date-range__preset:focus-visible {
+  background: var(--color-hover);
+}
+
+.as-date-range__calendar {
+  display: grid;
+  gap: 8px;
+}
+
+.as-date-range__head {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.as-date-range__head h3 {
+  font-size: var(--type-control);
+  font-weight: 600;
+}
+
+.as-date-range__head .as-icon-button {
+  height: 28px;
+  width: 28px;
+}
+
+.as-date-range__grid {
+  display: grid;
+  gap: 2px;
+}
+
+.as-date-range__week {
+  display: grid;
+  grid-template-columns: repeat(7, 32px);
+}
+
+.as-date-range__weekday {
+  color: var(--color-muted);
+  font-size: var(--type-caption);
+  line-height: 24px;
+  text-align: center;
+}
+
+.as-date-range__cell {
+  display: flex;
+  height: 32px;
+}
+
+.as-date-range__cell:has([data-range]) {
+  background: color-mix(in oklab, var(--color-accent) 14%, transparent);
+}
+
+.as-date-range__day {
+  border-radius: 6px;
+  color: var(--color-ink);
+  font-size: var(--type-control);
+  font-variant-numeric: tabular-nums;
   height: 32px;
   width: 32px;
 }
 
-.as-files-date .as-files-date__native {
-  border: 0;
-  bottom: 0;
-  height: 1px;
-  left: 0;
-  opacity: 0;
-  padding: 0;
-  pointer-events: none;
-  position: absolute;
-  width: 1px;
+.as-date-range__day:hover {
+  background: var(--color-hover);
+}
+
+.as-date-range__day[data-today] {
+  box-shadow: inset 0 0 0 1px var(--color-rule-2);
+}
+
+.as-date-range__day[data-edge] {
+  background: var(--color-accent);
+  color: var(--color-paper);
+}
+
+.as-date-range__day:focus-visible {
+  outline: 2px solid var(--color-focus, var(--color-accent));
+  outline-offset: 1px;
+}
+
+.as-date-range__fields {
+  border-top: 1px solid var(--color-rule);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding-top: 8px;
+}
+
+/* On a phone the quick ranges sit above the month. */
+@media (max-width: 560px) {
+  .as-date-range__body {
+    flex-direction: column;
+  }
+
+  .as-date-range__presets {
+    border-bottom: 1px solid var(--color-rule);
+    border-right: 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 0 0 8px;
+  }
 }
 
 .as-files-tree-toggle {

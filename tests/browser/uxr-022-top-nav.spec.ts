@@ -203,13 +203,13 @@ test.describe("UXR-022 Top bar", () => {
         await expect(bar.getByRole("button", {name: "登出"})).toHaveCount(0);
         // eslint-disable-next-line no-await-in-loop
         await bar.getByRole("button", {name: "更多動作"}).click();
-        const menu = narrow.getByRole("dialog", {name: "更多動作"});
+        const menu = narrow.getByRole("menu", {name: "更多動作"});
         // eslint-disable-next-line no-await-in-loop
-        await expect(menu.getByRole("link", {name: "設定"})).toBeVisible();
+        await expect(menu.getByRole("menuitem", {name: "設定"})).toBeVisible();
         // eslint-disable-next-line no-await-in-loop
-        await expect(menu.getByRole("combobox", {name: "配色"})).toBeVisible();
+        await expect(menu.getByRole("menuitemradio")).toHaveText(["閱讀器", "Borderloop"]);
         // eslint-disable-next-line no-await-in-loop
-        await expect(menu.getByRole("button", {name: "登出"})).toBeInViewport();
+        await expect(menu.getByRole("menuitem", {name: "登出"})).toBeInViewport();
         // eslint-disable-next-line no-await-in-loop
         await narrow.keyboard.press("Escape");
         // eslint-disable-next-line no-await-in-loop

@@ -75,14 +75,14 @@ async function boardGeometry(page: Page) {
 async function filesControlSignatures(page: Page, origin: string): Promise<readonly string[]> {
   await page.goto(`${origin}/review/files?project=prj_default`);
   await expect(page.getByRole("row").filter({hasText: "Board controls"})).toBeVisible();
-  return page.evaluate(() => Array.from(document.querySelectorAll("main button, main select, main input[type=checkbox]"))
+  return page.evaluate(() => Array.from(document.querySelectorAll("main button, main select, main input[type=checkbox]:not([aria-hidden=true]), main [data-slot=checkbox]"))
     // The folder tree's rows belong to the tree, as in the UXR-029 audit.
     .filter((element) => element.closest(".as-topbar, .as-page-head, [data-slot=input-group], .as-files-tree") === null)
     .filter((element) => element.getBoundingClientRect().height > 0)
     .map((element) => {
       const style = getComputedStyle(element);
       const height = Math.round(element.getBoundingClientRect().height);
-      return element instanceof HTMLInputElement ? `checkbox h${height}` : `h${height} r${style.borderTopLeftRadius}`;
+      return element instanceof HTMLInputElement || element.matches("[data-slot=checkbox]") ? `checkbox h${height}` : `h${height} r${style.borderTopLeftRadius}`;
     }));
 }
 

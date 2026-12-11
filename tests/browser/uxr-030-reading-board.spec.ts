@@ -264,7 +264,7 @@ test.describe("UXR-030 Reading on the whiteboard board", () => {
     await page.screenshot({animations: "disabled", path: `${shots}/reading-dark-390.png`});
     // On a phone the theme switch sits in the top bar's More menu (ARTSV-34).
     await page.locator(".as-topbar").getByRole("button", {name: "More actions", exact: true}).click();
-    await page.getByRole("dialog", {name: "More actions"}).getByRole("button", {name: "Use light theme", exact: true}).click();
+    await page.getByRole("menu", {name: "More actions"}).getByRole("menuitem", {name: "Use light theme", exact: true}).click();
     await page.keyboard.press("Escape");
     await expect(page.locator("html")).not.toHaveClass(/\bdark\b/u);
     // The artifact frame repaints for the new theme before the evidence capture.

@@ -1,6 +1,7 @@
 import {useEffect, useState} from "react";
 
 import {api, type ArtifactComparison, type ArtifactVersion, type Version} from "@/api/client";
+import {Checkbox} from "@/components/ui/checkbox";
 import {refinementText} from "@/i18n/messages/review-refinements";
 import {reviewPartsText} from "@/i18n/messages/review-parts";
 import {displayError} from "@/lib/presentation";
@@ -29,10 +30,10 @@ export function ComparisonPreview({
   return (
     <section aria-label={text.sideBySide} className="as-comparison-preview">
       <label className="as-comparison-preview__sync">
-        <input checked={synchronized} onChange={(event) => {
+        <Checkbox checked={synchronized} onCheckedChange={(checked) => {
           setScroll(null);
-          setSynchronized(event.currentTarget.checked);
-        }} type="checkbox" />
+          setSynchronized(checked);
+        }} />
         {text.synchronize}
       </label>
       <div className="as-comparison-preview__panes">

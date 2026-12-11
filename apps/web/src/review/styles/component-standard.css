@@ -87,12 +87,31 @@
   padding: 0 11px;
 }
 
-/* Checkboxes: 16px in the palette's accent. */
+/* Checkboxes: 16px in the palette's accent. ui/checkbox draws the box; a
+   native one left anywhere still matches it. */
 :root input[type="checkbox"] {
   accent-color: var(--color-accent);
   height: 16px;
   margin: 0;
   width: 16px;
+}
+
+:root [data-slot="checkbox"] {
+  background: var(--color-paper);
+  border-color: var(--color-rule-2);
+  height: 16px;
+  width: 16px;
+}
+
+:root [data-slot="checkbox"]:is([data-checked], [data-indeterminate]) {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-paper);
+}
+
+:root [data-slot="checkbox"] [data-slot="checkbox-indicator"] svg {
+  height: 12px;
+  width: 12px;
 }
 
 /* Chips: 20px, 4px corners, 12px/500, a hairline; never a pill. */
@@ -149,6 +168,36 @@
   font-size: var(--type-card-title);
 }
 
+/* An empty state's icon: a 36px hairline tile in muted ink (ARTSV-59.6). */
+:root [data-slot="empty-state-icon"] {
+  align-items: center;
+  background: var(--color-paper-2);
+  border: 1px solid var(--color-rule);
+  border-radius: 8px;
+  color: var(--color-muted);
+  display: inline-flex;
+  height: 36px;
+  justify-content: center;
+  margin-bottom: 12px;
+  width: 36px;
+}
+
+:root [data-slot="empty-state-icon"] svg {
+  height: 18px;
+  width: 18px;
+}
+
+:root [data-slot="empty-state"][data-compact] [data-slot="empty-state-icon"] {
+  height: 28px;
+  margin-bottom: 8px;
+  width: 28px;
+}
+
+:root [data-slot="empty-state"][data-compact] [data-slot="empty-state-icon"] svg {
+  height: 15px;
+  width: 15px;
+}
+
 /* On a phone Review's head buttons sit tighter and the version tag steps
    aside (UI-11, review-refinements-spec section 13). */
 @media (max-width: 760px) {
@@ -197,6 +246,20 @@
   gap: 2px;
 }
 
+/* Shortcut hints step aside before the name does: the title bar's under
+   1180px, any bar button's under 960px. Same specificity as the cap above. */
+@media (max-width: 1180px) {
+  :root .as-titlebar .as-kbd {
+    display: none;
+  }
+}
+
+@media (max-width: 960px) {
+  :root .as-bar-button .as-kbd {
+    display: none;
+  }
+}
+
 /* Tooltips (ARTSV-59.2): a small raised label in the palette's own colours,
    one line where it fits, never wider than a short sentence. */
 :root .as-tooltip {
@@ -219,6 +282,118 @@
 
 @media (prefers-reduced-motion: reduce) {
   :root .as-tooltip {
+    transition: none;
+  }
+}
+
+/* Toasts (ARTSV-59.4): stacked at the bottom centre above everything, the
+   newest in front; older ones peek out behind it and fan out on hover. */
+:root .as-toast-viewport {
+  bottom: 16px;
+  height: 0;
+  left: 50%;
+  position: fixed;
+  transform: translateX(-50%);
+  width: min(28rem, calc(100% - 32px));
+  z-index: var(--z-toast, 60);
+}
+
+:root .as-toast {
+  --gap: 8px;
+  --peek: 8px;
+  --scale: calc(max(0, 1 - (var(--toast-index) * 0.05)));
+  --shrink: calc(1 - var(--scale));
+  --height: var(--toast-frontmost-height, var(--toast-height));
+  align-items: center;
+  background: var(--color-paper-2);
+  border: 1px solid var(--color-rule-2);
+  border-radius: var(--radius-card, 8px);
+  bottom: 0;
+  box-shadow: var(--shadow-overlay);
+  box-sizing: border-box;
+  color: var(--color-ink);
+  display: flex;
+  font-size: var(--type-control);
+  gap: 12px;
+  height: var(--height);
+  left: 0;
+  padding: 10px 10px 10px 14px;
+  position: absolute;
+  right: 0;
+  transform:
+    translateY(calc(var(--toast-swipe-movement-y) - (var(--toast-index) * var(--peek)) - (var(--shrink) * var(--height))))
+    scale(var(--scale));
+  transform-origin: bottom center;
+  transition: transform 220ms var(--ease-out, ease), opacity 220ms var(--ease-out, ease), height 160ms var(--ease-out, ease);
+  user-select: none;
+  z-index: calc(1000 - var(--toast-index));
+}
+
+:root .as-toast-viewport:hover .as-toast,
+:root .as-toast-viewport:focus-within .as-toast,
+:root .as-toast[data-expanded] {
+  --height: var(--toast-height);
+  transform: translateY(calc(var(--toast-offset-y) * -1 - (var(--toast-index) * var(--gap)) + var(--toast-swipe-movement-y)));
+}
+
+:root .as-toast[data-starting-style],
+:root .as-toast[data-ending-style] {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+:root .as-toast[data-limited] {
+  opacity: 0;
+}
+
+:root .as-toast__content {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+:root .as-toast__title {
+  font-weight: 500;
+  line-height: 1.4;
+  margin: 0;
+}
+
+:root .as-toast__description {
+  color: var(--color-muted);
+  line-height: 1.4;
+  margin: 2px 0 0;
+}
+
+:root .as-toast__action {
+  flex: none;
+}
+
+:root .as-toast__close {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  color: var(--color-muted);
+  cursor: pointer;
+  display: inline-flex;
+  flex: none;
+  height: 24px;
+  justify-content: center;
+  width: 24px;
+}
+
+:root .as-toast__close:hover {
+  background: var(--color-hover);
+  color: var(--color-ink);
+}
+
+:root .as-toast__close svg {
+  height: 14px;
+  width: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root .as-toast {
     transition: none;
   }
 }

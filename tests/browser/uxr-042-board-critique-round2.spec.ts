@@ -107,8 +107,7 @@ test.describe("UXR-042 board critique, second round", () => {
     await expect(statusCount(page, "Dispatched")).toHaveText("1");
     await createThreadOverApi(fixture, {artifactId: published.artifact.id, versionId: published.version.id, body: "Second point", idempotencyKey: "uxr042-second-point"});
     await page.getByRole("button", {name: "More actions"}).click();
-    await page.getByRole("button", {name: "Reload", exact: true}).click();
-    await page.keyboard.press("Escape");
+    await page.getByRole("menuitem", {name: "Reload", exact: true}).click();
     // The statuses are exclusive (UXR-043): the sent thread is Dispatched only.
     await expect(statusCount(page, "Open")).toHaveText("1");
     await expect(cards(page)).toHaveCount(2);
@@ -245,10 +244,10 @@ test.describe("UXR-042 board critique, second round", () => {
     // Narrow title bar: the version, Compare and Info live in More.
     await Promise.all([".as-version-trigger", ".as-compare-trigger", ".as-info-trigger"].map((selector) => expect(titlebar(page).locator(selector)).toBeHidden()));
     await titlebar(page).getByRole("button", {name: "More actions"}).click();
-    const more = page.getByRole("dialog", {name: "More actions"});
-    await expect(more.getByRole("button", {name: /^Version \d+ \(Current version\)$/u})).toBeVisible();
-    await expect(more.getByRole("button", {name: "Info", exact: true})).toBeVisible();
-    await more.getByRole("button", {name: "Compare", exact: true}).click();
+    const more = page.getByRole("menu", {name: "More actions"});
+    await expect(more.getByRole("menuitem", {name: /^Version \d+ \(Current version\)$/u})).toBeVisible();
+    await expect(more.getByRole("menuitem", {name: "Info", exact: true})).toBeVisible();
+    await more.getByRole("menuitem", {name: "Compare", exact: true}).click();
     await expect(page.locator("#review-version-drawer")).toBeVisible();
     await page.locator("[data-drawer-scrim]").click({position: {x: 10, y: 400}});
     await expect(page.locator("#review-version-drawer")).toBeHidden();
@@ -263,7 +262,7 @@ test.describe("UXR-042 board critique, second round", () => {
     await page.setViewportSize({width: 1600, height: 1000});
     await expect(titlebar(page).locator(".as-version-trigger")).toBeVisible();
     await titlebar(page).getByRole("button", {name: "More actions"}).click();
-    await expect(page.getByRole("dialog", {name: "More actions"}).getByRole("button", {name: "Compare", exact: true})).toBeHidden();
+    await expect(page.getByRole("menu", {name: "More actions"}).getByRole("menuitem", {name: "Compare", exact: true})).toBeHidden();
     await page.keyboard.press("Escape");
 
     // Reading keeps the comments panel's own filter row, with its counts.

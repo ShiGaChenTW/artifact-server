@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import type {FormEvent, ReactNode} from "react";
+import {Delete02Icon} from "@hugeicons/core-free-icons";
 
 import {api, ApiError, type Project, type Recovery, type Session, type TrashedItem} from "@/api/client";
 import {EmptyState, ErrorState, LoadingState} from "@/components/product";
@@ -133,7 +134,7 @@ export function TrashPage({
         <p aria-live="polite" className="as-files-status" role="status">{notice}</p>
         {loaded.status === "loading" ? <LoadingState description={trashText.loading} />
           : loaded.status === "failed" ? <ErrorState error={loaded.error} onRetry={() => setAttempt((value) => value + 1)} />
-          : loaded.items.length === 0 ? <EmptyState description={trashText.emptyDescription} title={trashText.empty} />
+          : loaded.items.length === 0 ? <EmptyState description={trashText.emptyDescription} icon={Delete02Icon} title={trashText.empty} />
           : (
             <TrashTable
               items={loaded.items}

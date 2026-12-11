@@ -34,6 +34,16 @@ export const refinementText = defineMessages({
       switchVersion: "Switch version",
       theme: "Toggle theme",
       title: "Command palette",
+      groups: {artifacts: "Artifacts", actions: "Actions", navigation: "Go to"},
+      hints: {close: "close", move: "move", open: "open"},
+      preview: {
+        label: "Artifact details",
+        project: "Project",
+        updated: "Updated",
+        version: "Version",
+        versionNumber: (number: number) => `v${number}`,
+      },
+      results: "Results",
     },
   },
   "zh-TW": {
@@ -69,6 +79,16 @@ export const refinementText = defineMessages({
       switchVersion: "切換版本",
       theme: "切換主題",
       title: "指令列",
+      groups: {artifacts: "Artifact", actions: "動作", navigation: "前往"},
+      hints: {close: "關閉", move: "移動", open: "開啟"},
+      preview: {
+        label: "Artifact 資訊",
+        project: "專案",
+        updated: "更新於",
+        version: "版本",
+        versionNumber: (number: number) => `v${number}`,
+      },
+      results: "結果",
     },
   },
 });

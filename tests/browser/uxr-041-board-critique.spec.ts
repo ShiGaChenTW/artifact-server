@@ -108,7 +108,7 @@ test.describe("Board critique fixes", () => {
     // Resolve all leaves an Undo that reopens exactly what it resolved.
     await expect(statusCount(page, "Open")).toHaveText("2");
     await footer.getByRole("button", {name: "Resolve all open threads"}).click();
-    const notice = page.locator(".as-resolve-all-toast");
+    const notice = page.locator(".as-toast--resolve-all");
     await expect(notice).toContainText("Resolved 2 threads.");
     await expect(statusCount(page, "Open")).toHaveText("0");
     await expect(statusCount(page, "Resolved")).toHaveText("2");
@@ -193,7 +193,7 @@ test.describe("Board critique fixes", () => {
     });
     const footer = page.locator(".as-comments__board-gate");
     await footer.getByRole("button", {name: "Resolve all open threads"}).click();
-    await expect(page.locator(".as-resolve-all-toast")).toContainText("Resolved 1; 1 could not be resolved. Try again.");
+    await expect(page.locator(".as-toast--resolve-all")).toContainText("Resolved 1; 1 could not be resolved. Try again.");
     await expect(statusCount(page, "Open")).toHaveText("1");
     await expect(statusCount(page, "Resolved")).toHaveText("1");
     await page.unroute(`**/api/v1/artifacts/*/comments/${failing.id}?*`);

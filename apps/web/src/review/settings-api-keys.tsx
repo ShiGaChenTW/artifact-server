@@ -1,4 +1,5 @@
 import {useEffect, useState} from "react";
+import {Key01Icon} from "@hugeicons/core-free-icons";
 
 import {
   api,
@@ -286,7 +287,9 @@ export function ApiKeysScreen() {
           : state === "empty"
             ? (
               <EmptyState
+                action={<Button onClick={() => setIssueOpen(true)} type="button" variant="outline">{settingsText.apiKeys.emptyAction}</Button>}
                 description={settingsText.apiKeys.emptyDescription}
+                icon={Key01Icon}
                 title={settingsText.apiKeys.emptyTitle}
               />
             )

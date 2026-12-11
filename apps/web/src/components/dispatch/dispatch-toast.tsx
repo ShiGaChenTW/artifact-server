@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef } from "react";
 
 import {
   api,
@@ -6,7 +6,7 @@ import {
   type AgentDispatch,
   type AgentPresence,
 } from "@/api/client";
-import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
 import { componentsText } from "@/i18n/messages/components";
 import { errorMessage } from "@/lib/presentation";
 
@@ -26,19 +26,9 @@ export interface DispatchFeedback {
   readonly sent: (sent: SentDispatch) => void;
 }
 
-/** The surface's undo toast: the element it renders and the reporting hooks. */
-export interface DispatchUndo {
-  readonly element: ReactNode;
-  readonly feedback: DispatchFeedback;
-}
-
 /** How long the Undo offer stands before the toast quietly leaves. */
 const sentToastMilliseconds = 8_000;
 const noticeToastMilliseconds = 6_000;
-
-type Toast =
-  | { readonly kind: "notice"; readonly text: string }
-  | { readonly kind: "sent"; readonly sent: SentDispatch };
 
 function sentThreadCount(sent: SentDispatch): number {
   return sent.dispatches.reduce(
@@ -51,43 +41,27 @@ function sentThreadCount(sent: SentDispatch): number {
  * The undo toast behind one-click sends: confirmation is replaced by a short
  * window to call the send back. Undo cancels the dispatch (valid while it is
  * queued or claimed); a send the agent already carried past that point
- * reports the conflict honestly instead of pretending it was undone.
+ * reports the conflict honestly instead of pretending it was undone. The
+ * toast itself is the shared one (ARTSV-59.4).
  */
 export function useDispatchUndo(
   projectId: string,
   onUndone: () => Promise<void>,
-): DispatchUndo {
-  const [toast, setToast] = useState<Toast | null>(null);
-  const [undoPending, setUndoPending] = useState(false);
-  const timer = useRef<number | null>(null);
+): DispatchFeedback {
+  const toasts = useToast();
+  const current = useRef<string | null>(null);
 
-  const show = (next: Toast, lifetime: number) => {
-    if (timer.current !== null) window.clearTimeout(timer.current);
-    setToast(next);
-    timer.current = window.setTimeout(() => setToast(null), lifetime);
+  const notice = (message: string) => {
+    if (current.current !== null) toasts.close(current.current);
+    current.current = toasts.add({timeout: noticeToastMilliseconds, title: message, type: "dispatch"});
   };
 
-  useEffect(
-    () => () => {
-      if (timer.current !== null) window.clearTimeout(timer.current);
-    },
-    [],
-  );
-
-  const feedback: DispatchFeedback = {
-    sendFailed: (error) => {
-      show(
-        { kind: "notice", text: errorMessage(error) },
-        noticeToastMilliseconds,
-      );
-    },
-    sent: (sent) => {
-      show({ kind: "sent", sent }, sentToastMilliseconds);
-    },
-  };
-
-  const undo = async (sent: SentDispatch) => {
-    setUndoPending(true);
+  const undo = async (sent: SentDispatch, toastId: string) => {
+    toasts.update(toastId, {actionProps: {children: text.undoing, disabled: true}, timeout: 0});
+    // The outcome replaces the Undo toast's own words, so it never stacks a second toast.
+    const settle = (message: string): void => {
+      toasts.update(toastId, {actionProps: undefined, timeout: noticeToastMilliseconds, title: message});
+    };
     const results = await Promise.allSettled(
       sent.dispatches.map((dispatch) =>
         api.cancelAgentDispatch(projectId, dispatch.id)
@@ -97,69 +71,42 @@ export function useDispatchUndo(
       result.status === "rejected" ? [result.reason] : []
     );
     if (failures.length === 0) {
-      show(
-        { kind: "notice", text: text.undone },
-        noticeToastMilliseconds,
-      );
+      settle(text.undone);
     } else {
       const conflict = failures.some((failure) =>
         failure instanceof ApiError && failure.code === "DISPATCH_STATE_CONFLICT"
       );
       const firstFailure = failures[0];
-      show(
-        {
-          kind: "notice",
-          text: conflict
-            ? text.tooLate(sent.agent.displayName)
-            : errorMessage(
-              firstFailure instanceof Error
-                ? firstFailure
-                : new Error("Undo failed."),
-            ),
-        },
-        noticeToastMilliseconds,
+      settle(
+        conflict
+          ? text.tooLate(sent.agent.displayName)
+          : errorMessage(
+            firstFailure instanceof Error
+              ? firstFailure
+              : new Error("Undo failed."),
+          ),
       );
     }
-    setUndoPending(false);
     await onUndone();
   };
 
-  const element = toast === null
-    ? null
-    : (
-      <section
-        className="fixed bottom-4 left-1/2 z-50 flex w-[min(28rem,calc(100%-2rem))] -translate-x-1/2 items-center justify-between gap-4 rounded-[var(--radius-card)] border border-[var(--color-rule-2)] bg-popover p-3 text-sm text-popover-foreground"
-        role="status"
-      >
-        {toast.kind === "sent"
-          ? (
-            <>
-              <p className="min-w-0 leading-5">
-                {toast.sent.incompleteCount === undefined
-                  ? toast.sent.agent.capabilities?.evidence === "mailbox"
-                    ? text.queuedFor(toast.sent.agent.displayName)
-                    : text.sent(sentThreadCount(toast.sent), toast.sent.agent.displayName)
-                  : text.sentPartially(
-                    sentThreadCount(toast.sent),
-                    toast.sent.agent.displayName,
-                    toast.sent.incompleteCount,
-                  )}
-              </p>
-              <Button
-                className="shrink-0"
-                disabled={undoPending}
-                onClick={() => void undo(toast.sent)}
-                size="xs"
-                type="button"
-                variant="outline"
-              >
-                {undoPending ? text.undoing : text.undo}
-              </Button>
-            </>
-          )
-          : <p className="min-w-0 leading-5">{toast.text}</p>}
-      </section>
-    );
-
-  return { element, feedback };
+  return {
+    sendFailed: (error) => notice(errorMessage(error)),
+    sent: (sent) => {
+      if (current.current !== null) toasts.close(current.current);
+      const id = crypto.randomUUID();
+      current.current = id;
+      toasts.add({
+        actionProps: {children: text.undo, onClick: () => void undo(sent, id)},
+        id,
+        timeout: sentToastMilliseconds,
+        title: sent.incompleteCount === undefined
+          ? sent.agent.capabilities?.evidence === "mailbox"
+            ? text.queuedFor(sent.agent.displayName)
+            : text.sent(sentThreadCount(sent), sent.agent.displayName)
+          : text.sentPartially(sentThreadCount(sent), sent.agent.displayName, sent.incompleteCount),
+        type: "dispatch",
+      });
+    },
+  };
 }

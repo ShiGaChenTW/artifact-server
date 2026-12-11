@@ -9,6 +9,7 @@ import {
   type CommentThread,
 } from "@/api/client";
 import {reviewPartsText} from "@/i18n/messages/review-parts";
+import {Checkbox} from "@/components/ui/checkbox";
 import {echoCounts, type EchoCounts} from "./webmcp-counts.ts";
 
 /**
@@ -615,14 +616,13 @@ export function WebmcpSettingsCard() {
   return (
     // A plain row inside the page's card, not a bordered card of its own (audit UI-17).
     <label className="flex cursor-pointer items-start gap-3 border-t pt-4 text-sm">
-      <input
+      <Checkbox
         checked={enabled}
-        className="mt-0.5 size-4 shrink-0 accent-[var(--primary)]"
-        onChange={(event) => {
-          setEnabled(event.currentTarget.checked);
-          setWebmcpEnabled(event.currentTarget.checked);
+        className="mt-0.5"
+        onCheckedChange={(checked) => {
+          setEnabled(checked);
+          setWebmcpEnabled(checked);
         }}
-        type="checkbox"
       />
       <span className="flex min-w-0 flex-col gap-1">
         <strong className="font-medium">{reviewPartsText.webmcp.title}</strong>

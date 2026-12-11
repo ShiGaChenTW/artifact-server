@@ -794,8 +794,8 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
     await Promise.all([session.reload(), loadSent(), loadAgents()]);
   }, [loadAgents, loadSent, session.reload]);
   useImperativeHandle(ref, () => ({reload: reloadDispatchSurface}), [reloadDispatchSurface]);
-  const dispatchUndo = useDispatchUndo(session.projectId, reloadDispatchSurface);
-  const resolveAllUndo = useResolveAllUndo(session.setThreadsState, loadSent);
+  const dispatchFeedback = useDispatchUndo(session.projectId, reloadDispatchSurface);
+  const resolveAllWithUndo = useResolveAllUndo(session.setThreadsState, loadSent);
 
   useEffect(() => {
     setSentThreads([]);
@@ -891,7 +891,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
     if (boardBusy || resolvable.length === 0) return;
     setResolvingAll(true);
     try {
-      await resolveAllUndo.resolveAll(resolvable);
+      await resolveAllWithUndo(resolvable);
     } finally {
       setResolvingAll(false);
     }
@@ -921,8 +921,6 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
 
   return (
     <div className="as-comments" data-board-mode={boardMode}>
-      {dispatchUndo.element}
-      {resolveAllUndo.element}
       {/* The board keeps agent presence on one line (UXR-040); its one way to
           connect an agent is the title bar's, never repeated here (UXR-043). */}
       <div className="as-comments__agents" data-compact={boardMode}>
@@ -956,7 +954,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
             agents={agents}
             buttonSize="xs"
             buttonVariant="default"
-            feedback={dispatchUndo.feedback}
+            feedback={dispatchFeedback}
             label={text.sendAllOpen(openThreads.length)}
             onSent={onSent}
             oneAgentLabel={(name) => text.sendAllOpenTo(openThreads.length, name)}
@@ -1110,7 +1108,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                             agents={agents}
                             buttonSize="xs"
                             buttonVariant="outline"
-                            feedback={dispatchUndo.feedback}
+                            feedback={dispatchFeedback}
                             label={text.send}
                             onSent={onSent}
                             oneAgentLabel={(name) => text.sendTo(name)}
@@ -1236,7 +1234,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                   agents={agents}
                   buttonSize="xs"
                   buttonVariant="default"
-                  feedback={dispatchUndo.feedback}
+                  feedback={dispatchFeedback}
                   label={boardCommentsText.send}
                   onSent={onSent}
                   oneAgentLabel={boardCommentsText.sendTo}

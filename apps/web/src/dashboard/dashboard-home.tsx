@@ -1,4 +1,6 @@
 import type {Insights} from "@/api/client";
+import {CheckmarkCircle02Icon} from "@hugeicons/core-free-icons";
+import {EmptyState} from "@/components/product";
 import {dashboardText} from "@/i18n/messages/dashboard";
 import {readerText} from "@/i18n/messages/reader";
 import {refinementText} from "@/i18n/messages/review-refinements";
@@ -31,7 +33,7 @@ export function AttentionList({state}: {readonly state: AttentionState}) {
         <span className="as-attention__total">{totalLabel}</span>
       </div>
       {!loading && attention !== null && total === 0 && attention.versions !== null
-        ? <p className="as-dashboard-quiet as-attention__empty">{text.attentionEmpty}</p>
+        ? <EmptyState compact description={text.attentionEmpty} icon={CheckmarkCircle02Icon} title={text.attentionEmptyTitle} />
         : attentionGroups.map(({kind, label}) => {
           const items = attention?.[kind];
           const count = loading ? "…" : items === null || items === undefined ? attentionText.unknown : String(items.length);

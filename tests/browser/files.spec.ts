@@ -50,9 +50,22 @@ test.describe("Files page", () => {
       const accessibility = await new AxeBuilder({page}).withTags(["wcag2a", "wcag2aa"]).analyze();
       expect(accessibility.violations).toEqual([]);
 
+      const selectAll = page.getByRole("checkbox", {name: "Select all loaded files"});
       await page.getByRole("checkbox", {name: "Select Alpha notes"}).click();
+      // Some rows picked: the header box says mixed, not on or off.
+      await expect(selectAll).toHaveAttribute("aria-checked", "mixed");
       await page.getByRole("checkbox", {name: "Select Gamma notes"}).click({modifiers: ["Shift"]});
       const selection = page.getByRole("toolbar", {name: "Selection actions"});
+      await expect(selection).toContainText("3 selected");
+      await expect(selectAll).toBeChecked();
+      // Space toggles a focused row box from the keyboard.
+      const beta = page.getByRole("checkbox", {name: "Select Beta notes"});
+      await beta.focus();
+      await page.keyboard.press("Space");
+      await expect(beta).not.toBeChecked();
+      await expect(selection).toContainText("2 selected");
+      await expect(selectAll).toHaveAttribute("aria-checked", "mixed");
+      await page.keyboard.press("Space");
       await expect(selection).toContainText("3 selected");
       await selection.getByRole("button", {name: "Move…"}).click();
       const dialog = page.getByRole("dialog", {name: "Move 3 files"});

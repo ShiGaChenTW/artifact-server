@@ -168,17 +168,52 @@ test.describe("UXR-034 Files, Trash and Linked folders", () => {
         await expect(page.locator("tbody tr").first()).toContainText("Charlie notes");
 
         // Dates read as 年-月-日 whatever the browser locale; the browser's mm/dd/yyyy field is never shown (UI-36).
+        // One range trigger opens quick ranges, a month the keyboard drives, and typed days (ARTSV-59.7).
+        await expect(page.locator(".as-files-toolbar input[type=date]")).toHaveCount(0);
+        const range = page.getByRole("button", {name: /^更新時間：/u});
+        await expect(range).toHaveAccessibleName("更新時間：不限時間");
+        await range.click();
         const from = page.getByRole("textbox", {name: "更新時間起"});
         await expect(from).toHaveAttribute("placeholder", "年-月-日");
-        await expect(page.getByRole("button", {name: "選擇日期：更新時間起"})).toBeVisible();
-        expect(await page.locator(".as-files-toolbar input[type=date]").evaluateAll((inputs) =>
-          inputs.every((input) => getComputedStyle(input).opacity === "0" && input.getBoundingClientRect().width <= 1))).toBe(true);
         await from.fill("2020-01-01");
         await expect(page).toHaveURL(/updatedAfter=2020-01-01/u);
         await expect(page.locator("tbody tr")).toHaveCount(3);
+        // The last day is included: through 2020-01-31 is before 2020-02-01, the address's meaning unchanged.
+        await page.getByRole("textbox", {name: "更新時間迄"}).fill("2020-01-31");
+        await expect(page).toHaveURL(/updatedBefore=2020-02-01/u);
+        await expect(range).toHaveAccessibleName("更新時間：2020-01-01 – 2020-01-31");
+        // Quick ranges: 近 7 天 ends today and starts six days back.
+        await page.getByRole("group", {name: "快速區間"}).getByRole("button", {name: "近 7 天"}).click();
+        const today = await page.evaluate(() => {
+          const now = new Date();
+          return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())).toISOString().slice(0, 10);
+        });
+        const day = (offset: number): string => new Date(Date.parse(`${today}T00:00:00Z`) + offset * 86_400_000).toISOString().slice(0, 10);
+        await expect(page).toHaveURL(new RegExp(`updatedAfter=${day(-6)}.*updatedBefore=${day(1)}`, "u"));
+        // The calendar is a grid of day buttons in the palette's paper, not the browser's white picker.
+        const calendar = page.getByRole("grid");
+        const todayButton = calendar.locator(`[data-date="${today}"]`);
+        await expect(todayButton).toHaveAttribute("aria-current", "date");
+        await todayButton.focus();
+        await page.keyboard.press("ArrowLeft");
+        await expect(calendar.locator(`[data-date="${day(-1)}"]`)).toBeFocused();
+        await page.keyboard.press("Enter");
+        await page.keyboard.press("ArrowLeft");
+        await page.keyboard.press("Enter");
+        await expect(page).toHaveURL(new RegExp(`updatedAfter=${day(-2)}.*updatedBefore=${day(0)}`, "u"));
+        expect(await page.locator("[data-slot=date-range]").evaluate((popup) => {
+          const paper = document.createElement("div");
+          paper.style.background = "var(--color-paper)";
+          document.body.append(paper);
+          const expected = getComputedStyle(paper).backgroundColor;
+          paper.remove();
+          return getComputedStyle(popup).backgroundColor === expected;
+        })).toBe(true);
+        await page.keyboard.press("Escape");
+        await expect(page.getByRole("grid")).toHaveCount(0);
         await expect(page.getByRole("button", {name: "清除篩選"})).toBeVisible();
         await page.getByRole("button", {name: "清除篩選"}).click();
-        await expect(from).toHaveValue("");
+        await expect(range).toHaveAccessibleName("更新時間：不限時間");
 
         // Unlinked rows show a quiet dash, names underline only on hover, and the time names the full instant on hover (UI-43).
         const first = page.locator("tbody tr").first();

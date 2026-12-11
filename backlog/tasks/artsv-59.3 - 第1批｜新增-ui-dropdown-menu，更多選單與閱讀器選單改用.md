@@ -1,9 +1,10 @@
 ---
 id: ARTSV-59.3
 title: 第1批｜新增 ui/dropdown-menu，更多選單與閱讀器選單改用
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-10T23:14:23Z'
+updated_date: '2026-12-11T00:10:08Z'
 labels:
   - batch-1
 dependencies: []
@@ -22,7 +23,13 @@ ordinal: 102000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 新增 components/ui/dropdown-menu.tsx（base-ui Menu），支援圖示、快捷鍵欄、分隔線
-- [ ] #2 ··· 選單與閱讀器選單改用，方向鍵、Enter、Esc 可操作
-- [ ] #3 既有相關瀏覽器測試通過
+- [x] #1 新增 components/ui/dropdown-menu.tsx（base-ui Menu），支援圖示、快捷鍵欄、分隔線
+- [x] #2 ··· 選單與閱讀器選單改用，方向鍵、Enter、Esc 可操作
+- [x] #3 既有相關瀏覽器測試通過
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+commit 33f6fce。DropdownMenu 預設 modal=false（照舊 popover 行為，否則遮罩擋住頁面點擊）；Open raw 點完會關閉。驗證：frontend-mvp、uxr-022、uxr-030、uxr-042、prs-006
+<!-- SECTION:NOTES:END -->

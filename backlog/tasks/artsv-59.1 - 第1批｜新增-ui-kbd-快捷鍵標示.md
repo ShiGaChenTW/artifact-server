@@ -1,9 +1,10 @@
 ---
 id: ARTSV-59.1
 title: 第1批｜新增 ui/kbd 快捷鍵標示
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-10T23:14:20Z'
+updated_date: '2026-12-11T00:10:08Z'
 labels:
   - batch-1
 dependencies: []
@@ -22,7 +23,13 @@ ordinal: 100000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 新增 components/ui/kbd.tsx（單鍵與組合鍵）
-- [ ] #2 工具列、底部列、指令列的快捷鍵全改用 ui/kbd，原始碼不再有手寫 <kbd>
-- [ ] #3 月夜與黎明主題下大小、框線一致
+- [x] #1 新增 components/ui/kbd.tsx（單鍵與組合鍵）
+- [x] #2 工具列、底部列、指令列的快捷鍵全改用 ui/kbd，原始碼不再有手寫 <kbd>
+- [x] #3 月夜與黎明主題下大小、框線一致
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+commit 2718f80；33f6fce 修正窄螢幕快捷鍵沒隱藏（.as-kbd 權重蓋掉舊規則，UXR-035-B 抓到）。驗證：npx playwright test tests/browser/uxr-035-ui-consistency-cleanup.spec.ts
+<!-- SECTION:NOTES:END -->

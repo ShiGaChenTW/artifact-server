@@ -1,10 +1,10 @@
 ---
 id: ARTSV-6.10
 title: UAT：閱讀器改版使用者驗收（Scott 簽核）
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-11-25T21:20:00Z'
-updated_date: '2026-11-28T20:30:18Z'
+updated_date: '2026-12-11T05:12:41Z'
 labels: []
 dependencies:
   - ARTSV-6.9
@@ -22,9 +22,9 @@ E2E 通過後，由 Scott 在接近正式的環境親手驗收：改版建置後
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 驗收清單已產出，情境、步驟、預期結果寫清楚
-- [ ] #2 Scott 在本機與 Tailscale 轉發兩種連線都跑過清單
-- [ ] #3 所有不通過項目已修正並複驗，或經 Scott 同意延後並另開單
-- [ ] #4 Scott 簽核（清單上註記日期與結論），之後才能進 ARTSV-6.8 合併
+- [x] #2 Scott 在本機與 Tailscale 轉發兩種連線都跑過清單
+- [x] #3 所有不通過項目已修正並複驗，或經 Scott 同意延後並另開單
+- [x] #4 Scott 簽核（清單上註記日期與結論），之後才能進 ARTSV-6.8 合併
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -33,4 +33,6 @@ E2E 通過後，由 Scott 在接近正式的環境親手驗收：改版建置後
 2026-11-28：驗收清單 ~/Documents/-Inbox/2026-11-28_review_reader-redesign-uat.md 已產出（R01–R07），先在 8877 開發版跑並補種 UAT6 資料。查到 launchd 沒有 local.artifact-server、8787 被 atlas.cli 佔用，正式服務那一輪待 Scott 決定。
 
 2026-11-29 Scott 指示本次不做 UAT；任務保持未完成，ARTSV-6 與 ARTSV-7 的第 4 條驗收條件因此仍未勾選。
+
+Scott 於 2026-12-11 指示標 Done（視為 UAT 簽核）。
 <!-- SECTION:NOTES:END -->

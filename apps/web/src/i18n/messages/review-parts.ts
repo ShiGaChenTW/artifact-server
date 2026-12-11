@@ -11,7 +11,6 @@ export const reviewPartsText = defineMessages({
   en: {
     share: {
       trigger: "Share",
-      popupLabel: "Share artifact",
       close: "Close Share",
       back: "Back to Share",
       exactVersion: (version: number | null) => `Exact version · Version ${version ?? "—"}`,
@@ -23,7 +22,6 @@ export const reviewPartsText = defineMessages({
       copyReviewLink: "Copy Review link",
       accessSummary: "People with access to this Artifact Server can review this exact version.",
       accessSummaryPublic: " The latest raw artifact is public.",
-      manageAccess: "Manage access",
       otherLinks: "Other links",
       latestLabel: "Latest",
       latestDescription: "Moves when a new version is published",
@@ -47,7 +45,6 @@ export const reviewPartsText = defineMessages({
       withoutMcpHeading: "Without MCP",
       httpApiTitle: "Hypertext Transfer Protocol application programming interface",
       withoutMcpDescription: "The review prompt includes an exact authenticated API request for this version. Use a scoped API key from an administrator and never paste it into chat.",
-      accessIntro: "Choose who can open the current version from the stable artifact link.",
       accessLegend: "Who can open this artifact",
       privateLabel: "Private",
       privateDescription: "An admitted installation account is required.",
@@ -217,7 +214,6 @@ export const reviewPartsText = defineMessages({
   "zh-TW": {
     share: {
       trigger: "分享",
-      popupLabel: "分享 Artifact",
       close: "關閉分享",
       back: "返回分享",
       exactVersion: (version: number | null) =>
@@ -230,7 +226,6 @@ export const reviewPartsText = defineMessages({
       copyReviewLink: "複製審閱連結",
       accessSummary: "能存取這台 Artifact Server 的人，都可以審閱這個版本。",
       accessSummaryPublic: "最新的原始檔已公開。",
-      manageAccess: "管理存取權限",
       otherLinks: "其他連結",
       latestLabel: "最新",
       latestDescription: "發布新版本時會跟著更新",
@@ -254,7 +249,6 @@ export const reviewPartsText = defineMessages({
       withoutMcpHeading: "不使用 MCP",
       httpApiTitle: "超文字傳輸協定應用程式介面",
       withoutMcpDescription: "審閱提示詞附有這個版本的 API 請求，需要驗證才能使用。向管理員取得限定範圍的 API 金鑰，不要貼到對話裡。",
-      accessIntro: "選擇誰可以透過固定的 Artifact 連結開啟目前版本。",
       accessLegend: "誰可以開啟這個 Artifact",
       privateLabel: "不公開",
       privateDescription: "需要這台伺服器已核准的帳號。",

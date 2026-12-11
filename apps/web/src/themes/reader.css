@@ -264,7 +264,7 @@
   letter-spacing: -0.01em;
 }
 
-/* View tabs: 36px, a faint blue wash and an inset 2px Ocean underline when current. */
+/* View tabs: 36px; the current tab has one emphasis, an inset 2px Ocean underline (ARTSV-59.12). */
 :root.theme-reader .as-page-tab {
   border-bottom: 0;
   border-radius: 6px;
@@ -283,11 +283,6 @@
 
 :root.theme-reader.dark .as-page-tab:hover {
   background: var(--color-hover);
-}
-
-:root.theme-reader .as-page-tab[aria-current="page"],
-:root.theme-reader .as-page-tab[aria-selected="true"] {
-  background: var(--color-accent-soft);
 }
 
 :root.theme-reader .as-page-tab[aria-current="page"]::after,
@@ -367,12 +362,12 @@
 }
 
 /* Readings: figures in the serif display face, tabular. */
-:root.theme-reader .as-readings__value {
+:root.theme-reader .as-readings .as-stat__value {
   font: 700 var(--type-reading)/1.15 var(--font-display);
   font-variant-numeric: tabular-nums;
 }
 
-:root.theme-reader .as-storage__value {
+:root.theme-reader .as-storage__figure .as-stat__value {
   font: 700 var(--type-figure)/1.2 var(--font-display);
   font-variant-numeric: tabular-nums;
 }

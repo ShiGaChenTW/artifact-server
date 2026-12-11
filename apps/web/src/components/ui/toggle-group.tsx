@@ -1,93 +1,85 @@
-import * as React from "react"
 import { Toggle as TogglePrimitive } from "@base-ui/react/toggle"
 import { ToggleGroup as ToggleGroupPrimitive } from "@base-ui/react/toggle-group"
-import { type VariantProps } from "class-variance-authority"
+import { useLayoutEffect, useRef } from "react"
+
 import { cn } from "@/lib/utils"
 
-import { toggleVariants } from "@/components/ui/toggle"
+type ToggleGroupProps = Omit<
+  ToggleGroupPrimitive.Props,
+  "defaultValue" | "multiple" | "onValueChange" | "value"
+> & {
+  /** The one chosen segment. A segmented control always has exactly one. */
+  readonly value: string
+  readonly onValueChange: (value: string) => void
+}
 
-/** Gap between items: joined (0) or separated (2), as Tailwind spacing steps. */
-type ToggleGroupSpacing = 0 | 2
-
-const ToggleGroupContext = React.createContext<
-  VariantProps<typeof toggleVariants> & {
-    spacing?: ToggleGroupSpacing
-    orientation?: "horizontal" | "vertical"
-  }
->({
-  size: "default",
-  variant: "default",
-  spacing: 2,
-  orientation: "horizontal",
-})
-
+/**
+ * The shared segmented control (ARTSV-59.11): a hairline track whose chosen
+ * segment sits on a filled block that slides between segments. Arrow keys move
+ * between segments; each segment is a toggle button with `aria-pressed`.
+ */
 function ToggleGroup({
   className,
-  variant,
-  size,
-  spacing = 2,
-  orientation = "horizontal",
   children,
+  value,
+  onValueChange,
   ...props
-}: ToggleGroupPrimitive.Props &
-  VariantProps<typeof toggleVariants> & {
-    spacing?: ToggleGroupSpacing
-    orientation?: "horizontal" | "vertical"
-  }) {
+}: ToggleGroupProps) {
+  const root = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const track = root.current
+    if (track === null) return undefined
+    const place = (): void => {
+      const pressed = track.querySelector<HTMLElement>(
+        '[data-slot="toggle-group-item"][aria-pressed="true"]'
+      )
+      if (pressed === null || pressed.offsetWidth === 0) {
+        track.removeAttribute("data-thumb")
+        return
+      }
+      // Set through the CSSOM: the Review page's style-src policy forbids style attributes.
+      track.style.setProperty("--segment-x", `${pressed.offsetLeft}px`)
+      track.style.setProperty("--segment-width", `${pressed.offsetWidth}px`)
+      track.setAttribute("data-thumb", "")
+    }
+    place()
+    const observer = new ResizeObserver(place)
+    observer.observe(track)
+    for (const segment of track.children) observer.observe(segment)
+    return () => observer.disconnect()
+  }, [value])
+
   return (
     <ToggleGroupPrimitive
+      ref={root}
       data-slot="toggle-group"
-      data-variant={variant}
-      data-size={size}
-      data-spacing={spacing}
-      data-orientation={orientation}
-      className={cn(
-        // A fixed class per spacing step replaces the upstream inline custom
-        // property, so no style attribute is needed.
-        spacing === 0 ? "gap-0" : "gap-2",
-        "group/toggle-group flex w-fit flex-row items-center data-[spacing=0]:data-[variant=outline]:rounded-[var(--radius-pill)] data-vertical:flex-col data-vertical:items-stretch",
-        className
-      )}
+      className={cn("as-segmented", className)}
+      onValueChange={(next) => {
+        // Pressing the chosen segment again would empty the group; keep it chosen.
+        const [chosen] = next
+        if (chosen !== undefined && chosen !== value) onValueChange(chosen)
+      }}
+      value={[value]}
       {...props}
     >
-      <ToggleGroupContext.Provider
-        value={{ variant, size, spacing, orientation }}
-      >
-        {children}
-      </ToggleGroupContext.Provider>
+      <span aria-hidden="true" className="as-segmented__thumb" />
+      {children}
     </ToggleGroupPrimitive>
   )
 }
 
 function ToggleGroupItem({
   className,
-  children,
-  variant = "default",
-  size = "default",
   ...props
-}: TogglePrimitive.Props & VariantProps<typeof toggleVariants>) {
-  const context = React.useContext(ToggleGroupContext)
-
+}: TogglePrimitive.Props & { readonly value: string }) {
   return (
     <TogglePrimitive
       data-slot="toggle-group-item"
-      data-variant={context.variant || variant}
-      data-size={context.size || size}
-      data-spacing={context.spacing}
-      className={cn(
-        "shrink-0 group-data-[spacing=0]/toggle-group:rounded-none group-data-[spacing=0]/toggle-group:px-6 group-data-[spacing=0]/toggle-group:shadow-none focus:z-10 focus-visible:z-10 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-end]:pr-4 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-start]:pl-4 group-data-horizontal/toggle-group:data-[spacing=0]:first:rounded-none group-data-vertical/toggle-group:data-[spacing=0]:first:rounded-none group-data-horizontal/toggle-group:data-[spacing=0]:last:rounded-none group-data-vertical/toggle-group:data-[spacing=0]:last:rounded-none data-[state=on]:bg-[var(--color-cool-soft)] data-[state=on]:text-[var(--color-cool)] group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:border-l-0 group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:border-t-0 group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-l group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-t",
-        toggleVariants({
-          variant: context.variant || variant,
-          size: context.size || size,
-        }),
-        className
-      )}
+      className={cn("as-bar-button", className)}
       {...props}
-    >
-      {children}
-    </TogglePrimitive>
+    />
   )
 }
 
 export { ToggleGroup, ToggleGroupItem }
-

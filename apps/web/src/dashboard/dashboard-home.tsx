@@ -1,4 +1,7 @@
 import type {Insights} from "@/api/client";
+import {CheckmarkCircle02Icon} from "@hugeicons/core-free-icons";
+import {EmptyState} from "@/components/product";
+import {StatCard} from "@/components/ui/stat-card";
 import {dashboardText} from "@/i18n/messages/dashboard";
 import {readerText} from "@/i18n/messages/reader";
 import {refinementText} from "@/i18n/messages/review-refinements";
@@ -6,7 +9,7 @@ import {formatBytes, formatRelativeTime, formatTimestamp} from "@/lib/presentati
 import {homeTabHref, type HomeScope, type InsightsState} from "../home/home-head.tsx";
 import {dashboardOverviewPath} from "../review/review-routes.ts";
 import {attentionGroups, type AttentionState} from "./dashboard-attention.tsx";
-import {artifactReviewHref} from "./dashboard-format.ts";
+import {artifactReviewHref, periodReadings} from "./dashboard-format.ts";
 
 const text = dashboardText.home;
 const readingsText = dashboardText.readings;
@@ -31,7 +34,7 @@ export function AttentionList({state}: {readonly state: AttentionState}) {
         <span className="as-attention__total">{totalLabel}</span>
       </div>
       {!loading && attention !== null && total === 0 && attention.versions !== null
-        ? <p className="as-dashboard-quiet as-attention__empty">{text.attentionEmpty}</p>
+        ? <EmptyState compact description={text.attentionEmpty} icon={CheckmarkCircle02Icon} title={text.attentionEmptyTitle} />
         : attentionGroups.map(({kind, label}) => {
           const items = attention?.[kind];
           const count = loading ? "…" : items === null || items === undefined ? attentionText.unknown : String(items.length);
@@ -64,19 +67,6 @@ export function AttentionList({state}: {readonly state: AttentionState}) {
   );
 }
 
-/** One figure in a readings card: label, figure, then its context. */
-function ReadingCell({detail, label, value}: {readonly detail: string; readonly label: string; readonly value: string}) {
-  return (
-    <div className="as-readings__cell">
-      <dt>{label}</dt>
-      <dd>
-        <span className="as-readings__value">{value}</span>
-        <span className="as-readings__detail">{detail}</span>
-      </dd>
-    </div>
-  );
-}
-
 /**
  * The four exact readings on the right rail, two by two (ARTSV-27). A failed
  * load reads Unavailable, never zero.
@@ -86,29 +76,39 @@ export function ReadingsCard({insights}: {readonly insights: InsightsState}) {
   const placeholder = insights.status === "loading" ? "…" : unavailable;
   const figure = (value: (ready: Insights) => string): string => ready === null ? placeholder : value(ready);
   const detail = (value: (ready: Insights) => string): string => ready === null ? "" : value(ready);
+  const period = ready === null ? null : periodReadings(ready);
   return (
     <section aria-busy={insights.status === "loading"} aria-label={readingsText.label} className="as-readings">
       <dl>
-        <ReadingCell
+        <StatCard
+          change={period?.versionsChange}
+          className="as-readings__cell"
           detail={detail(({overview}) => text.versions(overview.versionCount))}
           label={readingsText.artifacts}
+          trend={period?.versionsTrend}
           value={figure(({overview}) => overview.artifactCount.toLocaleString())}
         />
-        <ReadingCell
+        <StatCard
+          change={period?.threadsChange}
+          className="as-readings__cell"
           detail={detail(({review, window}) => window === "all"
             ? text.resolvedInTotal(review.threadsResolvedInWindow)
             : text.resolvedInWindow(review.threadsResolvedInWindow))}
           label={readingsText.openThreads}
           value={figure(({review}) => review.openThreads.toLocaleString())}
         />
-        <ReadingCell
+        <StatCard
+          className="as-readings__cell"
           detail={detail(({review}) => text.failed(review.dispatches.failed))}
           label={readingsText.dispatches}
           value={figure(({review}) => review.dispatchesInWindow.toLocaleString())}
         />
-        <ReadingCell
+        <StatCard
+          change={period?.bytesChange}
+          className="as-readings__cell"
           detail={detail(({storage}) => text.inTotal(formatBytes(storage.logicalBytes)))}
           label={readingsText.stored}
+          trend={period?.bytesTrend}
           value={figure(({storage}) => formatBytes(storage.storedBytes))}
         />
       </dl>

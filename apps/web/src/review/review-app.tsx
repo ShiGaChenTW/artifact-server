@@ -40,6 +40,11 @@ import {
   MoreHorizontalIcon,
   RefreshIcon,
   Search01Icon,
+  GitCompareIcon,
+  InformationCircleIcon,
+  Layers01Icon,
+  PencilEdit02Icon,
+  Sun03Icon,
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -72,7 +77,7 @@ import {
 import {boardCommentsText} from "@/i18n/messages/review-board-comments";
 import {refinementText} from "@/i18n/messages/review-refinements";
 import {recordReviewVisit} from "@/lib/review-visits";
-import {ReviewCommandPalette, ReviewKeyboardDialog} from "./review-command-palette.tsx";
+import {paletteNavigation, ReviewCommandPalette, ReviewKeyboardDialog} from "./review-command-palette.tsx";
 import {ComparisonPreview} from "./comparison-preview.tsx";
 import {useCatalogOpenCounts} from "./use-catalog-open-counts.ts";
 import {reviewAppText} from "@/i18n/messages/review-app";
@@ -103,6 +108,19 @@ import {MoveToTrashButton, TrashPage, useTrashUndo} from "./review-trash.tsx";
 import {isArchivedArtifact, ReviewArchiveBanner} from "./review-archive-banner.tsx";
 import {ReviewSettings} from "./review-settings.tsx";
 import {AgentLogos, ReviewShareControl} from "./review-share.tsx";
+import {Kbd, KbdCombo} from "@/components/ui/kbd";
+import {Checkbox} from "@/components/ui/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLinkItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {Tooltip} from "@/components/ui/tooltip";
+import {ToggleGroup, ToggleGroupItem} from "@/components/ui/toggle-group";
+import {Select} from "@/components/ui/select";
 import {useWebmcp, type WebmcpBindings} from "./webmcp.tsx";
 
 // The linked-folders page loads only when someone opens it.
@@ -316,17 +334,13 @@ function CatalogFilters({
                 <p className="as-catalog-filter-popover__empty">{reviewAppText.filter.noTags}</p>
               ) : tags.map((tag) => (
                 <label className="as-catalog-filter-option" data-selected={tagFilters.includes(tag)} key={tag}>
-                  <input
+                  <Checkbox
                     checked={tagFilters.includes(tag)}
                     name="catalog-tag-filter"
-                    onChange={() => toggleTag(tag)}
-                    type="checkbox"
+                    onCheckedChange={() => toggleTag(tag)}
                     value={tag}
                   />
                   <span>{tag}</span>
-                  {tagFilters.includes(tag) ? (
-                    <HugeiconsIcon aria-hidden="true" icon={Tick02Icon} strokeWidth={2} />
-                  ) : null}
                 </label>
               ))}
             </fieldset>
@@ -345,11 +359,11 @@ function ReviewKeyboardShortcuts({info}: {readonly info: boolean}) {
         <dl>
           <div>
             <dt>{reviewAppText.shortcuts.previousArtifact}</dt>
-            <dd><kbd>←</kbd><span>{reviewAppText.shortcuts.or}</span><kbd>K</kbd><span>{reviewAppText.shortcuts.or}</span><kbd>↑</kbd></dd>
+            <dd><Kbd>←</Kbd><span>{reviewAppText.shortcuts.or}</span><Kbd>K</Kbd><span>{reviewAppText.shortcuts.or}</span><Kbd>↑</Kbd></dd>
           </div>
           <div>
             <dt>{reviewAppText.shortcuts.nextArtifact}</dt>
-            <dd><kbd>→</kbd><span>{reviewAppText.shortcuts.or}</span><kbd>J</kbd><span>{reviewAppText.shortcuts.or}</span><kbd>↓</kbd></dd>
+            <dd><Kbd>→</Kbd><span>{reviewAppText.shortcuts.or}</span><Kbd>J</Kbd><span>{reviewAppText.shortcuts.or}</span><Kbd>↓</Kbd></dd>
           </div>
         </dl>
       </section>
@@ -358,29 +372,29 @@ function ReviewKeyboardShortcuts({info}: {readonly info: boolean}) {
         <dl>
           <div>
             <dt>{readerText.shortcuts.catalog}</dt>
-            <dd><kbd>T</kbd><span>{reviewAppText.shortcuts.or}</span><kbd>[</kbd></dd>
+            <dd><Kbd>T</Kbd><span>{reviewAppText.shortcuts.or}</span><Kbd>[</Kbd></dd>
           </div>
           <div>
             <dt>{readerText.shortcuts.comments}</dt>
-            <dd><kbd>C</kbd><span>{reviewAppText.shortcuts.or}</span><kbd>]</kbd></dd>
+            <dd><Kbd>C</Kbd><span>{reviewAppText.shortcuts.or}</span><Kbd>]</Kbd></dd>
           </div>
           <div>
             <dt>{readerText.shortcuts.version}</dt>
-            <dd><kbd>V</kbd></dd>
+            <dd><Kbd>V</Kbd></dd>
           </div>
           {info ? (
             <div>
               <dt>{descriptionText.panel.title}</dt>
-              <dd><kbd>I</kbd></dd>
+              <dd><Kbd>I</Kbd></dd>
             </div>
           ) : null}
           <div>
             <dt>{reviewAppText.shortcuts.fullScreen}</dt>
-            <dd><kbd>F</kbd></dd>
+            <dd><Kbd>F</Kbd></dd>
           </div>
           <div>
             <dt>{reviewAppText.shortcuts.backOrClose}</dt>
-            <dd><kbd>Esc</kbd></dd>
+            <dd><Kbd>Esc</Kbd></dd>
           </div>
           <div>
             <dt>{reviewAppText.shortcuts.dispatchNotice}</dt>
@@ -388,14 +402,14 @@ function ReviewKeyboardShortcuts({info}: {readonly info: boolean}) {
           </div>
           <div>
             <dt>{reviewAppText.shortcuts.revealControls}</dt>
-            <dd><kbd>⌘ / Ctrl</kbd><span>+</span><kbd>\</kbd></dd>
+            <dd><KbdCombo keys={["⌘", "\\"]} /><span>{reviewAppText.shortcuts.or}</span><KbdCombo keys={["Ctrl", "\\"]} /></dd>
           </div>
         </dl>
       </section>
       <dl>
-        <div><dt>{refinementText.palette.title}</dt><dd><kbd>⌘K / Ctrl+K</kbd></dd></div>
-        <div><dt>{refinementText.palette.submit}</dt><dd><kbd>⌘↵ / Ctrl+Enter</kbd></dd></div>
-        <div><dt>{reviewAppText.shortcuts.title}</dt><dd><kbd>?</kbd></dd></div>
+        <div><dt>{refinementText.palette.title}</dt><dd><KbdCombo keys={["⌘", "K"]} /><span>{reviewAppText.shortcuts.or}</span><KbdCombo keys={["Ctrl", "K"]} /></dd></div>
+        <div><dt>{refinementText.palette.submit}</dt><dd><KbdCombo keys={["⌘", "↵"]} /><span>{reviewAppText.shortcuts.or}</span><KbdCombo keys={["Ctrl", "Enter"]} /></dd></div>
+        <div><dt>{reviewAppText.shortcuts.title}</dt><dd><Kbd>?</Kbd></dd></div>
       </dl>
     </div>
   );
@@ -1744,13 +1758,14 @@ function ArtifactReview({
           <Dialog.Backdrop className="as-home-overlay__backdrop" />
           <Dialog.Popup className="as-home-overlay">
             <Dialog.Title className="as-visually-hidden">{reviewAppText.home.title}</Dialog.Title>
-            <Dialog.Close
-              aria-label={reviewAppText.home.close}
-              className="as-icon-button as-home-overlay__close"
-              title={reviewAppText.home.close}
-            >
-              <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} strokeWidth={1.8} />
-            </Dialog.Close>
+            <Tooltip label={reviewAppText.home.close}>
+              <Dialog.Close
+                aria-label={reviewAppText.home.close}
+                className="as-icon-button as-home-overlay__close"
+              >
+                <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} strokeWidth={1.8} />
+              </Dialog.Close>
+            </Tooltip>
             <div className="as-home-overlay__content">
             <img
               alt=""
@@ -1901,31 +1916,33 @@ function ArtifactReview({
               beside it; Reading keeps them in its bottom bar (UXR-041). */}
           {reviewMode.annotate ? (
             <span aria-label={boardCommentsText.stepper} className="as-titlebar__stepper" role="group">
-              <button
-                aria-keyshortcuts="ArrowLeft K"
-                aria-label={reviewAppText.footer.previousArtifact}
-                className="as-bar-button as-bar-button--line as-bar-button--icon"
-                disabled={selectedIndex <= 0}
-                onClick={() => stepArtifact(-1)}
-                title={boardCommentsText.previousTitle}
-                type="button"
-              >
-                <HugeiconsIcon aria-hidden="true" icon={ArrowLeft01Icon} strokeWidth={1.6} />
-              </button>
+              <Tooltip label={boardCommentsText.previousTitle}>
+                <button
+                  aria-keyshortcuts="ArrowLeft K"
+                  aria-label={reviewAppText.footer.previousArtifact}
+                  className="as-bar-button as-bar-button--line as-bar-button--icon"
+                  disabled={selectedIndex <= 0}
+                  onClick={() => stepArtifact(-1)}
+                  type="button"
+                >
+                  <HugeiconsIcon aria-hidden="true" icon={ArrowLeft01Icon} strokeWidth={1.6} />
+                </button>
+              </Tooltip>
               <span aria-label={readerText.bottom.position} aria-live="polite" className="as-titlebar__position" role="status">
                 {catalogCounted ? `${selectedIndex < 0 ? "0" : selectedIndex + 1}/${catalogItems.length}` : "–"}
               </span>
-              <button
-                aria-keyshortcuts="ArrowRight J"
-                aria-label={reviewAppText.footer.nextArtifact}
-                className="as-bar-button as-bar-button--line as-bar-button--icon"
-                disabled={selectedIndex < 0 || selectedIndex >= catalogItems.length - 1}
-                onClick={() => stepArtifact(1)}
-                title={boardCommentsText.nextTitle}
-                type="button"
-              >
-                <HugeiconsIcon aria-hidden="true" icon={ArrowRight01Icon} strokeWidth={1.6} />
-              </button>
+              <Tooltip label={boardCommentsText.nextTitle}>
+                <button
+                  aria-keyshortcuts="ArrowRight J"
+                  aria-label={reviewAppText.footer.nextArtifact}
+                  className="as-bar-button as-bar-button--line as-bar-button--icon"
+                  disabled={selectedIndex < 0 || selectedIndex >= catalogItems.length - 1}
+                  onClick={() => stepArtifact(1)}
+                  type="button"
+                >
+                  <HugeiconsIcon aria-hidden="true" icon={ArrowRight01Icon} strokeWidth={1.6} />
+                </button>
+              </Tooltip>
             </span>
           ) : null}
           <h1 title={previewName}>{previewName}</h1>
@@ -1981,28 +1998,26 @@ function ArtifactReview({
           {archived ? null : phone ? (
             <p className="m-0 text-[13px] text-[var(--color-muted)]" role="note">{reviewAppText.focus.annotateOnDesktop}</p>
           ) : (
-          <div aria-label={reviewAppText.focus.modeGroup} className="as-segmented" role="group">
-            <button
+          <ToggleGroup
+            aria-label={reviewAppText.focus.modeGroup}
+            onValueChange={(next) => reviewMode.change(next === "annotate" ? "annotate" : "reading")}
+            value={reviewMode.annotate ? "annotate" : "reading"}
+          >
+            <ToggleGroupItem
               aria-keyshortcuts="Escape"
-              aria-pressed={!reviewMode.annotate}
-              className="as-bar-button"
-              onClick={() => reviewMode.change("reading")}
               title={reviewAppText.focus.readingDescription}
-              type="button"
+              value="reading"
             >
               {reviewAppText.focus.reading}
-            </button>
-            <button
+            </ToggleGroupItem>
+            <ToggleGroupItem
               aria-keyshortcuts="Escape"
-              aria-pressed={reviewMode.annotate}
-              className="as-bar-button"
-              onClick={() => reviewMode.change("annotate")}
               title={reviewAppText.focus.annotateDescription}
-              type="button"
+              value="annotate"
             >
               {reviewAppText.focus.annotate}
-            </button>
-          </div>
+            </ToggleGroupItem>
+          </ToggleGroup>
           )}
           <ReviewShareControl
             details={details}
@@ -2041,99 +2056,83 @@ function ArtifactReview({
               {readerText.title.sendToAgent}
             </button>
           )}
-          <Popover.Root>
-            <Popover.Trigger
-              render={(
-                <button
-                  aria-label={readerText.title.more}
-                  className="as-bar-button as-bar-button--line as-bar-button--icon"
-                  title={readerText.title.more}
-                  type="button"
-                />
+          <DropdownMenu>
+            <Tooltip label={readerText.title.more}>
+              <DropdownMenuTrigger
+                aria-label={readerText.title.more}
+                className="as-bar-button as-bar-button--line as-bar-button--icon"
+              >
+                <HugeiconsIcon aria-hidden="true" icon={MoreHorizontalIcon} strokeWidth={1.6} />
+              </DropdownMenuTrigger>
+            </Tooltip>
+            <DropdownMenuContent>
+              {/* At 760 pixels and below the board's title bar keeps only what it
+                  must; the version, Compare and Info move in here (UXR-042). */}
+              {reviewMode.annotate && selectedVersion !== null ? (
+                <DropdownMenuItem className="as-more-menu__narrow" onClick={() => setDrawer("version", true, true)}>
+                  {boardCommentsText.versionItem(selectedVersion.version.number, viewingCurrent ? readerText.title.currentVersion : readerText.title.earlierVersion)}
+                </DropdownMenuItem>
+              ) : null}
+              {reviewMode.annotate && selectedVersion !== null && versions.length > 1 ? (
+                <DropdownMenuItem
+                  className="as-more-menu__narrow"
+                  onClick={() => {
+                    setInspectorTab(comparison === null ? "versions" : "compare");
+                    setDrawer("version", true, true);
+                  }}
+                >
+                  {reviewAppText.inspector.compareTab}
+                </DropdownMenuItem>
+              ) : null}
+              {reviewMode.annotate && foldersAvailable ? (
+                <DropdownMenuItem className="as-more-menu__narrow" onClick={() => setDrawer("info", true, true)}>
+                  {descriptionText.trigger}
+                </DropdownMenuItem>
+              ) : null}
+              <DropdownMenuItem
+                disabled={selectedVersionId === null || opening}
+                icon={ExternalLinkIcon}
+                onClick={() => void openRawArtifact()}
+              >
+                {opening ? reviewAppText.preview.opening : reviewAppText.preview.openRaw}
+              </DropdownMenuItem>
+              {download === null ? (
+                <DropdownMenuItem disabled icon={Download04Icon}>{reviewAppText.download.label}</DropdownMenuItem>
+              ) : (
+                <DropdownMenuLinkItem download href={download.href} icon={Download04Icon} title={download.title}>
+                  {reviewAppText.download.label}
+                </DropdownMenuLinkItem>
               )}
-            >
-              <HugeiconsIcon aria-hidden="true" icon={MoreHorizontalIcon} strokeWidth={1.6} />
-            </Popover.Trigger>
-            <Popover.Portal>
-              <Popover.Positioner align="end" className="as-more-positioner" sideOffset={6}>
-                <Popover.Popup aria-label={readerText.title.more} className="as-more-menu">
-                  {/* At 760 pixels and below the board's title bar keeps only what it
-                      must; the version, Compare and Info move in here (UXR-042). */}
-                  {reviewMode.annotate && selectedVersion !== null ? (
-                    <button
-                      className="as-more-menu__item as-more-menu__narrow"
-                      onClick={() => setDrawer("version", true, true)}
-                      type="button"
-                    >
-                      {boardCommentsText.versionItem(selectedVersion.version.number, viewingCurrent ? readerText.title.currentVersion : readerText.title.earlierVersion)}
-                    </button>
-                  ) : null}
-                  {reviewMode.annotate && selectedVersion !== null && versions.length > 1 ? (
-                    <button
-                      className="as-more-menu__item as-more-menu__narrow"
-                      onClick={() => {
-                        setInspectorTab(comparison === null ? "versions" : "compare");
-                        setDrawer("version", true, true);
-                      }}
-                      type="button"
-                    >
-                      {reviewAppText.inspector.compareTab}
-                    </button>
-                  ) : null}
-                  {reviewMode.annotate && foldersAvailable ? (
-                    <button
-                      className="as-more-menu__item as-more-menu__narrow"
-                      onClick={() => setDrawer("info", true, true)}
-                      type="button"
-                    >
-                      {descriptionText.trigger}
-                    </button>
-                  ) : null}
-                  <button
-                    className="as-more-menu__item"
-                    disabled={selectedVersionId === null || opening}
-                    onClick={() => void openRawArtifact()}
-                    type="button"
-                  >
-                    <HugeiconsIcon aria-hidden="true" icon={ExternalLinkIcon} strokeWidth={1.6} />
-                    {opening ? reviewAppText.preview.opening : reviewAppText.preview.openRaw}
-                  </button>
-                  <ReviewDownloadControl className="as-more-menu__item" download={download} />
-                  <button
-                    aria-keyshortcuts="F"
-                    className="as-more-menu__item"
-                    disabled={selectedVersionId === null}
-                    onClick={enterFocusMode}
-                    type="button"
-                  >
-                    <HugeiconsIcon aria-hidden="true" icon={FullScreenIcon} strokeWidth={1.6} />
-                    {reviewAppText.preview.fullScreen}
-                  </button>
-                  <button
-                    aria-keyshortcuts="?"
-                    className="as-more-menu__item"
-                    onClick={() => openKeyboardDialog("shortcuts")}
-                    type="button"
-                  >
-                    <HugeiconsIcon aria-hidden="true" icon={KeyboardIcon} strokeWidth={1.6} />
-                    {reviewAppText.shortcuts.title}
-                  </button>
-                  {/* The board has no bottom bar (UXR-040), so its reload lives here. */}
-                  {reviewMode.annotate ? (
-                    <button
-                      className="as-more-menu__item"
-                      disabled={comments.loading || selectedVersion === null}
-                      onClick={() => void (commentsInspectorRef.current?.reload() ?? comments.reload())}
-                      type="button"
-                    >
-                      <HugeiconsIcon aria-hidden="true" icon={RefreshIcon} strokeWidth={1.6} />
-                      {comments.loading ? reviewAppText.general.loading : reviewAppText.footer.reload}
-                    </button>
-                  ) : null}
-                </Popover.Popup>
-              </Popover.Positioner>
-            </Popover.Portal>
-          </Popover.Root>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                aria-keyshortcuts="F"
+                disabled={selectedVersionId === null}
+                icon={FullScreenIcon}
+                onClick={enterFocusMode}
+                shortcut="F"
+              >
+                {reviewAppText.preview.fullScreen}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                aria-keyshortcuts="?"
+                icon={KeyboardIcon}
+                onClick={() => openKeyboardDialog("shortcuts")}
+                shortcut="?"
+              >
+                {reviewAppText.shortcuts.title}
+              </DropdownMenuItem>
+              {/* The board has no bottom bar (UXR-040), so its reload lives here. */}
+              {reviewMode.annotate ? (
+                <DropdownMenuItem
+                  disabled={comments.loading || selectedVersion === null}
+                  icon={RefreshIcon}
+                  onClick={() => void (commentsInspectorRef.current?.reload() ?? comments.reload())}
+                >
+                  {comments.loading ? reviewAppText.general.loading : reviewAppText.footer.reload}
+                </DropdownMenuItem>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       )}
 
@@ -2199,17 +2198,18 @@ function ArtifactReview({
                       />
                       <label>
                         <span className="as-visually-hidden">{reviewAppText.catalog.sortLabel}</span>
-                        <select
+                        <Select
                           aria-label={reviewAppText.catalog.sortLabel}
-                          onChange={(event) => {
-                            const value = event.currentTarget.value;
+                          onValueChange={(value) => {
                             if (value === "comments" || value === "newest") setCatalogSort(value);
                           }}
+                          options={[
+                            {label: reviewAppText.catalog.newestFirst, value: "newest"},
+                            {label: reviewAppText.catalog.mostComments, value: "comments"},
+                          ]}
+                          size="sm"
                           value={catalogSort}
-                        >
-                          <option value="newest">{reviewAppText.catalog.newestFirst}</option>
-                          <option value="comments">{reviewAppText.catalog.mostComments}</option>
-                        </select>
+                        />
                       </label>
                     </div>
                   </div>
@@ -2337,11 +2337,13 @@ function ArtifactReview({
                         {listLoading ? reviewAppText.general.loading : reviewAppText.general.loadMore}
                       </button>
                     )}
-                    <button aria-label={reviewAppText.shortcuts.title} aria-keyshortcuts="?"
-                      className="as-keyboard-shortcuts__trigger" onClick={() => openKeyboardDialog("shortcuts")}
-                      title={reviewAppText.shortcuts.title} type="button">
-                      <HugeiconsIcon aria-hidden="true" icon={KeyboardIcon} strokeWidth={1.8} />
-                    </button>
+                    <Tooltip label={reviewAppText.shortcuts.title} side="top">
+                      <button aria-label={reviewAppText.shortcuts.title} aria-keyshortcuts="?"
+                        className="as-keyboard-shortcuts__trigger" onClick={() => openKeyboardDialog("shortcuts")}
+                        type="button">
+                        <HugeiconsIcon aria-hidden="true" icon={KeyboardIcon} strokeWidth={1.8} />
+                      </button>
+                    </Tooltip>
                   </div>
                 </footer>
               </>
@@ -2425,15 +2427,16 @@ function ArtifactReview({
                     <HugeiconsIcon aria-hidden="true" icon={ArrowShrinkIcon} strokeWidth={1.8} />
                     {reviewAppText.focus.exitFullScreen}
                   </button>
-                  <button
-                    aria-label={reviewAppText.focus.hideControls}
-                    className="as-icon-button as-focus-controls__collapse"
-                    onClick={hideFocusControls}
-                    title={reviewAppText.focus.hideControls}
-                    type="button"
-                  >
-                    <HugeiconsIcon aria-hidden="true" icon={ArrowRight01Icon} strokeWidth={1.8} />
-                  </button>
+                  <Tooltip label={reviewAppText.focus.hideControls}>
+                    <button
+                      aria-label={reviewAppText.focus.hideControls}
+                      className="as-icon-button as-focus-controls__collapse"
+                      onClick={hideFocusControls}
+                      type="button"
+                    >
+                      <HugeiconsIcon aria-hidden="true" icon={ArrowRight01Icon} strokeWidth={1.8} />
+                    </button>
+                  </Tooltip>
                 </div>
                 <button
                   aria-hidden={!focusControlsCollapsed}
@@ -2808,27 +2811,29 @@ function ArtifactReview({
             close={() => setKeyboardDialog(null)}
             restoreFocus={keyboardReturnFocus.current}
             title={keyboardDialog === "palette" ? refinementText.palette.title : reviewAppText.shortcuts.title}
+            wide={keyboardDialog === "palette"}
           >
             {keyboardDialog === "shortcuts" ? <ReviewKeyboardShortcuts info={foldersAvailable} /> : (
               <ReviewCommandPalette
                 commands={[
-                  {label: refinementText.palette.switchVersion, shortcut: "V", run: () => {
+                  {group: "action", icon: Layers01Icon, label: refinementText.palette.switchVersion, shortcut: "V", run: () => {
                     exitFocusMode();
                     openDrawer("version");
                     setInspectorTab("versions");
                   }},
-                  ...(phone || archived ? [] : [{label: refinementText.palette.annotate, shortcut: "Esc", run: () => reviewMode.change("annotate")}]),
-                  ...(archived ? [] : [{label: refinementText.palette.send, run: sendToAgent}]),
-                  {label: refinementText.palette.compare, run: () => {
+                  ...(phone || archived ? [] : [{group: "action" as const, icon: PencilEdit02Icon, label: refinementText.palette.annotate, shortcut: "Esc", run: () => reviewMode.change("annotate")}]),
+                  ...(archived ? [] : [{group: "action" as const, icon: ArrowRight02Icon, label: refinementText.palette.send, run: sendToAgent}]),
+                  {group: "action", icon: GitCompareIcon, label: refinementText.palette.compare, run: () => {
                     exitFocusMode();
                     openDrawer("version");
                     setInspectorTab(comparison === null ? "versions" : "compare");
                   }},
-                  {label: refinementText.palette.theme, run: onThemeChange},
-                  ...(foldersAvailable ? [{label: descriptionText.openPanel, shortcut: "I", run: () => {
+                  {group: "action", icon: Sun03Icon, label: refinementText.palette.theme, run: onThemeChange},
+                  ...(foldersAvailable ? [{group: "action" as const, icon: InformationCircleIcon, label: descriptionText.openPanel, shortcut: "I", run: () => {
                     exitFocusMode();
                     openDrawer("info");
                   }}] : []),
+                  ...paletteNavigation(projectId, session.capabilities.fileOverview),
                 ]}
                 onClose={() => setKeyboardDialog(null)}
                 onSelect={(artifactId, versionId) => {
@@ -2836,6 +2841,7 @@ function ArtifactReview({
                   selectArtifact(artifactId, versionId);
                 }}
                 projectId={projectId}
+                projectName={selectedProject?.name ?? null}
               />
             )}
           </ReviewKeyboardDialog>
@@ -3600,19 +3606,20 @@ function IconButton({
   readonly title?: string;
 }) {
   return (
-    <button
-      aria-keyshortcuts={keyShortcuts}
-      aria-label={label}
-      aria-pressed={active}
-      className="as-icon-button"
-      data-active={active}
-      disabled={disabled}
-      onClick={onClick}
-      title={title ?? label}
-      type="button"
-    >
-      {children}
-    </button>
+    <Tooltip label={title ?? label}>
+      <button
+        aria-keyshortcuts={keyShortcuts}
+        aria-label={label}
+        aria-pressed={active}
+        className="as-icon-button"
+        data-active={active}
+        disabled={disabled}
+        onClick={onClick}
+        type="button"
+      >
+        {children}
+      </button>
+    </Tooltip>
   );
 }
 

@@ -92,8 +92,11 @@ test.describe("Reader palette replica", () => {
         return value;
       }, rail));
 
-      // The chosen time window is ink-filled.
-      const pressed = page.locator('.as-segmented .as-bar-button[aria-pressed="true"]').first();
+      // The chosen time window is ink-filled: the fill is the sliding block
+      // under the pressed segment (ARTSV-59.11), and the segment's words read on it.
+      const segmented = page.locator(".as-segmented").filter({has: page.locator('[aria-pressed="true"]')}).first();
+      const pressed = segmented.locator(".as-segmented__thumb");
+      await expect(segmented).toHaveAttribute("data-thumb", "");
       const ink = await page.locator("html").evaluate((node) => getComputedStyle(node).getPropertyValue("--color-ink").trim());
       const inkRgb = await page.evaluate((hex) => {
         const probe = document.createElement("span");

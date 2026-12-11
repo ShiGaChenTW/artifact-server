@@ -4,10 +4,12 @@ import type {FormEvent} from "react";
 import {api, type BatchItem, type BatchOperation, type FileItem, type Project, type Session} from "@/api/client";
 import {EmptyState, ErrorState, LoadingState, StatusBadge} from "@/components/product";
 import {Button} from "@/components/ui/button";
+import {Checkbox} from "@/components/ui/checkbox";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
-import {NativeSelect, NativeSelectOption} from "@/components/ui/native-select";
+import {ToggleGroup, ToggleGroupItem} from "@/components/ui/toggle-group";
+import {Select} from "@/components/ui/select";
 import {serverErrorMessage} from "@/i18n/messages/common";
 import {projectsText} from "@/i18n/messages/projects";
 import {locale} from "@/i18n/locale";
@@ -251,6 +253,7 @@ export function ProjectFiles({
 
   const canAdd = writable && (capabilities.crossProjectMove || principal.kind === "human");
   const allSelected = items.length > 0 && items.every(({id}) => selected.has(id));
+  const someSelected = !allSelected && items.some(({id}) => selected.has(id));
 
   return (
     <section aria-labelledby="project-files-title" className="as-projects__files">
@@ -323,12 +326,11 @@ export function ProjectFiles({
               <tr>
                 {canSelect ? (
                   <th className="as-projects__check">
-                    <input
+                    <Checkbox
                       aria-label={text.selectAll}
                       checked={allSelected}
-                      className="as-files-check"
-                      onChange={(event) => setSelected(event.currentTarget.checked ? new Set(items.map(({id}) => id)) : new Set())}
-                      type="checkbox"
+                      indeterminate={someSelected}
+                      onCheckedChange={(checked) => setSelected(checked ? new Set(items.map(({id}) => id)) : new Set())}
                     />
                   </th>
                 ) : null}
@@ -344,12 +346,10 @@ export function ProjectFiles({
                 <tr data-state={selected.has(file.id) ? "selected" : undefined} key={file.id}>
                   {canSelect ? (
                     <td className="as-projects__check">
-                      <input
+                      <Checkbox
                         aria-label={text.select(file.name)}
                         checked={selected.has(file.id)}
-                        className="as-files-check"
-                        onChange={(event) => toggle(file.id, event.currentTarget.checked)}
-                        type="checkbox"
+                        onCheckedChange={(checked) => toggle(file.id, checked)}
                       />
                     </td>
                   ) : null}
@@ -422,9 +422,13 @@ function MoveDialog({
           {projects.length === 0 ? <p className="text-sm text-muted-foreground">{projectsText.move.noOtherProject}</p> : (
             <label className="grid gap-1.5 text-sm">
               <span>{projectsText.move.project}</span>
-              <NativeSelect onChange={(event) => setTarget(event.currentTarget.value)} value={target}>
-                {projects.map((project) => <NativeSelectOption key={project.id} value={project.id}>{project.name}</NativeSelectOption>)}
-              </NativeSelect>
+              <Select
+                aria-label={projectsText.move.project}
+                className="w-full"
+                onValueChange={setTarget}
+                options={projects.map((project) => ({label: project.name, value: project.id}))}
+                value={target}
+              />
             </label>
           )}
           <DialogFooter>
@@ -490,19 +494,27 @@ function AddDialog({
           <DialogDescription>{projectsText.add.description}</DialogDescription>
         </DialogHeader>
         {canMove && canUpload ? (
-          <div aria-label={projectsText.add.title} className="as-segmented" role="group">
-            <button aria-pressed={tab === "move"} className="as-bar-button" onClick={() => setTab("move")} type="button">{projectsText.add.fromProject}</button>
-            <button aria-pressed={tab === "upload"} className="as-bar-button" onClick={() => setTab("upload")} type="button">{projectsText.add.upload}</button>
-          </div>
+          <ToggleGroup
+            aria-label={projectsText.add.title}
+            onValueChange={(next) => setTab(next === "upload" ? "upload" : "move")}
+            value={tab}
+          >
+            <ToggleGroupItem value="move">{projectsText.add.fromProject}</ToggleGroupItem>
+            <ToggleGroupItem value="upload">{projectsText.add.upload}</ToggleGroupItem>
+          </ToggleGroup>
         ) : null}
         {tab === "move" ? (
           sources.length === 0 ? <p className="text-sm text-muted-foreground">{projectsText.add.noSource}</p> : (
             <div className="grid gap-3">
               <label className="grid gap-1.5 text-sm">
                 <span>{projectsText.add.source}</span>
-                <NativeSelect onChange={(event) => setSource(event.currentTarget.value)} value={source}>
-                  {sources.map((project) => <NativeSelectOption key={project.id} value={project.id}>{project.name}</NativeSelectOption>)}
-                </NativeSelect>
+                <Select
+                  aria-label={projectsText.add.source}
+                  className="w-full"
+                  onValueChange={setSource}
+                  options={sources.map((project) => ({label: project.name, value: project.id}))}
+                  value={source}
+                />
               </label>
               {files.status === "loading" ? <p aria-busy="true" className="text-sm text-muted-foreground">{projectsText.add.loading}</p>
                 : files.status === "failed" ? <p className="text-sm" role="alert">{errorMessage(files.error)}</p>
@@ -512,11 +524,9 @@ function AddDialog({
                     {files.items.map((file) => (
                       <li key={file.id}>
                         <label>
-                          <input
+                          <Checkbox
                             checked={picked.has(file.id)}
-                            className="as-files-check"
-                            onChange={(event) => togglePicked(file.id, event.currentTarget.checked)}
-                            type="checkbox"
+                            onCheckedChange={(checked) => togglePicked(file.id, checked)}
                           />
                           <span>{file.name}</span>
                         </label>

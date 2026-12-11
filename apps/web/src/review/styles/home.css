@@ -169,15 +169,73 @@
   text-align: right;
 }
 
-/* Activity: what happened, then when, on one divided row. */
-.as-activity__row {
-  align-items: baseline;
-  border-bottom: 1px solid var(--color-rule);
+/*
+ * Activity as a timeline (ARTSV-59.17): days under their own heading, each
+ * row the actor's disc, what happened, then when. A thin rule threads the
+ * discs together within a day.
+ */
+.as-activity--timeline {
   display: grid;
+  gap: 14px;
+}
+
+/* A day reads as a section heading at the standard heading size (UXR-029). */
+.as-activity__day-title {
+  color: var(--color-ink-2);
+  font-size: 14.5px;
+  font-weight: 600;
+  margin: 0 0 2px;
+}
+
+.as-activity__day > .as-activity {
+  position: relative;
+}
+
+.as-activity__day > .as-activity::before {
+  background: var(--color-rule);
+  bottom: 18px;
+  content: "";
+  left: 13px;
+  position: absolute;
+  top: 18px;
+  width: 1px;
+}
+
+.as-activity__row,
+.as-activity__summary {
+  align-items: center;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+}
+
+.as-activity__row {
+  border-bottom: 1px solid var(--color-rule);
   font-size: 13.5px;
-  gap: 16px;
-  grid-template-columns: minmax(0, 1fr) auto;
-  padding: 9px 2px;
+  padding: 8px 2px;
+}
+
+.as-activity__avatar {
+  align-items: center;
+  background: var(--color-paper-3);
+  border: 1px solid var(--color-rule-2);
+  border-radius: 999px;
+  color: var(--color-ink-2);
+  display: inline-flex;
+  font-size: 11px;
+  font-weight: 600;
+  height: 24px;
+  justify-content: center;
+  line-height: 1;
+  position: relative;
+  width: 24px;
+  z-index: 1;
+}
+
+.as-activity__avatar[data-kind="service"] {
+  background: var(--color-cool-soft);
+  border-color: transparent;
+  color: var(--color-accent);
 }
 
 .as-activity__what {
@@ -211,16 +269,37 @@
 .as-activity__group {
   border-bottom: 1px solid var(--color-rule);
   font-size: 13.5px;
-  padding: 9px 2px;
+  padding: 8px 2px;
 }
 
-.as-activity__group summary {
+.as-activity__summary {
   cursor: pointer;
-  font-weight: 600;
+  list-style: none;
 }
 
+.as-activity__summary::-webkit-details-marker {
+  display: none;
+}
+
+.as-activity__summary-label {
+  align-items: center;
+  display: flex;
+  font-weight: 600;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* Inside an expanded run the disc is already on the summary. */
 .as-activity--nested {
-  margin: 6px 0 0 14px;
+  margin: 6px 0 0 36px;
+}
+
+.as-activity--nested .as-activity__row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.as-activity--nested .as-activity__avatar {
+  display: none;
 }
 
 .as-activity--nested .as-activity__row:last-child {
@@ -378,9 +457,24 @@
     grid-template-columns: 1fr 1fr;
   }
 
-  .as-activity__row {
+  .as-activity__row,
+  .as-activity__summary {
+    column-gap: 10px;
+    grid-template-columns: 24px minmax(0, 1fr);
+    row-gap: 2px;
+  }
+
+  .as-activity__row .as-activity__when,
+  .as-activity__summary .as-activity__when {
+    grid-column: 2;
+  }
+
+  .as-activity--nested .as-activity__row {
     grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
+  }
+
+  .as-activity--nested .as-activity__row .as-activity__when {
+    grid-column: 1;
   }
 }
 
@@ -489,11 +583,6 @@
   font-size: var(--type-control);
   font-variant-numeric: tabular-nums;
   font-weight: 400;
-}
-
-.as-attention__empty {
-  padding: 32px 6px;
-  text-align: center;
 }
 
 .as-attention__group {
@@ -621,33 +710,15 @@
 }
 
 .as-readings__cell dt {
-  color: var(--color-muted);
-  font-size: var(--type-control);
   line-height: 1.3;
 }
 
-.as-readings__cell dd {
-  align-items: baseline;
-  display: flex;
-  gap: 6px;
-  justify-content: space-between;
-  margin: 2px 0 0;
-  min-width: 0;
-}
-
-.as-readings__value {
+.as-readings .as-stat__value {
   font: 600 var(--type-reading)/1.15 var(--font-outlier);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
-.as-readings__detail {
-  color: var(--color-muted);
+.as-readings .as-stat__detail {
   font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* Review progress in the rail: the resolved bar, counts, the six states. */
@@ -798,29 +869,11 @@
 }
 
 .as-storage__figure dt {
-  color: var(--color-muted);
   font-size: 13px;
 }
 
-.as-storage__figure dd {
-  display: grid;
-  gap: 2px;
-  margin: 4px 0 0;
-}
-
-.as-storage__value {
+.as-storage__figure .as-stat__value {
   font: 600 var(--type-figure)/1.2 var(--font-outlier);
-  font-variant-numeric: tabular-nums;
-}
-
-.as-storage__figure[data-tone="accent"] .as-storage__value {
-  color: var(--color-accent);
-}
-
-.as-storage__detail {
-  color: var(--color-muted);
-  font-size: var(--type-control);
-  font-variant-numeric: tabular-nums;
 }
 
 .as-storage__body {

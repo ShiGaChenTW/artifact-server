@@ -1,17 +1,25 @@
-import {Popover} from "@base-ui/react/popover";
 import {GlobeIcon, Logout03Icon, MoreHorizontalIcon, Moon02Icon, Settings02Icon, Sun03Icon} from "@hugeicons/core-free-icons";
 import {HugeiconsIcon} from "@hugeicons/react";
 import type {MouseEvent as ReactMouseEvent, ReactNode} from "react";
 
 import {api, type Project, type Session} from "@/api/client";
-import {NativeSelect} from "@/components/ui/native-select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLinkItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {Tooltip} from "@/components/ui/tooltip";
+import {Select} from "@/components/ui/select";
 import {locale, setLocale} from "@/i18n/locale";
 import {commonText} from "@/i18n/messages/common";
 import {dashboardText} from "@/i18n/messages/dashboard";
 import {readerText} from "@/i18n/messages/reader";
 import {reviewAppText} from "@/i18n/messages/review-app";
 import {settingsText} from "@/i18n/messages/settings";
-import {PaletteSelect} from "./palette-select.tsx";
+import {PaletteMenuGroup, PaletteSelect} from "./palette-select.tsx";
 import {ArtifactMark} from "./artifact-mark.tsx";
 import {dashboardPath, filesPath, isProjectsPagePath, parseSettingsRoute, projectsPagePath} from "./review-routes.ts";
 
@@ -117,9 +125,11 @@ export function AppTopBar({
         <span className="as-topbar__optional-label">{commonText.language.switchTo}</span>
       </button>
       <PaletteSelect className="as-topbar__wide" />
-      <button aria-label={themeLabel} className="as-icon-button as-topbar__wide" onClick={onThemeChange} title={themeLabel} type="button">
-        <HugeiconsIcon aria-hidden="true" icon={themeIcon} strokeWidth={1.6} />
-      </button>
+      <Tooltip label={themeLabel}>
+        <button aria-label={themeLabel} className="as-icon-button as-topbar__wide" onClick={onThemeChange} type="button">
+          <HugeiconsIcon aria-hidden="true" icon={themeIcon} strokeWidth={1.6} />
+        </button>
+      </Tooltip>
       <a aria-current={settingsCurrent} className="as-bar-button as-topbar__wide" href={settingsLink}>
         <HugeiconsIcon aria-hidden="true" icon={Settings02Icon} strokeWidth={1.6} />
         <span className="as-topbar__optional-label">{readerText.nav.settings}</span>
@@ -129,53 +139,36 @@ export function AppTopBar({
       </button>
       {/* On a phone the bar keeps one row: the controls above fold into this menu (UI-10). */}
       <div className="as-topbar__more">
-        <Popover.Root>
-          <Popover.Trigger
-            render={(
-              <button
-                aria-label={readerText.title.more}
-                className="as-icon-button"
-                title={readerText.title.more}
-                type="button"
-              />
-            )}
-          >
-            <HugeiconsIcon aria-hidden="true" icon={MoreHorizontalIcon} strokeWidth={1.6} />
-          </Popover.Trigger>
-          <Popover.Portal>
-            <Popover.Positioner align="end" className="as-more-positioner" sideOffset={6}>
-              <Popover.Popup aria-label={readerText.title.more} className="as-more-menu as-topbar-menu">
-                {status === undefined ? null : <p className="as-topbar-menu__status">{status}</p>}
-                <button
-                  aria-label={commonText.language.switchToLabel}
-                  className="as-more-menu__item"
-                  lang={locale === "en" ? "zh-Hant-TW" : "en"}
-                  onClick={switchLanguage}
-                  type="button"
-                >
-                  <HugeiconsIcon aria-hidden="true" icon={GlobeIcon} strokeWidth={1.6} />
-                  {commonText.language.switchTo}
-                </button>
-                <label className="as-topbar-menu__row">
-                  <span>{readerText.palette.label}</span>
-                  <PaletteSelect />
-                </label>
-                <button className="as-more-menu__item" onClick={onThemeChange} type="button">
-                  <HugeiconsIcon aria-hidden="true" icon={themeIcon} strokeWidth={1.6} />
-                  {themeLabel}
-                </button>
-                <a aria-current={settingsCurrent} className="as-more-menu__item" href={settingsLink}>
-                  <HugeiconsIcon aria-hidden="true" icon={Settings02Icon} strokeWidth={1.6} />
-                  {readerText.nav.settings}
-                </a>
-                <button className="as-more-menu__item" onClick={signOut} type="button">
-                  <HugeiconsIcon aria-hidden="true" icon={Logout03Icon} strokeWidth={1.6} />
-                  {settingsText.shell.signOut}
-                </button>
-              </Popover.Popup>
-            </Popover.Positioner>
-          </Popover.Portal>
-        </Popover.Root>
+        <DropdownMenu>
+          <Tooltip label={readerText.title.more}>
+            <DropdownMenuTrigger aria-label={readerText.title.more} className="as-icon-button">
+              <HugeiconsIcon aria-hidden="true" icon={MoreHorizontalIcon} strokeWidth={1.6} />
+            </DropdownMenuTrigger>
+          </Tooltip>
+          <DropdownMenuContent className="as-topbar-menu">
+            {status === undefined ? null : <p className="as-topbar-menu__status">{status}</p>}
+            <DropdownMenuItem
+              aria-label={commonText.language.switchToLabel}
+              icon={GlobeIcon}
+              lang={locale === "en" ? "zh-Hant-TW" : "en"}
+              onClick={switchLanguage}
+            >
+              {commonText.language.switchTo}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <PaletteMenuGroup />
+            <DropdownMenuItem closeOnClick={false} icon={themeIcon} onClick={onThemeChange}>
+              {themeLabel}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuLinkItem aria-current={settingsCurrent} href={settingsLink} icon={Settings02Icon}>
+              {readerText.nav.settings}
+            </DropdownMenuLinkItem>
+            <DropdownMenuItem icon={Logout03Icon} onClick={signOut}>
+              {settingsText.shell.signOut}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   );
@@ -197,16 +190,17 @@ export function TopBarProjectSelect({
   // A deep link to a project this list does not hold stays shown, so choosing another one still registers.
   const unknown = value !== null && !choices.some((project) => project.id === value);
   return (
-    <NativeSelect
+    <Select
       aria-label={dashboardText.page.project}
       className="as-topbar__project"
-      onChange={(event) => onChange(event.target.value === "" ? null : event.target.value)}
+      onValueChange={(next) => onChange(next === "" ? null : next)}
+      options={[
+        ...(allowAllProjects || value === null ? [{label: dashboardText.page.allProjects, value: ""}] : []),
+        ...(unknown ? [{disabled: true, label: dashboardText.page.unknownProject, value}] : []),
+        ...choices.map((project) => ({label: project.name, value: project.id})),
+      ]}
       size="sm"
       value={value ?? ""}
-    >
-      {allowAllProjects || value === null ? <option value="">{dashboardText.page.allProjects}</option> : null}
-      {unknown ? <option disabled value={value}>{dashboardText.page.unknownProject}</option> : null}
-      {choices.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
-    </NativeSelect>
+    />
   );
 }

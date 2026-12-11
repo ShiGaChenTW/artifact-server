@@ -2,6 +2,7 @@ import type {ReactNode} from "react";
 
 import type {Insights} from "@/api/client";
 import {Progress} from "@/components/ui/progress";
+import {StatCard} from "@/components/ui/stat-card";
 import {
   Table,
   TableBody,
@@ -18,6 +19,7 @@ import {
   dispatchStates,
   formatDay,
   percentage,
+  periodReadings,
 } from "./dashboard-format.ts";
 
 const overviewText = dashboardText.overview;
@@ -172,24 +174,35 @@ export function StorageSection({
   const savedShare = storage.logicalBytes === 0 ? 0 : (saved / storage.logicalBytes) * 100;
   const firstDay = storage.growth.at(0)?.day;
   const enabledProjects = storage.gitHistory.projects.filter((project) => project.enabled);
+  const period = periodReadings(insights);
   return (
     <div className="as-storage">
       <section aria-label={homeText.storageReadings} className="as-storage__strip">
         <p className="as-storage__note">{storageText.description}</p>
         <dl>
-          <Figure detail={homeText.storedDetail} label={storageText.stored} value={formatBytes(storage.storedBytes)} />
-          <Figure
+          <StatCard
+            className="as-storage__figure"
+            detail={homeText.storedDetail}
+            label={storageText.stored}
+            value={formatBytes(storage.storedBytes)}
+          />
+          <StatCard
+            change={period.bytesChange}
+            className="as-storage__figure"
             detail={homeText.versionsDetail(overview.versionCount)}
             label={storageText.acrossVersions}
+            trend={period.bytesTrend}
             value={formatBytes(storage.logicalBytes)}
           />
-          <Figure
+          <StatCard
+            className="as-storage__figure"
             detail={homeText.savedDetail(`${savedShare.toFixed(1)}%`)}
             label={storageText.savedByDeduplication}
             tone="accent"
             value={formatBytes(saved)}
           />
-          <Figure
+          <StatCard
+            className="as-storage__figure"
             detail={homeText.filesDetail(storage.distinctBlobCount)}
             label={storageText.files(storage.distinctBlobCount)}
             value={storage.fileCount.toLocaleString()}
@@ -294,25 +307,6 @@ export function StorageSection({
           </section>
         </div>
       </div>
-    </div>
-  );
-}
-
-function Figure({
-  detail, label, tone, value,
-}: {
-  readonly detail: string;
-  readonly label: string;
-  readonly tone?: "accent";
-  readonly value: string;
-}) {
-  return (
-    <div className="as-storage__figure" data-tone={tone}>
-      <dt>{label}</dt>
-      <dd>
-        <span className="as-storage__value">{value}</span>
-        <span className="as-storage__detail">{detail}</span>
-      </dd>
     </div>
   );
 }

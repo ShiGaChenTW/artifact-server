@@ -81,7 +81,7 @@ async function openReview(page: Page, published: PublishResponse): Promise<void>
 /** One reading in the readings card on Home's activity rail (ARTSV-27). */
 function metric(page: Page, label: string) {
   return page.getByRole("region", {name: "Readings"}).locator(".as-readings__cell")
-    .filter({has: page.locator("dt").getByText(label, {exact: true})}).locator(".as-readings__value");
+    .filter({has: page.locator("dt").getByText(label, {exact: true})}).locator(".as-stat__value");
 }
 
 interface ReaderLabels {
@@ -443,7 +443,7 @@ function journeys(viewport: Viewport): void {
       const selection = page.getByRole("toolbar", {name: "Selection actions"});
       await selection.getByRole("button", {name: "Move…"}).click();
       const move = page.getByRole("dialog", {name: "Move 1 file"});
-      await move.getByRole("button", {name: /Journey folder/u}).click();
+      await move.getByRole("button", {name: "Journey folder", exact: true}).click();
       await move.getByRole("button", {name: "Move here"}).click();
       await expect(move).toBeHidden();
       await expect(page.getByText("Updated 1 file.")).toBeVisible();

@@ -51,10 +51,18 @@
 }
 
 .as-folder-picker {
+  display: grid;
+  gap: 10px;
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
+}
+
+.as-folder-picker label {
+  display: grid;
+  font-size: var(--type-control);
+  gap: 4px;
 }
 
 .as-folder-picker__list {
@@ -70,6 +78,11 @@
   text-align: start;
   white-space: normal;
   min-height: 2.75rem;
+}
+
+/* The move dialog's folder tree: comfortable rows for a pointer or finger. */
+.as-folder-picker__list .as-folder-tree__node {
+  min-height: 32px;
 }
 
 .as-folder-picker__new {
@@ -149,29 +162,157 @@
   text-decoration-color: currentColor;
 }
 
-/* The date filter: a typed YYYY-MM-DD field and a calendar button for the
-   browser's picker, so the field never shows the browser's mm/dd/yyyy (UI-36). */
-.as-files-date {
-  position: relative;
+/* The updated-date filter (ARTSV-59.7): one trigger naming the range, and a
+   popup in the palette's own paper, never the browser's white date picker. */
+.as-files-date-range {
+  gap: 6px;
 }
 
-/* A 32px icon button from the component standard (UXR-029). */
-.as-files-date__pick {
-  font-weight: 500;
+.as-files-date-range__label {
+  color: var(--color-muted);
+}
+
+.as-files-date-range[data-filled] .as-files-date-range__value {
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.as-date-range-positioner {
+  z-index: 50;
+}
+
+.as-date-range {
+  background: var(--color-paper);
+  border: 1px solid var(--color-rule);
+  border-radius: 8px;
+  box-shadow: var(--shadow-overlay);
+  color: var(--color-ink);
+  padding: 10px;
+}
+
+.as-date-range__body {
+  display: flex;
+  gap: 12px;
+}
+
+.as-date-range__presets {
+  border-right: 1px solid var(--color-rule);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 7.5rem;
+  padding-right: 10px;
+}
+
+.as-date-range__preset {
+  border-radius: 6px;
+  color: var(--color-ink);
+  font-size: var(--type-control);
+  height: 30px;
+  padding: 0 8px;
+  text-align: left;
+}
+
+.as-date-range__preset:hover,
+.as-date-range__preset:focus-visible {
+  background: var(--color-hover);
+}
+
+.as-date-range__calendar {
+  display: grid;
+  gap: 8px;
+}
+
+.as-date-range__head {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.as-date-range__head h3 {
+  font-size: var(--type-control);
+  font-weight: 600;
+}
+
+.as-date-range__head .as-icon-button {
+  height: 28px;
+  width: 28px;
+}
+
+.as-date-range__grid {
+  display: grid;
+  gap: 2px;
+}
+
+.as-date-range__week {
+  display: grid;
+  grid-template-columns: repeat(7, 32px);
+}
+
+.as-date-range__weekday {
+  color: var(--color-muted);
+  font-size: var(--type-caption);
+  line-height: 24px;
+  text-align: center;
+}
+
+.as-date-range__cell {
+  display: flex;
+  height: 32px;
+}
+
+.as-date-range__cell:has([data-range]) {
+  background: color-mix(in oklab, var(--color-accent) 14%, transparent);
+}
+
+.as-date-range__day {
+  border-radius: 6px;
+  color: var(--color-ink);
+  font-size: var(--type-control);
+  font-variant-numeric: tabular-nums;
   height: 32px;
   width: 32px;
 }
 
-.as-files-date .as-files-date__native {
-  border: 0;
-  bottom: 0;
-  height: 1px;
-  left: 0;
-  opacity: 0;
-  padding: 0;
-  pointer-events: none;
-  position: absolute;
-  width: 1px;
+.as-date-range__day:hover {
+  background: var(--color-hover);
+}
+
+.as-date-range__day[data-today] {
+  box-shadow: inset 0 0 0 1px var(--color-rule-2);
+}
+
+.as-date-range__day[data-edge] {
+  background: var(--color-accent);
+  color: var(--color-paper);
+}
+
+.as-date-range__day:focus-visible {
+  outline: 2px solid var(--color-focus, var(--color-accent));
+  outline-offset: 1px;
+}
+
+.as-date-range__fields {
+  border-top: 1px solid var(--color-rule);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding-top: 8px;
+}
+
+/* On a phone the quick ranges sit above the month. */
+@media (max-width: 560px) {
+  .as-date-range__body {
+    flex-direction: column;
+  }
+
+  .as-date-range__presets {
+    border-bottom: 1px solid var(--color-rule);
+    border-right: 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 0 0 8px;
+  }
 }
 
 .as-files-tree-toggle {
@@ -201,7 +342,8 @@
   max-width: none;
 }
 
-.as-files-tree ul {
+.as-files-tree ul,
+.as-folder-tree {
   display: grid;
   gap: 1px;
   list-style: none;
@@ -209,7 +351,7 @@
   padding: 0;
 }
 
-.as-files-tree__branch {
+.as-folder-tree__branch {
   padding-left: 14px !important;
 }
 
@@ -219,20 +361,20 @@
   margin: 4px 8px 8px;
 }
 
-.as-files-tree__row {
+.as-folder-tree__row {
   align-items: center;
   display: flex;
   min-width: 0;
 }
 
-.as-files-tree__twisty {
+.as-folder-tree__twisty {
   color: var(--color-muted);
   flex: none;
   height: 24px;
   min-width: 24px;
 }
 
-.as-files-tree__node {
+.as-folder-tree__node {
   align-items: center;
   background: transparent;
   border: 0;
@@ -248,43 +390,43 @@
   width: 100%;
 }
 
-.as-files-tree__node > span {
+.as-folder-tree__node > span {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.as-files-tree__node svg {
+.as-folder-tree__node svg {
   color: var(--color-muted);
   flex: none;
   height: 16px;
   width: 16px;
 }
 
-.as-files-tree__node:hover {
+.as-folder-tree__node:hover {
   background: var(--color-hover);
 }
 
-.as-files-tree__node[aria-current="location"] {
+.as-folder-tree__node[aria-current="location"] {
   background: var(--color-hover);
   font-weight: 600;
 }
 
-.as-files-tree__node:focus-visible {
+.as-folder-tree__node:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: -2px;
 }
 
 /* A folder's menu (Archive folder, Unarchive) sits at the end of its row (UXR-039). */
-.as-files-tree__menu {
+.as-folder-tree__menu {
   color: var(--color-muted);
   flex: none;
   height: 24px;
   min-width: 24px;
 }
 
-.as-files-tree__node [data-slot="badge"] {
+.as-folder-tree__node [data-slot="badge"] {
   flex: none;
 }
 
@@ -435,7 +577,7 @@
   margin: 2px 6px 8px;
 }
 
-.as-files-tree__node[aria-current="location"] {
+.as-folder-tree__node[aria-current="location"] {
   background: color-mix(in oklab, var(--color-rail, var(--color-accent)) 8%, transparent);
   font-weight: 600;
 }

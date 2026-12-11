@@ -1,20 +1,14 @@
 import {useCallback, useEffect, useRef, useState, type ReactNode} from "react";
+import {AlertDialog} from "@base-ui/react/alert-dialog";
+import {HugeiconsIcon, type IconSvgElement} from "@hugeicons/react";
 
 import { ApiError } from "@/api/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { SkeletonCards, SkeletonTable } from "@/components/ui/skeleton";
 import { componentsText } from "@/i18n/messages/components";
 import { cn } from "@/lib/utils";
 import { errorMessage } from "@/lib/presentation";
-import { ArtifactMark } from "@/review/artifact-mark";
 
 /**
  * A management screen's section heading and actions, under the shared page
@@ -62,61 +56,97 @@ type StateKind = "empty" | "error" | "forbidden" | "loading";
 
 function StateCard({
   action,
+  after,
   children,
+  compact = false,
   description,
+  icon,
   kind,
   title,
 }: {
   readonly action?: ReactNode;
+  /** Drawn below the words, such as a loading skeleton. */
+  readonly after?: ReactNode;
   readonly children?: ReactNode;
+  readonly compact?: boolean | undefined;
   readonly description: string;
+  readonly icon?: IconSvgElement | undefined;
   readonly kind: StateKind;
   readonly title: string;
 }) {
   return (
     <section
       aria-busy={kind === "loading" ? true : undefined}
+      data-compact={compact ? "" : undefined}
       data-slot="empty-state"
       data-state={kind}
-      className="flex min-h-44 flex-col items-start justify-center rounded-[var(--radius-card)] border bg-card p-6"
+      className={cn(
+        "flex flex-col items-start justify-center rounded-[var(--radius-card)] border bg-card",
+        compact ? "p-4" : "min-h-44 p-6",
+      )}
       role={kind === "loading" ? "status" : kind === "error" ? "alert" : undefined}
     >
       {children}
+      {icon === undefined ? null : (
+        <span aria-hidden="true" className="as-empty-state__icon" data-slot="empty-state-icon">
+          <HugeiconsIcon icon={icon} strokeWidth={1.75} />
+        </span>
+      )}
       <h2 className="font-heading text-base font-semibold">{title}</h2>
       <p className="mt-1.5 max-w-2xl text-sm text-muted-foreground">
         {description}
       </p>
       {action === undefined ? null : <div className="mt-5 flex flex-wrap gap-2">{action}</div>}
+      {after}
     </section>
   );
 }
 
-/** A screen or section waiting for its first data, marked with the top bar's brand mark. */
+/**
+ * A screen or section waiting for its first data. The words stay as the
+ * status a screen reader announces; below them a skeleton in the shape of
+ * what is coming, a table or a row of cards (ARTSV-59.19).
+ */
 export function LoadingState({
   description,
+  content = "table",
   title = componentsText.states.loading,
 }: {
   readonly description: string;
+  /** What is loading: table rows or a row of cards. */
+  readonly content?: "cards" | "table";
   readonly title?: string;
 }) {
   return (
-    <StateCard description={description} kind="loading" title={title}>
-      <ArtifactMark className="mb-3 size-5 text-muted-foreground motion-safe:animate-pulse" />
-    </StateCard>
+    <StateCard
+      after={content === "cards" ? <SkeletonCards /> : <SkeletonTable />}
+      description={description}
+      kind="loading"
+      title={title}
+    />
   );
 }
 
 /** Loaded successfully and there is nothing to show: title, one sentence, optional action. */
+/**
+ * Nothing to show yet: an optional icon tile, a title, one sentence on what
+ * fills this place, and the next step when there is one (ARTSV-59.6).
+ * `compact` is for a section inside a page, such as Home's attention list.
+ */
 export function EmptyState({
   action,
+  compact,
   description,
+  icon,
   title,
 }: {
   readonly action?: ReactNode;
+  readonly compact?: boolean | undefined;
   readonly description: string;
+  readonly icon?: IconSvgElement | undefined;
   readonly title: string;
 }) {
-  return <StateCard action={action} description={description} kind="empty" title={title} />;
+  return <StateCard action={action} compact={compact} description={description} icon={icon} kind="empty" title={title} />;
 }
 
 /** The account cannot see this screen. Never drawn as empty data (ADM-006-F). */
@@ -224,29 +254,41 @@ export function ConfirmDialog({
   readonly title: string;
   readonly tone?: "danger" | "default";
 }) {
+  // Focus starts on Cancel, so Enter right after opening never runs the
+  // irreversible action (ARTSV-59.20, after the shadcn Alert Dialog).
+  const cancel = useRef<HTMLButtonElement>(null);
   return (
-    <Dialog onOpenChange={(next) => { if (!pending) onOpenChange(next); }} open={open}>
-      <DialogContent showCloseButton={false}>
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
-        {children}
-        <DialogFooter>
-          <Button disabled={pending} onClick={() => onOpenChange(false)} type="button" variant="outline">
-            {cancelLabel ?? componentsText.states.cancel}
-          </Button>
-          <Button
-            disabled={pending}
-            onClick={onConfirm}
-            type="button"
-            variant={tone === "danger" ? "destructive" : "default"}
-          >
-            {pending && pendingLabel !== undefined ? pendingLabel : confirmLabel}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <AlertDialog.Root onOpenChange={(next) => { if (!pending) onOpenChange(next); }} open={open}>
+      <AlertDialog.Portal>
+        <AlertDialog.Backdrop className="fixed inset-0 isolate z-50 bg-[var(--color-scrim)] duration-100 motion-safe:data-open:animate-in motion-safe:data-open:fade-in-0 motion-safe:data-closed:animate-out motion-safe:data-closed:fade-out-0" />
+        <AlertDialog.Popup
+          className="fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 rounded-[var(--radius-card)] border border-[var(--color-rule-2)] bg-popover p-6 text-sm text-popover-foreground duration-100 outline-none sm:max-w-md motion-safe:data-open:animate-in motion-safe:data-open:fade-in-0 motion-safe:data-open:zoom-in-95 motion-safe:data-closed:animate-out motion-safe:data-closed:fade-out-0 motion-safe:data-closed:zoom-out-95"
+          data-slot="alert-dialog"
+          data-tone={tone}
+          initialFocus={cancel}
+        >
+          <div className="flex flex-col gap-2">
+            <AlertDialog.Title className="font-heading text-lg leading-tight font-medium">{title}</AlertDialog.Title>
+            <AlertDialog.Description className="mt-0.5 text-sm leading-relaxed text-muted-foreground">{description}</AlertDialog.Description>
+          </div>
+          {children}
+          {/* Cancel on the left, the action on the right. */}
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button disabled={pending} onClick={() => onOpenChange(false)} ref={cancel} type="button" variant="outline">
+              {cancelLabel ?? componentsText.states.cancel}
+            </Button>
+            <Button
+              disabled={pending}
+              onClick={onConfirm}
+              type="button"
+              variant={tone === "danger" ? "destructive" : "default"}
+            >
+              {pending && pendingLabel !== undefined ? pendingLabel : confirmLabel}
+            </Button>
+          </div>
+        </AlertDialog.Popup>
+      </AlertDialog.Portal>
+    </AlertDialog.Root>
   );
 }
 

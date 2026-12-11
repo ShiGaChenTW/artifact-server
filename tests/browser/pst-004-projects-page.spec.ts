@@ -5,7 +5,7 @@ import {z} from "zod";
 import {ApiClient, issueApiKey, signInAdministrator} from "../support/agent-dispatch.js";
 import {publishNew, type PublishResponse} from "../support/publishing.js";
 import {apiHeaders} from "../support/runtime-harness.js";
-import {englishContext, localLogin, startBrowserFixture, stopBrowserFixture, type BrowserFixture} from "./browser-fixture.js";
+import {type BrowserFixture, chooseOption, englishContext, localLogin, startBrowserFixture, stopBrowserFixture} from "./browser-fixture.js";
 import {createThreadOverApi} from "./comment-api.js";
 
 /*
@@ -456,7 +456,7 @@ test.describe("PST-004 the projects page", () => {
     await files.getByRole("checkbox", {name: "Select Filed report"}).check();
     await files.getByRole("toolbar", {name: "Selected files"}).getByRole("button", {name: "Move to project"}).click();
     const move = page.getByRole("dialog", {name: "Move to project"});
-    await move.getByRole("combobox", {name: "Destination project"}).selectOption({label: "Beta"});
+    await chooseOption(move.getByRole("combobox", {name: "Destination project"}), {label: "Beta"});
     await move.getByRole("button", {name: "Move", exact: true}).click();
     const result = page.getByRole("dialog", {name: "2 files could not be changed"});
     await expect(result).toBeVisible();
@@ -468,7 +468,7 @@ test.describe("PST-004 the projects page", () => {
     // Add files: move Incoming report here from Beta; versions and comments come with it.
     await files.getByRole("button", {name: /Add files/u}).click();
     const add = page.getByRole("dialog", {name: "Add files"});
-    await add.getByRole("combobox", {name: "Source project"}).selectOption({label: "Beta"});
+    await chooseOption(add.getByRole("combobox", {name: "Source project"}), {label: "Beta"});
     await add.getByRole("checkbox", {name: "Incoming report"}).check();
     await add.getByRole("button", {name: "Move here"}).click();
     await expect(files.getByRole("status")).toContainText("Added 1 file to this project.");

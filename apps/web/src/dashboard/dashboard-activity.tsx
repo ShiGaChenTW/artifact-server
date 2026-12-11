@@ -95,34 +95,45 @@ export function ActivitySection({
               {state.events.length === 0
                 ? <EmptyState description={text.empty} title={text.emptyTitle} />
                 : (
-                  <ol aria-label={text.trail} className="as-activity">
-                    {groupActivity(state.events).map(([first, ...repeated]) => {
-                      const row = (event: InsightActivityEvent) => (
-                        <ActivityRow
-                          event={event}
-                          key={event.id}
-                          now={now}
-                          projectName={projectId === null ? projectNames.get(event.projectId) ?? null : null}
-                        />
-                      );
-                      if (repeated.length === 0) return row(first);
-                      return (
-                        <li className="as-activity__group" key={first.id}>
-                          <details className="group">
-                            <summary className="flex list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden">
-                              <HugeiconsIcon
-                                aria-hidden="true"
-                                className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-150 ease-out group-open:rotate-90 motion-reduce:transition-none"
-                                icon={ArrowRight01Icon}
-                                strokeWidth={2}
+                  <ol aria-label={text.trail} className="as-activity as-activity--timeline">
+                    {groupByDay(state.events, now).map(({day, events}) => (
+                      <li aria-labelledby={`dashboard-activity-${day}`} className="as-activity__day" key={day}>
+                        <h3 className="as-activity__day-title" id={`dashboard-activity-${day}`}>{text.days[day]}</h3>
+                        <ol className="as-activity">
+                          {groupActivity(events).map(([first, ...repeated]) => {
+                            const row = (event: InsightActivityEvent) => (
+                              <ActivityRow
+                                event={event}
+                                key={event.id}
+                                now={now}
+                                projectName={projectId === null ? projectNames.get(event.projectId) ?? null : null}
                               />
-                              {activityGroupLabel(first.kind, activityActorLabel(first.actor) ?? "", repeated.length + 1)}
-                            </summary>
-                            <ol className="as-activity as-activity--nested">{[first, ...repeated].map(row)}</ol>
-                          </details>
-                        </li>
-                      );
-                    })}
+                            );
+                            if (repeated.length === 0) return row(first);
+                            return (
+                              <li className="as-activity__group" key={first.id}>
+                                <details className="group">
+                                  <summary className="as-activity__summary">
+                                    <ActorAvatar actor={first.actor} />
+                                    <span className="as-activity__summary-label">
+                                      <HugeiconsIcon
+                                        aria-hidden="true"
+                                        className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-150 ease-out group-open:rotate-90 motion-reduce:transition-none"
+                                        icon={ArrowRight01Icon}
+                                        strokeWidth={2}
+                                      />
+                                      {activityGroupLabel(first.kind, activityActorLabel(first.actor) ?? "", repeated.length + 1)}
+                                    </span>
+                                    <ActivityTime now={now} occurredAt={first.occurredAt} />
+                                  </summary>
+                                  <ol className="as-activity as-activity--nested">{[first, ...repeated].map(row)}</ol>
+                                </details>
+                              </li>
+                            );
+                          })}
+                        </ol>
+                      </li>
+                    ))}
                   </ol>
                 )}
               {state.nextCursor === null
@@ -146,6 +157,49 @@ export function ActivitySection({
           : null}
       </div>
     </section>
+  );
+}
+
+type ActivityDay = "earlier" | "today" | "yesterday";
+
+/**
+ * Splits newest-first events into Today, Yesterday and Earlier by the
+ * reader's own calendar day (ARTSV-59.17). Empty days are left out.
+ */
+function groupByDay(
+  events: readonly InsightActivityEvent[],
+  now: number,
+): {readonly day: ActivityDay; readonly events: InsightActivityEvent[]}[] {
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const days: {readonly day: ActivityDay; readonly events: InsightActivityEvent[]}[] = [];
+  for (const event of events) {
+    const at = Date.parse(event.occurredAt);
+    const day: ActivityDay = at >= today.getTime() ? "today" : at >= yesterday.getTime() ? "yesterday" : "earlier";
+    const last = days.at(-1);
+    if (last?.day === day) last.events.push(event);
+    else days.push({day, events: [event]});
+  }
+  return days;
+}
+
+/** The actor's initial in a small disc; an agent's reads in the dispatch blue. */
+function ActorAvatar({actor}: {readonly actor: InsightActivityEvent["actor"]}) {
+  const [first = "?"] = Array.from((activityActorLabel(actor) ?? "?").trim());
+  return (
+    <span aria-hidden="true" className="as-activity__avatar" data-kind={actor?.kind ?? "unknown"}>
+      {first.toLocaleUpperCase()}
+    </span>
+  );
+}
+
+function ActivityTime({now, occurredAt}: {readonly now: number; readonly occurredAt: string}) {
+  return (
+    <time className="as-activity__when" dateTime={occurredAt} title={formatTimestamp(occurredAt)}>
+      {formatRelativeTime(occurredAt, now)}
+    </time>
   );
 }
 
@@ -179,6 +233,7 @@ function ActivityRow({
   const actorTone = event.actor?.kind === "service" ? "as-activity__actor--agent" : "";
   return (
     <li className="as-activity__row">
+      <ActorAvatar actor={event.actor} />
       <p className="as-activity__what">
         {actor === null ? null : <span className={`as-activity__actor ${actorTone}`}>{actor} </span>}
         {label.lead === "" ? null : <span>{label.lead}</span>}
@@ -201,13 +256,7 @@ function ActivityRow({
           ? null
           : <span className="as-activity__project">{projectName}</span>}
       </p>
-      <time
-        className="as-activity__when"
-        dateTime={event.occurredAt}
-        title={formatTimestamp(event.occurredAt)}
-      >
-        {formatRelativeTime(event.occurredAt, now)}
-      </time>
+      <ActivityTime now={now} occurredAt={event.occurredAt} />
     </li>
   );
 }

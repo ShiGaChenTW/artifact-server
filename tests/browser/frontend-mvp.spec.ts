@@ -20,6 +20,7 @@ import {
 import {
   type BrowserFixture,
   browserStorage,
+  chooseOption,
   closeTopDialog,
   localLogin,
   openDrawer,
@@ -107,7 +108,11 @@ test.describe("Artifact Server frontend MVP", () => {
         name: "Keyboard shortcuts",
       });
       await expect(shortcutTrigger).toBeVisible();
-      await expect(shortcutTrigger).toHaveAttribute("title", "Keyboard shortcuts");
+      // The icon-only trigger explains itself in a tooltip on hover (ARTSV-59.2).
+      await shortcutTrigger.hover();
+      await expect(fixture.page.locator('[data-slot="tooltip"]')).toHaveText("Keyboard shortcuts");
+      await fixture.page.mouse.move(0, 0);
+      await expect(fixture.page.locator('[data-slot="tooltip"]')).toHaveCount(0);
       const catalogFooterBox = await catalogFooter.boundingBox();
       const shortcutTriggerBox = await shortcutTrigger.boundingBox();
       expect(catalogFooterBox).not.toBeNull();
@@ -139,10 +144,19 @@ test.describe("Artifact Server frontend MVP", () => {
         "F",
         "Esc",
         "N",
-        "⌘ / Ctrl",
+        // Combinations render one cap per key (ARTSV-59.1).
+        "⌘",
         "\\",
-        "⌘K / Ctrl+K",
-        "⌘↵ / Ctrl+Enter",
+        "Ctrl",
+        "\\",
+        "⌘",
+        "K",
+        "Ctrl",
+        "K",
+        "⌘",
+        "↵",
+        "Ctrl",
+        "Enter",
         "?",
       ]);
       await fixture.page.keyboard.press("Escape");
@@ -219,9 +233,9 @@ test.describe("Artifact Server frontend MVP", () => {
       await expect(fixture.page.locator(".as-bottombar")).toHaveCount(0);
       const more = fixture.page.locator(".as-titlebar").getByRole("button", {name: "More actions", exact: true});
       await more.click();
-      await expect(fixture.page.getByRole("button", {name: "Reload", exact: true})).toBeVisible();
+      await expect(fixture.page.getByRole("menuitem", {name: "Reload", exact: true})).toBeVisible();
       await more.click();
-      await expect(fixture.page.getByRole("button", {name: "Reload", exact: true})).toHaveCount(0);
+      await expect(fixture.page.getByRole("menuitem", {name: "Reload", exact: true})).toHaveCount(0);
       await expect(fixture.page.getByRole("button", {
         name: /Review fixture.*2 versions.*1 open thread/u,
       })).toBeVisible();
@@ -276,10 +290,10 @@ test.describe("Artifact Server frontend MVP", () => {
       await expect(fixture.page.getByRole("button", {name: /Quiet fixture/u})).toHaveCount(0);
       await expect(fixture.page.getByRole("button", {name: /Review fixture/u})).toBeVisible();
       await filterPopover.getByRole("button", {name: "Any tag"}).click();
-      await catalogSort.selectOption("comments");
+      await chooseOption(catalogSort, "comments");
       await expect(fixture.page.locator(".as-artifact-card").first())
         .toContainText("Review fixture");
-      await catalogSort.selectOption("newest");
+      await chooseOption(catalogSort, "newest");
       await expect(fixture.page.locator(".as-artifact-card").first())
         .toContainText("Quiet fixture");
       expect(quietArtifact.body.artifact.id).not.toBe(first.body.artifact.id);
@@ -369,7 +383,7 @@ test.describe("Artifact Server frontend MVP", () => {
       await expect(filterPopover).toBeHidden();
 
       await fixture.page.getByRole("button", {name: "More actions"}).click();
-      const fullScreen = fixture.page.getByRole("button", {name: "Full screen"});
+      const fullScreen = fixture.page.getByRole("menuitem", {name: "Full screen"});
       await expect(fullScreen).toHaveAttribute("aria-keyshortcuts", "F");
       await fixture.page.keyboard.press("Escape");
       await fixture.page.locator(".as-preview-panel").focus();
@@ -632,7 +646,7 @@ test.describe("Artifact Server frontend MVP", () => {
       await fixture.page.getByRole("button", {name: "Close version info"}).click();
       await expect(fixture.page.locator("#review-version-drawer")).toBeHidden();
       await fixture.page.getByRole("button", {name: "More actions"}).click();
-      await fixture.page.getByRole("button", {name: "Full screen"}).click();
+      await fixture.page.getByRole("menuitem", {name: "Full screen"}).click();
       await fixture.page.getByRole("button", {name: /Show viewer controls/u}).click();
       await fixture.page.getByRole("button", {name: /Comments/u}).click();
       expect(await fixture.page.locator(".as-focus-comments").evaluate((node) => ({
@@ -796,7 +810,7 @@ test.describe("Artifact Server frontend MVP", () => {
       // Download lives in the title bar's More actions menu.
       const moreActions = fixture.page.getByRole("button", {name: "More actions"});
       await moreActions.click();
-      const standardDownload = fixture.page.getByRole("link", {
+      const standardDownload = fixture.page.getByRole("menuitem", {
         exact: true,
         name: "Download",
       });
@@ -817,7 +831,7 @@ test.describe("Artifact Server frontend MVP", () => {
         downloadFixture.files,
       );
 
-      const fullScreen = fixture.page.getByRole("button", {name: "Full screen"});
+      const fullScreen = fixture.page.getByRole("menuitem", {name: "Full screen"});
       if (!await fullScreen.isVisible()) await moreActions.click();
       await fullScreen.click();
       await fixture.page.getByRole("button", {name: /Show viewer controls/u}).click();
@@ -1055,10 +1069,16 @@ test.describe("Artifact Server frontend MVP", () => {
 
       await openVersionTab(fixture.page, "Details");
       await headerShare.click();
-      const share = fixture.page.locator(".as-share-popover[data-open]");
+      // Share is a centered dialog (ARTSV-59.13): link, access and other links in one place.
+      const share = fixture.page.locator(".as-share-dialog[data-open]");
+      await expect(share).toHaveAttribute("role", "dialog");
       await expect(share.getByRole("heading", {name: "Share fixture"})).toBeVisible();
       await expect(share.getByText("Exact version · Version 1", {exact: true})).toBeVisible();
       await expect(share.getByText(exactReviewLink.toString(), {exact: true})).toBeVisible();
+      await expect(share.getByRole("radio", {name: /Private/u})).toBeChecked();
+      // The latest and raw links sit in a collapsed secondary block.
+      await expect(share.getByText(published.body.links.artifact, {exact: true})).toBeHidden();
+      await share.getByText("Other links", {exact: true}).click();
       await expect(share.getByText(published.body.links.artifact, {exact: true})).toBeVisible();
       await expect(share.getByText(
         "People with access to this Artifact Server can review this exact version.",
@@ -1086,6 +1106,9 @@ test.describe("Artifact Server frontend MVP", () => {
         expect(await fixture.page.evaluate(() => navigator.clipboard.readText())).toBe(
           exactReviewLink.toString(),
         );
+        // ARTSV-59.15: the check returns to the copy icon after about two seconds.
+        await expect(share.getByRole("button", {name: "Copy Review link"}))
+          .toBeVisible({timeout: 4_000});
         await share.getByRole("button", {name: "Copy latest link"}).click();
         expect(await fixture.page.evaluate(() => navigator.clipboard.readText())).toBe(
           published.body.links.artifact,
@@ -1128,8 +1151,8 @@ test.describe("Artifact Server frontend MVP", () => {
       }
       await share.getByRole("button", {name: "Back to Share"}).click();
 
-      await share.getByRole("button", {name: "Manage access"}).click();
       await expect(share.getByRole("heading", {name: "Artifact access"})).toBeVisible();
+      await expect(share.getByRole("button", {name: "Save"})).toHaveCount(0);
       await share.getByRole("radio", {name: /Public link/u}).check();
       await share.getByRole("button", {name: "Save"}).click();
       await expect(share.getByText(
@@ -1140,7 +1163,7 @@ test.describe("Artifact Server frontend MVP", () => {
       await share.getByRole("button", {name: "Close Share"}).click();
 
       await fixture.page.getByRole("button", {name: "More actions"}).click();
-      await fixture.page.getByRole("button", {name: "Full screen"}).click();
+      await fixture.page.getByRole("menuitem", {name: "Full screen"}).click();
       await fixture.page.getByRole("button", {name: /Show viewer controls/u}).click();
       const focusControls = fixture.page.getByRole("toolbar", {
         name: "Artifact viewer controls",
@@ -1204,7 +1227,7 @@ test.describe("Artifact Server frontend MVP", () => {
       await fixture.page.locator(".as-file-list button")
         .filter({hasText: "media/preview.png"}).click();
       await fixture.page.getByRole("button", {name: "More actions"}).click();
-      await fixture.page.getByRole("button", {name: "Full screen"}).click();
+      await fixture.page.getByRole("menuitem", {name: "Full screen"}).click();
       await fixture.page.getByRole("button", {name: /Show viewer controls/u}).click();
       await expect(fixture.page.getByRole("img", {
         name: "Review media fixture — media/preview.png",
@@ -1309,7 +1332,7 @@ test.describe("Artifact Server frontend MVP", () => {
       await fixture.page.getByRole("button", {name: "More actions"}).click();
       const [publicPage] = await Promise.all([
         fixture.context.waitForEvent("page"),
-        fixture.page.getByRole("button", {name: "Open raw artifact"}).click(),
+        fixture.page.getByRole("menuitem", {name: "Open raw artifact"}).click(),
       ]);
       await expect(publicPage.locator("body")).toContainText("public browser content");
       await publicPage.close();
@@ -1318,7 +1341,7 @@ test.describe("Artifact Server frontend MVP", () => {
       await fixture.page.getByRole("button", {name: "More actions"}).click();
       const [privatePage] = await Promise.all([
         fixture.context.waitForEvent("page"),
-        fixture.page.getByRole("button", {name: "Open raw artifact"}).click(),
+        fixture.page.getByRole("menuitem", {name: "Open raw artifact"}).click(),
       ]);
       await expect(privatePage.locator("body")).toContainText("private browser content");
       await privatePage.close();
@@ -1445,15 +1468,15 @@ test.describe("Artifact Server frontend MVP", () => {
       const keyRow = keysTable.getByRole("row").filter({hasText: "Browser workflow key"});
       await expect(keyRow.getByText("comment:write", {exact: true})).toBeVisible();
       await keyRow.getByRole("button", {name: "Rotate"}).click();
-      await fixture.page.getByRole("dialog").getByRole("button", {name: "Rotate", exact: true}).click();
+      await fixture.page.getByRole("alertdialog").getByRole("button", {name: "Rotate", exact: true}).click();
       await expect(fixture.page.locator("code").filter({hasText: "as_key_"})).toBeVisible();
       await fixture.page.getByRole("button", {name: "I stored it"}).click();
       await expect(keyRow.filter({hasText: "Revoked"})).toHaveCount(1);
       // Revoking the replacement confirms first; it cannot be undone.
       const activeRow = keysTable.getByRole("row").filter({hasText: "Browser workflow key"}).filter({hasText: "Active"});
       await activeRow.getByRole("button", {name: "Revoke"}).click();
-      await fixture.page.getByRole("dialog").getByRole("button", {name: "Revoke API key"}).click();
-      await expect(fixture.page.getByRole("dialog")).toHaveCount(0);
+      await fixture.page.getByRole("alertdialog").getByRole("button", {name: "Revoke API key"}).click();
+      await expect(fixture.page.getByRole("alertdialog")).toHaveCount(0);
       await expect(keysTable.getByRole("row").filter({hasText: "Browser workflow key"}).filter({hasText: "Active"})).toHaveCount(0);
       await expect(keyRow.filter({hasText: "Revoked"})).toHaveCount(2);
 

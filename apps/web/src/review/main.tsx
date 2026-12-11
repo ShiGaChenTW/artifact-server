@@ -2,6 +2,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { installDraftGuard } from "@/components/comments/comment-drafts";
+import { ToastProvider } from "@/components/ui/toast";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 import { htmlLang } from "@/i18n/locale";
 
@@ -44,6 +46,10 @@ if (!(rootElement instanceof HTMLElement)) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <ReviewApp />
+    <TooltipProvider>
+      <ToastProvider>
+        <ReviewApp />
+      </ToastProvider>
+    </TooltipProvider>
   </StrictMode>,
 );

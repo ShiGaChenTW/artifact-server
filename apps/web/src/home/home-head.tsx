@@ -1,4 +1,6 @@
 import {useEffect, useState, type ReactNode} from "react";
+import {TabLink, TabLinks} from "@/components/ui/tabs";
+import {ToggleGroup, ToggleGroupItem} from "@/components/ui/toggle-group";
 
 import {api, type Insights, type InsightWindow, type Session} from "@/api/client";
 import {dashboardText} from "@/i18n/messages/dashboard";
@@ -157,29 +159,29 @@ export function HomeHead({
   return (
     <div className="as-page-head">
         <h1>{files ? text.filesTitle : text.title}</h1>
-        <nav aria-label={files ? text.filesSections : text.sections} className="as-page-tabs">
+        <TabLinks label={files ? text.filesSections : text.sections}>
           {tabs.map((tab) => (
-            <a aria-current={tab.id === current ? "page" : undefined} className="as-page-tab" href={homeTabHref(tab.href, scope)} key={tab.id}>
+            <TabLink count={tab.count} current={tab.id === current} href={homeTabHref(tab.href, scope)} key={tab.id}>
               {tab.label}
-              {tab.count === undefined ? null : <span className="as-page-tab__count">{tab.count}</span>}
-            </a>
+            </TabLink>
           ))}
-        </nav>
+        </TabLinks>
         <div className="as-page-head__actions">
           {files ? actions : (
-            <div aria-label={pageText.timeWindow} className="as-segmented" role="group">
+            <ToggleGroup
+              aria-label={pageText.timeWindow}
+              onValueChange={(next) => {
+                const chosen = dashboardWindows.find((option) => option.value === next);
+                if (chosen !== undefined) onScopeChange({...scope, window: chosen.value});
+              }}
+              value={scope.window}
+            >
               {dashboardWindows.map((option) => (
-                <button
-                  aria-pressed={scope.window === option.value}
-                  className="as-bar-button"
-                  key={option.value}
-                  onClick={() => onScopeChange({...scope, window: option.value})}
-                  type="button"
-                >
+                <ToggleGroupItem key={option.value} value={option.value}>
                   {option.label}
-                </button>
+                </ToggleGroupItem>
               ))}
-            </div>
+            </ToggleGroup>
           )}
         </div>
     </div>

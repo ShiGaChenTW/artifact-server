@@ -103,7 +103,7 @@ test.describe("UXR-046 board critique, sixth round", () => {
 
     // A queued dispatch cancels at once; the toast is a status region with Undo.
     await card(page, "First point").getByRole("button", {name: "Cancel dispatch (2)", exact: true}).click();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.locator("[role=dialog], [role=alertdialog]")).toHaveCount(0);
     await expect(toast(page)).toContainText("Canceled the dispatch to Sixth reviewer: 2 comments back in Open.");
     await expect.poll(() => counts(page)).toEqual([2, 2, 0, 0, 0]);
     await expect(titlebar(page).getByRole("button", {name: "Send to Sixth reviewer", exact: true})).toBeVisible();
@@ -127,7 +127,7 @@ test.describe("UXR-046 board critique, sixth round", () => {
 
     // Claimed, the cancel asks first and says the agent may have started.
     await card(page, "First point").getByRole("button", {name: "Cancel dispatch (2)", exact: true}).click();
-    const confirm = page.getByRole("dialog", {name: "Cancel this dispatch?"});
+    const confirm = page.getByRole("alertdialog", {name: "Cancel this dispatch?"});
     await expect(confirm).toBeVisible();
     await expect(confirm).toContainText("The agent may have started working.");
     // Since UXR-047 the dialog's keep choice reads Keep dispatch.
@@ -143,8 +143,8 @@ test.describe("UXR-046 board critique, sixth round", () => {
     await expect(zhCard.locator("header")).not.toContainText("已領取");
     await expect(zh.page.locator(".as-comments__board-gate-words p")).toHaveCount(1);
     await zhCard.getByRole("button", {name: "取消派工（2 則）", exact: true}).click();
-    await expect(zh.page.getByRole("dialog", {name: "要取消這次派工嗎？"})).toContainText("Agent 可能已開始處理");
-    await zh.page.getByRole("dialog").getByRole("button", {name: "保留派工", exact: true}).click();
+    await expect(zh.page.getByRole("alertdialog", {name: "要取消這次派工嗎？"})).toContainText("Agent 可能已開始處理");
+    await zh.page.getByRole("alertdialog").getByRole("button", {name: "保留派工", exact: true}).click();
     await zh.close();
 
     // Confirmed, the whole claimed dispatch comes back and the cancel is announced.

@@ -2,6 +2,7 @@ import {ArrowDown01Icon} from "@hugeicons/core-free-icons";
 import {HugeiconsIcon} from "@hugeicons/react";
 import {useState} from "react";
 
+import {DropdownMenuGroup, DropdownMenuGroupLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem} from "@/components/ui/dropdown-menu";
 import {readerText} from "@/i18n/messages/reader";
 import {applyReviewPalette, readReviewPalette, type ReviewPalette} from "./review-palette.ts";
 
@@ -29,5 +30,29 @@ export function PaletteSelect({className}: {readonly className?: string}) {
       </select>
       <HugeiconsIcon aria-hidden="true" className="as-palette-select__chevron" icon={ArrowDown01Icon} strokeWidth={2} />
     </span>
+  );
+}
+
+/**
+ * The same choice inside a menu, for the phone's More menu (ARTSV-59.3): a
+ * labelled radio group, so the palette is picked without leaving the menu.
+ */
+export function PaletteMenuGroup() {
+  const [palette, setPalette] = useState<ReviewPalette>(readReviewPalette);
+  return (
+    <DropdownMenuGroup>
+      <DropdownMenuGroupLabel>{readerText.palette.label}</DropdownMenuGroupLabel>
+      <DropdownMenuRadioGroup
+        onValueChange={(value: string) => {
+          const next = value === "borderloop" ? "borderloop" : "reader";
+          applyReviewPalette(next);
+          setPalette(next);
+        }}
+        value={palette}
+      >
+        <DropdownMenuRadioItem closeOnClick={false} value="reader">{readerText.palette.reader}</DropdownMenuRadioItem>
+        <DropdownMenuRadioItem closeOnClick={false} value="borderloop">Borderloop</DropdownMenuRadioItem>
+      </DropdownMenuRadioGroup>
+    </DropdownMenuGroup>
   );
 }

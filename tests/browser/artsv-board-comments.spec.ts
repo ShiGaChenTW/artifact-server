@@ -127,7 +127,7 @@ test.describe("Board comment workflow", () => {
     await expectCounts(fixture.page, 2, 0);
     await gate.getByRole("button", {name: "Resolve all open comments"}).click();
     // Resolve all tries every thread and says how many did not change (UXR-041).
-    await expect(fixture.page.locator(".as-resolve-all-toast")).toContainText("Resolved 1; 1 could not be resolved. Try again.");
+    await expect(fixture.page.locator(".as-toast--resolve-all")).toContainText("Resolved 1; 1 could not be resolved. Try again.");
     expect(attempts).toBe(2);
     await expectCounts(fixture.page, 1, 0);
     await expect(fixture.page.locator(".as-board-status button").filter({has: fixture.page.locator(".as-board-status__label", {hasText: /^Resolved$/u})}).locator(".as-board-status__count")).toHaveText("1");

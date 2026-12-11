@@ -10,7 +10,13 @@ import {
 } from "../support/runtime-harness.js";
 import {startStubOidcProvider} from "../support/stub-oidc-provider.js";
 import {
-  englishContext, localLogin, openDrawer, openVersionTab, startBrowserFixture, stopBrowserFixture,
+  chooseOption,
+  englishContext,
+  localLogin,
+  openDrawer,
+  openVersionTab,
+  startBrowserFixture,
+  stopBrowserFixture,
 } from "./browser-fixture.js";
 
 test("Review drills into folders, moves an artifact, and renames both records", async ({browser}) => {
@@ -106,7 +112,7 @@ test("Review moves an artifact to another project and follows its old Review lin
     await openVersionTab(page, "Details");
     await inspector.getByRole("button", {name: "Move…", exact: true}).click();
     const dialog = page.getByRole("dialog", {name: "Move Travel report"});
-    await dialog.getByRole("combobox", {name: "Project"}).selectOption({label: "Archive"});
+    await chooseOption(dialog.getByRole("combobox", {name: "Project"}), {label: "Archive"});
     await expect(dialog.getByText(/keeps the same IDs, versions, comments, and links/u)).toBeVisible();
     await expect(dialog.getByRole("navigation", {name: "Location"})).toContainText("Archive");
     await dialog.getByRole("button", {name: "Move here"}).click();

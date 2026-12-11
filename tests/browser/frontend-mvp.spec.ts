@@ -20,6 +20,7 @@ import {
 import {
   type BrowserFixture,
   browserStorage,
+  chooseOption,
   closeTopDialog,
   localLogin,
   openDrawer,
@@ -288,10 +289,10 @@ test.describe("Artifact Server frontend MVP", () => {
       await expect(fixture.page.getByRole("button", {name: /Quiet fixture/u})).toHaveCount(0);
       await expect(fixture.page.getByRole("button", {name: /Review fixture/u})).toBeVisible();
       await filterPopover.getByRole("button", {name: "Any tag"}).click();
-      await catalogSort.selectOption("comments");
+      await chooseOption(catalogSort, "comments");
       await expect(fixture.page.locator(".as-artifact-card").first())
         .toContainText("Review fixture");
-      await catalogSort.selectOption("newest");
+      await chooseOption(catalogSort, "newest");
       await expect(fixture.page.locator(".as-artifact-card").first())
         .toContainText("Quiet fixture");
       expect(quietArtifact.body.artifact.id).not.toBe(first.body.artifact.id);
@@ -1067,10 +1068,16 @@ test.describe("Artifact Server frontend MVP", () => {
 
       await openVersionTab(fixture.page, "Details");
       await headerShare.click();
-      const share = fixture.page.locator(".as-share-popover[data-open]");
+      // Share is a centered dialog (ARTSV-59.13): link, access and other links in one place.
+      const share = fixture.page.locator(".as-share-dialog[data-open]");
+      await expect(share).toHaveAttribute("role", "dialog");
       await expect(share.getByRole("heading", {name: "Share fixture"})).toBeVisible();
       await expect(share.getByText("Exact version · Version 1", {exact: true})).toBeVisible();
       await expect(share.getByText(exactReviewLink.toString(), {exact: true})).toBeVisible();
+      await expect(share.getByRole("radio", {name: /Private/u})).toBeChecked();
+      // The latest and raw links sit in a collapsed secondary block.
+      await expect(share.getByText(published.body.links.artifact, {exact: true})).toBeHidden();
+      await share.getByText("Other links", {exact: true}).click();
       await expect(share.getByText(published.body.links.artifact, {exact: true})).toBeVisible();
       await expect(share.getByText(
         "People with access to this Artifact Server can review this exact version.",
@@ -1098,6 +1105,9 @@ test.describe("Artifact Server frontend MVP", () => {
         expect(await fixture.page.evaluate(() => navigator.clipboard.readText())).toBe(
           exactReviewLink.toString(),
         );
+        // ARTSV-59.15: the check returns to the copy icon after about two seconds.
+        await expect(share.getByRole("button", {name: "Copy Review link"}))
+          .toBeVisible({timeout: 4_000});
         await share.getByRole("button", {name: "Copy latest link"}).click();
         expect(await fixture.page.evaluate(() => navigator.clipboard.readText())).toBe(
           published.body.links.artifact,
@@ -1140,8 +1150,8 @@ test.describe("Artifact Server frontend MVP", () => {
       }
       await share.getByRole("button", {name: "Back to Share"}).click();
 
-      await share.getByRole("button", {name: "Manage access"}).click();
       await expect(share.getByRole("heading", {name: "Artifact access"})).toBeVisible();
+      await expect(share.getByRole("button", {name: "Save"})).toHaveCount(0);
       await share.getByRole("radio", {name: /Public link/u}).check();
       await share.getByRole("button", {name: "Save"}).click();
       await expect(share.getByText(

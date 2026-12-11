@@ -11,7 +11,7 @@ import {
   apiHeaders, createTestInstallation, removeTestInstallation, startTestServer,
   type RunningTestServer, type TestInstallation,
 } from "../support/runtime-harness.js";
-import {localLogin, openVersionTab, startBrowserFixture, stopBrowserFixture, type BrowserFixture} from "./browser-fixture.js";
+import {type BrowserFixture, chooseOption, expectChosen, localLogin, openVersionTab, startBrowserFixture, stopBrowserFixture} from "./browser-fixture.js";
 
 /*
  * UXR-034 (ARTSV-34.3, audit batch B2): Files, Trash and Linked folders read
@@ -157,13 +157,13 @@ test.describe("UXR-034 Files, Trash and Linked folders", () => {
 
         // The sort names its direction in one menu; no separate Descending button (UI-35).
         const sort = page.getByRole("combobox", {name: "排序"});
-        await expect(sort).toHaveValue("updated:desc");
-        await expect(sort.locator("option", {hasText: "最近更新：新到舊"})).toHaveCount(1);
+        await expectChosen(sort, "updated:desc");
+        await expect(sort).toHaveText("最近更新：新到舊");
         await expect(page.getByRole("button", {name: /^(?:遞減|遞增)$/u})).toHaveCount(0);
-        await sort.selectOption({label: "名稱：A 到 Z"});
+        await chooseOption(sort, {label: "名稱：A 到 Z"});
         await expect(page).toHaveURL(/sort=name/u);
         await expect(page.locator("tbody tr").first()).toContainText("Alpha notes");
-        await sort.selectOption({label: "名稱：Z 到 A"});
+        await chooseOption(sort, {label: "名稱：Z 到 A"});
         await expect(page).toHaveURL(/direction=desc/u);
         await expect(page.locator("tbody tr").first()).toContainText("Charlie notes");
 
@@ -311,8 +311,9 @@ test.describe("UXR-034 Files, Trash and Linked folders", () => {
 
       // The view filter is the shared segmented control, not a one-off toggle group (UI-14).
       const filter = inventory.getByRole("group", {name: "顯示"});
+      // ARTSV-59.11: that control is ui/toggle-group, the same one as every segmented choice.
       await expect(filter).toHaveClass(/as-segmented/u);
-      await expect(page.locator("[data-slot=toggle-group]")).toHaveCount(0);
+      await expect(filter).toHaveAttribute("data-slot", "toggle-group");
       await expect(filter.getByRole("button", {name: "待擷取"})).toHaveAttribute("aria-pressed", "true");
       await filter.getByRole("button", {name: "全部", exact: true}).click();
       await expect(filter.getByRole("button", {name: "全部", exact: true})).toHaveAttribute("aria-pressed", "true");

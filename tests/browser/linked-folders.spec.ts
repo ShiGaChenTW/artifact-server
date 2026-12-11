@@ -8,7 +8,7 @@ import {expect, test, type Browser, type Page} from "@playwright/test";
 import {
   createTestInstallation, removeTestInstallation, startTestServer,
 } from "../support/runtime-harness.js";
-import {englishContext, localLogin} from "./browser-fixture.js";
+import {chooseOption, englishContext, localLogin} from "./browser-fixture.js";
 
 async function startFixture(browser: Browser, linkedFiles: "off" | "on") {
   const installation = await createTestInstallation();
@@ -136,9 +136,9 @@ test.describe("Linked folders", () => {
       const banner = fixture.page.getByRole("complementary", {name: "Pending in linked folders"});
       await expect(banner).toContainText("2 pending in 1 linked folder");
       await expect(fixture.page.locator("tbody tr")).toHaveCount(1);
-      await fixture.page.getByRole("combobox", {name: "Linked files"}).selectOption("not-linked");
+      await chooseOption(fixture.page.getByRole("combobox", {name: "Linked files"}), "not-linked");
       await expect(fixture.page.getByRole("heading", {name: "No files match these filters"})).toBeVisible();
-      await fixture.page.getByRole("combobox", {name: "Linked files"}).selectOption("linked");
+      await chooseOption(fixture.page.getByRole("combobox", {name: "Linked files"}), "linked");
       await expect(fixture.page).toHaveURL(/linked=linked/u);
       await expect(fixture.page.locator("tbody tr")).toHaveCount(1);
       await expect(fixture.page.locator("tbody tr")).toContainText("In sync");

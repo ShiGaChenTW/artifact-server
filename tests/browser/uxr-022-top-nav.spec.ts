@@ -3,7 +3,7 @@ import {expect, test, type Page} from "@playwright/test";
 
 import {ApiClient} from "../support/agent-dispatch.js";
 import {publishNew} from "../support/publishing.js";
-import {localLogin, startBrowserFixture, stopBrowserFixture, type BrowserFixture} from "./browser-fixture.js";
+import {type BrowserFixture, chooseOption, expectChosen, localLogin, startBrowserFixture, stopBrowserFixture} from "./browser-fixture.js";
 
 /** The four areas, in the order every page's top bar lists them. */
 const areas = ["Home", "Files", "Review", "Projects"] as const;
@@ -83,14 +83,14 @@ test.describe("UXR-022 Top bar", () => {
     await expectSelectorBeforeAreas(page, ".as-topbar__project");
     await expectSameTrailingControls(page);
     await expect(page.getByRole("main").getByRole("combobox", {name: "Project"})).toHaveCount(0);
-    await topBarProject(page).selectOption({label: "Alpha"});
+    await chooseOption(topBarProject(page), {label: "Alpha"});
     await expect(page).toHaveURL(new RegExp(`project=${alpha}`, "u"));
     await expect(page.getByRole("row").filter({hasText: "Alpha"})).toHaveCount(2);
     await expect(page.getByRole("row").filter({hasText: "Beta report"})).toHaveCount(0);
     // All projects stays available on Files.
-    await topBarProject(page).selectOption({label: "All projects"});
+    await chooseOption(topBarProject(page), {label: "All projects"});
     await expect(page.getByRole("row").filter({hasText: "Beta report"})).toHaveCount(1);
-    await topBarProject(page).selectOption({label: "Beta"});
+    await chooseOption(topBarProject(page), {label: "Beta"});
     await expect(page.getByRole("row").filter({hasText: "Beta report"})).toHaveCount(1);
     await expect(page.getByRole("row").filter({hasText: "Alpha"})).toHaveCount(0);
 
@@ -107,9 +107,9 @@ test.describe("UXR-022 Top bar", () => {
     await expect(primary(page).getByRole("link", {name: "Home"})).toHaveAttribute("aria-current", "page");
     await expectSameTrailingControls(page);
     await expect(page.getByRole("main").getByRole("combobox", {name: "Project"})).toHaveCount(0);
-    await expect(topBarProject(page)).toHaveValue(beta);
+    await expectChosen(topBarProject(page), beta);
     await expect(summaryValue(page, "Artifacts")).toHaveText("1");
-    await topBarProject(page).selectOption({label: "Alpha"});
+    await chooseOption(topBarProject(page), {label: "Alpha"});
     await expect(page).toHaveURL(new RegExp(`project=${alpha}`, "u"));
     await expect(summaryValue(page, "Artifacts")).toHaveText("2");
     // Overview and Storage are Home tabs, so Home stays the current area.
@@ -136,7 +136,7 @@ test.describe("UXR-022 Top bar", () => {
     await expect(primary(page).getByRole("link")).toHaveText([...areas]);
     await expect(primary(page).getByRole("link", {name: "Projects"})).toHaveAttribute("aria-current", "page");
     await expect(page.locator(".as-topbar").getByRole("link", {name: "Settings", exact: true})).not.toHaveAttribute("aria-current", /.+/u);
-    await expect(topBarProject(page)).toHaveValue(alpha);
+    await expectChosen(topBarProject(page), alpha);
     await expectSelectorBeforeAreas(page, ".as-topbar__project");
     await expectSameTrailingControls(page);
 
@@ -177,8 +177,8 @@ test.describe("UXR-022 Top bar", () => {
     const {page, server} = fixture;
     await page.goto(`${server.baseUrl}/review/dashboard?project=prj_missing`);
     await expect(page.getByRole("heading", {name: "Project not found"})).toBeVisible();
-    await expect(topBarProject(page)).toHaveValue("prj_missing");
-    await topBarProject(page).selectOption({label: "All projects"});
+    await expectChosen(topBarProject(page), "prj_missing");
+    await chooseOption(topBarProject(page), {label: "All projects"});
     await expect(page).toHaveURL(`${server.baseUrl}/review/dashboard`);
     await expect(page.getByRole("heading", {name: "Project not found"})).toHaveCount(0);
     await expect(summaryValue(page, "Artifacts")).toHaveText("3");

@@ -1,53 +1,30 @@
-"use client"
-
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs"
-import { cva, type VariantProps } from "class-variance-authority"
+import type { ComponentProps, ReactNode } from "react"
 
 import { cn } from "@/lib/utils"
 
-function Tabs({
-  className,
-  orientation = "horizontal",
-  ...props
-}: TabsPrimitive.Root.Props) {
+/*
+ * Underline tabs (ARTSV-59.12). The chosen tab has one emphasis only: a 2px
+ * underline in ink, with no background wash. `TabLinks` is the same look for
+ * page navigation (Home, Files, Settings), where each tab is a link and the
+ * current page carries `aria-current="page"`; `Tabs` switches panels in place.
+ */
+
+function Tabs({ className, ...props }: TabsPrimitive.Root.Props) {
   return (
     <TabsPrimitive.Root
       data-slot="tabs"
-      data-orientation={orientation}
-      className={cn(
-        "group/tabs flex gap-2 data-horizontal:flex-col",
-        className
-      )}
+      className={cn("flex flex-col gap-2", className)}
       {...props}
     />
   )
 }
 
-const tabsListVariants = cva(
-  "group/tabs-list inline-flex w-fit items-center justify-center text-muted-foreground group-data-horizontal/tabs:h-9 group-data-vertical/tabs:h-fit group-data-vertical/tabs:flex-col",
-  {
-    variants: {
-      variant: {
-        default: "gap-1 bg-transparent",
-        line: "gap-1 bg-transparent",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-    },
-  }
-)
-
-function TabsList({
-  className,
-  variant = "default",
-  ...props
-}: TabsPrimitive.List.Props & VariantProps<typeof tabsListVariants>) {
+function TabsList({ className, ...props }: TabsPrimitive.List.Props) {
   return (
     <TabsPrimitive.List
       data-slot="tabs-list"
-      data-variant={variant}
-      className={cn(tabsListVariants({ variant }), className)}
+      className={cn("as-page-tabs", className)}
       {...props}
     />
   )
@@ -57,12 +34,7 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
   return (
     <TabsPrimitive.Tab
       data-slot="tabs-trigger"
-      className={cn(
-        "relative inline-flex h-full flex-1 items-center justify-center gap-1.5 border border-transparent px-2.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start group-data-vertical/tabs:px-4 group-data-vertical/tabs:py-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-55 has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5 aria-disabled:cursor-not-allowed aria-disabled:opacity-55 dark:text-muted-foreground dark:hover:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
-        "bg-transparent data-active:bg-transparent data-active:text-foreground",
-        "after:absolute after:bg-[var(--color-accent)] after:opacity-0 after:transition-opacity group-data-horizontal/tabs:after:inset-x-2 group-data-horizontal/tabs:after:bottom-0 group-data-horizontal/tabs:after:h-0.5 group-data-vertical/tabs:after:inset-y-1 group-data-vertical/tabs:after:left-0 group-data-vertical/tabs:after:w-0.5 data-active:after:opacity-100",
-        className
-      )}
+      className={cn("as-page-tab", className)}
       {...props}
     />
   )
@@ -78,4 +50,46 @@ function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
   )
 }
 
-export { Tabs, TabsList, TabsTrigger, TabsContent, tabsListVariants }
+/** A row of underline tabs that navigate between pages. */
+function TabLinks({
+  className,
+  label,
+  children,
+}: {
+  readonly className?: string | undefined
+  readonly label: string
+  readonly children: ReactNode
+}) {
+  return (
+    <nav aria-label={label} className={cn("as-page-tabs", className)} data-slot="tab-links">
+      {children}
+    </nav>
+  )
+}
+
+/** One page tab: a link, marked as the current page when `current` is true. */
+function TabLink({
+  className,
+  current,
+  count,
+  children,
+  ...props
+}: ComponentProps<"a"> & {
+  readonly current: boolean
+  /** A small figure after the label, such as how many items the page holds, already formatted. */
+  readonly count?: string | undefined
+}) {
+  return (
+    <a
+      aria-current={current ? "page" : undefined}
+      className={cn("as-page-tab", className)}
+      data-slot="tab-link"
+      {...props}
+    >
+      {children}
+      {count === undefined ? null : <span className="as-page-tab__count">{count}</span>}
+    </a>
+  )
+}
+
+export { Tabs, TabsList, TabsTrigger, TabsContent, TabLinks, TabLink }

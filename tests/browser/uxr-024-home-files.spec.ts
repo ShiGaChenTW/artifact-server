@@ -3,7 +3,7 @@ import {expect, test, type Page} from "@playwright/test";
 
 import {ApiClient} from "../support/agent-dispatch.js";
 import {publishNew} from "../support/publishing.js";
-import {localLogin, startBrowserFixture, stopBrowserFixture, type BrowserFixture} from "./browser-fixture.js";
+import {type BrowserFixture, chooseOption, localLogin, startBrowserFixture, stopBrowserFixture} from "./browser-fixture.js";
 
 /** A tag longer than the tag chart's axis, which shortens it (UI-31). */
 const longTag = "quarterly-finance-review-long-tag";
@@ -70,7 +70,7 @@ test.describe("UXR-024 Home and Files tabs", () => {
 
     // Files: its own tab row, with the live-file count on All.
     await primary(page).getByRole("link", {name: "Files"}).click();
-    await topBarProject(page).selectOption({label: "Alpha"});
+    await chooseOption(topBarProject(page), {label: "Alpha"});
     const filesSections = page.getByRole("navigation", {name: "Files sections"});
     await expect(filesSections.getByRole("link")).toHaveText(["All6", "Trash"]);
     await expect(page.getByRole("navigation", {name: "Home sections"})).toHaveCount(0);
@@ -115,18 +115,18 @@ test.describe("UXR-024 Home and Files tabs", () => {
       .withTags(["wcag2a", "wcag2aa"]).analyze()).violations).toEqual([]);
 
     // Switching the top-bar project updates the list; All projects names each file's project.
-    await topBarProject(page).selectOption({label: "Beta"});
+    await chooseOption(topBarProject(page), {label: "Beta"});
     await expect(page).toHaveURL(`${server.baseUrl}/review/dashboard/overview?project=${beta}`);
     await expect(fileRows(page, "Files in Beta").locator("td:first-child")).toHaveText(["Beta report"]);
     await expect(page.getByRole("link", {name: "View the 1 file →"})).toHaveAttribute("href", `/review/files?project=${beta}`);
-    await topBarProject(page).selectOption({label: "All projects"});
+    await chooseOption(topBarProject(page), {label: "All projects"});
     const everywhere = page.getByRole("region", {name: "Files in all projects"});
     await expect(fileRows(page, "Files in all projects")).toHaveCount(5);
     await expect(fileRows(page, "Files in all projects").first().getByRole("cell").nth(1)).toHaveText("Beta");
     await expect(everywhere.getByRole("link", {name: "View all 7 files →"})).toHaveAttribute("href", "/review/files");
 
     // The view-all link opens Files for that project, and a name opens Review.
-    await topBarProject(page).selectOption({label: "Alpha"});
+    await chooseOption(topBarProject(page), {label: "Alpha"});
     await page.getByRole("link", {name: "View all 6 files →"}).click();
     await expect(page).toHaveURL(`${server.baseUrl}/review/files?project=${alpha}`);
     await expect(primary(page).getByRole("link", {name: "Files"})).toHaveAttribute("aria-current", "page");

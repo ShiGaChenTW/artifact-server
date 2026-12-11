@@ -17,8 +17,8 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import {Input} from "@/components/ui/input";
-import {NativeSelect, NativeSelectOption} from "@/components/ui/native-select";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "@/components/ui/table";
+import {Select} from "@/components/ui/select";
 import {locale} from "@/i18n/locale";
 import {serverErrorMessage} from "@/i18n/messages/common";
 import {dashboardText} from "@/i18n/messages/dashboard";
@@ -393,19 +393,18 @@ export function FilesPage({
               </label>
               <label className="as-files-sort">
                 <span className="as-visually-hidden">{filesText.sort}</span>
-                <NativeSelect
-                  onChange={(event) => {
-                    const chosen = sortChoices.find(({sort, direction}) => `${sort}:${direction}` === event.currentTarget.value);
+                <Select
+                  aria-label={filesText.sort}
+                  onValueChange={(next) => {
+                    const chosen = sortChoices.find(({sort, direction}) => `${sort}:${direction}` === next);
                     if (chosen !== undefined) change(chosen);
                   }}
+                  options={sortChoices.map(({sort, direction}) => ({
+                    label: filesText.sortChoices[sort][direction],
+                    value: `${sort}:${direction}`,
+                  }))}
                   value={`${filters.sort}:${filters.direction}`}
-                >
-                  {sortChoices.map(({sort, direction}) => (
-                    <NativeSelectOption key={`${sort}:${direction}`} value={`${sort}:${direction}`}>
-                      {filesText.sortChoices[sort][direction]}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
+                />
               </label>
             </>
           )}
@@ -432,20 +431,24 @@ export function FilesPage({
           </button>
           <label>
             <span className="as-visually-hidden">{filesText.kind}</span>
-            <NativeSelect onChange={(event) => change({kind: event.currentTarget.value})} value={filters.kind}>
-              <NativeSelectOption value="">{filesText.allKinds}</NativeSelectOption>
-              {fileKinds.map((kind) => (
-                <NativeSelectOption key={kind} value={kind}>
-                  {`${folderText.kinds[kind]} (${facetCount(kind)})`}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+            <Select
+              aria-label={filesText.kind}
+              onValueChange={(next) => change({kind: next})}
+              options={[
+                {label: filesText.allKinds, value: ""},
+                ...fileKinds.map((kind) => ({label: `${folderText.kinds[kind]} (${facetCount(kind)})`, value: kind})),
+              ]}
+              value={filters.kind}
+            />
           </label>
           <label>
             <span className="as-visually-hidden">{filesText.linked}</span>
-            <NativeSelect onChange={(event) => change({linked: linkedStates.find((value) => value === event.currentTarget.value) ?? "any"})} value={filters.linked}>
-              {linkedStates.map((state) => <NativeSelectOption key={state} value={state}>{filesText.linkedStates[state]}</NativeSelectOption>)}
-            </NativeSelect>
+            <Select
+              aria-label={filesText.linked}
+              onValueChange={(next) => change({linked: linkedStates.find((value) => value === next) ?? "any"})}
+              options={linkedStates.map((state) => ({label: filesText.linkedStates[state], value: state}))}
+              value={filters.linked}
+            />
           </label>
           <label className="as-files-field">
             <span>{filesText.tag}</span>
@@ -1037,9 +1040,14 @@ function MoveDialog({
         {choices.length > 1 ? (
           <label className="grid gap-1.5 text-sm">
             {folderText.project}
-            <NativeSelect disabled={pending} onChange={(event) => { setProjectId(event.currentTarget.value); setDestination(null); }} value={projectId}>
-              {choices.map(({id, name}) => <NativeSelectOption key={id} value={id}>{name}</NativeSelectOption>)}
-            </NativeSelect>
+            <Select
+              aria-label={folderText.project}
+              className="w-full"
+              disabled={pending}
+              onValueChange={(next) => { setProjectId(next); setDestination(null); }}
+              options={choices.map(({id, name}) => ({label: name, value: id}))}
+              value={projectId}
+            />
           </label>
         ) : null}
         {project === undefined ? null : (

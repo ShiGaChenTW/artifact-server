@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import {Input} from "@/components/ui/input";
 import {Label} from "@/components/ui/label";
+import {ToggleGroup, ToggleGroupItem} from "@/components/ui/toggle-group";
 import {linkedFolderText as text} from "@/i18n/messages/linked-folders";
 import {displayError, formatBytes, formatRelativeTime} from "@/lib/presentation";
 import {HomeHead, readHomeScope, writeHomeScope} from "../home/home-head.tsx";
@@ -403,23 +404,22 @@ function InventoryPanel({link, onChanged}: {
           {text.inventoryOf(baseName(link.path))}
         </h2>
         {/* The shared segmented control, like every other choice of view (UI-14). */}
-        <div aria-label={text.filterLabel} className="as-segmented" role="group">
+        <ToggleGroup
+          aria-label={text.filterLabel}
+          onValueChange={(next) => {
+            const chosen = inventoryFilters.find((option) => option === next);
+            if (chosen === undefined) return;
+            setFilter(chosen);
+            setSelected(new Set());
+          }}
+          value={filter}
+        >
           {inventoryFilters.map((option) => (
-            <button
-              aria-pressed={filter === option}
-              className="as-bar-button"
-              key={option}
-              onClick={() => {
-                if (option === filter) return;
-                setFilter(option);
-                setSelected(new Set());
-              }}
-              type="button"
-            >
+            <ToggleGroupItem key={option} value={option}>
               {text.filters[option]}
-            </button>
+            </ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
       </div>
       {suggestions.length === 0 ? null : (
         <div className="as-linked-note grid gap-2">

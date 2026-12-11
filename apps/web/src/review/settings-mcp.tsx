@@ -1,44 +1,17 @@
-import {Copy01Icon, Tick02Icon} from "@hugeicons/core-free-icons";
-import {HugeiconsIcon} from "@hugeicons/react";
-import {useEffect, useRef, useState} from "react";
+import {useCallback, useState} from "react";
 
 import {PageHeader} from "@/components/product";
-import {Button, ButtonLink} from "@/components/ui/button";
+import {ButtonLink, buttonVariants} from "@/components/ui/button";
+import {CopyButton} from "@/components/ui/copy-button";
 import {settingsText} from "@/i18n/messages/settings";
-
-type CopyTarget = "doctor" | "local" | "remote" | "skill";
-
-const copiedResetMilliseconds = 1_600;
 
 /** Explain the supported local and team MCP connection paths for this installation. */
 export function McpScreen({administrator}: {readonly administrator: boolean}) {
-  const [copiedTarget, setCopiedTarget] = useState<CopyTarget | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
-  const copiedResetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mcpAddress = `${window.location.origin}/mcp`;
-
-  useEffect(() => () => {
-    if (copiedResetTimer.current !== null) clearTimeout(copiedResetTimer.current);
-  }, []);
-
-  const copy = async (value: string, target: CopyTarget): Promise<void> => {
-    setFailure(null);
-    try {
-      if (navigator.clipboard === undefined) {
-        throw new Error("Clipboard access is unavailable in this browser.");
-      }
-      await navigator.clipboard.writeText(value);
-      setCopiedTarget(target);
-      if (copiedResetTimer.current !== null) clearTimeout(copiedResetTimer.current);
-      copiedResetTimer.current = setTimeout(
-        () => setCopiedTarget(null),
-        copiedResetMilliseconds,
-      );
-    } catch {
-      setCopiedTarget(null);
-      setFailure(settingsText.mcp.copyFailed);
-    }
-  };
+  const reportFailure = useCallback(() => setFailure(settingsText.mcp.copyFailed), []);
+  const clearFailure = useCallback(() => setFailure(null), []);
+  const copyHandlers = {onCopied: clearFailure, onError: reportFailure};
 
   return (
     <div className="flex flex-col gap-8">
@@ -59,9 +32,8 @@ export function McpScreen({administrator}: {readonly administrator: boolean}) {
           title={settingsText.mcp.localTitle}
         >
           <CopyableValue
-            copied={copiedTarget === "local"}
+            {...copyHandlers}
             label={settingsText.mcp.copyLocalCommand}
-            onCopy={() => void copy("artifactserver connect", "local")}
             value="artifactserver connect"
           />
           <p className="text-xs leading-5 text-muted-foreground text-pretty">
@@ -76,9 +48,8 @@ export function McpScreen({administrator}: {readonly administrator: boolean}) {
           title={settingsText.mcp.remoteTitle}
         >
           <CopyableValue
-            copied={copiedTarget === "remote"}
+            {...copyHandlers}
             label={settingsText.mcp.copyRemoteAddress}
-            onCopy={() => void copy(mcpAddress, "remote")}
             value={mcpAddress}
           />
           <p className="text-xs leading-5 text-muted-foreground text-pretty">
@@ -102,9 +73,8 @@ export function McpScreen({administrator}: {readonly administrator: boolean}) {
           </p>
         </header>
         <CopyableValue
-          copied={copiedTarget === "doctor"}
+          {...copyHandlers}
           label={settingsText.mcp.copyCheckCommand}
-          onCopy={() => void copy("artifactserver doctor", "doctor")}
           value="artifactserver doctor"
         />
         <p className="text-xs leading-5 text-muted-foreground text-pretty">
@@ -122,9 +92,8 @@ export function McpScreen({administrator}: {readonly administrator: boolean}) {
           </p>
         </header>
         <CopyableValue
-          copied={copiedTarget === "skill"}
+          {...copyHandlers}
           label={settingsText.mcp.copySkillCommand}
-          onCopy={() => void copy("npx skills add plannotator/artifact-server", "skill")}
           value="npx skills add plannotator/artifact-server"
         />
       </section>
@@ -153,14 +122,14 @@ function ConnectionCard({
 }
 
 function CopyableValue({
-  copied,
   label,
-  onCopy,
+  onCopied,
+  onError,
   value,
 }: {
-  readonly copied: boolean;
   readonly label: string;
-  readonly onCopy: () => void;
+  readonly onCopied: () => void;
+  readonly onError: () => void;
   readonly value: string;
 }) {
   return (
@@ -169,21 +138,19 @@ function CopyableValue({
       <code className="flex h-[30px] min-w-0 flex-1 items-center overflow-x-auto px-3 text-xs whitespace-nowrap">
         {value}
       </code>
-      <Button
-        aria-label={copied ? settingsText.mcp.copied : label}
-        className="h-auto shrink-0 rounded-none border-y-0 border-r-0"
-        onClick={onCopy}
-        size="sm"
-        type="button"
-        variant="outline"
-      >
-        <HugeiconsIcon
-          aria-hidden="true"
-          icon={copied ? Tick02Icon : Copy01Icon}
-          strokeWidth={1.8}
-        />
-        {copied ? settingsText.mcp.copied : settingsText.mcp.copy}
-      </Button>
+      <CopyButton
+        className={buttonVariants({
+          className: "h-auto shrink-0 rounded-none border-y-0 border-r-0",
+          size: "sm",
+          variant: "outline",
+        })}
+        copiedLabel={settingsText.mcp.copied}
+        label={label}
+        onCopied={onCopied}
+        onError={onError}
+        text={(copied) => (copied ? settingsText.mcp.copied : settingsText.mcp.copy)}
+        value={value}
+      />
     </div>
   );
 }

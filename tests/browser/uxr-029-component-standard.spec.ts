@@ -70,7 +70,9 @@ async function sampleComponents(page: Page, path: string): Promise<readonly Comp
       }
     };
     take(".as-segmented button, [data-slot=toggle-group-item]", "segment", (m) => `h${m.height} r${m.radius} ${m.type}`);
-    take("select, input[type=text], input[type=search], input[type=url], input[type=email], input:not([type])", "field", (m) => `h${m.height} r${m.radius} ${m.size}`);
+    // ui/select (ARTSV-59.10) is a field: its desktop trigger is a button and,
+    // at phone width, its box wraps the native select. Hidden form inputs are not fields.
+    take("[data-slot=select], select:not(.as-select__native), :is(input[type=text], input[type=search], input[type=url], input[type=email], input:not([type])):not([aria-hidden=true])", "field", (m) => `h${m.height} r${m.radius} ${m.size}`);
     take("input[type=checkbox]:not([aria-hidden=true]), [data-slot=checkbox]", "checkbox", (m) => `h${m.height}`);
     // Controls drawn inside another component belong to that component.
     // A board card's close is a borderless 24px icon by design (UXR-042).

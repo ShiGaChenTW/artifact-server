@@ -7,6 +7,7 @@ import {
 } from "@/api/client";
 import {folderText} from "@/i18n/messages/folders";
 import {displayError} from "@/lib/presentation";
+import {Select} from "@/components/ui/select";
 
 type Subject = {readonly kind: "folder"; readonly record: Folder}
   | {readonly kind: "artifact"; readonly record: Artifact};
@@ -142,14 +143,18 @@ export function FolderDialog({
             <div className="as-folder-picker__project">
               <label>
                 {folderText.project}
-                <select disabled={pending} value={destinationProjectId} onChange={(event) => {
-                  setDestinationProjectId(event.currentTarget.value);
-                  setDestination(null);
-                  setError(null);
-                  setKey(crypto.randomUUID());
-                }}>
-                  {projects.map(({id, name: label}) => <option key={id} value={id}>{label}</option>)}
-                </select>
+                <Select
+                  aria-label={folderText.project}
+                  disabled={pending}
+                  onValueChange={(next) => {
+                    setDestinationProjectId(next);
+                    setDestination(null);
+                    setError(null);
+                    setKey(crypto.randomUUID());
+                  }}
+                  options={projects.map(({id, name: label}) => ({label, value: id}))}
+                  value={destinationProjectId}
+                />
               </label>
               {crossProject ? <p>{folderText.crossProjectNote}</p> : null}
             </div>

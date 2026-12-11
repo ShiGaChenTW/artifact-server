@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import {Select} from "@/components/ui/select";
 import { settingsText } from "@/i18n/messages/settings";
 import { errorMessage, formatTimestamp } from "@/lib/presentation";
 
@@ -215,19 +215,19 @@ export function ApiKeysScreen() {
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="api-key-owner">{settingsText.apiKeys.owner}</Label>
-                  <NativeSelect
+                  <Select
                     className="w-full"
                     id="api-key-owner"
-                    onChange={(event) => setMemberId(event.currentTarget.value)}
+                    onValueChange={setMemberId}
+                    options={[
+                      {label: settingsText.apiKeys.servicePrincipal, value: ""},
+                      ...members.filter((member) => member.status === "active").map((member) => ({
+                        label: `${member.displayName} · ${member.email}`,
+                        value: member.id,
+                      })),
+                    ]}
                     value={memberId}
-                  >
-                    <NativeSelectOption value="">{settingsText.apiKeys.servicePrincipal}</NativeSelectOption>
-                    {members.filter((member) => member.status === "active").map((member) => (
-                      <NativeSelectOption key={member.id} value={member.id}>
-                        {member.displayName} · {member.email}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
+                  />
                 </div>
                 <fieldset className="grid gap-2">
                   <legend className="mb-2 text-sm font-medium">{settingsText.apiKeys.capabilities}</legend>

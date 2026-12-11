@@ -1,4 +1,5 @@
 import {useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from "react";
+import {ToggleGroup, ToggleGroupItem} from "@/components/ui/toggle-group";
 import {Popover} from "@base-ui/react/popover";
 import {ArrowDown01Icon} from "@hugeicons/core-free-icons";
 import {HugeiconsIcon} from "@hugeicons/react";
@@ -118,10 +119,22 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
         <span aria-hidden="true">{contextExpanded ? "▾" : "▸"}</span> {boardText.context}
       </button> : null}
       {/* One segmented choice, drawn like the title bar's mode group (UXR-041). */}
-      <div className="as-segmented as-board__view" role="group" aria-label={boardText.view}>
-        <button type="button" className="as-bar-button" aria-pressed={!free} onClick={() => {setFree(false); setPosition({x: 0, y: 0});}}>{boardText.centered}</button>
-        <button type="button" className="as-bar-button" aria-pressed={free} onClick={() => setFree(true)}>{boardText.free}</button>
-      </div>
+      <ToggleGroup
+        aria-label={boardText.view}
+        className="as-board__view"
+        onValueChange={(next) => {
+          if (next === "free") {
+            setFree(true);
+          } else {
+            setFree(false);
+            setPosition({x: 0, y: 0});
+          }
+        }}
+        value={free ? "free" : "centered"}
+      >
+        <ToggleGroupItem value="centered">{boardText.centered}</ToggleGroupItem>
+        <ToggleGroupItem value="free">{boardText.free}</ToggleGroupItem>
+      </ToggleGroup>
       {/* Width and zoom open the shared popover menu, not a native select (UXR-042). */}
       <Popover.Root open={widthMenuOpen} onOpenChange={setWidthMenuOpen}>
         <Popover.Trigger render={<button type="button" className="as-board__menu-trigger as-board__width-trigger" aria-label={boardText.width} aria-describedby="as-board-width-current" />}>

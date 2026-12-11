@@ -5,7 +5,7 @@ import {z} from "zod";
 import {ApiClient, issueApiKey, signInAdministrator} from "../support/agent-dispatch.js";
 import {publishNew, type PublishResponse} from "../support/publishing.js";
 import {apiHeaders} from "../support/runtime-harness.js";
-import {englishContext, localLogin, startBrowserFixture, stopBrowserFixture, type BrowserFixture} from "./browser-fixture.js";
+import {type BrowserFixture, chooseOption, englishContext, localLogin, startBrowserFixture, stopBrowserFixture} from "./browser-fixture.js";
 import {createThreadOverApi} from "./comment-api.js";
 
 /*
@@ -282,7 +282,7 @@ test.describe("ARV-008 Files page archive", () => {
     await page.getByRole("checkbox", {name: "Select Filed report"}).check();
     await page.getByRole("toolbar", {name: "Selection actions"}).getByRole("button", {name: "Move…"}).click();
     const move = page.getByRole("dialog", {name: "Move 2 files"});
-    await move.getByRole("combobox", {name: "Project"}).selectOption({label: "Beta"});
+    await chooseOption(move.getByRole("combobox", {name: "Project"}), {label: "Beta"});
     await move.getByRole("button", {name: "Move here"}).click();
     const result = page.getByRole("dialog", {name: "2 items did not change"});
     await expect(result.getByRole("listitem").filter({hasText: "Held report"})).toContainText("An agent is working on its comments.");

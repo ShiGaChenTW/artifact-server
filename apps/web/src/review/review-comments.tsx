@@ -123,6 +123,18 @@ function anchoredToPassage(thread: CommentThread): boolean {
   return parsed.success && (parsed.data.originalText !== "" || parsed.data.htmlAnchor !== null);
 }
 
+/** The passage a comment was written on, shown as the thread's quote (ARTSV-59.14); empty for a whole-version comment. */
+function threadQuote(thread: CommentThread): string {
+  const parsed = reviewAnchorSchema.safeParse(thread.anchor);
+  return parsed.success ? parsed.data.originalText.trim() : "";
+}
+
+/** One letter for an author's avatar: the first character of the shown name. */
+function AuthorAvatar({name}: {readonly name: string}) {
+  const [first = "?"] = Array.from(name.trim());
+  return <span aria-hidden="true" className="as-comment-avatar">{first.toLocaleUpperCase()}</span>;
+}
+
 function toAnnotation(thread: CommentThread): ReviewAnnotation {
   const parsed = reviewAnchorSchema.safeParse(thread.anchor);
   return {
@@ -1068,12 +1080,19 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                 ref={linkedThreadId === thread.id ? linkedCard : undefined}
                 tabIndex={0}
               >
+                {/* Author row, then the quoted passage, then the comment (ARTSV-59.14). */}
                 <header>
+                  <AuthorAvatar name={commentAuthorName(thread.author, principalId)} />
                   <strong>{commentAuthorName(thread.author, principalId)}</strong>
                   {sentDispatch === undefined
                     ? <span data-state={thread.state}>{text.state[thread.state]}</span>
                     : <DispatchStateChip state={sentDispatch.state} />}
                 </header>
+                {threadQuote(thread) === "" ? null : (
+                  <blockquote className="as-comment-card__quote" title={threadQuote(thread)}>
+                    {threadQuote(thread)}
+                  </blockquote>
+                )}
                 <div className="as-comment-card__body">
                   <p>{thread.body}</p>
                   <footer>
@@ -1300,6 +1319,7 @@ function ReviewReply({
   return (
     <li>
       <header>
+        <AuthorAvatar name={commentAuthorName(reply.author, principalId)} />
         <strong>{commentAuthorName(reply.author, principalId)}</strong>
         <time dateTime={reply.updatedAt}>{formatTimestamp(reply.updatedAt)}</time>
       </header>

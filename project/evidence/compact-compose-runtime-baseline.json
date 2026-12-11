@@ -1,7 +1,7 @@
 {
-  "backupMilliseconds": 8038.742584,
-  "measuredAt": "2026-12-11T00:32:20.540Z",
+  "backupMilliseconds": 7005.883125,
+  "measuredAt": "2026-12-11T02:44:08.828Z",
   "platform": "darwin",
-  "restoreMilliseconds": 1368.6010829999977,
-  "startupMilliseconds": 5690.781333000001
+  "restoreMilliseconds": 1430.994708000002,
+  "startupMilliseconds": 5699.628334000001
 }

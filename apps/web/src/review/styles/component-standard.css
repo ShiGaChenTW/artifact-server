@@ -87,6 +87,55 @@
   padding: 0 11px;
 }
 
+/* ui/toggle-group (ARTSV-59.11): the chosen segment's fill is one block that
+   slides between segments instead of jumping. The block takes the fill each
+   palette gives a pressed segment; the pressed button itself stays clear. */
+:root .as-segmented[data-slot="toggle-group"] {
+  isolation: isolate;
+  position: relative;
+}
+
+:root .as-segmented__thumb {
+  background: var(--color-hover);
+  border-radius: 4px;
+  bottom: 2px;
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+  top: 2px;
+  transform: translateX(var(--segment-x, 0));
+  transition:
+    transform var(--dur-short, 160ms) var(--ease-out, ease),
+    width var(--dur-short, 160ms) var(--ease-out, ease);
+  width: var(--segment-width, 0);
+  z-index: -1;
+}
+
+:root.theme-reader .as-segmented__thumb {
+  background: var(--color-ink);
+}
+
+:root .as-segmented[data-thumb] > .as-segmented__thumb {
+  opacity: 1;
+}
+
+:root .as-segmented[data-slot="toggle-group"][data-thumb] > .as-bar-button[aria-pressed="true"] {
+  background: transparent;
+}
+
+/* The chosen segment's words stay readable on the block, hovered or not. */
+:root.theme-reader .as-segmented[data-slot="toggle-group"] > .as-bar-button[aria-pressed="true"],
+:root.theme-reader .as-segmented[data-slot="toggle-group"] > .as-bar-button[aria-pressed="true"]:hover {
+  color: var(--color-paper);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root .as-segmented__thumb {
+    transition: none;
+  }
+}
+
 /* Checkboxes: 16px in the palette's accent. ui/checkbox draws the box; a
    native one left anywhere still matches it. */
 :root input[type="checkbox"] {
@@ -394,6 +443,164 @@
 
 @media (prefers-reduced-motion: reduce) {
   :root .as-toast {
+    transition: none;
+  }
+}
+
+/* ui/select (ARTSV-59.10): the trigger looks like every input — 32px with the
+   field border, 6px corners, the chosen label and a chevron — and its list
+   opens below with a check on the chosen option. At phone width the same box
+   holds the platform's own select. */
+:root .as-select {
+  align-items: center;
+  background: var(--color-paper-3);
+  border: 1px solid var(--color-input);
+  border-radius: 6px;
+  box-sizing: border-box;
+  color: var(--color-ink);
+  display: inline-flex;
+  font-size: var(--type-control);
+  gap: 6px;
+  height: 32px;
+  max-width: 100%;
+  min-width: 0;
+  position: relative;
+}
+
+:root .as-select[data-size="sm"] {
+  height: 28px;
+}
+
+:root .as-select__trigger {
+  cursor: pointer;
+  justify-content: space-between;
+  padding: 0 8px 0 10px;
+  text-align: left;
+}
+
+:root .as-select__trigger:hover:not([data-disabled]) {
+  border-color: var(--color-ink-2, var(--color-ink));
+}
+
+:root .as-select__trigger:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+:root .as-select__trigger[data-disabled] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+:root .as-select__value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root .as-select__chevron {
+  align-items: center;
+  color: var(--color-muted);
+  display: inline-flex;
+  justify-content: center;
+  flex: none;
+  height: 14px;
+  transition: transform var(--dur-short, 160ms) var(--ease-out, ease);
+  width: 14px;
+}
+
+:root .as-select__trigger[data-popup-open] .as-select__chevron {
+  transform: rotate(180deg);
+}
+
+:root .as-select__native {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-radius: inherit;
+  color: inherit;
+  font: inherit;
+  height: 100%;
+  min-width: 0;
+  padding: 0 28px 0 10px;
+  width: 100%;
+}
+
+:root .as-select:has(.as-select__native) .as-select__chevron {
+  pointer-events: none;
+  position: absolute;
+  right: 8px;
+  top: calc(50% - 7px);
+}
+
+:root .as-select-positioner {
+  outline: none;
+  z-index: var(--z-dropdown, 60);
+}
+
+:root .as-select-popup {
+  background: var(--color-paper-2);
+  border: 1px solid var(--color-rule);
+  border-radius: 6px;
+  box-shadow: var(--shadow-overlay);
+  box-sizing: border-box;
+  color: var(--color-ink);
+  max-height: min(20rem, var(--available-height, 20rem));
+  min-width: var(--anchor-width);
+  outline: none;
+  overflow-y: auto;
+  padding: 4px;
+  transform-origin: var(--transform-origin);
+  transition: opacity 120ms var(--ease-out, ease), transform 120ms var(--ease-out, ease);
+}
+
+:root .as-select-popup[data-starting-style],
+:root .as-select-popup[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.98);
+}
+
+:root .as-select-item {
+  align-items: center;
+  border-radius: 4px;
+  cursor: default;
+  display: grid;
+  font-size: var(--type-control);
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) 14px;
+  min-height: 30px;
+  outline: none;
+  padding: 0 8px 0 10px;
+  user-select: none;
+}
+
+:root .as-select-item[data-highlighted] {
+  background: var(--color-hover);
+}
+
+:root .as-select-item[data-disabled] {
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
+:root .as-select-item__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root .as-select-item__indicator {
+  align-items: center;
+  color: var(--color-accent);
+  display: inline-flex;
+  height: 14px;
+  width: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root .as-select-popup,
+  :root .as-select__chevron {
     transition: none;
   }
 }

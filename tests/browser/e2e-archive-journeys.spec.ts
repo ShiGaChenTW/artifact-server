@@ -4,7 +4,14 @@ import {z} from "zod";
 import {publishNew, publishVersion, type PublishResponse} from "../support/publishing.js";
 import {apiHeaders} from "../support/runtime-harness.js";
 import {
-  chooseAnnotate, clickTopBarControl, localLogin, openDrawer, startBrowserFixture, stopBrowserFixture, type BrowserFixture,
+  type BrowserFixture,
+  chooseAnnotate,
+  chooseOption,
+  clickTopBarControl,
+  localLogin,
+  openDrawer,
+  startBrowserFixture,
+  stopBrowserFixture,
 } from "./browser-fixture.js";
 import {createReplyOverApi, createThreadOverApi, listThreadsOverApi} from "./comment-api.js";
 
@@ -349,7 +356,7 @@ test.describe("ARTSV-18.6 archive and project status journeys", () => {
     await expect(statusFigure(page, "Artifacts / versions")).toHaveText(`${defaultBefore.artifactCount} / ${defaultBefore.versionCount}`);
     await projectFiles(page).getByRole("button", {name: /Add files/u}).click();
     const add = page.getByRole("dialog", {name: "Add files"});
-    await add.getByRole("combobox", {name: "Source project"}).selectOption({label: "Beta"});
+    await chooseOption(add.getByRole("combobox", {name: "Source project"}), {label: "Beta"});
     await add.getByRole("checkbox", {name: "Incoming report"}).check();
     await add.getByRole("button", {name: "Move here"}).click();
     await expect(projectFiles(page).getByRole("status")).toContainText("Added 1 file to this project.");

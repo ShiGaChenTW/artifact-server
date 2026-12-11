@@ -28,137 +28,137 @@
     "platform": "darwin"
   },
   "eventLoop": {
-    "maximumDelayMilliseconds": 59.605,
+    "maximumDelayMilliseconds": 69.73,
     "meanDelayMilliseconds": 11.317,
-    "p95DelayMilliseconds": 14.762,
-    "utilization": 0.4967
+    "p95DelayMilliseconds": 14.123,
+    "utilization": 0.4992
   },
   "fileClient": {
     "directory": {
       "latency": {
         "count": 3,
-        "maximumMilliseconds": 935.667,
-        "meanMilliseconds": 747.284,
-        "minimumMilliseconds": 647.585,
-        "p50Milliseconds": 658.599,
-        "p95Milliseconds": 935.667,
-        "p99Milliseconds": 935.667
+        "maximumMilliseconds": 831.276,
+        "meanMilliseconds": 723.366,
+        "minimumMilliseconds": 654.43,
+        "p50Milliseconds": 684.393,
+        "p95Milliseconds": 831.276,
+        "p99Milliseconds": 831.276
       },
-      "operationsPerSecond": 1.338,
-      "totalMilliseconds": 2241.851
+      "operationsPerSecond": 1.382,
+      "totalMilliseconds": 2170.099
     },
     "singleFile": {
       "latency": {
         "count": 3,
-        "maximumMilliseconds": 32.906,
-        "meanMilliseconds": 32.13,
-        "minimumMilliseconds": 31.473,
-        "p50Milliseconds": 32.012,
-        "p95Milliseconds": 32.906,
-        "p99Milliseconds": 32.906
+        "maximumMilliseconds": 34.398,
+        "meanMilliseconds": 33.494,
+        "minimumMilliseconds": 32.766,
+        "p50Milliseconds": 33.318,
+        "p95Milliseconds": 34.398,
+        "p99Milliseconds": 34.398
       },
-      "operationsPerSecond": 31.123,
-      "totalMilliseconds": 96.391
+      "operationsPerSecond": 29.856,
+      "totalMilliseconds": 100.482
     }
   },
-  "generatedAt": "2026-12-11T00:30:27.337Z",
+  "generatedAt": "2026-12-11T02:42:12.775Z",
   "memory": {
-    "arrayBuffersDeltaBytes": 17408,
-    "externalDeltaBytes": 2516006,
+    "arrayBuffersDeltaBytes": 63470,
+    "externalDeltaBytes": 3929391,
     "garbageCollection": "forced",
-    "heapUsedDeltaBytes": 17515552,
-    "rssAfterBytes": 594100224,
-    "rssBeforeBytes": 238551040,
-    "rssDeltaBytes": 355549184,
+    "heapUsedDeltaBytes": 17682984,
+    "rssAfterBytes": 581468160,
+    "rssBeforeBytes": 226574336,
+    "rssDeltaBytes": 354893824,
     "scope": "combined benchmark client and local server process"
   },
   "processCpu": {
-    "systemMilliseconds": 558.478,
-    "userMilliseconds": 1729.499
+    "systemMilliseconds": 548.807,
+    "userMilliseconds": 1820.623
   },
   "comparison": {
     "latency": {
       "count": 20,
-      "maximumMilliseconds": 11.556,
-      "meanMilliseconds": 7.241,
-      "minimumMilliseconds": 2.611,
-      "p50Milliseconds": 8.156,
-      "p95Milliseconds": 11.261,
-      "p99Milliseconds": 11.556
+      "maximumMilliseconds": 12.083,
+      "meanMilliseconds": 8.001,
+      "minimumMilliseconds": 2.947,
+      "p50Milliseconds": 8.869,
+      "p95Milliseconds": 11.539,
+      "p99Milliseconds": 12.083
     },
-    "operationsPerSecond": 799.757,
-    "totalMilliseconds": 25.008
+    "operationsPerSecond": 730.36,
+    "totalMilliseconds": 27.384
   },
   "artifactList": {
     "latency": {
       "count": 20,
-      "maximumMilliseconds": 11.227,
-      "meanMilliseconds": 6.196,
-      "minimumMilliseconds": 1.838,
-      "p50Milliseconds": 5.95,
-      "p95Milliseconds": 7.689,
-      "p99Milliseconds": 11.227
+      "maximumMilliseconds": 11.385,
+      "meanMilliseconds": 7.655,
+      "minimumMilliseconds": 3.064,
+      "p50Milliseconds": 7.579,
+      "p95Milliseconds": 10.548,
+      "p99Milliseconds": 11.385
     },
-    "operationsPerSecond": 912.912,
-    "totalMilliseconds": 21.908
+    "operationsPerSecond": 760.286,
+    "totalMilliseconds": 26.306
   },
   "mcpArtifactList": {
     "latency": {
       "count": 20,
-      "maximumMilliseconds": 69.925,
-      "meanMilliseconds": 53.739,
-      "minimumMilliseconds": 18.393,
-      "p50Milliseconds": 53.347,
-      "p95Milliseconds": 69.093,
-      "p99Milliseconds": 69.925
+      "maximumMilliseconds": 82.579,
+      "meanMilliseconds": 57.099,
+      "minimumMilliseconds": 15.951,
+      "p50Milliseconds": 55.721,
+      "p95Milliseconds": 82.281,
+      "p99Milliseconds": 82.579
     },
-    "operationsPerSecond": 107.646,
-    "totalMilliseconds": 185.794
+    "operationsPerSecond": 104.56,
+    "totalMilliseconds": 191.277
   },
   "mcpDiscovery": {
     "latency": {
       "count": 20,
-      "maximumMilliseconds": 62.797,
-      "meanMilliseconds": 45.979,
-      "minimumMilliseconds": 15.522,
-      "p50Milliseconds": 46.115,
-      "p95Milliseconds": 62.704,
-      "p99Milliseconds": 62.797
+      "maximumMilliseconds": 65.866,
+      "meanMilliseconds": 49.16,
+      "minimumMilliseconds": 17.202,
+      "p50Milliseconds": 49.373,
+      "p95Milliseconds": 65.8,
+      "p99Milliseconds": 65.866
     },
-    "operationsPerSecond": 122.159,
-    "totalMilliseconds": 163.721
+    "operationsPerSecond": 113.983,
+    "totalMilliseconds": 175.465
   },
   "publish": {
     "latency": {
       "count": 40,
-      "maximumMilliseconds": 24.864,
-      "meanMilliseconds": 20.531,
-      "minimumMilliseconds": 18.792,
-      "p50Milliseconds": 20.213,
-      "p95Milliseconds": 22.7,
-      "p99Milliseconds": 24.864
+      "maximumMilliseconds": 33.888,
+      "meanMilliseconds": 22.266,
+      "minimumMilliseconds": 20.065,
+      "p50Milliseconds": 21.885,
+      "p95Milliseconds": 24.11,
+      "p99Milliseconds": 33.888
     },
-    "operationsPerSecond": 48.695,
-    "totalMilliseconds": 821.436
+    "operationsPerSecond": 44.903,
+    "totalMilliseconds": 890.81
   },
   "read": {
     "latency": {
       "count": 120,
-      "maximumMilliseconds": 5.598,
-      "meanMilliseconds": 1.787,
-      "minimumMilliseconds": 0.781,
-      "p50Milliseconds": 1.436,
-      "p95Milliseconds": 4.395,
-      "p99Milliseconds": 5.024
+      "maximumMilliseconds": 5.107,
+      "meanMilliseconds": 1.802,
+      "minimumMilliseconds": 0.817,
+      "p50Milliseconds": 1.549,
+      "p95Milliseconds": 4.428,
+      "p99Milliseconds": 5.086
     },
-    "operationsPerSecond": 3285.222,
-    "totalMilliseconds": 36.527
+    "operationsPerSecond": 3267.737,
+    "totalMilliseconds": 36.723
   },
-  "restartMilliseconds": 8.916,
+  "restartMilliseconds": 8.944,
   "storage": {
     "bytes": 15679544,
     "files": 291
   },
-  "totalMilliseconds": 3814.992,
+  "totalMilliseconds": 3846.848,
   "warnings": []
 }

@@ -10,8 +10,8 @@ import {
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Popover } from "@base-ui/react/popover";
-import { useEffect, useRef, useState } from "react";
+import { Dialog } from "@base-ui/react/dialog";
+import { useCallback, useState } from "react";
 
 import {
   api,
@@ -19,6 +19,7 @@ import {
   type ArtifactDetails,
   type ArtifactVersion,
 } from "@/api/client";
+import { ClipboardUnavailableError, CopyButton, useCopyText } from "@/components/ui/copy-button";
 import {reviewPartsText} from "@/i18n/messages/review-parts";
 import claudeLogoUrl from "./assets/agents/claude.svg";
 import codexDarkLogoUrl from "./assets/agents/codex-dark.svg";
@@ -32,16 +33,8 @@ import opencodeLightLogoUrl from "./assets/agents/opencode-light.svg";
 import piLogoUrl from "./assets/agents/pi.svg";
 import piLightLogoUrl from "./assets/agents/pi-light.svg";
 
-type ShareScreen = "access" | "agents" | "overview";
-type CopiedTarget =
-  | "agent-prompt"
-  | "latest-link"
-  | "local-command"
-  | "mcp-address"
-  | "raw-link"
-  | "review-link";
+type ShareScreen = "agents" | "overview";
 
-const copiedResetMilliseconds = 1_600;
 const shareText = reviewPartsText.share;
 
 interface ReviewShareControlProps {
@@ -52,7 +45,11 @@ interface ReviewShareControlProps {
   readonly triggerClassName: string;
 }
 
-/** Share one artifact from either the standard viewer header or focus controls. */
+/**
+ * Share one artifact from either the standard viewer header or focus controls.
+ * A centered dialog (ARTSV-59.13): the Review link, who can open it, and the
+ * secondary links sit together instead of on separate screens.
+ */
 export function ReviewShareControl({
   details,
   onArtifactChanged,
@@ -66,47 +63,26 @@ export function ReviewShareControl({
     details?.artifact.accessSetting ?? "account_required",
   );
   const [pending, setPending] = useState(false);
-  const [copiedTarget, setCopiedTarget] = useState<CopiedTarget | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const copiedResetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => () => {
-    if (copiedResetTimer.current !== null) clearTimeout(copiedResetTimer.current);
-  }, []);
+  const copyFailed = useCallback(
+    (fallback: string) => (error: Error) => setFailure(
+      error instanceof ClipboardUnavailableError ? shareText.failure.clipboardUnavailable : fallback,
+    ),
+    [],
+  );
+  const clearFailure = useCallback(() => setFailure(null), []);
+  const prompt = useCopyText(copyFailed(shareText.failure.agentPrompt));
 
   const updateOpen = (next: boolean): void => {
     if (pending && !next) return;
     setOpen(next);
     if (next) {
       setScreen("overview");
-      setCopiedTarget(null);
+      setSelectedAccess(details?.artifact.accessSetting ?? "account_required");
       setFailure(null);
-    }
-  };
-
-  const copyText = async (
-    text: string,
-    target: CopiedTarget,
-    failureMessage: string,
-  ): Promise<void> => {
-    setFailure(null);
-    try {
-      if (navigator.clipboard === undefined) {
-        throw new Error(shareText.failure.clipboardUnavailable);
-      }
-      await navigator.clipboard.writeText(text);
-      setCopiedTarget(target);
-      if (copiedResetTimer.current !== null) clearTimeout(copiedResetTimer.current);
-      copiedResetTimer.current = setTimeout(
-        () => setCopiedTarget(null),
-        copiedResetMilliseconds,
-      );
-    } catch (caught) {
-      setCopiedTarget(null);
-      setFailure(
-        caught instanceof Error ? caught.message : failureMessage,
-      );
+      setNotice(null);
     }
   };
 
@@ -114,38 +90,17 @@ export function ReviewShareControl({
     ? null
     : exactReviewLink(selectedVersion, selectedPath);
 
-  const copyReviewLink = async (): Promise<void> => {
-    if (reviewLink === null) return;
-    await copyText(
-      reviewLink,
-      "review-link",
-      shareText.failure.reviewLink,
-    );
-  };
-
   const copyAgentPrompt = async (): Promise<void> => {
     if (details === null || selectedVersion === null || reviewLink === null) return;
-    await copyText(
-      buildAgentReviewPrompt(details, selectedVersion, reviewLink),
-      "agent-prompt",
-      shareText.failure.agentPrompt,
-    );
+    setFailure(null);
+    await prompt.copy(buildAgentReviewPrompt(details, selectedVersion, reviewLink));
   };
 
-  const openAccess = (): void => {
-    if (details === null) return;
-    setSelectedAccess(details.artifact.accessSetting);
-    setFailure(null);
-    setNotice(null);
-    setScreen("access");
-  };
+  const savedAccess = details?.artifact.accessSetting ?? "account_required";
+  const accessChanged = details !== null && selectedAccess !== savedAccess;
 
   const saveAccess = async (): Promise<void> => {
-    if (details === null) return;
-    if (selectedAccess === details.artifact.accessSetting) {
-      setScreen("overview");
-      return;
-    }
+    if (details === null || !accessChanged) return;
     setPending(true);
     setFailure(null);
     setNotice(null);
@@ -165,7 +120,6 @@ export function ReviewShareControl({
             : shareText.nowPrivate
         ),
       );
-      setScreen("overview");
     } catch (caught) {
       setFailure(
         caught instanceof Error ? caught.message : shareText.failure.access,
@@ -175,13 +129,23 @@ export function ReviewShareControl({
     }
   };
 
-  const publicArtifact = details?.artifact.accessSetting === "public_link";
+  const publicArtifact = savedAccess === "public_link";
   const serverOrigin = details === null ? "" : new URL(details.links.artifact).origin;
   const mcpAddress = `${serverOrigin}/mcp`;
+  const messages = (
+    <>
+      {failure === null ? null : (
+        <p className="as-share-message" data-tone="error" role="alert">{failure}</p>
+      )}
+      {notice === null || screen !== "overview" ? null : (
+        <p className="as-share-message" data-tone="notice" role="status">{notice}</p>
+      )}
+    </>
+  );
 
   return (
-    <Popover.Root open={open} onOpenChange={updateOpen}>
-      <Popover.Trigger
+    <Dialog.Root open={open} onOpenChange={updateOpen}>
+      <Dialog.Trigger
         render={(
           <button
             aria-label={shareText.trigger}
@@ -193,237 +157,94 @@ export function ReviewShareControl({
       >
         <HugeiconsIcon aria-hidden="true" icon={Share01Icon} strokeWidth={1.8} />
         <span className="as-button__label">{shareText.trigger}</span>
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Backdrop className="as-share-backdrop" />
-        <Popover.Positioner align="end" className="as-share-positioner" sideOffset={8}>
-          <Popover.Popup aria-label={shareText.popupLabel} className="as-share-popover">
-            {screen === "overview" ? (
-              <header className="as-share-popover__header as-share-popover__header--artifact">
-                <span aria-hidden="true" className="as-share-destination__icon">
-                  <HugeiconsIcon icon={File01Icon} strokeWidth={1.8} />
-                </span>
-                <div>
-                  {/* A long name stops at two lines; the full name is the tooltip (UI-30). */}
-                  <h2 className="line-clamp-2 break-words" title={details?.artifact.name}>{details?.artifact.name ?? "Artifact"}</h2>
-                  <p>{shareText.exactVersion(selectedVersion?.version.number ?? null)}</p>
-                </div>
-                <button
-                  aria-label={shareText.close}
-                  className="as-icon-button"
-                  disabled={pending}
-                  onClick={() => updateOpen(false)}
-                  type="button"
-                >
-                  <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} strokeWidth={1.8} />
-                </button>
-              </header>
-            ) : (
-              <header className="as-share-popover__header">
-                <button
-                  aria-label={shareText.back}
-                  className="as-icon-button"
-                  disabled={pending}
-                  onClick={() => setScreen("overview")}
-                  type="button"
-                >
-                  <HugeiconsIcon aria-hidden="true" icon={ArrowLeft01Icon} strokeWidth={1.8} />
-                </button>
-                <div>
-                  <h2>{screen === "access" ? shareText.accessHeading : shareText.connectHeading}</h2>
-                  <p className="line-clamp-2 break-words" title={details?.artifact.name}>{details?.artifact.name ?? shareText.noArtifact}</p>
-                </div>
-                <button
-                  aria-label={shareText.close}
-                  className="as-icon-button"
-                  disabled={pending}
-                  onClick={() => updateOpen(false)}
-                  type="button"
-                >
-                  <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} strokeWidth={1.8} />
-                </button>
-              </header>
-            )}
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Backdrop className="as-share-backdrop" />
+        <Dialog.Popup className="as-share-dialog">
+          {screen === "overview" ? (
+            <header className="as-share-dialog__header as-share-dialog__header--artifact">
+              <span aria-hidden="true" className="as-share-destination__icon">
+                <HugeiconsIcon icon={File01Icon} strokeWidth={1.8} />
+              </span>
+              <div>
+                {/* A long name stops at two lines; the full name is the tooltip (UI-30). */}
+                <Dialog.Title className="line-clamp-2 break-words" title={details?.artifact.name}>{details?.artifact.name ?? "Artifact"}</Dialog.Title>
+                <p>{shareText.exactVersion(selectedVersion?.version.number ?? null)}</p>
+              </div>
+              <button
+                aria-label={shareText.close}
+                className="as-icon-button"
+                disabled={pending}
+                onClick={() => updateOpen(false)}
+                type="button"
+              >
+                <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} strokeWidth={1.8} />
+              </button>
+            </header>
+          ) : (
+            <header className="as-share-dialog__header">
+              <button
+                aria-label={shareText.back}
+                className="as-icon-button"
+                onClick={() => {
+                  setFailure(null);
+                  setScreen("overview");
+                }}
+                type="button"
+              >
+                <HugeiconsIcon aria-hidden="true" icon={ArrowLeft01Icon} strokeWidth={1.8} />
+              </button>
+              <div>
+                <Dialog.Title>{shareText.connectHeading}</Dialog.Title>
+                <p className="line-clamp-2 break-words" title={details?.artifact.name}>{details?.artifact.name ?? shareText.noArtifact}</p>
+              </div>
+              <button
+                aria-label={shareText.close}
+                className="as-icon-button"
+                onClick={() => updateOpen(false)}
+                type="button"
+              >
+                <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} strokeWidth={1.8} />
+              </button>
+            </header>
+          )}
 
-            {screen === "overview" ? (
-              <div className="as-share-overview">
-                <section aria-labelledby="as-share-link-heading" className="as-share-link">
-                  <h3 id="as-share-link-heading">{shareText.reviewHeading}</h3>
-                  <div>
-                    <code title={reviewLink ?? undefined}>{reviewLink ?? ""}</code>
-                    <button
-                      className="as-button as-button--primary"
-                      disabled={reviewLink === null}
-                      onClick={() => void copyReviewLink()}
-                      type="button"
-                    >
-                      <HugeiconsIcon
-                        aria-hidden="true"
-                        icon={copiedTarget === "review-link" ? Tick02Icon : Copy01Icon}
-                        strokeWidth={1.8}
-                      />
-                      {copiedTarget === "review-link" ? shareText.copied : shareText.copyReviewLink}
-                    </button>
-                  </div>
-                </section>
+          {screen === "overview" ? (
+            <div className="as-share-overview">
+              <section aria-labelledby="as-share-link-heading" className="as-share-link">
+                <h3 id="as-share-link-heading">{shareText.reviewHeading}</h3>
+                <div>
+                  <code title={reviewLink ?? undefined}>{reviewLink ?? ""}</code>
+                  <CopyButton
+                    className="as-button as-button--primary"
+                    copiedLabel={shareText.copied}
+                    label={shareText.copyReviewLink}
+                    onCopied={clearFailure}
+                    onError={copyFailed(shareText.failure.reviewLink)}
+                    text={(copied) => (copied ? shareText.copied : shareText.copyReviewLink)}
+                    value={reviewLink ?? ""}
+                  />
+                </div>
+              </section>
 
-                <div className="as-share-access-summary">
+              <section aria-labelledby="as-share-access-heading" className="as-share-access">
+                <h3 id="as-share-access-heading">
                   <HugeiconsIcon
                     aria-hidden="true"
                     icon={publicArtifact ? Globe02Icon : SecurityLockIcon}
                     strokeWidth={1.8}
                   />
-                  <p>
-                    {shareText.accessSummary}
-                    {publicArtifact ? shareText.accessSummaryPublic : ""}
-                  </p>
-                  <button
-                    className="as-button"
-                    disabled={details === null}
-                    onClick={openAccess}
-                    type="button"
-                  >
-                    {shareText.manageAccess}
-                  </button>
-                </div>
-
-                <section aria-labelledby="as-share-secondary-heading" className="as-share-secondary">
-                  <h3 id="as-share-secondary-heading">{shareText.otherLinks}</h3>
-                  <ShareSecondaryLink
-                    copied={copiedTarget === "latest-link"}
-                    description={shareText.latestDescription}
-                    label={shareText.latestLabel}
-                    onCopy={() => {
-                      if (details !== null) {
-                        void copyText(
-                          details.links.artifact,
-                          "latest-link",
-                          shareText.failure.latestLink,
-                        );
-                      }
-                    }}
-                    value={details?.links.artifact ?? ""}
-                  />
-                  <ShareSecondaryLink
-                    copied={copiedTarget === "raw-link"}
-                    description={shareText.rawDescription}
-                    label={shareText.rawLabel}
-                    onCopy={() => {
-                      if (selectedVersion !== null) {
-                        void copyText(
-                          selectedVersion.links.version,
-                          "raw-link",
-                          shareText.failure.rawLink,
-                        );
-                      }
-                    }}
-                    value={selectedVersion?.links.version ?? ""}
-                  />
-                </section>
-
-                <section aria-labelledby="as-share-agent-heading" className="as-share-agent">
-                  <h3 id="as-share-agent-heading">{shareText.agentHeading}</h3>
-                  <p>{shareText.agentDescription}</p>
-                  <div className="as-share-agent__actions">
-                    <button
-                      className="as-share-agent__prompt"
-                      disabled={details === null || selectedVersion === null}
-                      onClick={() => void copyAgentPrompt()}
-                      type="button"
-                    >
-                      <AgentLogos />
-                      <span>
-                        {copiedTarget === "agent-prompt" ? shareText.promptCopied : shareText.copyPrompt}
-                      </span>
-                      <HugeiconsIcon
-                        aria-hidden="true"
-                        icon={copiedTarget === "agent-prompt" ? Tick02Icon : Copy01Icon}
-                        strokeWidth={1.8}
-                      />
-                    </button>
-                    <button
-                      className="as-share-agent__setup"
-                      disabled={details === null}
-                      onClick={() => {
-                        setFailure(null);
-                        setScreen("agents");
-                      }}
-                      type="button"
-                    >
-                      {shareText.connectMcp}
-                      <HugeiconsIcon aria-hidden="true" icon={ArrowRight01Icon} strokeWidth={1.8} />
-                    </button>
-                  </div>
-                </section>
-
-                {failure === null ? null : (
-                  <p className="as-share-message" data-tone="error" role="alert">{failure}</p>
-                )}
-                {notice === null ? null : (
-                  <p className="as-share-message" data-tone="notice" role="status">{notice}</p>
-                )}
-              </div>
-            ) : screen === "agents" ? (
-              <div className="as-share-agent-setup">
-                <p>{shareText.setupIntro}</p>
-
-                <section>
-                  <header>
-                    <strong>{shareText.localHeading}</strong>
-                    <span>{shareText.localBadge}</span>
-                  </header>
-                  <p>{shareText.localDescription}</p>
-                  <CopyableAgentValue
-                    copied={copiedTarget === "local-command"}
-                    label={shareText.copyLocalCommand}
-                    onCopy={() => void copyText(
-                      "artifactserver connect",
-                      "local-command",
-                      shareText.failure.localCommand,
-                    )}
-                    value="artifactserver connect"
-                  />
-                </section>
-
-                <section>
-                  <header>
-                    <strong>{shareText.remoteHeading}</strong>
-                    <span>MCP</span>
-                  </header>
-                  <p>{shareText.remoteDescription}</p>
-                  <CopyableAgentValue
-                    copied={copiedTarget === "mcp-address"}
-                    label={shareText.copyMcpAddress}
-                    onCopy={() => void copyText(
-                      mcpAddress,
-                      "mcp-address",
-                      shareText.failure.mcpAddress,
-                    )}
-                    value={mcpAddress}
-                  />
-                </section>
-
-                <section>
-                  <header>
-                    <strong>{shareText.withoutMcpHeading}</strong>
-                    <span><abbr title={shareText.httpApiTitle}>HTTP API</abbr></span>
-                  </header>
-                  <p>{shareText.withoutMcpDescription}</p>
-                </section>
-
-                {failure === null ? null : (
-                  <p className="as-share-message" data-tone="error" role="alert">{failure}</p>
-                )}
-              </div>
-            ) : (
-              <div className="as-share-access-editor">
-                <p>{shareText.accessIntro}</p>
-                <fieldset>
+                  {shareText.accessHeading}
+                </h3>
+                <p className="as-share-access__summary">
+                  {shareText.accessSummary}
+                  {publicArtifact ? shareText.accessSummaryPublic : ""}
+                </p>
+                <fieldset disabled={details === null || pending}>
                   <legend className="as-visually-hidden">{shareText.accessLegend}</legend>
                   <ShareAccessOption
                     checked={selectedAccess === "account_required"}
                     description={shareText.privateDescription}
-                    disabled={pending}
                     label={shareText.privateLabel}
                     onChange={() => setSelectedAccess("account_required")}
                     value="account_required"
@@ -431,59 +252,153 @@ export function ReviewShareControl({
                   <ShareAccessOption
                     checked={selectedAccess === "public_link"}
                     description={shareText.publicDescription}
-                    disabled={pending}
                     label={shareText.publicLabel}
                     onChange={() => setSelectedAccess("public_link")}
                     value="public_link"
                   />
                 </fieldset>
-                <p className="as-share-network-note">
-                  {shareText.networkNote}
-                </p>
-                {selectedAccess !== details?.artifact.accessSetting ? (
-                  <p className="as-share-access-warning">
-                    {selectedAccess === "public_link"
-                      ? shareText.publicWarning
-                      : shareText.privateWarning}
-                  </p>
+                {accessChanged ? (
+                  <>
+                    <p className="as-share-access-warning">
+                      {selectedAccess === "public_link"
+                        ? shareText.publicWarning
+                        : shareText.privateWarning}
+                    </p>
+                    {selectedAccess === "public_link" ? (
+                      <p className="as-share-network-note">{shareText.networkNote}</p>
+                    ) : null}
+                    <div className="as-share-access__actions">
+                      <button
+                        className="as-button"
+                        disabled={pending}
+                        onClick={() => setSelectedAccess(savedAccess)}
+                        type="button"
+                      >
+                        {shareText.cancel}
+                      </button>
+                      <button
+                        className="as-button as-button--primary"
+                        disabled={pending}
+                        onClick={() => void saveAccess()}
+                        type="button"
+                      >
+                        {pending ? shareText.saving : shareText.save}
+                      </button>
+                    </div>
+                  </>
                 ) : null}
-                {failure === null ? null : (
-                  <p className="as-share-message" data-tone="error" role="alert">{failure}</p>
-                )}
-                <div className="as-share-access-editor__actions">
+              </section>
+
+              {messages}
+
+              <details className="as-share-secondary">
+                <summary>
+                  <HugeiconsIcon aria-hidden="true" icon={ArrowRight01Icon} strokeWidth={1.8} />
+                  {shareText.otherLinks}
+                </summary>
+                <ShareSecondaryLink
+                  description={shareText.latestDescription}
+                  label={shareText.latestLabel}
+                  onCopied={clearFailure}
+                  onError={copyFailed(shareText.failure.latestLink)}
+                  value={details?.links.artifact ?? ""}
+                />
+                <ShareSecondaryLink
+                  description={shareText.rawDescription}
+                  label={shareText.rawLabel}
+                  onCopied={clearFailure}
+                  onError={copyFailed(shareText.failure.rawLink)}
+                  value={selectedVersion?.links.version ?? ""}
+                />
+              </details>
+
+              <section aria-labelledby="as-share-agent-heading" className="as-share-agent">
+                <h3 id="as-share-agent-heading">{shareText.agentHeading}</h3>
+                <p>{shareText.agentDescription}</p>
+                <div className="as-share-agent__actions">
                   <button
-                    className="as-button"
-                    disabled={pending}
-                    onClick={() => setScreen("overview")}
+                    className="as-share-agent__prompt"
+                    disabled={details === null || selectedVersion === null}
+                    onClick={() => void copyAgentPrompt()}
                     type="button"
                   >
-                    {shareText.cancel}
+                    <AgentLogos />
+                    <span>
+                      {prompt.copied ? shareText.promptCopied : shareText.copyPrompt}
+                    </span>
+                    <HugeiconsIcon
+                      aria-hidden="true"
+                      icon={prompt.copied ? Tick02Icon : Copy01Icon}
+                      strokeWidth={1.8}
+                    />
                   </button>
                   <button
-                    className="as-button as-button--primary"
-                    disabled={
-                      details === null
-                      || pending
-                      || selectedAccess === details.artifact.accessSetting
-                    }
-                    onClick={() => void saveAccess()}
+                    className="as-share-agent__setup"
+                    disabled={details === null}
+                    onClick={() => {
+                      setFailure(null);
+                      setScreen("agents");
+                    }}
                     type="button"
                   >
-                    {pending ? shareText.saving : shareText.save}
+                    {shareText.connectMcp}
+                    <HugeiconsIcon aria-hidden="true" icon={ArrowRight01Icon} strokeWidth={1.8} />
                   </button>
                 </div>
-              </div>
-            )}
+              </section>
+            </div>
+          ) : (
+            <div className="as-share-agent-setup">
+              <p>{shareText.setupIntro}</p>
 
-            {screen === "overview" ? (
-              <footer className="as-share-popover__footer">
-                {shareText.pinnedFooter(selectedVersion?.version.number ?? null, selectedPath)}
-              </footer>
-            ) : null}
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
+              <section>
+                <header>
+                  <strong>{shareText.localHeading}</strong>
+                  <span>{shareText.localBadge}</span>
+                </header>
+                <p>{shareText.localDescription}</p>
+                <CopyableAgentValue
+                  label={shareText.copyLocalCommand}
+                  onCopied={clearFailure}
+                  onError={copyFailed(shareText.failure.localCommand)}
+                  value="artifactserver connect"
+                />
+              </section>
+
+              <section>
+                <header>
+                  <strong>{shareText.remoteHeading}</strong>
+                  <span>MCP</span>
+                </header>
+                <p>{shareText.remoteDescription}</p>
+                <CopyableAgentValue
+                  label={shareText.copyMcpAddress}
+                  onCopied={clearFailure}
+                  onError={copyFailed(shareText.failure.mcpAddress)}
+                  value={mcpAddress}
+                />
+              </section>
+
+              <section>
+                <header>
+                  <strong>{shareText.withoutMcpHeading}</strong>
+                  <span><abbr title={shareText.httpApiTitle}>HTTP API</abbr></span>
+                </header>
+                <p>{shareText.withoutMcpDescription}</p>
+              </section>
+
+              {messages}
+            </div>
+          )}
+
+          {screen === "overview" ? (
+            <footer className="as-share-dialog__footer">
+              {shareText.pinnedFooter(selectedVersion?.version.number ?? null, selectedPath)}
+            </footer>
+          ) : null}
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 
@@ -534,63 +449,58 @@ function ThemedAgentLogo({
 }
 
 function CopyableAgentValue({
-  copied,
   label,
-  onCopy,
+  onCopied,
+  onError,
   value,
 }: {
-  readonly copied: boolean;
   readonly label: string;
-  readonly onCopy: () => void;
+  readonly onCopied: () => void;
+  readonly onError: (error: Error) => void;
   readonly value: string;
 }) {
   return (
     <div className="as-share-agent-value">
       <code title={value}>{value}</code>
-      <button aria-label={label} onClick={onCopy} type="button">
-        <HugeiconsIcon
-          aria-hidden="true"
-          icon={copied ? Tick02Icon : Copy01Icon}
-          strokeWidth={1.8}
-        />
-      </button>
+      <CopyButton
+        copiedLabel={shareText.copied}
+        label={label}
+        onCopied={onCopied}
+        onError={onError}
+        value={value}
+      />
     </div>
   );
 }
 
 function ShareSecondaryLink({
-  copied,
   description,
   label,
-  onCopy,
+  onCopied,
+  onError,
   value,
 }: {
-  readonly copied: boolean;
   readonly description: string;
   readonly label: string;
-  readonly onCopy: () => void;
+  readonly onCopied: () => void;
+  readonly onError: (error: Error) => void;
   readonly value: string;
 }) {
   return (
     <div className="as-share-secondary__row">
-      <span>
-        <strong>{label}</strong>
+      <strong>{label}</strong>
+      <span className="as-share-secondary__value">
+        <code title={value}>{value}</code>
         <small>{description}</small>
       </span>
-      <code title={value}>{value}</code>
-      <button
-        aria-label={shareText.copySecondaryLink(label)}
+      <CopyButton
         className="as-icon-button"
-        disabled={value === ""}
-        onClick={onCopy}
-        type="button"
-      >
-        <HugeiconsIcon
-          aria-hidden="true"
-          icon={copied ? Tick02Icon : Copy01Icon}
-          strokeWidth={1.8}
-        />
-      </button>
+        copiedLabel={shareText.copied}
+        label={shareText.copySecondaryLink(label)}
+        onCopied={onCopied}
+        onError={onError}
+        value={value}
+      />
     </div>
   );
 }
@@ -656,14 +566,12 @@ Never paste credentials into chat, source files, or the review. If access fails,
 function ShareAccessOption({
   checked,
   description,
-  disabled,
   label,
   onChange,
   value,
 }: {
   readonly checked: boolean;
   readonly description: string;
-  readonly disabled: boolean;
   readonly label: string;
   readonly onChange: () => void;
   readonly value: AccessSetting;
@@ -672,7 +580,6 @@ function ShareAccessOption({
     <label className="as-share-access-option" data-checked={checked}>
       <input
         checked={checked}
-        disabled={disabled}
         name="review-artifact-access"
         onChange={onChange}
         type="radio"

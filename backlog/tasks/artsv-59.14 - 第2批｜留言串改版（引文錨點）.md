@@ -1,9 +1,10 @@
 ---
 id: ARTSV-59.14
 title: 第2批｜留言串改版（引文錨點）
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-10T23:14:38Z'
+updated_date: '2026-12-11T02:01:29Z'
 labels:
   - batch-2
 dependencies: []
@@ -22,7 +23,13 @@ ordinal: 113000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 每則留言串顯示引文區塊、作者列、回覆縮排、底部回覆框
-- [ ] #2 篩選改成一行
-- [ ] #3 派工、解決、回覆行為與既有 UXR 測試不變
+- [x] #1 每則留言串顯示引文區塊、作者列、回覆縮排、底部回覆框
+- [x] #2 篩選改成一行
+- [x] #3 派工、解決、回覆行為與既有 UXR 測試不變
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+留言卡：作者列加首字頭像、引文區塊（anchor originalText，三行截斷）、回覆縮排加細線、回覆框在卡片底部（沿用 Reply 展開）。篩選列不換行，窄面板橫向捲動。UXR-040/041/042/044、artsv-board-comments、review-wave-three 通過；新增 artsv-59-batch2 ARTSV-59.14。
+<!-- SECTION:NOTES:END -->

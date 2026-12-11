@@ -1,6 +1,7 @@
 import type {Project, Session} from "@/api/client";
 import {EmptyState, ForbiddenState} from "@/components/product";
 import {ButtonLink} from "@/components/ui/button";
+import {TabLink, TabLinks} from "@/components/ui/tabs";
 import {settingsText} from "@/i18n/messages/settings";
 import {useState} from "react";
 
@@ -74,7 +75,7 @@ export function ReviewSettings({
         {/* The same page head as Home and Files (ARTSV-31): the area title, its tabs, one rule. */}
         <div className="as-page-head as-settings__head">
           <h1>{area === "projects" ? settingsText.shell.navProjects : settingsText.shell.navHeading}</h1>
-          <nav aria-label={settingsText.shell.navLabel} className="as-page-tabs as-settings__nav">
+          <TabLinks className="as-settings__nav" label={settingsText.shell.navLabel}>
             {canManageProjects ? (
               <SettingsLink active={route.kind === "projects" || route.kind === "project"} href="/review/settings/projects">
                 {settingsText.shell.navProjects}
@@ -93,7 +94,7 @@ export function ReviewSettings({
                 <SettingsLink active={route.kind === "publicLinks"} href="/review/settings/public-links">{settingsText.shell.navPublicLinks}</SettingsLink>
               </>
             ) : null}
-          </nav>
+          </TabLinks>
         </div>
         <main className="as-settings__content" id="main-content">
           <SettingsContent
@@ -184,9 +185,9 @@ function SettingsLink({
   readonly href: string;
 }) {
   return (
-    <a aria-current={active ? "page" : undefined} className="as-page-tab" data-active={active} href={href}>
+    <TabLink current={active} href={href}>
       {children}
-    </a>
+    </TabLink>
   );
 }
 

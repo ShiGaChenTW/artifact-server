@@ -11,7 +11,9 @@ import {
 } from "../support/runtime-harness.js";
 import {startStubOidcProvider} from "../support/stub-oidc-provider.js";
 import {
+  chooseOption,
   englishContext,
+  expectChosen,
   localLogin,
   openDrawer,
   startBrowserFixture,
@@ -39,12 +41,12 @@ test.describe("Files page", () => {
       await expect(page.getByRole("heading", {name: "Files", exact: true, level: 1})).toBeVisible();
       await expect(page.getByRole("navigation", {name: "Files sections"}).getByRole("link", {name: /^All/u})).toHaveAttribute("aria-current", "page");
       await expect(rows(page)).toHaveCount(4);
-      await page.getByRole("combobox", {name: "Kind"}).selectOption("markdown");
+      await chooseOption(page.getByRole("combobox", {name: "Kind"}), "markdown");
       await page.getByRole("searchbox", {name: "Search names and tags"}).fill("notes");
       await expect(page).toHaveURL(/kind=markdown.*search=notes|search=notes.*kind=markdown/u);
       await expect(rows(page)).toHaveCount(3);
       await page.reload();
-      await expect(page.getByRole("combobox", {name: "Kind"})).toHaveValue("markdown");
+      await expectChosen(page.getByRole("combobox", {name: "Kind"}), "markdown");
       await expect(page.getByRole("searchbox", {name: "Search names and tags"})).toHaveValue("notes");
       await expect(rows(page)).toHaveCount(3);
       const accessibility = await new AxeBuilder({page}).withTags(["wcag2a", "wcag2aa"]).analyze();
@@ -69,7 +71,7 @@ test.describe("Files page", () => {
       await expect(selection).toContainText("3 selected");
       await selection.getByRole("button", {name: "Move…"}).click();
       const dialog = page.getByRole("dialog", {name: "Move 3 files"});
-      await dialog.getByRole("button", {name: /Reports/u}).click();
+      await dialog.getByRole("button", {name: "Reports", exact: true}).click();
       await expect(dialog.getByRole("navigation", {name: "Location"})).toContainText("Reports");
       const dialogAccessibility = await new AxeBuilder({page}).include("[role=dialog]").withTags(["wcag2a", "wcag2aa"]).analyze();
       expect(dialogAccessibility.violations).toEqual([]);
@@ -79,7 +81,7 @@ test.describe("Files page", () => {
       expect((await listFiles(server, installation, `folderId=${reports}`)).map(({name}) => name).toSorted())
         .toEqual(["Alpha notes", "Beta notes", "Gamma notes"]);
 
-      await expect(page.getByRole("combobox", {name: "Project"})).toHaveValue("prj_default");
+      await expectChosen(page.getByRole("combobox", {name: "Project"}), "prj_default");
       await page.getByRole("navigation", {name: "Folders"}).getByRole("button", {name: "Reports", exact: true}).click();
       await expect(page).toHaveURL(new RegExp(`folder=${reports}`, "u"));
       await expect(rows(page)).toHaveCount(3);
@@ -148,7 +150,7 @@ test.describe("Files page", () => {
       expect(changed.response.status).toBe(201);
       await page.getByRole("toolbar", {name: "Selection actions"}).getByRole("button", {name: "Move…"}).click();
       const move = page.getByRole("dialog", {name: "Move 2 files"});
-      await move.getByRole("button", {name: /Archive/u}).click();
+      await move.getByRole("button", {name: "Archive", exact: true}).click();
       await move.getByRole("button", {name: "Move here"}).click();
       const result = page.getByRole("dialog", {name: "1 item did not change"});
       await expect(result).toContainText("Racing report");

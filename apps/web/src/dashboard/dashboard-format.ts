@@ -2,15 +2,19 @@ import type {
   InsightActivityEvent,
   InsightActivityKind,
   InsightDispatchState,
+  Insights,
   InsightWindow,
 } from "@/api/client";
+import type {StatChange} from "@/components/ui/stat-card";
 import {intlLocale} from "@/i18n/locale";
 import {dashboardText} from "@/i18n/messages/dashboard";
+import {formatBytes} from "@/lib/presentation";
 
 const windowText = dashboardText.window;
 const stateText = dashboardText.dispatchState;
 const phrase = dashboardText.activity.phrase;
 const group = dashboardText.activity.group;
+const readingsText = dashboardText.readings;
 
 /** One choice in the window control. */
 export interface DashboardWindowOption {
@@ -136,3 +140,52 @@ export function artifactReviewHref(projectId: string, artifactId: string): strin
 
 /** The window a dashboard reader gets when the URL names none. */
 export const defaultDashboardWindow: InsightWindow = "30d";
+
+/** The window's change and line for each figure that has them. */
+export interface PeriodReadings {
+  readonly bytesChange: StatChange | undefined;
+  readonly bytesTrend: readonly number[];
+  readonly threadsChange: StatChange | undefined;
+  readonly versionsChange: StatChange | undefined;
+  readonly versionsTrend: readonly number[];
+}
+
+/**
+ * How the figures moved over the selected window, from the window's own
+ * readings (ARTSV-59.16). "All time" has no start to compare against, so it
+ * shows no change; the growth series still draws each figure's line.
+ */
+export function periodReadings(insights: Insights): PeriodReadings {
+  const {overview, review, storage, window} = insights;
+  const bytesTrend = storage.growth.map((point) => point.cumulativeBytes);
+  let versions = 0;
+  const versionsTrend = storage.growth.map((point) => {
+    versions += point.versions;
+    return versions;
+  });
+  if (window === "all") {
+    return {bytesChange: undefined, bytesTrend, threadsChange: undefined, versionsChange: undefined, versionsTrend};
+  }
+  const added = storage.growth.reduce((sum, point) => sum + point.addedBytes, 0);
+  const threads = review.threadsOpenedInWindow - review.threadsResolvedInWindow;
+  const signedThreads = threads > 0 ? `+${String(threads)}` : threads < 0 ? `−${String(-threads)}` : "±0";
+  return {
+    bytesChange: {
+      direction: added > 0 ? "up" : "flat",
+      label: readingsText.changeBytes(formatBytes(added)),
+      value: `+${formatBytes(added)}`,
+    },
+    bytesTrend,
+    threadsChange: {
+      direction: threads > 0 ? "up" : threads < 0 ? "down" : "flat",
+      label: readingsText.changeThreads(signedThreads),
+      value: signedThreads,
+    },
+    versionsChange: {
+      direction: overview.versionsInWindow > 0 ? "up" : "flat",
+      label: readingsText.changeVersions(overview.versionsInWindow),
+      value: `+${String(overview.versionsInWindow)}`,
+    },
+    versionsTrend,
+  };
+}

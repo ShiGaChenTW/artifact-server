@@ -46,7 +46,7 @@ import {
   DispatchStateChip,
 } from "@/components/dispatch/dispatch-state";
 import {useDispatchUndo} from "@/components/dispatch/dispatch-toast";
-import {PresenceAvatar} from "@/components/dispatch/presence-avatar";
+import {PresenceAvatarGroup} from "@/components/dispatch/presence-avatar";
 import {SendToAgentControl} from "@/components/dispatch/send-to-agent-dialog";
 import {useResolveAllUndo} from "./resolve-all-undo.tsx";
 import type {BoardFilter} from "./board-details.tsx";
@@ -121,6 +121,18 @@ async function loadAllThreads(
 function anchoredToPassage(thread: CommentThread): boolean {
   const parsed = reviewAnchorSchema.safeParse(thread.anchor);
   return parsed.success && (parsed.data.originalText !== "" || parsed.data.htmlAnchor !== null);
+}
+
+/** The passage a comment was written on, shown as the thread's quote (ARTSV-59.14); empty for a whole-version comment. */
+function threadQuote(thread: CommentThread): string {
+  const parsed = reviewAnchorSchema.safeParse(thread.anchor);
+  return parsed.success ? parsed.data.originalText.trim() : "";
+}
+
+/** One letter for an author's avatar: the first character of the shown name. */
+function AuthorAvatar({name}: {readonly name: string}) {
+  const [first = "?"] = Array.from(name.trim());
+  return <span aria-hidden="true" className="as-comment-avatar">{first.toLocaleUpperCase()}</span>;
 }
 
 function toAnnotation(thread: CommentThread): ReviewAnnotation {
@@ -934,11 +946,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
             <span>{agentPresenceSummary(agents)}</span>
           </div>
         )}
-        <div aria-label={text.presenceLabel} role="group">
-          {agents?.map((agent) => (
-            <PresenceAvatar agent={agent} key={agent.id} now={now} />
-          ))}
-        </div>
+        <PresenceAvatarGroup agents={agents ?? []} label={text.presenceLabel} now={now} />
       </div>
       {agentError === null ? null : (
         <p className="as-comments__agent-error">{displayError(agentError)}</p>
@@ -1068,12 +1076,19 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                 ref={linkedThreadId === thread.id ? linkedCard : undefined}
                 tabIndex={0}
               >
+                {/* Author row, then the quoted passage, then the comment (ARTSV-59.14). */}
                 <header>
+                  <AuthorAvatar name={commentAuthorName(thread.author, principalId)} />
                   <strong>{commentAuthorName(thread.author, principalId)}</strong>
                   {sentDispatch === undefined
                     ? <span data-state={thread.state}>{text.state[thread.state]}</span>
                     : <DispatchStateChip state={sentDispatch.state} />}
                 </header>
+                {threadQuote(thread) === "" ? null : (
+                  <blockquote className="as-comment-card__quote" title={threadQuote(thread)}>
+                    {threadQuote(thread)}
+                  </blockquote>
+                )}
                 <div className="as-comment-card__body">
                   <p>{thread.body}</p>
                   <footer>
@@ -1300,6 +1315,7 @@ function ReviewReply({
   return (
     <li>
       <header>
+        <AuthorAvatar name={commentAuthorName(reply.author, principalId)} />
         <strong>{commentAuthorName(reply.author, principalId)}</strong>
         <time dateTime={reply.updatedAt}>{formatTimestamp(reply.updatedAt)}</time>
       </header>

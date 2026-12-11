@@ -3,7 +3,6 @@ import {HugeiconsIcon} from "@hugeicons/react";
 import type {MouseEvent as ReactMouseEvent, ReactNode} from "react";
 
 import {api, type Project, type Session} from "@/api/client";
-import {NativeSelect} from "@/components/ui/native-select";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {Tooltip} from "@/components/ui/tooltip";
+import {Select} from "@/components/ui/select";
 import {locale, setLocale} from "@/i18n/locale";
 import {commonText} from "@/i18n/messages/common";
 import {dashboardText} from "@/i18n/messages/dashboard";
@@ -190,16 +190,17 @@ export function TopBarProjectSelect({
   // A deep link to a project this list does not hold stays shown, so choosing another one still registers.
   const unknown = value !== null && !choices.some((project) => project.id === value);
   return (
-    <NativeSelect
+    <Select
       aria-label={dashboardText.page.project}
       className="as-topbar__project"
-      onChange={(event) => onChange(event.target.value === "" ? null : event.target.value)}
+      onValueChange={(next) => onChange(next === "" ? null : next)}
+      options={[
+        ...(allowAllProjects || value === null ? [{label: dashboardText.page.allProjects, value: ""}] : []),
+        ...(unknown ? [{disabled: true, label: dashboardText.page.unknownProject, value}] : []),
+        ...choices.map((project) => ({label: project.name, value: project.id})),
+      ]}
       size="sm"
       value={value ?? ""}
-    >
-      {allowAllProjects || value === null ? <option value="">{dashboardText.page.allProjects}</option> : null}
-      {unknown ? <option disabled value={value}>{dashboardText.page.unknownProject}</option> : null}
-      {choices.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
-    </NativeSelect>
+    />
   );
 }

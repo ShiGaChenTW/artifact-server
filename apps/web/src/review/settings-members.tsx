@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import {Select} from "@/components/ui/select";
 import { settingsText } from "@/i18n/messages/settings";
 import { errorMessage, formatTimestamp } from "@/lib/presentation";
 
@@ -138,21 +138,16 @@ export function MembersScreen() {
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="member-role">{settingsText.members.role}</Label>
-                  <NativeSelect
+                  <Select
                     className="w-full"
                     id="member-role"
-                    onChange={(event) => {
-                      setRole(event.currentTarget.value === "administrator"
-                        ? "administrator"
-                        : "member");
-                    }}
+                    onValueChange={(next) => setRole(next === "administrator" ? "administrator" : "member")}
+                    options={[
+                      {label: settingsText.members.roleOptionMember, value: "member"},
+                      {label: settingsText.members.roleOptionAdministrator, value: "administrator"},
+                    ]}
                     value={role}
-                  >
-                    <NativeSelectOption value="member">{settingsText.members.roleOptionMember}</NativeSelectOption>
-                    <NativeSelectOption value="administrator">
-                      {settingsText.members.roleOptionAdministrator}
-                    </NativeSelectOption>
-                  </NativeSelect>
+                  />
                 </div>
               </div>
               <DialogFooter>
@@ -243,7 +238,7 @@ export function MembersScreen() {
         open={deactivating !== null}
         pending={pending}
         pendingLabel={settingsText.members.deactivating}
-        title={settingsText.members.deactivateTitle}
+        title={deactivating === null ? "" : settingsText.members.deactivateTitle(deactivating.displayName)}
       />
     </div>
   );

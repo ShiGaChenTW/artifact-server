@@ -1,6 +1,6 @@
 import {Popover} from "@base-ui/react/popover";
 import {
-  ArrowDown01Icon, ArrowRight01Icon, Folder01Icon, MoreHorizontalIcon, Search01Icon,
+  Folder01Icon, MoreHorizontalIcon, Search01Icon,
 } from "@hugeicons/core-free-icons";
 import {HugeiconsIcon} from "@hugeicons/react";
 import {useCallback, useEffect, useMemo, useRef, useState} from "react";
@@ -17,8 +17,8 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import {Input} from "@/components/ui/input";
-import {NativeSelect, NativeSelectOption} from "@/components/ui/native-select";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "@/components/ui/table";
+import {Select} from "@/components/ui/select";
 import {locale} from "@/i18n/locale";
 import {serverErrorMessage} from "@/i18n/messages/common";
 import {dashboardText} from "@/i18n/messages/dashboard";
@@ -32,6 +32,7 @@ import {AppTopBar, TopBarProjectSelect} from "./app-shell.tsx";
 import {FileDescriptionLine} from "./file-description.tsx";
 import {DateRangeFilter} from "./files-date-range.tsx";
 import {fullDate} from "./projects-dates.ts";
+import {folderTreeKeys, LoadedFolderTree} from "./folder-tree.tsx";
 import {FolderDestinationPicker, visibleArtifactName} from "./review-folders.tsx";
 import {filesPath, linkedFoldersPath} from "./review-routes.ts";
 
@@ -393,19 +394,18 @@ export function FilesPage({
               </label>
               <label className="as-files-sort">
                 <span className="as-visually-hidden">{filesText.sort}</span>
-                <NativeSelect
-                  onChange={(event) => {
-                    const chosen = sortChoices.find(({sort, direction}) => `${sort}:${direction}` === event.currentTarget.value);
+                <Select
+                  aria-label={filesText.sort}
+                  onValueChange={(next) => {
+                    const chosen = sortChoices.find(({sort, direction}) => `${sort}:${direction}` === next);
                     if (chosen !== undefined) change(chosen);
                   }}
+                  options={sortChoices.map(({sort, direction}) => ({
+                    label: filesText.sortChoices[sort][direction],
+                    value: `${sort}:${direction}`,
+                  }))}
                   value={`${filters.sort}:${filters.direction}`}
-                >
-                  {sortChoices.map(({sort, direction}) => (
-                    <NativeSelectOption key={`${sort}:${direction}`} value={`${sort}:${direction}`}>
-                      {filesText.sortChoices[sort][direction]}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
+                />
               </label>
             </>
           )}
@@ -432,20 +432,24 @@ export function FilesPage({
           </button>
           <label>
             <span className="as-visually-hidden">{filesText.kind}</span>
-            <NativeSelect onChange={(event) => change({kind: event.currentTarget.value})} value={filters.kind}>
-              <NativeSelectOption value="">{filesText.allKinds}</NativeSelectOption>
-              {fileKinds.map((kind) => (
-                <NativeSelectOption key={kind} value={kind}>
-                  {`${folderText.kinds[kind]} (${facetCount(kind)})`}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+            <Select
+              aria-label={filesText.kind}
+              onValueChange={(next) => change({kind: next})}
+              options={[
+                {label: filesText.allKinds, value: ""},
+                ...fileKinds.map((kind) => ({label: `${folderText.kinds[kind]} (${facetCount(kind)})`, value: kind})),
+              ]}
+              value={filters.kind}
+            />
           </label>
           <label>
             <span className="as-visually-hidden">{filesText.linked}</span>
-            <NativeSelect onChange={(event) => change({linked: linkedStates.find((value) => value === event.currentTarget.value) ?? "any"})} value={filters.linked}>
-              {linkedStates.map((state) => <NativeSelectOption key={state} value={state}>{filesText.linkedStates[state]}</NativeSelectOption>)}
-            </NativeSelect>
+            <Select
+              aria-label={filesText.linked}
+              onValueChange={(next) => change({linked: linkedStates.find((value) => value === next) ?? "any"})}
+              options={linkedStates.map((state) => ({label: filesText.linkedStates[state], value: state}))}
+              value={filters.linked}
+            />
           </label>
           <label className="as-files-field">
             <span>{filesText.tag}</span>
@@ -837,8 +841,14 @@ function FolderColumn({
   /** With archived files shown, archived folders are listed too and marked. */
   readonly showArchived: boolean;
 }) {
+  const projectId = selectedProject?.id ?? null;
+  const loadFolders = useCallback(async (parentId: string | null): Promise<readonly Folder[]> => {
+    if (projectId === null) return [];
+    const page = await api.folders(projectId, parentId, "", null, showArchived ? "include" : "exclude");
+    return page.folders;
+  }, [projectId, showArchived]);
   return (
-    <nav aria-label={filesText.folders} className="as-files-tree" hidden={hidden} id="files-folder-tree">
+    <nav aria-label={filesText.folders} className="as-files-tree" data-folder-tree="" hidden={hidden} id="files-folder-tree">
       <h2>{filesText.folders}</h2>
       {selectedProject === null ? (
         <>
@@ -846,7 +856,13 @@ function FolderColumn({
           <ul>
             {projects.map(({id, name}) => (
               <li key={id}>
-                <button className="as-files-tree__node" onClick={() => onSelectProject(id)} type="button">
+                <button
+                  className="as-folder-tree__node"
+                  data-folder-node=""
+                  onClick={() => onSelectProject(id)}
+                  onKeyDown={folderTreeKeys}
+                  type="button"
+                >
                   <HugeiconsIcon aria-hidden="true" icon={Folder01Icon} strokeWidth={1.6} />
                   <span>{name}</span>
                 </button>
@@ -859,22 +875,25 @@ function FolderColumn({
           <li>
             <button
               aria-current={selectedFolder === "" ? "location" : undefined}
-              className="as-files-tree__node"
+              className="as-folder-tree__node"
+              data-folder-node=""
               onClick={() => onSelectFolder("")}
+              onKeyDown={folderTreeKeys}
               type="button"
             >
               <HugeiconsIcon aria-hidden="true" icon={Folder01Icon} strokeWidth={1.6} />
               <span>{filesText.wholeProject(selectedProject.name)}</span>
             </button>
-            <FolderBranch
-              canArchive={canArchive}
-              onArchive={onArchive}
-              onSelect={onSelectFolder}
+            <LoadedFolderTree
+              load={loadFolders}
+              onSelect={(folder) => onSelectFolder(folder.id)}
               parentId={null}
-              projectId={selectedProject.id}
               refresh={refresh}
+              renderBadge={(folder) => isArchivedFolder(folder) ? <StatusBadge>{filesText.archivedMark}</StatusBadge> : null}
+              renderMenu={canArchive
+                ? (folder) => <FolderMenu archived={isArchivedFolder(folder)} folder={folder} onArchive={onArchive} />
+                : undefined}
               selected={selectedFolder}
-              showArchived={showArchived}
             />
           </li>
         </ul>
@@ -883,83 +902,8 @@ function FolderColumn({
   );
 }
 
-function FolderBranch({
-  canArchive, onArchive, onSelect, parentId, projectId, refresh, selected, showArchived,
-}: {
-  readonly canArchive: boolean;
-  readonly onArchive: (folder: Folder, archive: boolean) => void;
-  readonly onSelect: (folderId: string) => void;
-  readonly parentId: string | null;
-  readonly projectId: string;
-  readonly refresh: number;
-  readonly selected: string;
-  readonly showArchived: boolean;
-}) {
-  const [folders, setFolders] = useState<readonly Folder[] | null>(null);
-  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
-  useEffect(() => {
-    let current = true;
-    void (async () => {
-      try {
-        const page = await api.folders(projectId, parentId, "", null, showArchived ? "include" : "exclude");
-        if (current) setFolders(page.folders);
-      } catch {
-        if (current) setFolders([]);
-      }
-    })();
-    return () => { current = false; };
-  }, [projectId, parentId, refresh, showArchived]);
-  if (folders === null || folders.length === 0) return null;
-  return (
-    <ul className="as-files-tree__branch">
-      {folders.map((folder) => {
-        const expanded = open.has(folder.id);
-        const archived = folder.archive !== undefined && folder.archive !== null;
-        return (
-          <li key={folder.id}>
-            <div className="as-files-tree__row">
-              <button
-                aria-expanded={expanded}
-                aria-label={expanded ? filesText.collapse(folder.name) : filesText.expand(folder.name)}
-                className="as-icon-button as-files-tree__twisty"
-                onClick={() => setOpen((current) => {
-                  const next = new Set(current);
-                  if (expanded) next.delete(folder.id);
-                  else next.add(folder.id);
-                  return next;
-                })}
-                type="button"
-              >
-                <HugeiconsIcon icon={expanded ? ArrowDown01Icon : ArrowRight01Icon} strokeWidth={1.8} />
-              </button>
-              <button
-                aria-current={selected === folder.id ? "location" : undefined}
-                className="as-files-tree__node"
-                onClick={() => onSelect(folder.id)}
-                type="button"
-              >
-                <span>{folder.name}</span>
-                {archived ? <StatusBadge>{filesText.archivedMark}</StatusBadge> : null}
-              </button>
-              {canArchive ? <FolderMenu archived={archived} folder={folder} onArchive={onArchive} /> : null}
-            </div>
-            {expanded ? (
-              <FolderBranch
-                canArchive={canArchive}
-                onArchive={onArchive}
-                onSelect={onSelect}
-                parentId={folder.id}
-                projectId={projectId}
-                refresh={refresh}
-                selected={selected}
-                showArchived={showArchived}
-              />
-            ) : null}
-          </li>
-        );
-      })}
-    </ul>
-  );
+function isArchivedFolder(folder: Folder): boolean {
+  return folder.archive !== undefined && folder.archive !== null;
 }
 
 /** A folder's menu in the tree: Archive folder, or Unarchive on an archived folder (UXR-039). */
@@ -973,7 +917,7 @@ function FolderMenu({archived, folder, onArchive}: {
   return (
     <Popover.Root onOpenChange={setOpen} open={open}>
       <Popover.Trigger
-        render={<button aria-label={label} className="as-icon-button as-files-tree__menu" title={label} type="button" />}
+        render={<button aria-label={label} className="as-icon-button as-folder-tree__menu" title={label} type="button" />}
       >
         <HugeiconsIcon aria-hidden="true" icon={MoreHorizontalIcon} strokeWidth={1.6} />
       </Popover.Trigger>
@@ -1037,9 +981,14 @@ function MoveDialog({
         {choices.length > 1 ? (
           <label className="grid gap-1.5 text-sm">
             {folderText.project}
-            <NativeSelect disabled={pending} onChange={(event) => { setProjectId(event.currentTarget.value); setDestination(null); }} value={projectId}>
-              {choices.map(({id, name}) => <NativeSelectOption key={id} value={id}>{name}</NativeSelectOption>)}
-            </NativeSelect>
+            <Select
+              aria-label={folderText.project}
+              className="w-full"
+              disabled={pending}
+              onValueChange={(next) => { setProjectId(next); setDestination(null); }}
+              options={choices.map(({id, name}) => ({label: name, value: id}))}
+              value={projectId}
+            />
           </label>
         ) : null}
         {project === undefined ? null : (

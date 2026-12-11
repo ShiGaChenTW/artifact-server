@@ -119,6 +119,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {Tooltip} from "@/components/ui/tooltip";
+import {ToggleGroup, ToggleGroupItem} from "@/components/ui/toggle-group";
+import {Select} from "@/components/ui/select";
 import {useWebmcp, type WebmcpBindings} from "./webmcp.tsx";
 
 // The linked-folders page loads only when someone opens it.
@@ -1979,28 +1981,26 @@ function ArtifactReview({
           {archived ? null : phone ? (
             <p className="m-0 text-[13px] text-[var(--color-muted)]" role="note">{reviewAppText.focus.annotateOnDesktop}</p>
           ) : (
-          <div aria-label={reviewAppText.focus.modeGroup} className="as-segmented" role="group">
-            <button
+          <ToggleGroup
+            aria-label={reviewAppText.focus.modeGroup}
+            onValueChange={(next) => reviewMode.change(next === "annotate" ? "annotate" : "reading")}
+            value={reviewMode.annotate ? "annotate" : "reading"}
+          >
+            <ToggleGroupItem
               aria-keyshortcuts="Escape"
-              aria-pressed={!reviewMode.annotate}
-              className="as-bar-button"
-              onClick={() => reviewMode.change("reading")}
               title={reviewAppText.focus.readingDescription}
-              type="button"
+              value="reading"
             >
               {reviewAppText.focus.reading}
-            </button>
-            <button
+            </ToggleGroupItem>
+            <ToggleGroupItem
               aria-keyshortcuts="Escape"
-              aria-pressed={reviewMode.annotate}
-              className="as-bar-button"
-              onClick={() => reviewMode.change("annotate")}
               title={reviewAppText.focus.annotateDescription}
-              type="button"
+              value="annotate"
             >
               {reviewAppText.focus.annotate}
-            </button>
-          </div>
+            </ToggleGroupItem>
+          </ToggleGroup>
           )}
           <ReviewShareControl
             details={details}
@@ -2180,17 +2180,18 @@ function ArtifactReview({
                       />
                       <label>
                         <span className="as-visually-hidden">{reviewAppText.catalog.sortLabel}</span>
-                        <select
+                        <Select
                           aria-label={reviewAppText.catalog.sortLabel}
-                          onChange={(event) => {
-                            const value = event.currentTarget.value;
+                          onValueChange={(value) => {
                             if (value === "comments" || value === "newest") setCatalogSort(value);
                           }}
+                          options={[
+                            {label: reviewAppText.catalog.newestFirst, value: "newest"},
+                            {label: reviewAppText.catalog.mostComments, value: "comments"},
+                          ]}
+                          size="sm"
                           value={catalogSort}
-                        >
-                          <option value="newest">{reviewAppText.catalog.newestFirst}</option>
-                          <option value="comments">{reviewAppText.catalog.mostComments}</option>
-                        </select>
+                        />
                       </label>
                     </div>
                   </div>

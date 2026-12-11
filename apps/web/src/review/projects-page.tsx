@@ -158,7 +158,7 @@ export function ProjectsPage({
           </div>
           <p className="as-page-description">{projectsText.description}</p>
           {loaded.status === "loading" ? (
-            <LoadingState description={projectsText.loadingDescription} title={projectsText.loading} />
+            <LoadingState description={projectsText.loadingDescription} content="cards" title={projectsText.loading} />
           ) : loaded.status === "failed" ? (
             <ErrorState error={loaded.error} onRetry={reload} />
           ) : listed === null || listed.length === 0 ? (

@@ -51,10 +51,18 @@
 }
 
 .as-folder-picker {
+  display: grid;
+  gap: 10px;
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
+}
+
+.as-folder-picker label {
+  display: grid;
+  font-size: var(--type-control);
+  gap: 4px;
 }
 
 .as-folder-picker__list {
@@ -70,6 +78,11 @@
   text-align: start;
   white-space: normal;
   min-height: 2.75rem;
+}
+
+/* The move dialog's folder tree: comfortable rows for a pointer or finger. */
+.as-folder-picker__list .as-folder-tree__node {
+  min-height: 32px;
 }
 
 .as-folder-picker__new {
@@ -329,7 +342,8 @@
   max-width: none;
 }
 
-.as-files-tree ul {
+.as-files-tree ul,
+.as-folder-tree {
   display: grid;
   gap: 1px;
   list-style: none;
@@ -337,7 +351,7 @@
   padding: 0;
 }
 
-.as-files-tree__branch {
+.as-folder-tree__branch {
   padding-left: 14px !important;
 }
 
@@ -347,20 +361,20 @@
   margin: 4px 8px 8px;
 }
 
-.as-files-tree__row {
+.as-folder-tree__row {
   align-items: center;
   display: flex;
   min-width: 0;
 }
 
-.as-files-tree__twisty {
+.as-folder-tree__twisty {
   color: var(--color-muted);
   flex: none;
   height: 24px;
   min-width: 24px;
 }
 
-.as-files-tree__node {
+.as-folder-tree__node {
   align-items: center;
   background: transparent;
   border: 0;
@@ -376,43 +390,43 @@
   width: 100%;
 }
 
-.as-files-tree__node > span {
+.as-folder-tree__node > span {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.as-files-tree__node svg {
+.as-folder-tree__node svg {
   color: var(--color-muted);
   flex: none;
   height: 16px;
   width: 16px;
 }
 
-.as-files-tree__node:hover {
+.as-folder-tree__node:hover {
   background: var(--color-hover);
 }
 
-.as-files-tree__node[aria-current="location"] {
+.as-folder-tree__node[aria-current="location"] {
   background: var(--color-hover);
   font-weight: 600;
 }
 
-.as-files-tree__node:focus-visible {
+.as-folder-tree__node:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: -2px;
 }
 
 /* A folder's menu (Archive folder, Unarchive) sits at the end of its row (UXR-039). */
-.as-files-tree__menu {
+.as-folder-tree__menu {
   color: var(--color-muted);
   flex: none;
   height: 24px;
   min-width: 24px;
 }
 
-.as-files-tree__node [data-slot="badge"] {
+.as-folder-tree__node [data-slot="badge"] {
   flex: none;
 }
 
@@ -563,7 +577,7 @@
   margin: 2px 6px 8px;
 }
 
-.as-files-tree__node[aria-current="location"] {
+.as-folder-tree__node[aria-current="location"] {
   background: color-mix(in oklab, var(--color-rail, var(--color-accent)) 8%, transparent);
   font-weight: 600;
 }

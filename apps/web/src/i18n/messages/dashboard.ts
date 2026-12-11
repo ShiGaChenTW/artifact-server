@@ -48,6 +48,7 @@ export const dashboardText = defineMessages({
       emptyTitle: "No activity",
       empty: "Nothing happened in this window.",
       trail: "Activity trail",
+      days: {today: "Today", yesterday: "Yesterday", earlier: "Earlier"},
       loading: "Loading…",
       showOlder: "Show older activity",
       unknownArtifact: "an artifact",
@@ -115,6 +116,9 @@ export const dashboardText = defineMessages({
       dispatches: "Dispatches",
       dispatchesDetail: (inFlight: number, failed: number) =>
         `${inFlight} still with an agent, ${failed} failed`,
+      changeVersions: (count: number) => count === 1 ? "1 new version in this window" : `${count} new versions in this window`,
+      changeThreads: (change: string) => `Open threads ${change} over this window`,
+      changeBytes: (bytes: string) => `${bytes} published in this window`,
     },
     home: {
       attentionCount: (count: number) => count === 1 ? "1 item" : `${count} items`,
@@ -255,6 +259,7 @@ export const dashboardText = defineMessages({
       emptyTitle: "沒有活動",
       empty: "這段期間沒有任何活動。",
       trail: "活動紀錄",
+      days: {today: "今天", yesterday: "昨天", earlier: "更早"},
       loading: "載入中…",
       showOlder: "顯示較早的活動",
       unknownArtifact: "某個 Artifact",
@@ -321,6 +326,9 @@ export const dashboardText = defineMessages({
       dispatches: "派工",
       dispatchesDetail: (inFlight: number, failed: number) =>
         `${inFlight} 筆仍在 Agent 手上，${failed} 筆失敗`,
+      changeVersions: (count: number) => `這段期間新增 ${count} 個版本`,
+      changeThreads: (change: string) => `這段期間未解決留言串 ${change}`,
+      changeBytes: (bytes: string) => `這段期間發布 ${bytes}`,
     },
     home: {
       attentionCount: (count: number) => `${count} 筆`,

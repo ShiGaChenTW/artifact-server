@@ -1,4 +1,4 @@
-import {expect, type Browser, type BrowserContext, type Page} from "@playwright/test";
+import {expect, type Browser, type BrowserContext, type Locator, type Page} from "@playwright/test";
 
 import {
   createTestInstallation,
@@ -148,4 +148,32 @@ export async function clickTopBarControl(
   await more.click();
   // Inside the menu every control is a menu item (ARTSV-59.3).
   await page.locator(".as-topbar-menu").getByRole("menuitem", {exact: true, name}).click();
+}
+
+/**
+ * Choose an option in the product's ui/select (ARTSV-59.10). On a desktop it is
+ * a base-ui listbox, so open it and click the option; at phone width it is a
+ * native select. `choice` is an option value, or `{label}` for its visible text.
+ */
+export async function chooseOption(
+  select: Locator,
+  choice: string | {readonly label: string},
+): Promise<void> {
+  if (await select.evaluate((element) => element.tagName === "SELECT")) {
+    await select.selectOption(choice);
+    return;
+  }
+  await select.click();
+  const listbox = select.page().getByRole("listbox");
+  await expect(listbox).toBeVisible();
+  const option = choice instanceof Object
+    ? listbox.getByRole("option", {exact: true, name: choice.label})
+    : listbox.locator(`[role="option"][data-value="${choice}"]`);
+  await option.click();
+  await expect(listbox).toBeHidden();
+}
+
+/** The chosen value of a ui/select, desktop or phone. */
+export async function expectChosen(select: Locator, value: string): Promise<void> {
+  await expect(select).toHaveAttribute("data-value", value);
 }

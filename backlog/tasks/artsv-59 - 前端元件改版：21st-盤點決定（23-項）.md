@@ -4,6 +4,7 @@ title: 前端元件改版：21st 盤點決定（23 項）
 status: To Do
 assignee: []
 created_date: '2026-12-10T23:13:38Z'
+updated_date: '2026-12-11T03:45:54Z'
 labels: []
 dependencies: []
 references:
@@ -22,6 +23,12 @@ ordinal: 99000
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 三批子票全部 Done
-- [ ] #2 card.tsx 刪除；skeleton、tabs、toggle-group 各至少一處頁面引用
-- [ ] #3 每批 PR 的 pnpm verify:iteration 輸出附在子票
+- [x] #2 card.tsx 刪除；skeleton、tabs、toggle-group 各至少一處頁面引用
+- [x] #3 每批 PR 的 pnpm verify:iteration 輸出附在子票
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+三批 PR：#69（batch 1）、#70（batch 2）、#71（batch 3），各批 verify:iteration exit=0，輸出已附在子票。AC#2：card.tsx 已刪除；skeleton、tabs、toggle-group 都有頁面引用。AC#1 等 Scott 審閱、合併後才把子票改為 Done。
+<!-- SECTION:NOTES:END -->

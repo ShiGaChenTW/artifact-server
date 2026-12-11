@@ -4,7 +4,7 @@ title: 第3批｜載入骨架接上 ui/skeleton
 status: In Progress
 assignee: []
 created_date: '2026-12-10T23:14:45Z'
-updated_date: '2026-12-11T03:23:37Z'
+updated_date: '2026-12-11T03:45:54Z'
 labels:
   - batch-3
 dependencies: []
@@ -31,4 +31,6 @@ ordinal: 118000
 
 <!-- SECTION:NOTES:BEGIN -->
 Batch 3：ui/skeleton 改寫（Skeleton/SkeletonTable/SkeletonCards，流光 + reduced-motion）；LoadingState 加 content=table|cards，StateCard 保留可讀的載入文字（aria）。首頁與專案頁用 cards。既有 UXR-032 等測試通過。
+
+verify:iteration（commit 5c0dcd4，PR #71）：exit=0，browser 181 passed (7.5m)。之後只改了 CSS（兩個橫幅的側邊色條改成整圈淡色邊框），重建後 ARV-008/UXR-032/UXR-029 6 passed。
 <!-- SECTION:NOTES:END -->

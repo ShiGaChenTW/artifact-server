@@ -4,7 +4,7 @@ title: 第3批｜確認對話框對照 Alert Dialog
 status: In Progress
 assignee: []
 created_date: '2026-12-10T23:14:46Z'
-updated_date: '2026-12-11T03:23:37Z'
+updated_date: '2026-12-11T03:45:54Z'
 labels:
   - batch-3
 dependencies: []
@@ -31,4 +31,6 @@ ordinal: 119000
 
 <!-- SECTION:NOTES:BEGIN -->
 Batch 3：ConfirmDialog 改用 base-ui AlertDialog（role=alertdialog），initialFocus 在取消，取消在左、動作在右；標題寫出動作與對象（rotateTitle/revokeTitle/deactivateTitle 帶名稱）。測試：uxr-032 UXR-032-B、frontend-mvp。
+
+verify:iteration（commit 5c0dcd4，PR #71）：exit=0，browser 181 passed (7.5m)。之後只改了 CSS（兩個橫幅的側邊色條改成整圈淡色邊框），重建後 ARV-008/UXR-032/UXR-029 6 passed。
 <!-- SECTION:NOTES:END -->

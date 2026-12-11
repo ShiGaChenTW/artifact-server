@@ -4,7 +4,7 @@ title: 第3批｜封存橫幅改版
 status: In Progress
 assignee: []
 created_date: '2026-12-10T23:14:47Z'
-updated_date: '2026-12-11T03:23:37Z'
+updated_date: '2026-12-11T03:45:54Z'
 labels:
   - batch-3
 dependencies: []
@@ -31,4 +31,6 @@ ordinal: 120000
 
 <!-- SECTION:NOTES:BEGIN -->
 Batch 3：封存橫幅改為 圖示｜說明｜動作 的 grid 版式，左側 2px cool 邊；手機版改直排。ARV-008 測試通過。
+
+verify:iteration（commit 5c0dcd4，PR #71）：exit=0，browser 181 passed (7.5m)。之後只改了 CSS（兩個橫幅的側邊色條改成整圈淡色邊框），重建後 ARV-008/UXR-032/UXR-029 6 passed。
 <!-- SECTION:NOTES:END -->

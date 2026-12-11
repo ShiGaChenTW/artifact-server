@@ -1,10 +1,10 @@
 ---
 id: ARTSV-59.2
 title: 第1批｜新增 ui/tooltip，圖示按鈕改用
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-10T23:14:22Z'
-updated_date: '2026-12-11T00:10:08Z'
+updated_date: '2026-12-11T04:51:32Z'
 labels:
   - batch-1
 dependencies: []
@@ -32,4 +32,6 @@ ordinal: 101000
 
 <!-- SECTION:NOTES:BEGIN -->
 commit 1af92bd。base-ui Tooltip，focus 也會顯示；aria-label 保留。驗證：frontend-mvp、uxr-041 hover 斷言
+
+PR #69 合併進 main（含 #70、#71；併入 main 後衝突修正 1da581a，verify:iteration exit=0、browser 197 passed）。
 <!-- SECTION:NOTES:END -->

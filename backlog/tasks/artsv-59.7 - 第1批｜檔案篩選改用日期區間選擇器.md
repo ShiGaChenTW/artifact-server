@@ -1,10 +1,10 @@
 ---
 id: ARTSV-59.7
 title: 第1批｜檔案篩選改用日期區間選擇器
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-10T23:14:28Z'
-updated_date: '2026-12-11T00:10:08Z'
+updated_date: '2026-12-11T04:51:32Z'
 labels:
   - batch-1
 dependencies: []
@@ -32,4 +32,6 @@ ordinal: 106000
 
 <!-- SECTION:NOTES:BEGIN -->
 commit 33f6fce。自建月曆（files-date-range.tsx），無新依賴；迄日含當天＝updatedBefore 存隔天，URL 參數意義不變。驗證：uxr-034 UXR-034-B；截圖同上
+
+PR #69 合併進 main（含 #70、#71；併入 main 後衝突修正 1da581a，verify:iteration exit=0、browser 197 passed）。
 <!-- SECTION:NOTES:END -->

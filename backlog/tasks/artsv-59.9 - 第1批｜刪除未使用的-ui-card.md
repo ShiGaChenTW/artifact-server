@@ -1,10 +1,10 @@
 ---
 id: ARTSV-59.9
 title: 第1批｜刪除未使用的 ui/card
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-10T23:14:31Z'
-updated_date: '2026-12-11T00:10:09Z'
+updated_date: '2026-12-11T04:51:32Z'
 labels:
   - batch-1
 dependencies: []
@@ -28,4 +28,6 @@ ordinal: 108000
 
 <!-- SECTION:NOTES:BEGIN -->
 commit 2718f80。typecheck、build 通過
+
+PR #69 合併進 main（含 #70、#71；併入 main 後衝突修正 1da581a，verify:iteration exit=0、browser 197 passed）。
 <!-- SECTION:NOTES:END -->

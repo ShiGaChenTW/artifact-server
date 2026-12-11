@@ -1,10 +1,10 @@
 ---
 id: ARTSV-59.1
 title: 第1批｜新增 ui/kbd 快捷鍵標示
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-10T23:14:20Z'
-updated_date: '2026-12-11T00:10:08Z'
+updated_date: '2026-12-11T04:51:32Z'
 labels:
   - batch-1
 dependencies: []
@@ -32,4 +32,6 @@ ordinal: 100000
 
 <!-- SECTION:NOTES:BEGIN -->
 commit 2718f80；33f6fce 修正窄螢幕快捷鍵沒隱藏（.as-kbd 權重蓋掉舊規則，UXR-035-B 抓到）。驗證：npx playwright test tests/browser/uxr-035-ui-consistency-cleanup.spec.ts
+
+PR #69 合併進 main（含 #70、#71；併入 main 後衝突修正 1da581a，verify:iteration exit=0、browser 197 passed）。
 <!-- SECTION:NOTES:END -->

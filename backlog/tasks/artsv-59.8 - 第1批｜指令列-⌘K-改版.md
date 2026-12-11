@@ -1,10 +1,10 @@
 ---
 id: ARTSV-59.8
 title: 第1批｜指令列 ⌘K 改版
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-10T23:14:30Z'
-updated_date: '2026-12-11T00:10:09Z'
+updated_date: '2026-12-11T04:51:32Z'
 labels:
   - batch-1
 dependencies: []
@@ -32,4 +32,6 @@ ordinal: 107000
 
 <!-- SECTION:NOTES:BEGIN -->
 commit 33f6fce。Artifact 搜尋改走 /api/v1/files 取版本號，失敗退回原 artifacts 搜尋。驗證：uxr-review-refinements UXR-006-B、dsc-003
+
+PR #69 合併進 main（含 #70、#71；併入 main 後衝突修正 1da581a，verify:iteration exit=0、browser 197 passed）。
 <!-- SECTION:NOTES:END -->

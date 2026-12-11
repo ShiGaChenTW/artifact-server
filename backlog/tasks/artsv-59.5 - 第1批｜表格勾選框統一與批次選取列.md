@@ -1,10 +1,10 @@
 ---
 id: ARTSV-59.5
 title: 第1批｜表格勾選框統一與批次選取列
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-10T23:14:26Z'
-updated_date: '2026-12-11T00:10:08Z'
+updated_date: '2026-12-11T04:51:32Z'
 labels:
   - batch-1
 dependencies: []
@@ -32,4 +32,6 @@ ordinal: 104000
 
 <!-- SECTION:NOTES:BEGIN -->
 commit 33f6fce。表頭 aria-checked=mixed、Space 勾選、Shift 範圍選取保留。驗證：tests/browser/files.spec.ts、uxr-029、uxr-035
+
+PR #69 合併進 main（含 #70、#71；併入 main 後衝突修正 1da581a，verify:iteration exit=0、browser 197 passed）。
 <!-- SECTION:NOTES:END -->

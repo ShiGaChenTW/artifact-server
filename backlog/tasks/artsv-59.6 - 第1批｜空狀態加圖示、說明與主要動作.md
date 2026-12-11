@@ -1,10 +1,10 @@
 ---
 id: ARTSV-59.6
 title: 第1批｜空狀態加圖示、說明與主要動作
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-10T23:14:27Z'
-updated_date: '2026-12-11T00:10:08Z'
+updated_date: '2026-12-11T04:51:32Z'
 labels:
   - batch-1
 dependencies: []
@@ -32,4 +32,6 @@ ordinal: 105000
 
 <!-- SECTION:NOTES:BEGIN -->
 commit 33f6fce。EmptyState 加 icon、compact。截圖：~/Documents/-Inbox/2026-12-11_review_component-inventory/batch1-shots/（moon/dawn）
+
+PR #69 合併進 main（含 #70、#71；併入 main 後衝突修正 1da581a，verify:iteration exit=0、browser 197 passed）。
 <!-- SECTION:NOTES:END -->

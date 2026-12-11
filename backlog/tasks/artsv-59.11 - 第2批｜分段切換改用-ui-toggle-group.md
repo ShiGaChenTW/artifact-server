@@ -1,10 +1,10 @@
 ---
 id: ARTSV-59.11
 title: 第2批｜分段切換改用 ui/toggle-group
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-10T23:14:34Z'
-updated_date: '2026-12-11T02:01:28Z'
+updated_date: '2026-12-11T04:51:32Z'
 labels:
   - batch-2
 dependencies: []
@@ -31,4 +31,6 @@ ordinal: 110000
 
 <!-- SECTION:NOTES:BEGIN -->
 ui/toggle-group 改寫為分段控制：單一值、滑動底塊（CSSOM 設定 --segment-x/width）、方向鍵移動。審閱模式、白板置中/自由視角、首頁 7/30/90 天，加上連結資料夾篩選與專案加入檔案分頁，共 5 處改用。測試：artsv-59-batch2 ARTSV-59.11 + 既有模式切換測試。
+
+PR #69 合併進 main（含 #70、#71；併入 main 後衝突修正 1da581a，verify:iteration exit=0、browser 197 passed）。
 <!-- SECTION:NOTES:END -->

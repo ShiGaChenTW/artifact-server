@@ -1,10 +1,10 @@
 ---
 id: ARTSV-59.4
 title: 第1批｜統一通知 toast（Sonner）
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-10T23:14:24Z'
-updated_date: '2026-12-11T00:10:08Z'
+updated_date: '2026-12-11T04:51:32Z'
 labels:
   - batch-1
 dependencies: []
@@ -32,4 +32,6 @@ ordinal: 103000
 
 <!-- SECTION:NOTES:BEGIN -->
 commit 33f6fce。用 base-ui Toast，沒加 sonner 依賴；復原結果更新同一則 toast，不疊第二則。AC3：分享面板本來就有行內「已複製」回饋，沿用。驗證：prs-004、artsv-board-comments、uxr-041
+
+PR #69 合併進 main（含 #70、#71；併入 main 後衝突修正 1da581a，verify:iteration exit=0、browser 197 passed）。
 <!-- SECTION:NOTES:END -->

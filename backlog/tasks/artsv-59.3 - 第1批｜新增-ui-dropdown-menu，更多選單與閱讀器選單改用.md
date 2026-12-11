@@ -1,10 +1,10 @@
 ---
 id: ARTSV-59.3
 title: 第1批｜新增 ui/dropdown-menu，更多選單與閱讀器選單改用
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-10T23:14:23Z'
-updated_date: '2026-12-11T00:10:08Z'
+updated_date: '2026-12-11T04:51:32Z'
 labels:
   - batch-1
 dependencies: []
@@ -32,4 +32,6 @@ ordinal: 102000
 
 <!-- SECTION:NOTES:BEGIN -->
 commit 33f6fce。DropdownMenu 預設 modal=false（照舊 popover 行為，否則遮罩擋住頁面點擊）；Open raw 點完會關閉。驗證：frontend-mvp、uxr-022、uxr-030、uxr-042、prs-006
+
+PR #69 合併進 main（含 #70、#71；併入 main 後衝突修正 1da581a，verify:iteration exit=0、browser 197 passed）。
 <!-- SECTION:NOTES:END -->

@@ -1,10 +1,10 @@
 ---
 id: ARTSV-59.13
 title: 第2批｜分享面板改版
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-10T23:14:37Z'
-updated_date: '2026-12-11T02:01:29Z'
+updated_date: '2026-12-11T04:51:32Z'
 labels:
   - batch-2
 dependencies: []
@@ -32,4 +32,6 @@ ordinal: 112000
 
 <!-- SECTION:NOTES:BEGIN -->
 分享改為置中 Dialog：主連結一列網址＋複製；存取權限兩個選項直接在面板內，變更時才出現警告與儲存/取消；最新、原始檔連結收進預設收合的「其他連結」；AI Agent 區保留。CMT-017 測試已更新並通過。黎明主題遮罩沿用原本不透明的 paper-3。
+
+PR #69 合併進 main（含 #70、#71；併入 main 後衝突修正 1da581a，verify:iteration exit=0、browser 197 passed）。
 <!-- SECTION:NOTES:END -->

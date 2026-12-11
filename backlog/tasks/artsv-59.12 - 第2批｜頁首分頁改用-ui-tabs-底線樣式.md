@@ -1,10 +1,10 @@
 ---
 id: ARTSV-59.12
 title: 第2批｜頁首分頁改用 ui/tabs 底線樣式
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-10T23:14:35Z'
-updated_date: '2026-12-11T02:01:28Z'
+updated_date: '2026-12-11T04:51:32Z'
 labels:
   - batch-2
 dependencies: []
@@ -31,4 +31,6 @@ ordinal: 111000
 
 <!-- SECTION:NOTES:BEGIN -->
 ui/tabs 改為 .as-page-tab 底線樣式，新增 TabLinks/TabLink（頁面導覽用連結、aria-current）。home-head 與設定頁改用；Reader 主題移除選中底色，只留底線。測試：artsv-59-batch2 ARTSV-59.12（dashboard、settings/mcp）。
+
+PR #69 合併進 main（含 #70、#71；併入 main 後衝突修正 1da581a，verify:iteration exit=0、browser 197 passed）。
 <!-- SECTION:NOTES:END -->

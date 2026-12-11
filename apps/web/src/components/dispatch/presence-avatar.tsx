@@ -9,6 +9,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { Tooltip } from "@/components/ui/tooltip";
 import { componentsText } from "@/i18n/messages/components";
 import { cn } from "@/lib/utils";
 import { formatRelativeTime } from "@/lib/presentation";
@@ -262,5 +263,44 @@ export function PresenceAvatar({
         </dl>
       </PopoverContent>
     </Popover>
+  );
+}
+
+/**
+ * Several agents as one overlapping row (ARTSV-59.22, after the 21st Avatar
+ * Group with Tooltip). Each avatar keeps its presence ring and its own
+ * hover/focus popover with the name; past `max`, a "+N" chip names the rest.
+ */
+export function PresenceAvatarGroup({
+  agents,
+  label,
+  max = 4,
+  now,
+}: {
+  readonly agents: readonly AgentPresence[];
+  readonly label: string;
+  readonly max?: number;
+  readonly now: number;
+}) {
+  const shown = agents.slice(0, max);
+  const hidden = agents.slice(max);
+  const hiddenNames = hidden.map((agent) => agent.displayName).join(", ");
+  return (
+    <div aria-label={label} className="as-avatar-group" data-overlap={agents.length > 1 ? "" : undefined} role="group">
+      {shown.map((agent) => (
+        <PresenceAvatar agent={agent} key={agent.id} now={now} />
+      ))}
+      {hidden.length === 0 ? null : (
+        <Tooltip label={hiddenNames}>
+          <button
+            aria-label={text.moreAgents(hidden.length, hiddenNames)}
+            className="as-avatar-group__more"
+            type="button"
+          >
+            +{hidden.length}
+          </button>
+        </Tooltip>
+      )}
+    </div>
   );
 }

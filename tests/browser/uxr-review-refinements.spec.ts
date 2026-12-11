@@ -152,7 +152,10 @@ test.describe("Review interface refinements", () => {
     // A drawn chevron, not the browser's marker, opens the row and turns while open.
     const chevron = group.locator("svg");
     await expect(chevron).toHaveCount(1);
-    await expect(group).toHaveCSS("display", "flex");
+    // ARTSV-59.17: the summary is a timeline row (disc, label, time); it is
+    // never a list item, so the browser draws no marker of its own.
+    await expect(group).not.toHaveCSS("display", "list-item");
+    await expect(group.locator(".as-activity__avatar")).toHaveCount(1);
     await expect(chevron).toHaveCSS("rotate", "none");
     await group.click();
     await expect(group.locator("..").getByRole("link")).toHaveCount(3);
@@ -204,7 +207,7 @@ test.describe("Review interface refinements", () => {
     const attention = page.getByRole("region", {name: "需要你處理"});
     await expect(attention.locator(".as-attention__group[data-kind] .as-attention__count")).toHaveText(["未知"]);
     await expect(attention.locator('.as-attention__group[data-kind="versions"]')).toContainText("記不住你上次造訪的時間");
-    await expect(page.getByRole("region", {name: "讀數"}).locator(".as-readings__value").first()).toHaveText("0");
+    await expect(page.getByRole("region", {name: "讀數"}).locator(".as-stat__value").first()).toHaveText("0");
   });
 
   test("UXR-002-B: catalog rows show non-default access, open counts, and exact relative times", async () => {

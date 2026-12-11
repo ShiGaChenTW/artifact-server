@@ -1467,15 +1467,15 @@ test.describe("Artifact Server frontend MVP", () => {
       const keyRow = keysTable.getByRole("row").filter({hasText: "Browser workflow key"});
       await expect(keyRow.getByText("comment:write", {exact: true})).toBeVisible();
       await keyRow.getByRole("button", {name: "Rotate"}).click();
-      await fixture.page.getByRole("dialog").getByRole("button", {name: "Rotate", exact: true}).click();
+      await fixture.page.getByRole("alertdialog").getByRole("button", {name: "Rotate", exact: true}).click();
       await expect(fixture.page.locator("code").filter({hasText: "as_key_"})).toBeVisible();
       await fixture.page.getByRole("button", {name: "I stored it"}).click();
       await expect(keyRow.filter({hasText: "Revoked"})).toHaveCount(1);
       // Revoking the replacement confirms first; it cannot be undone.
       const activeRow = keysTable.getByRole("row").filter({hasText: "Browser workflow key"}).filter({hasText: "Active"});
       await activeRow.getByRole("button", {name: "Revoke"}).click();
-      await fixture.page.getByRole("dialog").getByRole("button", {name: "Revoke API key"}).click();
-      await expect(fixture.page.getByRole("dialog")).toHaveCount(0);
+      await fixture.page.getByRole("alertdialog").getByRole("button", {name: "Revoke API key"}).click();
+      await expect(fixture.page.getByRole("alertdialog")).toHaveCount(0);
       await expect(keysTable.getByRole("row").filter({hasText: "Browser workflow key"}).filter({hasText: "Active"})).toHaveCount(0);
       await expect(keyRow.filter({hasText: "Revoked"})).toHaveCount(2);
 

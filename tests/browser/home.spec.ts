@@ -19,7 +19,7 @@ const tabs = [
 /** One figure in the readings card on Home's activity rail (ARTSV-27). */
 function summaryValue(page: Page, label: string) {
   return page.getByRole("region", {name: "Readings"}).locator(".as-readings__cell")
-    .filter({has: page.locator("dt").getByText(label, {exact: true})}).locator(".as-readings__value");
+    .filter({has: page.locator("dt").getByText(label, {exact: true})}).locator(".as-stat__value");
 }
 
 test.describe("UXR-019 Home", () => {

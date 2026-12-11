@@ -341,12 +341,12 @@
 }
 
 /* Readings: figures in the serif display face, tabular. */
-:root.theme-reader .as-readings__value {
+:root.theme-reader .as-readings .as-stat__value {
   font: 700 var(--type-reading)/1.15 var(--font-display);
   font-variant-numeric: tabular-nums;
 }
 
-:root.theme-reader .as-storage__value {
+:root.theme-reader .as-storage__figure .as-stat__value {
   font: 700 var(--type-figure)/1.2 var(--font-display);
   font-variant-numeric: tabular-nums;
 }

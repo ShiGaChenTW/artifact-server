@@ -76,7 +76,7 @@ async function sampleComponents(page: Page, path: string): Promise<readonly Comp
     take("input[type=checkbox]:not([aria-hidden=true]), [data-slot=checkbox]", "checkbox", (m) => `h${m.height}`);
     // Controls drawn inside another component belong to that component.
     // A board card's close is a borderless 24px icon by design (UXR-042).
-    for (const inner of document.querySelectorAll("[data-slot=input-group] button, .as-files-tree__node, .as-board-cards__close")) seen.add(inner);
+    for (const inner of document.querySelectorAll("[data-slot=input-group] button, .as-folder-tree__node, .as-board-cards__close")) seen.add(inner);
     take("button, a[data-slot=button-link], a.as-button, a.as-bar-button", "button", (m) => `h${m.height} r${m.radius} ${m.type}`);
     take("[data-slot=badge], .as-files-tag, .as-version-trigger__tag", "badge", (m) => `h${m.height} r${m.radius} ${m.type}`);
     take("thead th", "table-header", (m) => `h${m.height} ${m.type}`);

@@ -156,5 +156,5 @@ function DashboardFailure({
 }
 
 function DashboardLoading() {
-  return <LoadingState description={text.loading} />;
+  return <LoadingState description={text.loading} content="cards" />;
 }

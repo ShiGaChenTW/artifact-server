@@ -71,7 +71,7 @@ test.describe("Files page", () => {
       await expect(selection).toContainText("3 selected");
       await selection.getByRole("button", {name: "Move…"}).click();
       const dialog = page.getByRole("dialog", {name: "Move 3 files"});
-      await dialog.getByRole("button", {name: /Reports/u}).click();
+      await dialog.getByRole("button", {name: "Reports", exact: true}).click();
       await expect(dialog.getByRole("navigation", {name: "Location"})).toContainText("Reports");
       const dialogAccessibility = await new AxeBuilder({page}).include("[role=dialog]").withTags(["wcag2a", "wcag2aa"]).analyze();
       expect(dialogAccessibility.violations).toEqual([]);
@@ -150,7 +150,7 @@ test.describe("Files page", () => {
       expect(changed.response.status).toBe(201);
       await page.getByRole("toolbar", {name: "Selection actions"}).getByRole("button", {name: "Move…"}).click();
       const move = page.getByRole("dialog", {name: "Move 2 files"});
-      await move.getByRole("button", {name: /Archive/u}).click();
+      await move.getByRole("button", {name: "Archive", exact: true}).click();
       await move.getByRole("button", {name: "Move here"}).click();
       const result = page.getByRole("dialog", {name: "1 item did not change"});
       await expect(result).toContainText("Racing report");

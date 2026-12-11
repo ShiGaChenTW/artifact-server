@@ -1,9 +1,10 @@
 ---
 id: ARTSV-59.16
 title: 第3批｜數字卡加變化量與迷你圖
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-10T23:14:41Z'
+updated_date: '2026-12-11T03:45:54Z'
 labels:
   - batch-3
 dependencies: []
@@ -22,6 +23,14 @@ ordinal: 115000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 數字卡顯示本期變化量與迷你折線（資料來自現有期間）
-- [ ] #2 首頁、專案頁、儲存空間改用
+- [x] #1 數字卡顯示本期變化量與迷你折線（資料來自現有期間）
+- [x] #2 首頁、專案頁、儲存空間改用
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Batch 3：新增 ui/stat-card（StatCard + Sparkline）。首頁／專案頁讀數卡（ReadingsCard，專案頁為同一 dashboard 帶 project scope）與儲存空間數字列改用。變化量取自本期資料（versionsInWindow、threadsOpened−Resolved、growth addedBytes），迷你折線取自 storage.growth；「全部期間」不顯示變化量。測試：tests/browser/artsv-59-batch3.spec.ts ARTSV-59.16。
+
+verify:iteration（commit 5c0dcd4，PR #71）：exit=0，browser 181 passed (7.5m)。之後只改了 CSS（兩個橫幅的側邊色條改成整圈淡色邊框），重建後 ARV-008/UXR-032/UXR-029 6 passed。
+<!-- SECTION:NOTES:END -->

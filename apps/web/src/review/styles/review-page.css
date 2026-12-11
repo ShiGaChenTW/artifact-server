@@ -2092,8 +2092,6 @@
 
 .as-comments__agents > div:last-child {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
   justify-content: flex-end;
   max-width: min(12rem, 55cqi);
   min-width: 0;
@@ -3919,32 +3917,72 @@
 }
 
 /* Review's read-only banner over an archived file (ARV-008, archive-spec.md
-   section 10): one quiet row above the preview, Unarchive at its end. */
+   section 10). ARTSV-59.21: a framed alert — icon tile and explanation on the
+   left, Unarchive on the right, tinted in the archive tone. */
 .as-archive-banner {
   align-items: center;
-  background: var(--color-cool-soft);
-  border: 1px solid var(--color-rule);
-  border-radius: 4px;
+  background: color-mix(in oklab, var(--color-cool-soft) 55%, var(--color-paper-2));
+  border: 1px solid color-mix(in oklab, var(--color-cool) 30%, var(--color-rule-2));
+  border-radius: 6px;
   color: var(--color-ink);
-  display: flex;
+  display: grid;
   flex: none;
-  flex-wrap: wrap;
   gap: 8px 12px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   margin: 0 0 10px;
   min-width: 0;
-  padding: 8px 12px;
+  padding: 10px 12px;
+}
+
+.as-archive-banner__icon {
+  align-items: center;
+  background: var(--color-cool-soft);
+  border-radius: 6px;
+  color: var(--color-cool);
+  display: inline-flex;
+  height: 28px;
+  justify-content: center;
+  width: 28px;
+}
+
+.as-archive-banner__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.as-archive-banner__text strong {
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 .as-archive-banner__message {
-  flex: 1 1 16rem;
+  color: var(--color-muted);
   font-size: var(--text-sm);
   margin: 0;
   min-width: 0;
 }
 
+.as-archive-banner__actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+@media (max-width: 560px) {
+  .as-archive-banner {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .as-archive-banner__actions {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+}
+
 .as-archive-banner__error {
   color: var(--color-bad);
-  flex: 0 0 100%;
+  grid-column: 1 / -1;
   font-size: var(--text-sm);
   margin: 0;
 }

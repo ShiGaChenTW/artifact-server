@@ -236,7 +236,7 @@ test.describe("UXR-047 board critique, seventh round", () => {
     await expect(zhCard.locator(".as-board-dispatch-chip")).toHaveText("處理中", {timeout: 20_000});
     await zhCard.getByRole("button", {name: "取消派工（2 則）", exact: true}).click();
     const zhConfirm = zh.page.getByRole("alertdialog", {name: "要取消這次派工嗎？"});
-    await expect(zhConfirm).toContainText(`Agent 可能已開始處理。${agentName} 已領取這次派工`);
+    await expect(zhConfirm).toContainText(`Agent 可能已開始處理。${agentName} 正在處理這次派工`);
     await expect(zhConfirm.getByRole("button")).toHaveText(["保留派工", "撤回 2 則留言"]);
     await zhConfirm.getByRole("button", {name: "撤回 2 則留言", exact: true}).click();
     const zhNotice = zh.page.locator("section[role='status'][data-dispatch-notice]");
@@ -370,7 +370,7 @@ test.describe("UXR-047 board critique, seventh round", () => {
 
     // Traditional Chinese reads the same state and the agent row.
     const zh = await chinesePage(browser, fixture, 700, 900);
-    await expect(zh.page.locator(".as-titlebar .as-comments__waiting")).toHaveAccessibleName("處理中 · Agent 離線", {timeout: 20_000});
+    await expect(zh.page.locator(".as-titlebar .as-comments__waiting")).toHaveAccessibleName("處理中，Agent 離線", {timeout: 20_000});
     await expect(zh.page.locator(".as-comments__agents")).toContainText("1 個 Agent 離線");
     await expect(zh.page.locator(".as-comments__agents")).not.toContainText("0 個 Agent 已連線");
     await zh.close();

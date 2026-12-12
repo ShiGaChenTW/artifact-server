@@ -21,7 +21,24 @@ export function withReaderBridge(html: string): string {
     const send = data => parent.postMessage({...data, v: ${reviewProtocolVersion}}, hostOrigin);
     // Text selections may have no CSS selector. Resolve the exact quote across
     // adjacent text nodes without treating scripts or annotation UI as content.
-    function quoteRect(quote) {
+    // Several occurrences: the one whose surroundings match what was stored when
+    // the passage was selected, else the nearest to where it started, else the first.
+    function pickOccurrence(text, quote, context) {
+      const first = text.indexOf(quote);
+      if (first < 0 || !context || typeof context.prefix !== 'string' || typeof context.suffix !== 'string') return first;
+      let best = first;
+      let bestScore = -1;
+      let bestDistance = 0;
+      for (let from = first, guard = 0; from >= 0 && guard < 2000; from = text.indexOf(quote, from + 1), guard++) {
+        const before = text.slice(Math.max(0, from - context.prefix.length), from);
+        const after = text.slice(from + quote.length, from + quote.length + context.suffix.length);
+        const score = (before === context.prefix ? 2 : 0) + (after === context.suffix ? 2 : 0);
+        const distance = Math.abs(from - (Number(context.offset) || 0));
+        if (score > bestScore || (score === bestScore && distance < bestDistance)) {best = from; bestScore = score; bestDistance = distance;}
+      }
+      return best;
+    }
+    function quoteRect(quote, context) {
       if (typeof quote !== 'string' || !quote.trim()) return null;
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
         acceptNode: node => node.parentElement?.closest('script,style,noscript,[data-plannotator-vim-ui]')
@@ -34,7 +51,7 @@ export function withReaderBridge(html: string): string {
         nodes.push({node, start: text.length});
         text += node.textContent;
       }
-      const start = text.indexOf(quote);
+      const start = pickOccurrence(text, quote, context);
       if (start < 0) return null;
       const end = start + quote.length;
       const first = nodes.find(item => item.start + item.node.length > start);
@@ -70,7 +87,7 @@ export function withReaderBridge(html: string): string {
           try {node = document.querySelector(anchor.selector);} catch {continue;}
           if (!node || !node.getClientRects().length) continue;
           rect = node.getBoundingClientRect();
-        } else rect = quoteRect(annotation.anchor?.originalText);
+        } else rect = quoteRect(annotation.anchor?.originalText, annotation.anchor?.textContext);
         if (!rect || rect.width <= 0 || rect.height <= 0) continue;
         if (rect.bottom <= 0 || rect.top >= innerHeight || rect.right <= 0 || rect.left >= innerWidth) continue;
         rects.push({threadId: annotation.threadId, x: Math.max(0, rect.x), y: Math.max(0, rect.y), width: Math.min(innerWidth, rect.right) - Math.max(0, rect.x), height: Math.min(innerHeight, rect.bottom) - Math.max(0, rect.y)});

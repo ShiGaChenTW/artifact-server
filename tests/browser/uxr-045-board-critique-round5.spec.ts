@@ -136,7 +136,7 @@ test.describe("UXR-045 board critique, fifth round", () => {
     });
     const zh = await zhContext.newPage();
     await zh.goto(`${fixture.server.baseUrl}/review?project=prj_default`);
-    await expect(zh.locator(".as-titlebar .as-comments__waiting")).toHaveAccessibleName("Agent 處理中");
+    await expect(zh.locator(".as-titlebar .as-comments__waiting")).toHaveAccessibleName("處理中");
     await expect(zh.locator(".as-comments__board-gate-words")).toContainText("沒有未解決的留言，已派工的留言等 Agent 處理。");
     await expect(zh.locator(".as-comment-card").first().getByRole("button", {name: "取消派工（2 則）", exact: true})).toBeVisible();
     await zhContext.close();

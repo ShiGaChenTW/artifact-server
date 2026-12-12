@@ -322,7 +322,10 @@ export function ReviewShareControl({
               </section>
 
               <h3 className="as-share-agent-setup__heading">{shareText.connectHeading}</h3>
-              <p>{shareText.setupIntro}</p>
+              <p>
+                {shareText.setupIntro}{" "}
+                <a className="as-share-agent-setup__settings" href="/review/settings/mcp">{shareText.settingsLink}</a>
+              </p>
 
               <section>
                 <header>

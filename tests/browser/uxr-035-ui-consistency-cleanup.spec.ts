@@ -146,7 +146,7 @@ test.describe("UXR-035 UI consistency cleanup", () => {
     const readerFiles = await filesControlSignatures(page, fixture.server.baseUrl);
     expect(borderloopFiles.length).toBeGreaterThan(0);
     expect(borderloopFiles).toEqual(readerFiles);
-    expect(borderloopFiles.filter((signature) => !["h28 r6px", "h32 r6px", "checkbox h16"].includes(signature))).toEqual([]);
+    expect(borderloopFiles.filter((signature) => !["h28 r6px", "h32 r6px", "checkbox h16", "checkbox h24"].includes(signature))).toEqual([]);
   });
 
   test("UXR-035-F: a 360-pixel touch screen in Chinese folds the board controls into one View menu instead of hiding them, keeps half the board for the document and never scrolls sideways", async ({browser}) => {

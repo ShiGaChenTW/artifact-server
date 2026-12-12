@@ -50,6 +50,19 @@ const htmlAnnotationTargetSchema = z.object({
 });
 
 /**
+ * What surrounds a selected passage, taken when it was selected: up to 32
+ * characters either side and the offset of its first character in the page's
+ * text. A phrase that occurs twice reopens on the selected occurrence; an
+ * anchor stored without it keeps resolving to the first match (UXR-058).
+ */
+export const textContextSchema = z.object({
+  offset: z.number().int().min(0).max(100_000_000),
+  prefix: z.string().max(32),
+  suffix: z.string().max(32),
+});
+export type TextContext = z.infer<typeof textContextSchema>;
+
+/**
  * The anchor shape this client stores on a comment thread. The server treats
  * it as opaque, so the frame is its only reader: anything it does not
  * recognise (a whole-file `{kind: "page"}` anchor, an anchor written by a
@@ -60,6 +73,7 @@ export const reviewAnchorSchema = z.object({
   htmlAdditionalTargets: z.array(htmlAnnotationTargetSchema).max(16).optional(),
   htmlAnchor: htmlElementAnchorSchema.nullable(),
   originalText: z.string().max(10_000),
+  textContext: textContextSchema.optional().catch(undefined),
 });
 
 const optionalAnchorSchema = reviewAnchorSchema.nullable().catch(null);
@@ -68,6 +82,8 @@ const optionalAnchorSchema = reviewAnchorSchema.nullable().catch(null);
 export const reviewAnnotationSchema = z.object({
   anchor: optionalAnchorSchema,
   body: z.string(),
+  /** An agent holds the thread: its passage stays marked, as a hollow ring. */
+  dispatched: z.boolean().optional(),
   state: z.enum(["open", "resolved"]),
   threadId: z.string().min(1),
 });
@@ -203,11 +219,13 @@ export function reviewAnchorFrom(
   originalText: string,
   htmlAnchor: z.infer<typeof htmlElementAnchorSchema> | undefined,
   htmlAdditionalTargets: z.infer<typeof htmlAnnotationTargetSchema>[] | undefined,
+  textContext?: TextContext,
 ): ReviewAnchor {
   const anchor: ReviewAnchor = {
     htmlAnchor: htmlAnchor ?? null,
     originalText,
   };
+  if (textContext !== undefined) anchor.textContext = textContext;
   if (htmlAdditionalTargets !== undefined && htmlAdditionalTargets.length > 0) {
     return {...anchor, htmlAdditionalTargets};
   }

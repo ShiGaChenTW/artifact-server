@@ -24,7 +24,7 @@ export const composerText = defineMessages({
     save: "Save",
     scrollBack: "Scroll back to your open comment",
     selectComment: (number: number) => `Select comment ${number}`,
-    submit: (keys: string) => `${keys} to send`,
+    submit: (keys: string) => `${keys} to save`,
     viewerTitle: (path: string) => `Artifact review: ${path}`,
     waiting: "Waiting for the artifact to load.",
   },
@@ -43,7 +43,7 @@ export const composerText = defineMessages({
     save: "儲存",
     scrollBack: "捲回你正在寫的留言",
     selectComment: (number: number) => `選取第 ${number} 則留言`,
-    submit: (keys: string) => `${keys} 送出`,
+    submit: (keys: string) => `${keys} 儲存`,
     viewerTitle: (path: string) => `Artifact 審閱：${path}`,
     waiting: "正在載入 Artifact…",
   },
@@ -82,6 +82,11 @@ const zhChipLabels = new Map<string, string>([
 export function composerChipLabel(label: string | undefined): string {
   const name = label === undefined || label === "" ? "Element" : label;
   return locale === "en" ? name : zhChipLabels.get(name) ?? name;
+}
+
+/** The hover chip's English names mapped to the interface language, for the frame's bridge script ("null" in English). */
+export function pinpointLabelsJson(): string {
+  return locale === "en" ? "null" : JSON.stringify(Object.fromEntries(zhChipLabels));
 }
 
 const quoteMarks = /["“”「」]/gu;

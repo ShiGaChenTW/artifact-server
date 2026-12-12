@@ -49,6 +49,8 @@ export interface Annotation {
   author?: string | undefined;
   htmlAnchor?: HtmlElementAnchor | undefined;
   htmlAdditionalTargets?: HtmlAnnotationTarget[] | undefined;
+  /** What surrounds the selected passage (an addition of this host, see vite.config.ts). */
+  htmlTextContext?: {offset: number; prefix: string; suffix: string} | undefined;
 }
 
 /** Imperative repaint handle for a prop-driven mount. */

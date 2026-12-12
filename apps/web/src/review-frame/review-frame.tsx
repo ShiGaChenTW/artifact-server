@@ -5,6 +5,7 @@ import {
 } from "@plannotator/ui/components/html-viewer";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import {z} from "zod";
 
 import {withReaderBridge} from "./reader-bridge.ts";
 import {withComparisonScroll} from "./comparison-scroll.ts";
@@ -18,6 +19,7 @@ import {
   reviewReaderReadySchema,
   reviewAnchorRectLimit,
   reviewSheetReportSchema,
+  textContextSchema,
   type ReviewAnchorRect,
   hostMessageSchema,
   reviewAnchorFrom,
@@ -26,6 +28,7 @@ import {
   type ReviewAnnotation,
   type ReviewInit,
   type ReviewTheme,
+  type TextContext,
 } from "./protocol.ts";
 
 interface ReviewSession {
@@ -73,6 +76,7 @@ function toAnnotation(review: ReviewAnnotation): Annotation {
   if (anchor.htmlAdditionalTargets !== undefined) {
     annotation.htmlAdditionalTargets = anchor.htmlAdditionalTargets;
   }
+  if (anchor.textContext !== undefined) annotation.htmlTextContext = anchor.textContext;
   return annotation;
 }
 
@@ -311,7 +315,29 @@ export function ReviewFrame(): React.ReactNode {
     paintedIdsRef.current = next;
   }, [annotations]);
 
-  const handleAdd = useCallback((annotation: Annotation): void => {
+  // The bridge reports what surrounds each selection; the viewer drops it, so
+  // the frame keeps the latest and stores it with the comment saved on that text.
+  const selectionContext = useRef<{readonly context: TextContext; readonly text: string} | null>(null);
+  useEffect(() => {
+    const remember = (event: MessageEvent): void => {
+      const message = z.object({
+        text: z.string(),
+        textContext: textContextSchema.optional().catch(undefined),
+        type: z.literal("plannotator-bridge-selection"),
+      }).safeParse(event.data);
+      if (!message.success) return;
+      if (message.data.textContext !== undefined) {
+        selectionContext.current = {context: message.data.textContext, text: message.data.text};
+      }
+    };
+    window.addEventListener("message", remember);
+    return () => window.removeEventListener("message", remember);
+  }, []);
+
+  const handleAdd = useCallback((added: Annotation): void => {
+    const remembered = selectionContext.current;
+    const textContext = remembered !== null && remembered.text === added.originalText ? remembered.context : undefined;
+    const annotation: Annotation = textContext === undefined ? added : {...added, htmlTextContext: textContext};
     setSession((current) =>
       current === null
         ? current
@@ -322,6 +348,7 @@ export function ReviewFrame(): React.ReactNode {
         annotation.originalText,
         annotation.htmlAnchor,
         annotation.htmlAdditionalTargets,
+        textContext,
       ),
       body: annotation.text ?? "",
       originalText: annotation.originalText,
@@ -419,6 +446,7 @@ export function ReviewFrame(): React.ReactNode {
         aria-label={composerText.selectComment(session.annotations.findIndex(annotation => annotation.id === rect.threadId) + 1)}
         aria-pressed={selectedThreadId === rect.threadId}
         className="as-reader-marker"
+        data-dispatched={reviewAnnotations.current.some(annotation => annotation.threadId === rect.threadId && annotation.dispatched === true) ? "true" : undefined}
         data-thread-id={rect.threadId}
         key={rect.threadId}
         onClick={() => handleSelect(rect.threadId)}

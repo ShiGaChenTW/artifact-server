@@ -1,4 +1,4 @@
-import {GlobeIcon, Logout03Icon, MoreHorizontalIcon, Moon02Icon, Settings02Icon, Sun03Icon} from "@hugeicons/core-free-icons";
+import {Folder01Icon, GlobeIcon, Logout03Icon, MoreHorizontalIcon, Moon02Icon, Settings02Icon, Sun03Icon} from "@hugeicons/core-free-icons";
 import {HugeiconsIcon} from "@hugeicons/react";
 import type {MouseEvent as ReactMouseEvent, ReactNode} from "react";
 
@@ -102,7 +102,15 @@ export function AppTopBar({
       </a>
       <span aria-hidden="true" className="as-topbar__sep" />
       {/* A fixed-width slot, filled or not, so the area links stay at the same x on every page. */}
-      <span className="as-topbar__project-slot">{showProject ? projectControl : null}</span>
+      {/* On a phone the slot is one 44px target: the project icon shows and the control, which keeps the full name as its label, lies over it. */}
+      <span className="as-topbar__project-slot">
+        {showProject ? (
+          <>
+            <HugeiconsIcon aria-hidden="true" className="as-topbar__project-icon" icon={Folder01Icon} strokeWidth={1.6} />
+            {projectControl}
+          </>
+        ) : null}
+      </span>
       <nav aria-label={readerText.nav.label} className="as-topbar__nav">
         <a aria-current={current("home")} href={withProject(dashboardPath, projectId)}>{readerText.nav.home}</a>
         {capabilities.fileOverview

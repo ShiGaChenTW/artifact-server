@@ -746,6 +746,9 @@ function FileTable({
   const [loadingMore, setLoadingMore] = useState(false);
   const allSelected = items.length > 0 && items.every(({id}) => selected.has(id));
   const someSelected = !allSelected && items.some(({id}) => selected.has(id));
+  // A column nothing in the list fills is left out rather than showing a dash on every row.
+  const showTags = items.some(({tags}) => tags.length > 0);
+  const showLinked = items.some(({linked}) => linked !== null);
   return (
     <section aria-labelledby="files-table-title" className="as-files-table" onKeyDown={onKeyDown}>
       <div className="as-files-table__head">
@@ -772,9 +775,9 @@ function FileTable({
             {showProject ? <TableHead className="as-files-col-project">{filesText.project}</TableHead> : null}
             <TableHead>{reviewAppText.inspector.versionsTab}</TableHead>
             <TableHead className="as-files-col-optional">{filesText.columns.kind}</TableHead>
-            <TableHead className="as-files-col-optional">{filesText.columns.tags}</TableHead>
+            {showTags ? <TableHead className="as-files-col-optional">{filesText.columns.tags}</TableHead> : null}
             <TableHead className="as-files-col-optional text-right">{filesText.columns.comments}</TableHead>
-            <TableHead className="as-files-col-source">{filesText.columns.linked}</TableHead>
+            {showLinked ? <TableHead className="as-files-col-source">{filesText.columns.linked}</TableHead> : null}
             <TableHead className="as-files-col-optional text-right">{filesText.columns.size}</TableHead>
             <TableHead className="as-files-col-updated text-right">{filesText.columns.updated}</TableHead>
           </TableRow>
@@ -812,9 +815,9 @@ function FileTable({
                   <dl>
                     {showProject ? <><dt>{filesText.project}</dt><dd>{projectNames.get(item.projectId) ?? item.projectName}</dd></> : null}
                     <dt>{filesText.columns.kind}</dt><dd>{folderText.kinds[item.fileKind]}</dd>
-                    <dt>{filesText.columns.tags}</dt><dd>{item.tags.join(", ") || "—"}</dd>
+                    {showTags ? <><dt>{filesText.columns.tags}</dt><dd>{item.tags.join(", ") || "—"}</dd></> : null}
                     <dt>{filesText.columns.comments}</dt><dd>{item.commentCount}</dd>
-                    <dt>{filesText.columns.linked}</dt><dd>{item.linked === null ? filesText.linkedStates["not-linked"] : sourceFreshnessLabel(item.linked)}</dd>
+                    {showLinked ? <><dt>{filesText.columns.linked}</dt><dd>{item.linked === null ? filesText.linkedStates["not-linked"] : sourceFreshnessLabel(item.linked)}</dd></> : null}
                     <dt>{filesText.columns.size}</dt><dd>{formatBytes(item.size)}</dd>
                   </dl>
                 </details>
@@ -824,18 +827,22 @@ function FileTable({
                 : null}
               <TableCell><span className="as-files-version">v{item.currentVersionNumber}</span></TableCell>
               <TableCell className="as-files-col-optional">{folderText.kinds[item.fileKind]}</TableCell>
-              <TableCell className="as-files-col-optional max-w-[14rem] truncate">
-                {item.tags.map((tag) => <span className="as-files-tag" key={tag}>{tag}</span>)}
-              </TableCell>
+              {showTags ? (
+                <TableCell className="as-files-col-optional max-w-[14rem] truncate">
+                  {item.tags.map((tag) => <span className="as-files-tag" key={tag}>{tag}</span>)}
+                </TableCell>
+              ) : null}
               <TableCell className="as-files-col-optional as-files-num" data-open={item.commentCount > 0 ? "true" : undefined}>
                 {item.commentCount}
               </TableCell>
-              <TableCell className="as-files-source as-files-col-source" data-source={item.linked ?? "not-linked"}>
-                {/* An unlinked file shows a quiet dash instead of repeating "Not linked" on every row (UI-43). */}
-                {item.linked === null
-                  ? <span aria-label={filesText.linkedStates["not-linked"]} role="img">—</span>
-                  : sourceFreshnessLabel(item.linked)}
-              </TableCell>
+              {showLinked ? (
+                <TableCell className="as-files-source as-files-col-source" data-source={item.linked ?? "not-linked"}>
+                  {/* An unlinked file shows a quiet dash instead of repeating "Not linked" on every row (UI-43). */}
+                  {item.linked === null
+                    ? <span aria-label={filesText.linkedStates["not-linked"]} role="img">—</span>
+                    : sourceFreshnessLabel(item.linked)}
+                </TableCell>
+              ) : null}
               <TableCell className="as-files-col-optional as-files-num">{formatBytes(item.size)}</TableCell>
               <TableCell className="as-files-col-updated as-files-num">
                 <time dateTime={item.updatedAt} title={fullDate(item.updatedAt)}>{formatTimestamp(item.updatedAt)}</time>

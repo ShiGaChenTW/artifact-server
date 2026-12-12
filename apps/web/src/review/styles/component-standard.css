@@ -813,3 +813,101 @@
 .base-ui-disable-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* ---- Impeccable critique, round 2 (UXR-058) ---- */
+
+/* A lone agent is named beside its avatar, with its state in words. */
+:root .as-avatar-group > .as-avatar-group__caption {
+  box-shadow: none;
+  color: var(--color-ink-2, var(--color-muted));
+  font-size: var(--text-xs);
+  margin-left: 8px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root .as-comments__agents > div:last-child { max-width: min(16rem, 70cqi); }
+
+/* The comment status filter is one 32px segmented control on one row, All
+   through Resolved, with the count after each name (G7). */
+:root .as-comments .as-comments__filters {
+  border: 1px solid var(--color-rule);
+  border-radius: 8px;
+  box-sizing: border-box;
+  flex-wrap: nowrap;
+  gap: 0;
+  margin: 8px 12px;
+  min-height: 32px;
+  overflow: hidden;
+  padding: 2px;
+}
+:root .as-comments .as-comments__filters .as-button {
+  border: 0;
+  border-radius: 6px;
+  flex: 1 1 auto;
+  font-size: 12px;
+  justify-content: center;
+  min-height: 28px;
+  min-width: 0;
+  padding-inline: 4px;
+}
+
+/* A card carries the number its passage has on the page. */
+.as-comment-card > header span.as-comment-card__number {
+  background: none;
+  color: var(--color-muted);
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  min-width: 1.25ch;
+  padding: 0;
+}
+
+/* Resize handles are 24px to hit and a thin line to see (N7); the comments
+   handle sits on the panel's edge and reaches only 4px into it, so it
+   overlaps no card (N19). */
+.as-width-handle { width: 24px; }
+.as-width-handle::after { inset: 0 11px; }
+.as-comments-drawer { overflow: visible; }
+.as-comments-drawer__handle.as-width-handle { left: -20px; }
+.as-comments-drawer__handle.as-width-handle::after { inset: 0 2px 0 auto; width: 2px; }
+.as-board__cards-handle.as-width-handle { margin-inline: -6px; position: relative; z-index: 3; }
+
+/* A descender or a stroke is never cut by a line box (N15, N17). */
+:root .as-board-status__label { padding-block: 2px; }
+:root .as-board-outline__toggle-label { padding-block: 2px; }
+
+/* A title bar's button keeps its count beside the icon (G39). */
+:root .as-titlebar .as-bar-button:has(> .as-bar-button__count) {
+  gap: 4px;
+  min-width: 44px;
+  width: auto;
+}
+:root .as-titlebar .as-bar-button > .as-bar-button__count { display: inline; }
+
+/* Touch targets in the review (G17, N10). */
+@media (pointer: coarse) {
+  :root :is(
+    .as-comments .as-button,
+    .as-comment-card__actions .as-button,
+    .as-comment-card__actions button,
+    .as-avatar-group > button,
+    .as-send-to-agent button,
+    .as-comments__waiting,
+    .as-bottombar button,
+    .as-titlebar__stepper .as-bar-button,
+    .as-inspector-actions .as-button,
+    .as-inspector-actions button,
+    .as-folder-toolbar button,
+    .as-palette input,
+    .as-command-item,
+    .as-review-keyboard-dialog [data-slot="dialog-close"],
+    .as-comment-card__reply
+  ) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  :root .as-tab { min-width: 44px; }
+  :root .as-comments .as-comments__filters .as-button { min-width: 0; }
+}

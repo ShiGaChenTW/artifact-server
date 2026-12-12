@@ -9,8 +9,7 @@ import {refinementText} from "@/i18n/messages/review-refinements";
 import {formatBytes, formatRelativeTime, formatTimestamp} from "@/lib/presentation";
 import {homeTabHref, type HomeScope, type InsightsState} from "../home/home-head.tsx";
 import {dashboardOverviewPath} from "../review/review-routes.ts";
-import {needsYouFromInsights} from "@/lib/needs-you";
-import {attentionGroups, attentionTotal, type AttentionState} from "./dashboard-attention.tsx";
+import {attentionGroups, attentionTotal, type AttentionItem, type AttentionState} from "./dashboard-attention.tsx";
 import {artifactReviewHref, periodReadings} from "./dashboard-format.ts";
 
 const text = dashboardText.home;
@@ -19,8 +18,9 @@ const attentionText = refinementText.attention;
 const unavailable = readerText.home.unavailable;
 
 /**
- * What needs the reader, grouped (ARTSV-27): threads an agent addressed, new
- * versions since the last visit, then failed dispatches. Every item is listed
+ * What needs the reader, grouped (ARTSV-27): threads an agent addressed, open
+ * threads, versions nobody has opened, then failed dispatches. Threads an
+ * agent holds are listed last, apart from the count. Every item is listed
  * under its group's heading, so nothing hides behind a count.
  */
 export function AttentionList({state}: {readonly state: AttentionState}) {
@@ -28,6 +28,7 @@ export function AttentionList({state}: {readonly state: AttentionState}) {
   const total = loading || attention === null ? null : attentionTotal(attention);
   // A failed load reads Unknown, like each group, rather than still loading.
   const totalLabel = loading ? "…" : total === null ? attentionText.unknown : text.attentionCount(total);
+  const nothingWaiting = !loading && attention !== null && total === 0 && attention.versions !== null;
   return (
     <section aria-busy={loading} aria-labelledby="home-attention-title" className="as-attention">
       <div className="as-attention__head">
@@ -39,36 +40,63 @@ export function AttentionList({state}: {readonly state: AttentionState}) {
           <p>{attentionText.loadFailed}</p>
           <Button onClick={retry} size="sm" type="button" variant="outline">{attentionText.retry}</Button>
         </div>
-      ) : !loading && attention !== null && total === 0 && attention.versions !== null
-        ? <EmptyState compact description={text.attentionEmpty} icon={CheckmarkCircle02Icon} title={text.attentionEmptyTitle} />
-        : attentionGroups.map(({kind, label}) => {
-          const items = attention?.[kind];
-          const count = loading ? "…" : items === null || items === undefined ? attentionText.unknown : String(items.length);
-          if (!loading && items !== null && items !== undefined && items.length === 0) return null;
-          return (
-            <section aria-labelledby={`home-attention-${kind}`} className="as-attention__group" data-kind={kind} key={kind}>
-              <h3 id={`home-attention-${kind}`}>
-                {label}
-                <span className="as-attention__count">{count}</span>
-              </h3>
-              {items === null && !loading
-                ? <p className="as-dashboard-quiet">{text.attentionUnknown}</p>
-                : (
-                  <ul>
-                    {(items ?? []).map((item) => (
-                      <li key={item.id}>
-                        <a className="as-attention__name" href={item.href}>{item.label}</a>
-                        {item.version === undefined ? <span /> : <span className="as-version-number">v{item.version}</span>}
-                        {/* The name's link covers the whole row; this is only its visible cue. */}
-                        <span aria-hidden="true" className="as-attention__open">{text.open}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-            </section>
-          );
-        })}
+      ) : (
+        <>
+          {nothingWaiting
+            ? <EmptyState compact description={text.attentionEmpty} icon={CheckmarkCircle02Icon} title={text.attentionEmptyTitle} />
+            : null}
+          {attentionGroups.map(({kind, label}) => {
+            const items = attention?.[kind];
+            // With nothing waiting, only the threads an agent holds still have a place on the list.
+            if (nothingWaiting && kind !== "held") return null;
+            // The held group is not a count of what needs the reader, so it shows only when it has items.
+            if (kind === "held" && (items === null || items === undefined || items.length === 0)) return null;
+            const count = loading ? "…" : items === null || items === undefined ? attentionText.unknown : String(items.length);
+            if (!loading && items !== null && items !== undefined && items.length === 0) return null;
+            return (
+              <section aria-labelledby={`home-attention-${kind}`} className="as-attention__group" data-kind={kind} key={kind}>
+                <h3 id={`home-attention-${kind}`}>
+                  {label}
+                  <span className="as-attention__count">{count}</span>
+                </h3>
+                {items === null && !loading
+                  ? <p className="as-dashboard-quiet">{text.attentionUnknown}</p>
+                  : (
+                    <ul>
+                      {(items ?? []).map((item) => <AttentionRow item={item} key={item.id} />)}
+                    </ul>
+                  )}
+              </section>
+            );
+          })}
+        </>
+      )}
     </section>
+  );
+}
+
+/** One list item: its link, what changed when it is an unread version, and a visible cue that it opens. */
+function AttentionRow({item}: {readonly item: AttentionItem}) {
+  return (
+    <li>
+      <a
+        aria-label={item.version === undefined ? undefined : text.openArtifact(item.label)}
+        className="as-attention__name"
+        href={item.href}
+      >
+        {item.label}
+      </a>
+      {item.version === undefined ? <span /> : <span className="as-version-number">v{item.version}</span>}
+      {/* The name's link covers the whole row; this is only its visible cue. */}
+      <span aria-hidden="true" className="as-attention__open">{text.open}</span>
+      {item.version === undefined || item.createdAt === undefined ? null : (
+        <span className="as-attention__meta">
+          <span>{item.version === 1 ? attentionText.versionFirst : attentionText.versionUpdated(item.version)}</span>
+          <time dateTime={item.createdAt}>{formatTimestamp(item.createdAt)}</time>
+          {item.description === undefined || item.description === "" ? null : <span className="as-attention__description">{item.description}</span>}
+        </span>
+      )}
+    </li>
   );
 }
 
@@ -90,7 +118,6 @@ export function ReadingsCard({insights}: {readonly insights: InsightsState}) {
           className="as-readings__cell"
           detail={detail(({overview}) => text.versions(overview.versionCount))}
           label={readingsText.artifacts}
-          trend={period?.versionsTrend}
           value={figure(({overview}) => overview.artifactCount.toLocaleString())}
         />
         <StatCard
@@ -100,7 +127,7 @@ export function ReadingsCard({insights}: {readonly insights: InsightsState}) {
             ? text.resolvedInTotal(review.threadsResolvedInWindow)
             : text.resolvedInWindow(review.threadsResolvedInWindow))}
           label={readingsText.openThreads}
-          value={figure((loaded) => needsYouFromInsights(loaded, 0).openThreads.toLocaleString())}
+          value={figure(({review}) => review.openThreads.toLocaleString())}
         />
         <StatCard
           className="as-readings__cell"
@@ -113,7 +140,6 @@ export function ReadingsCard({insights}: {readonly insights: InsightsState}) {
           className="as-readings__cell"
           detail={detail(({storage}) => text.inTotal(formatBytes(storage.logicalBytes)))}
           label={readingsText.stored}
-          trend={period?.bytesTrend}
           value={figure(({storage}) => formatBytes(storage.storedBytes))}
         />
       </dl>

@@ -14,6 +14,8 @@ export function PaletteSelect({className}: {readonly className?: string}) {
   const [palette, setPalette] = useState<ReviewPalette>(readReviewPalette);
   return (
     <span className={className === undefined ? "as-palette-select" : `as-palette-select ${className}`}>
+      {/* The word 配色 names this control apart from the light and dark switch beside it. */}
+      <span aria-hidden="true" className="as-palette-select__label">{readerText.palette.label}</span>
       <select
         aria-label={readerText.palette.label}
         className="as-bar-button as-palette-select__control"

@@ -51,16 +51,16 @@ test.describe("ARTSV-59 batch 3 components", () => {
       const {page} = fixture;
       await page.goto(`${fixture.server.baseUrl}/review/dashboard`);
 
-      // Readings: the window's change beside the figure, a line where the window has a series.
+      // Readings: the window's change beside the figure when it says more than the figure; no unscaled line.
       const readings = page.getByRole("region", {name: "Readings"});
       const artifacts = readings.locator(".as-stat").filter({has: page.locator("dt").getByText("Artifacts", {exact: true})});
       await expect(artifacts.locator(".as-stat__value")).toHaveText("2");
-      await expect(artifacts.locator(".as-stat__change")).toContainText("+2");
-      await expect(artifacts.locator(".as-stat__change")).toHaveAttribute("title", "2 new versions in this window");
-      await expect(artifacts.locator("[data-slot=sparkline]")).toHaveCount(1);
+      // Both artifacts are new in the window, so "+2" would only repeat the figure 2: it is left out.
+      await expect(artifacts.locator(".as-stat__change")).toHaveCount(0);
+      await expect(artifacts.locator("[data-slot=sparkline]")).toHaveCount(0);
       const threads = readings.locator(".as-stat").filter({has: page.locator("dt").getByText("Open threads", {exact: true})});
       await expect(threads.locator(".as-stat__change")).toContainText("±0");
-      // A figure without a series in the window draws no line rather than a made-up one.
+      // A figure without a change in the window draws none rather than a made-up one.
       const dispatches = readings.locator(".as-stat").filter({has: page.locator("dt").getByText("Dispatches", {exact: true})});
       await expect(dispatches.locator(".as-stat__change, [data-slot=sparkline]")).toHaveCount(0);
 
@@ -73,15 +73,15 @@ test.describe("ARTSV-59 batch 3 components", () => {
       expect(rowCount).toBeGreaterThan(0);
       await expect(trail.locator(":is(.as-activity__row, .as-activity__summary) > .as-activity__avatar")).toHaveCount(rowCount);
 
-      // All time has no start to compare against: the line stays, the change goes.
+      // All time has no start to compare against: no change.
       await page.goto(`${fixture.server.baseUrl}/review/dashboard?window=all`);
       await expect(readings.locator(".as-stat__change")).toHaveCount(0);
 
-      // Storage: the bytes across versions carry the window's change and line.
+      // Storage: no figure draws a line without a scale.
       await page.goto(`${fixture.server.baseUrl}/review/dashboard/storage`);
       const strip = page.getByRole("region", {name: "Storage readings"});
       await expect(strip.locator("[data-slot=stat-card]")).toHaveCount(4);
-      await expect(strip.locator("[data-slot=sparkline]")).toHaveCount(1);
+      await expect(strip.locator("[data-slot=sparkline]")).toHaveCount(0);
     } finally {
       await stopBrowserFixture(fixture);
     }

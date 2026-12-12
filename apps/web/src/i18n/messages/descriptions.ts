@@ -46,14 +46,14 @@ export const descriptionText = defineMessages({
   },
   "zh-TW": {
     stale: "可能過時",
-    trigger: "資訊",
+    trigger: "說明",
     openPanel: "開啟資訊面板",
     panel: {
-      title: "資訊",
-      close: "關閉資訊",
+      title: "說明",
+      close: "關閉說明",
       name: "檔名",
-      short: "簡短說明",
-      long: "詳細說明",
+      short: "摘要",
+      long: "詳述",
       written: (version: number | null, author: string, time: string) =>
         `寫於 ${version === null ? "較早的版本" : `v${version}`}，${author}，${time}`,
       staleNotice: (written: number | null, current: number) =>

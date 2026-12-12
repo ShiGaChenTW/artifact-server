@@ -108,8 +108,10 @@ export function activityLabel(kind: InsightActivityKind): ActivityPhrase {
 }
 
 /** Who did it, in the words the timeline shows. */
-export function activityActorLabel(actor: InsightActivityEvent["actor"]): string | null {
+export function activityActorLabel(actor: InsightActivityEvent["actor"], ownerId?: string): string | null {
   if (actor === null) return null;
+  // The signed-in owner is 你 everywhere; an API key keeps its own name.
+  if (actor.kind === "human" && ownerId !== undefined && actor.principalId === ownerId) return dashboardText.activity.actor.you;
   if (actor.displayName !== null) return actor.displayName;
   if (actor.kind === "service") return dashboardText.activity.actor.service;
   if (actor.kind === "human") return dashboardText.activity.actor.human;
@@ -141,30 +143,22 @@ export function artifactReviewHref(projectId: string, artifactId: string): strin
 /** The window a dashboard reader gets when the URL names none. */
 export const defaultDashboardWindow: InsightWindow = "30d";
 
-/** The window's change and line for each figure that has them. */
+/** The window's change for each figure that has one. */
 export interface PeriodReadings {
   readonly bytesChange: StatChange | undefined;
-  readonly bytesTrend: readonly number[];
   readonly threadsChange: StatChange | undefined;
   readonly versionsChange: StatChange | undefined;
-  readonly versionsTrend: readonly number[];
 }
 
 /**
  * How the figures moved over the selected window, from the window's own
  * readings (ARTSV-59.16). "All time" has no start to compare against, so it
- * shows no change; the growth series still draws each figure's line.
+ * shows no change.
  */
 export function periodReadings(insights: Insights): PeriodReadings {
   const {overview, review, storage, window} = insights;
-  const bytesTrend = storage.growth.map((point) => point.cumulativeBytes);
-  let versions = 0;
-  const versionsTrend = storage.growth.map((point) => {
-    versions += point.versions;
-    return versions;
-  });
   if (window === "all") {
-    return {bytesChange: undefined, bytesTrend, threadsChange: undefined, versionsChange: undefined, versionsTrend};
+    return {bytesChange: undefined, threadsChange: undefined, versionsChange: undefined};
   }
   const added = storage.growth.reduce((sum, point) => sum + point.addedBytes, 0);
   const threads = review.threadsOpenedInWindow - review.threadsResolvedInWindow;
@@ -175,7 +169,6 @@ export function periodReadings(insights: Insights): PeriodReadings {
       label: readingsText.changeBytes(formatBytes(added)),
       value: `+${formatBytes(added)}`,
     },
-    bytesTrend,
     threadsChange: {
       direction: threads > 0 ? "up" : threads < 0 ? "down" : "flat",
       label: readingsText.changeThreads(signedThreads),
@@ -186,6 +179,5 @@ export function periodReadings(insights: Insights): PeriodReadings {
       label: readingsText.changeVersions(overview.versionsInWindow),
       value: `+${String(overview.versionsInWindow)}`,
     },
-    versionsTrend,
   };
 }

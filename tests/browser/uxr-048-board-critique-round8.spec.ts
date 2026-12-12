@@ -499,7 +499,7 @@ test.describe("UXR-048 board critique, eighth round", () => {
     await zh.page.locator(".as-board__controls .as-board-status__trigger").click();
     await zh.page.locator('.as-board-status [data-status="sent"]').click();
     await openDrawer(zh.page, "comments");
-    await expect(zh.page.locator(".as-board-dispatch-chip")).toHaveText("處理中 · 離線");
+    await expect(zh.page.locator(".as-board-dispatch-chip")).toHaveText("處理中，離線");
     await expect(zh.page.locator(".as-comments__offline-actions > *")).toHaveText(["連接 Agent", "取消派工"]);
     await zh.close();
 

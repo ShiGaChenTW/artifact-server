@@ -34,7 +34,8 @@ const standard = {
   badge: ["h20 r4px 12px/500"],
   button: ["h28 r6px 13px/500", "h32 r6px 13px/500"],
   card: ["r6px b1px"],
-  checkbox: ["h16"],
+  // The drawn box is 16px inside a 24px target (N9); a native checkbox stays 16px.
+  checkbox: ["h16", "h24"],
   field: ["h32 r6px 13px"],
   heading: ["14.5px/600", "15.5px/600"],
   segment: ["h26 r4px 13px/500"],

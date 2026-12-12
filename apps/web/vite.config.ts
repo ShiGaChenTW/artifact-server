@@ -194,12 +194,95 @@ function vendoredCommentPopoverPosition(
 ];
 
 /**
+ * The bridge's text-context helpers (UXR-058). They run inside the artifact's
+ * frame, so the source is a plain string with no backticks, template holes or
+ * backslashes: it is spliced into the vendored template literal.
+ */
+const textContextHelpers = [
+  "  // The text a selection sits in: 32 characters either side and the offset of",
+  "  // its first character in the document's text, in the walker order findTextRange uses.",
+  "  function pnTextIndex() {",
+  "    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);",
+  "    var buffer = '';",
+  "    var nodes = [];",
+  "    while (walker.nextNode()) {",
+  "      var current = walker.currentNode;",
+  "      if (current.parentElement && isViewerOverlayNode(current.parentElement)) continue;",
+  "      nodes.push({ node: current, start: buffer.length });",
+  "      buffer += current.textContent;",
+  "    }",
+  "    return { buffer: buffer, nodes: nodes };",
+  "  }",
+  "  function pnSelectionContext(range, text) {",
+  "    try {",
+  "      var index = pnTextIndex();",
+  "      var start = -1;",
+  "      for (var i = 0; i < index.nodes.length; i++) {",
+  "        if (index.nodes[i].node === range.startContainer) { start = index.nodes[i].start + range.startOffset; break; }",
+  "      }",
+  "      if (start < 0) return undefined;",
+  "      var found = index.buffer.indexOf(text, start);",
+  "      if (found < 0 || found - start > 64) return undefined;",
+  "      return {",
+  "        prefix: index.buffer.slice(Math.max(0, found - 32), found),",
+  "        suffix: index.buffer.slice(found + text.length, found + text.length + 32),",
+  "        offset: found",
+  "      };",
+  "    } catch (ex) {",
+  "      return undefined;",
+  "    }",
+  "  }",
+  "  function pnCleanContext(value) {",
+  "    if (!value || typeof value.prefix !== 'string' || typeof value.suffix !== 'string') return null;",
+  "    var offset = typeof value.offset === 'number' && value.offset >= 0 && value.offset < 100000000 ? value.offset : 0;",
+  "    return { prefix: value.prefix.slice(-32), suffix: value.suffix.slice(0, 32), offset: offset };",
+  "  }",
+  "  // The occurrence whose surroundings match the selection's; the nearest one",
+  "  // to where it started when the page has changed; the first for an old anchor.",
+  "  function pnPickOccurrence(buffer, text, context) {",
+  "    var first = buffer.indexOf(text);",
+  "    if (first === -1 || !context) return first;",
+  "    var best = first;",
+  "    var bestScore = -1;",
+  "    var bestDistance = 0;",
+  "    var from = first;",
+  "    var guard = 0;",
+  "    while (from !== -1 && guard++ < 2000) {",
+  "      var before = buffer.slice(Math.max(0, from - context.prefix.length), from);",
+  "      var after = buffer.slice(from + text.length, from + text.length + context.suffix.length);",
+  "      var score = (before === context.prefix ? 2 : 0) + (after === context.suffix ? 2 : 0);",
+  "      var distance = Math.abs(from - context.offset);",
+  "      if (score > bestScore || (score === bestScore && distance < bestDistance)) {",
+  "        best = from; bestScore = score; bestDistance = distance;",
+  "      }",
+  "      from = buffer.indexOf(text, from + 1);",
+  "    }",
+  "    return best;",
+  "  }",
+  "",
+  "",
+].join("\n");
+
+/**
  * The marks in the artifact's own frame. The comment highlight is a wash of
  * the interface's Ocean (the host's secondary token), with no underline in a
  * third colour; the numbered bubble sits just after the passage instead of
  * on its last characters; its number is 12px and it is 44px to touch.
  */
 const bridgeScriptEdits: readonly VendoredEdit[] = [
+  // The hover chip names the element in the interface language (UXR-058).
+  {
+    from: "export const BRIDGE_SCRIPT = `(function() {\n",
+    to: "import {pinpointLabelsJson} from \"@/review-frame/composer-patch\";\nexport const BRIDGE_SCRIPT = `(function() {\n",
+  },
+  {
+    from: "INPUT:'Input', LABEL:'Label' };\n",
+    to: "INPUT:'Input', LABEL:'Label' };\n  var PINPOINT_ZH = ${pinpointLabelsJson()};\n  if (PINPOINT_ZH) { for (var pinpointTag in PINPOINT_LABELS) { if (PINPOINT_ZH[PINPOINT_LABELS[pinpointTag]]) PINPOINT_LABELS[pinpointTag] = PINPOINT_ZH[PINPOINT_LABELS[pinpointTag]]; } }\n",
+  },
+  // One marker in the margin: the page's own numbered bubble would sit over the
+  // characters beside the passage, so the passage keeps its wash and the host's
+  // margin marker is the one marker (UXR-058).
+  {from: "cursor: pointer; display: flex; align-items: center;", to: "cursor: pointer; display: none; align-items: center;"},
   {
     from: "'.pn-hl-comment { background: oklch(0.70 0.18 60 / 0.28); border-bottom: 2px solid var(--pn-accent, #d97757); }',",
     to: "'.pn-hl-comment { background: color-mix(in oklab, var(--pn-secondary, #1D84B5) 22%, transparent); }',",
@@ -218,6 +301,56 @@ const bridgeScriptEdits: readonly VendoredEdit[] = [
   },
   {from: "filter: drop-shadow(0 1px 3px rgba(0,0,0,.3)); }',", to: "}',"},
   {from: "font: 700 10px/1 system-ui, -apple-system, sans-serif; user-select: none; }',", to: "font: 700 12px/1 system-ui, -apple-system, sans-serif; user-select: none; }',\n    '@media (pointer: coarse) { .pn-marker { width: 44px; height: 44px; } }',"},
+  // A selection carries the text around it and where it starts, so a phrase
+  // that occurs twice reopens on the occurrence that was selected (UXR-058).
+  {
+    from: "  function handleSelection(modeOverride, extras) {\n",
+    to: textContextHelpers + "  function handleSelection(modeOverride, extras) {\n",
+  },
+  {
+    from: "      endContainerPath: getNodePath(range.endContainer),\n      endOffset: range.endOffset\n    };\n",
+    to: "      endContainerPath: getNodePath(range.endContainer),\n      endOffset: range.endOffset,\n      textContext: pnSelectionContext(range, text)\n    };\n",
+  },
+  {
+    from: "      type: PREFIX + 'selection',\n      text: text,\n      modeOverride: modeOverride || undefined,\n",
+    to: "      type: PREFIX + 'selection',\n      text: text,\n      textContext: pendingSelection.textContext,\n      modeOverride: modeOverride || undefined,\n",
+  },
+  {
+    from: "              originalText: pendingSelection.text || '',\n              anchor: null,\n              additionalAnchors: null\n",
+    to: "              originalText: pendingSelection.text || '',\n              anchor: null,\n              textContext: pendingSelection.textContext || null,\n              additionalAnchors: null\n",
+  },
+  {
+    from: "        e.data.anchor,\n        e.data.additionalAnchors\n      );\n      postToParent({\n        type: PREFIX + 'mark-applied',",
+    to: "        e.data.anchor,\n        e.data.additionalAnchors,\n        pnCleanContext(e.data.textContext)\n      );\n      postToParent({\n        type: PREFIX + 'mark-applied',",
+  },
+  {
+    from: "  function findTextRange(text, root) {\n",
+    to: "  function findTextRange(text, root, context) {\n",
+  },
+  {
+    from: "    var idx = buffer.indexOf(text);\n    if (idx === -1) return null;\n    var endIdx = idx + text.length;\n    var startEntry = null;",
+    to: "    var idx = pnPickOccurrence(buffer, text, context);\n    if (idx === -1) return null;\n    var endIdx = idx + text.length;\n    var startEntry = null;",
+  },
+  {
+    from: "  function restoreAnnotation(id, annType, originalText, anchor, additionalAnchors) {\n    removeAnnRecord(id); // a fresh restore is authoritative for its id\n    var record = ensureAnnRecord(id, annType, {\n      originalText: originalText || '',\n      anchor: anchor || null,\n",
+    to: "  function restoreAnnotation(id, annType, originalText, anchor, additionalAnchors, textContext) {\n    removeAnnRecord(id); // a fresh restore is authoritative for its id\n    var record = ensureAnnRecord(id, annType, {\n      originalText: originalText || '',\n      anchor: anchor || null,\n      textContext: textContext || null,\n",
+  },
+  {
+    from: "      var docRange = findTextRange(originalText, null);\n",
+    to: "      var docRange = findTextRange(originalText, null, textContext);\n",
+  },
+  {
+    from: "            || findTextRange(target.text, null);\n",
+    to: "            || findTextRange(target.text, null, record.params && record.params.textContext);\n",
+  },
+];
+
+/** The viewer hands each stored annotation's text context to the bridge when it restores the mark (UXR-058). */
+const annotationHookEdits: readonly VendoredEdit[] = [
+  {
+    from: "          anchor: ann.htmlAnchor,\n          additionalAnchors: additionalAnchors.length ? additionalAnchors : undefined,\n",
+    to: "          anchor: ann.htmlAnchor,\n          textContext: (ann as {htmlTextContext?: unknown}).htmlTextContext,\n          additionalAnchors: additionalAnchors.length ? additionalAnchors : undefined,\n",
+  },
 ];
 
 /**
@@ -237,6 +370,9 @@ function plannotatorReviewFrame(): Plugin {
       }
       if (file.endsWith("/@plannotator/ui/components/html-viewer/bridge-script.ts")) {
         return {code: applyVendoredEdits(file, code, bridgeScriptEdits), map: null};
+      }
+      if (file.endsWith("/@plannotator/ui/components/html-viewer/useHtmlAnnotation.ts")) {
+        return {code: applyVendoredEdits(file, code, annotationHookEdits), map: null};
       }
       return null;
     },

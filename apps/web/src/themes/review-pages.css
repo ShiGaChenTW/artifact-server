@@ -23,6 +23,19 @@
   width: 100%;
 }
 
+/* The project icon only shows on a phone, where the slot is one 44px target. */
+:root .as-topbar .as-topbar__project-icon {
+  display: none;
+}
+
+/* The palette choice reads as 配色 beside its value, so it is not taken for a second light and dark switch. */
+:root .as-palette-select__label {
+  color: var(--color-muted);
+  font-size: var(--type-control);
+  margin-right: 6px;
+  white-space: nowrap;
+}
+
 /* Every top bar control is the standard 32px (UI-13): brand, areas, icon and text buttons, the project and the palette. */
 :root .as-topbar__brand,
 :root .as-topbar__nav a,
@@ -61,23 +74,48 @@
 /* ── Phone: 44px targets ──────────────────────────────────────────────────── */
 
 @media (max-width: 760px) {
-  /* Mark, project, four areas and More share one 390px row; the project name
-     keeps its full text where it fits and ends in an ellipsis where it cannot. */
+  /* Mark, project, four areas and More share one 390px row. The project is
+     one 44px target holding its icon: the control, which keeps the full name
+     as its label, lies over the icon, invisible but focusable, so a name is
+     never cut to one glyph. */
   :root .as-topbar__project-slot {
-    flex: 0 1 6.5rem;
-    width: auto;
+    flex: none;
+    position: relative;
+    width: 44px;
   }
 
-  :root .as-topbar .as-project-trigger {
-    gap: 4px;
-    padding: 0 6px 0 8px;
+  :root .as-topbar .as-topbar__project-icon {
+    color: var(--color-ink);
+    display: block;
+    height: 18px;
+    left: 13px;
+    pointer-events: none;
+    position: absolute;
+    top: 13px;
+    width: 18px;
   }
 
-  :root .as-topbar .as-project-trigger > span {
+  :root .as-topbar .as-topbar__project-slot > :not(svg) {
+    height: 100%;
+    inset: 0;
+    max-width: none;
+    min-height: 44px;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    opacity: 0;
+    position: absolute;
+    width: 100%;
+  }
+
+  :root .as-topbar .as-topbar__project-slot select,
+  :root .as-topbar .as-topbar__project-slot .as-select__native {
+    height: 100%;
+    width: 100%;
+  }
+
+  :root .as-topbar__project-slot:focus-within {
+    border-radius: 6px;
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
   }
 
   :root .as-topbar__brand,
@@ -128,6 +166,28 @@
   :root .as-share-dialog .as-share-access-option,
   :root .as-share-dialog summary {
     min-height: 44px;
+  }
+
+  /* The product's own buttons and button links (New project, Edit, Archive, Rename) and the code rows beside a copy button. */
+  :root .as-page [data-slot="button"],
+  :root .as-page [data-slot="button-link"],
+  :root .as-settings [data-slot="button"],
+  :root .as-settings [data-slot="button-link"],
+  :root .as-settings [data-slot="copy-button"],
+  :root .as-settings [data-slot="input-group"],
+  :root .as-settings [data-slot="input-group"] code,
+  :root .as-attention__name {
+    min-height: 44px;
+  }
+
+  :root .as-settings [data-slot="input-group"] code {
+    align-items: center;
+    display: flex;
+  }
+
+  /* One 44px line keeps the name's ellipsis. */
+  :root .as-attention__name {
+    line-height: 44px;
   }
 
   :root .as-page .as-icon-button,
@@ -250,4 +310,82 @@
   font-weight: 600;
   margin: 0;
   padding-top: 0.75rem;
+}
+
+/* A fixed height for the dialog: the Share and Agent panels share one top and
+   one height, so switching tabs does not move it. Long panels scroll inside. */
+:root .as-share-dialog {
+  height: min(40rem, calc(100dvh - 2rem));
+}
+
+/* The title's two clamped lines keep their descenders. */
+:root .as-share-dialog__header h2 {
+  line-height: 1.4;
+  padding-block: 1px;
+}
+
+/* A panel the keyboard can focus shows where focus is. */
+:root .as-share-dialog [role="tabpanel"]:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+/* The Connect MCP rule runs the dialog's full width. */
+:root .as-share-agent-setup__heading {
+  align-self: stretch;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+}
+
+/* The words after a connection's name are plain muted text, not link blue. */
+:root .as-share-agent-setup section > header span {
+  color: var(--color-muted);
+}
+
+:root .as-share-agent-setup__settings {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── Checkboxes: a 24px target (44px on a phone) around the 16px box ─────── */
+
+/* The element is the target; the 16px box is drawn inside it, so the control
+   is never smaller than its hit area. */
+:root [data-slot="checkbox"] {
+  --as-hit: 24px;
+  background: transparent;
+  border: 0;
+  height: var(--as-hit);
+  width: var(--as-hit);
+}
+
+:root [data-slot="checkbox"]::before {
+  background: var(--color-paper);
+  border: 1px solid var(--color-rule-2);
+  border-radius: 4px;
+  content: "";
+  inset: calc((var(--as-hit) - 16px) / 2);
+  position: absolute;
+}
+
+:root [data-slot="checkbox"]:is([data-checked], [data-indeterminate]) {
+  background: transparent;
+  border-color: transparent;
+}
+
+:root [data-slot="checkbox"]:is([data-checked], [data-indeterminate])::before {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+:root [data-slot="checkbox"] [data-slot="checkbox-indicator"] {
+  position: relative;
+}
+
+@media (max-width: 760px) and (pointer: coarse) {
+  :root [data-slot="checkbox"] {
+    --as-hit: 44px;
+  }
 }

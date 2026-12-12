@@ -142,7 +142,8 @@ test.describe("WMC-001 WebMCP review tools", () => {
       expect(resolved.counts).toEqual({open: 1, resolved: 1});
       await expect(firstCard).toHaveCount(0);
       await page.getByRole("button", {name: "Resolved", exact: true}).click();
-      await expect(firstCard.locator("[data-state=\"resolved\"]")).toBeVisible();
+      // The Resolved filter already names the state, so its cards do not repeat it (round 2, G7).
+      await expect(firstCard).toBeVisible();
       await expect(firstCard.getByRole("button", {name: "Reopen"})).toBeVisible();
       const stored = await listThreadsOverApi(fixture, artifactId);
       expect(stored.find((thread) => thread.id === first.id)?.state).toBe("resolved");
@@ -161,7 +162,7 @@ test.describe("WMC-001 WebMCP review tools", () => {
       expect(reopened.counts).toEqual({open: 2, resolved: 0});
       await expect(firstCard).toHaveCount(0);
       await page.getByRole("button", {name: "Open", exact: true}).click();
-      await expect(firstCard.locator("[data-state=\"open\"]")).toBeVisible();
+      await expect(firstCard).toBeVisible();
 
       // A new comment through the tool lands in the UI list like any other.
       const commented = echoSchema.parse(await callTool(page, "artifact_server_comment", {

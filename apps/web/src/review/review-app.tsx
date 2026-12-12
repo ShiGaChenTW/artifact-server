@@ -12,6 +12,7 @@ import {
   useCallback,
   useDeferredValue,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -89,8 +90,10 @@ import {ArtifactMark} from "./artifact-mark.tsx";
 import {
   useReviewComments,
   ReviewCommentsInspector,
+  type CommentView,
   type ReviewCommentsInspectorHandle,
 } from "./review-comments.tsx";
+import {deriveTitleSend, titleWaitingLabel, titleWaitingTitle} from "./title-send.ts";
 import {BoardContext, BoardCards, BoardConnections, type BoardFilter, type BoardStats} from "./board-details.tsx";
 import type {ReviewOutlineEntry, ReviewAnchorRect} from "@/review-frame/protocol";
 import {ReviewBoard, useNarrowBoard, useReviewMode} from "./review-board.tsx";
@@ -280,7 +283,8 @@ function CatalogFilters({
       >
         <HugeiconsIcon aria-hidden="true" icon={FilterIcon} strokeWidth={1.8} />
         <span>{triggerLabel}</span>
-        {activeFilterCount === 0 ? null : (
+        {/* One filter is already named in the label; a count shows only for several. */}
+        {activeFilterCount < 2 ? null : (
           <span aria-hidden="true" className="as-catalog-filter-trigger__count">
             {activeFilterCount}
           </span>
@@ -308,14 +312,17 @@ function CatalogFilters({
                 </button>
               </div>
             )}
-            <label className="as-catalog-filter-option" data-selected={needsReviewOnly} title={critiqueText.needsReviewHint}>
-              <Checkbox
-                checked={needsReviewOnly}
-                name="catalog-needs-review-filter"
-                onCheckedChange={onNeedsReviewOnlyChange}
-              />
-              <span>{critiqueText.needsReviewFilter}{needsReviewCount > 0 ? ` ${needsReviewCount}` : ""}</span>
-            </label>
+            <fieldset>
+              <legend>{reviewAppText.filter.statusLegend}</legend>
+              <label className="as-catalog-filter-option" data-selected={needsReviewOnly} title={critiqueText.needsReviewHint}>
+                <Checkbox
+                  checked={needsReviewOnly}
+                  name="catalog-needs-review-filter"
+                  onCheckedChange={onNeedsReviewOnlyChange}
+                />
+                <span>{critiqueText.needsReviewFilter}{needsReviewCount > 0 ? ` ${needsReviewCount}` : ""}</span>
+              </label>
+            </fieldset>
             <fieldset>
               <legend>{reviewAppText.filter.commentsLegend}</legend>
               {([
@@ -374,8 +381,20 @@ function CatalogFilters({
 }
 
 function ReviewKeyboardShortcuts({info}: {readonly info: boolean}) {
+  // The list scrolls when the window is short; then the keyboard can reach it (UXR-058).
+  const list = useRef<HTMLDivElement>(null);
+  const [scrolls, setScrolls] = useState(false);
+  useLayoutEffect(() => {
+    const element = list.current;
+    if (element === null) return undefined;
+    const measure = (): void => setScrolls(element.scrollHeight > element.clientHeight + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   return (
-    <div className="as-keyboard-shortcuts">
+    <div aria-label={reviewAppText.shortcuts.title} className="as-keyboard-shortcuts" ref={list} role={scrolls ? "region" : undefined} tabIndex={scrolls ? 0 : undefined}>
       <section aria-labelledby="review-shortcuts-navigation">
         <h3 id="review-shortcuts-navigation">{reviewAppText.shortcuts.navigate}</h3>
         <dl>
@@ -908,8 +927,12 @@ function ArtifactReview({
       ...new Set([...current, ...details.artifact.tags]),
     ].toSorted());
   }, [details]);
+  // Threads an agent holds leave the default list but stay counted: sending
+  // every comment does not make the count vanish (UXR-058).
   const openCommentCount = comments.threads.filter(
     (thread) => thread.state === "open",
+  ).length + comments.heldThreads.filter(
+    (held) => held.state === "open" && !comments.threads.some((thread) => thread.id === held.id),
   ).length;
 
   // Browser agent tools (WebMCP): the ref hands the adapter live view state
@@ -1834,6 +1857,26 @@ function ArtifactReview({
     else openDrawer("comments");
     setSendRequested(true);
   };
+  // One derivation for the title bar's send position, read by Reading,
+  // Annotate and the phone alike (title-send.ts).
+  const heldOpen = comments.heldThreads.filter((thread) => thread.state === "open");
+  const titleSend = deriveTitleSend({
+    connected: agentPresence.agents === null ? null : agentPresence.agents.some((agent) => agent.connected),
+    held: heldOpen.length,
+    registered: agentPresence.registered,
+    sendable: comments.threads.filter((thread) => thread.state === "open" && !comments.heldThreads.some((held) => held.id === thread.id)).length,
+    working: heldOpen.some((thread) => {
+      const state = comments.heldDispatches.get(thread.id)?.state;
+      return state === "claimed" || state === "delivered";
+    }),
+  });
+  const [viewRequest, setViewRequest] = useState<{readonly id: number; readonly view: CommentView} | null>(null);
+  const showDispatched = (): void => {
+    if (reviewMode.annotate) chooseBoardFilter("sent");
+    else setViewRequest((current) => ({id: (current?.id ?? 0) + 1, view: "sent"}));
+    if (focusMode) setFocusCommentsOpen(true);
+    else openDrawer("comments");
+  };
   const toggleDrawer = (name: DrawerName): void => {
     const shown = name === "catalog" ? catalogOpen : name === "comments" ? commentsDrawerShown : rightDrawer === name;
     setDrawer(name, !shown);
@@ -2170,7 +2213,7 @@ function ArtifactReview({
           </button>
           {archived ? null : boardSendsFromPanel ? (
             <span className="as-titlebar__send" ref={setBoardSendSlot} />
-          ) : agentPresence.registered === false ? (
+          ) : titleSend.kind === "connect" ? (
             // The label follows the agent state alone, in either mode: with no
             // agent registered the one send position is the way to connect one.
             <a
@@ -2180,11 +2223,25 @@ function ArtifactReview({
             >
               {boardCommentsText.connect}
             </a>
+          ) : titleSend.kind === "waiting" ? (
+            // Nothing is left to send while an agent holds comments: the same
+            // status the Annotate board shows, not a live send (UXR-058).
+            <Tooltip label={titleWaitingTitle(titleSend.state)}>
+              <button
+                className="as-bar-button as-bar-button--line as-comments__waiting as-titlebar__connect"
+                data-board-waiting={titleSend.state}
+                onClick={showDispatched}
+                type="button"
+              >
+                {titleWaitingLabel(titleSend.state)}
+                <HugeiconsIcon aria-hidden="true" icon={ArrowRight01Icon} size={14} strokeWidth={1.8} />
+              </button>
+            </Tooltip>
           ) : (
-            <Tooltip label={critiqueText.sendTooltip}>
+            <Tooltip label={titleSend.sendable === 0 ? boardCommentsText.nothingToSend : critiqueText.sendTooltip}>
               <button
                 className="as-bar-button as-bar-button--accent as-titlebar__connect"
-                disabled={selectedVersion === null}
+                disabled={selectedVersion === null || titleSend.sendable === 0}
                 onClick={sendToAgent}
                 type="button"
               >
@@ -2432,7 +2489,7 @@ function ArtifactReview({
                             <span>{reviewAppText.catalog.versionCount(versionCount)}</span>
                             <time dateTime={timestamp} title={timestamp}>{absolute}</time>
                           </span>
-                          {unseen ? <span className="as-artifact-card__flag" title={critiqueText.needsReviewHint}>{critiqueText.newVersion}</span> : null}
+                          {unseen ? <span className="as-artifact-card__flag" title={critiqueText.needsReviewHint}>{versionCount > 1 ? critiqueText.newVersion : critiqueText.unread}</span> : null}
                           {foldersAvailable && duplicateNames.has(artifact.name)
                             ? <span title={artifact.id}>{folderText.kinds[artifact.fileKind ?? "other"]} {compactId(artifact.id.slice(4))}</span>
                             : null}
@@ -2640,6 +2697,8 @@ function ArtifactReview({
                     canDeleteAny={canDeleteAnyComment}
                     linkedThreadId={linkedThreadId}
                     onSendRequestHandled={() => setSendRequested(false)}
+                    multiFile={(selectedVersion?.manifest.entries.length ?? 0) > 1}
+                    viewRequest={viewRequest}
                     sendRequested={sendRequested && focusCommentsOpen}
                     principalId={session.principal.id}
                     railShown={focusCommentsOpen}
@@ -2792,6 +2851,8 @@ function ArtifactReview({
                     canDeleteAny={canDeleteAnyComment}
                     linkedThreadId={linkedThreadId}
                     onSendRequestHandled={() => setSendRequested(false)}
+                    multiFile={(selectedVersion?.manifest.entries.length ?? 0) > 1}
+                    viewRequest={viewRequest}
                     principalId={session.principal.id}
                     railShown={commentsDrawerShown}
                     ref={commentsInspectorRef}

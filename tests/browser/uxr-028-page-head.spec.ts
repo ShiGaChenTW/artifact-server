@@ -124,7 +124,7 @@ test.describe("UXR-028 One page head", () => {
     await expect(tabs.getByRole("link", {name: "MCP", exact: true})).toHaveAttribute("title", "Connect external coding agents");
     await expect(tabs.getByRole("link", {name: "WebMCP", exact: true})).toHaveAttribute("title", "Browser tools for Review");
     await expect(page.getByRole("main").getByRole("heading", {level: 2, name: "Connect agents with MCP"})).toBeVisible();
-    await tabs.getByRole("link", {name: "Projects", exact: true}).click();
+    await tabs.getByRole("link", {name: "Project settings", exact: true}).click();
     await expect(page).toHaveURL(`${server.baseUrl}/review/settings/projects`);
     await expect(page.locator(pageHead).getByRole("heading", {level: 1, name: "Settings", exact: true})).toBeVisible();
     await expect(page.getByRole("main").getByRole("heading", {level: 2, name: "All projects"})).toBeVisible();

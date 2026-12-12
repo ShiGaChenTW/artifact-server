@@ -270,7 +270,7 @@ test.describe("UXR-046 board critique, sixth round", () => {
     // Traditional Chinese reads the offline queue as waiting for the
     // agent to check its inbox (UXR-053).
     const zh = await chinesePage(browser, fixture, 700, 900);
-    await expect(zh.page.locator(".as-titlebar .as-comments__waiting")).toHaveAccessibleName("排隊中 · 等 Agent 收件");
+    await expect(zh.page.locator(".as-titlebar .as-comments__waiting")).toHaveAccessibleName("排隊中，等 Agent 收件");
     await zh.close();
   });
 });

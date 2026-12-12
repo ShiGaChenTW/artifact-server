@@ -20,9 +20,10 @@ const changeIcons = {
 
 /**
  * One figure inside a `<dl>`: its label, the figure, how it changed over the
- * period, its context, and a sparkline of the period when one exists. The
- * change and the line only appear when the period actually carries the data,
- * so a figure never shows a made-up trend.
+ * period, its context, and a sparkline when a caller passes a series with its
+ * own scale (Home passes none: a line without a scale says nothing). The
+ * change only appears when it tells something the figure does not: a change
+ * that equals the figure ("+5" beside 5) repeats it and is left out.
  */
 export function StatCard({
   change,
@@ -41,12 +42,13 @@ export function StatCard({
   readonly trend?: readonly number[] | undefined;
   readonly value: string;
 }) {
+  const repeatsFigure = change !== undefined && change.value.replace(/^\+/u, "") === value;
   return (
     <div className={cn("as-stat", className)} data-slot="stat-card" data-tone={tone}>
       <dt>{label}</dt>
       <dd>
         <span className="as-stat__value">{value}</span>
-        {change === undefined ? null : (
+        {change === undefined || repeatsFigure ? null : (
           <span className="as-stat__change" data-direction={change.direction} title={change.label}>
             {change.direction === "flat"
               ? null

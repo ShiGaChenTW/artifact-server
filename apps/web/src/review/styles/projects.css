@@ -116,40 +116,17 @@
   overflow-wrap: anywhere;
 }
 
-.as-projects__row-figures {
-  color: var(--color-muted);
-  display: flex;
-  flex-wrap: wrap;
-  font-size: var(--type-caption);
-  font-variant-numeric: tabular-nums;
-  gap: 2px 12px;
-}
-
+/* The status word is one chip: ink on the paper with a hairline and 4px corners, the same for every status. */
 .as-projects__status {
-  border: 1px solid currentColor;
-  border-radius: var(--radius-chip);
+  border: 1px solid var(--color-rule-strong, var(--color-rule));
+  border-radius: 4px;
+  color: var(--color-ink);
   flex-shrink: 0;
   font-size: var(--type-caption);
   font-weight: 500;
   line-height: 1;
   padding: 3px 6px;
   white-space: nowrap;
-}
-
-.as-projects__status[data-status="normal"] {
-  color: var(--color-ok);
-}
-
-.as-projects__status[data-status="awaiting_review"] {
-  color: var(--color-cool);
-}
-
-.as-projects__status[data-status="needs_attention"] {
-  color: var(--color-warn);
-}
-
-.as-projects__status[data-status="archived"] {
-  color: var(--color-muted);
 }
 
 /* The reason shows on hover or keyboard focus of its row (PST-004-B). */
@@ -197,12 +174,8 @@
 }
 
 .as-projects__detail-status {
-  align-items: center;
   color: var(--color-muted);
-  display: flex;
-  flex-wrap: wrap;
   font-size: var(--type-control);
-  gap: 8px;
   margin: 6px 0 0;
 }
 

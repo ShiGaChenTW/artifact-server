@@ -800,8 +800,14 @@
 }
 
 .as-keyboard-shortcuts {
-  max-height: min(28rem, 70dvh);
+  max-height: min(44rem, 80dvh);
   overflow-y: auto;
+}
+
+/* A list that still scrolls is a region the keyboard can reach (UXR-058). */
+.as-keyboard-shortcuts:focus-visible {
+  outline: 2px solid var(--as-focus, var(--ring, currentColor));
+  outline-offset: 2px;
 }
 
 .as-keyboard-shortcuts section,
@@ -1477,7 +1483,7 @@
 }
 
 .as-share-agent-setup section > header span {
-  color: var(--color-cool);
+  color: var(--color-muted);
   font-family: var(--font-body);
   font-size: var(--text-xs);
 }
@@ -2238,7 +2244,6 @@
 /* The passage the comment is on, quoted above it and cut at three lines. */
 .as-comment-card__quote {
   -webkit-box-orient: vertical;
-  border-left: 2px solid var(--color-accent);
   color: var(--color-muted);
   display: -webkit-box;
   font-size: var(--text-xs);
@@ -4170,7 +4175,6 @@
 /* The quoted passage is set off by a quiet wash, not a coloured side stripe. */
 :root .as-comment-card__quote {
   background: color-mix(in oklab, var(--color-ink) 5%, transparent);
-  border-left: 0;
   border-radius: 4px;
   padding: 0.25rem 0.5rem;
 }

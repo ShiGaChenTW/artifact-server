@@ -51,6 +51,7 @@ import {CancelDispatchDialog} from "@/components/dispatch/cancel-dispatch-dialog
 import {PresenceAvatarGroup} from "@/components/dispatch/presence-avatar";
 import {SendToAgentControl} from "@/components/dispatch/send-to-agent-dialog";
 import {useResolveAllUndo} from "./resolve-all-undo.tsx";
+import {titleWaitingLabel, titleWaitingTitle, type TitleWaitingState} from "./title-send.ts";
 import type {BoardFilter} from "./board-details.tsx";
 import {
   reviewAnchorSchema,
@@ -148,14 +149,31 @@ function AuthorAvatar({name}: {readonly name: string}) {
   return <span aria-hidden="true" className="as-comment-avatar">{first.toLocaleUpperCase()}</span>;
 }
 
-function toAnnotation(thread: CommentThread): ReviewAnnotation {
+function toAnnotation(thread: CommentThread, dispatched = false): ReviewAnnotation {
   const parsed = reviewAnchorSchema.safeParse(thread.anchor);
-  return {
+  const annotation: ReviewAnnotation = {
     anchor: parsed.success ? parsed.data : null,
     body: thread.body,
     state: thread.state,
     threadId: thread.id,
   };
+  if (dispatched) annotation.dispatched = true;
+  return annotation;
+}
+
+/**
+ * Where a passage sits in the document, so cards and their numbers follow the
+ * page from top to bottom. A comment saved before the text context was kept
+ * has no position and follows the placed ones, oldest first.
+ */
+function passageOffset(thread: CommentThread): number {
+  const parsed = reviewAnchorSchema.safeParse(thread.anchor);
+  return parsed.success && parsed.data.textContext !== undefined ? parsed.data.textContext.offset : Number.POSITIVE_INFINITY;
+}
+
+export function byDocumentPosition(a: CommentThread, b: CommentThread): number {
+  const offsets = passageOffset(a) === passageOffset(b) ? 0 : passageOffset(a) < passageOffset(b) ? -1 : 1;
+  return offsets !== 0 ? offsets : a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0;
 }
 
 async function loadConversations(
@@ -186,6 +204,11 @@ async function loadConversations(
 export interface ReviewCommentSession {
   readonly artifactId: string | null;
   readonly annotations: readonly ReviewAnnotation[];
+  /** The number each passage carries on the page, and on its card: top to bottom. */
+  readonly annotationNumbers: ReadonlyMap<string, number>;
+  /** Threads an agent holds (queued or being worked on) and the dispatch holding each. */
+  readonly heldDispatches: ReadonlyMap<string, AgentDispatch>;
+  readonly heldThreads: readonly CommentThread[];
   readonly changeState: (thread: CommentThread) => Promise<boolean>;
   /**
    * Moves every given thread to one state, one request each, and reloads
@@ -253,6 +276,27 @@ export function useReviewComments({
   const threadUpdatedAtRef = useRef<ReadonlyMap<string, string>>(new Map());
   const ownership = useCommentListOwnership();
   const active = artifactId !== null && projectId !== "" && versionId !== null;
+  // What an agent holds leaves the default list but stays on the page, as a
+  // quiet ring, and in the count and the title bar's send position.
+  const [held, setHeld] = useState<{readonly dispatches: ReadonlyMap<string, AgentDispatch>; readonly threads: readonly CommentThread[]}>({dispatches: new Map(), threads: []});
+  const loadHeld = useCallback(async (): Promise<void> => {
+    if (artifactId === null || projectId === "" || versionId === null) {
+      setHeld({dispatches: new Map(), threads: []});
+      return;
+    }
+    try {
+      const listed = await loadAllThreads(projectId, artifactId, versionId, null, "only");
+      const dispatches = await loadDispatchIndex(projectId, listed.map((thread) => thread.id));
+      setHeld({dispatches, threads: listed});
+    } catch {
+      // The panel reports a failed read; the page keeps what it last knew.
+    }
+  }, [artifactId, projectId, versionId]);
+  useEffect(() => {
+    setHeld({dispatches: new Map(), threads: []});
+    void loadHeld();
+  }, [loadHeld]);
+  useCommentPoll(loadHeld, active);
 
   const reload = useCallback(async (): Promise<void> => {
     const generation = reloadGenerationRef.current + 1;
@@ -485,19 +529,34 @@ export function useReviewComments({
     }
   }, [artifactId, ownership, projectId, reload]);
 
-  const annotations = useMemo(() => {
+  const heldIds = useMemo(() => new Set(held.threads.map((thread) => thread.id)), [held.threads]);
+  const placed = useMemo(() => {
     const open = threads.filter((thread) => thread.state === "open");
+    for (const thread of held.threads) {
+      if (thread.state === "open" && !open.some((candidate) => candidate.id === thread.id)) open.push(thread);
+    }
     if (extraSelection !== null && !open.some((thread) => thread.id === extraSelection.id)) {
       open.push(extraSelection);
     }
-    return open.map(toAnnotation);
-  }, [extraSelection, threads]);
+    return open.toSorted(byDocumentPosition);
+  }, [extraSelection, held.threads, threads]);
+  const annotations = useMemo(
+    () => placed.map((thread) => toAnnotation(thread, heldIds.has(thread.id))),
+    [heldIds, placed],
+  );
+  const annotationNumbers = useMemo(
+    () => new Map(placed.map((thread, index) => [thread.id, index + 1] as const)),
+    [placed],
+  );
 
   const selectThread = useCallback((threadId: string | null): void => {
     setExtraSelection((current) => current?.id === threadId ? current : null);
     setSelectedThreadId(threadId);
     setSelectionAttempt((current) => current + 1);
   }, []);
+  const reloadAll = useCallback(async (): Promise<void> => {
+    await Promise.all([reload(), loadHeld()]);
+  }, [loadHeld, reload]);
   const revealThread = useCallback((thread: CommentThread): void => {
     selectThread(thread.id);
     if (thread.state === "resolved" || !threads.some((shown) => shown.id === thread.id)) {
@@ -508,15 +567,18 @@ export function useReviewComments({
 
   return {
     annotations,
+    annotationNumbers,
     artifactId,
     changeState,
+    heldDispatches: held.dispatches,
+    heldThreads: held.threads,
     setThreadsState,
     createReply,
     deleteReply,
     error,
     loading,
     projectId,
-    reload,
+    reload: reloadAll,
     revealThread,
     repliesByThread,
     selectedThreadId,
@@ -674,7 +736,7 @@ function ReplyComposer({
   );
 }
 
-type CommentView = "all" | "awaiting" | "open" | "resolved" | "sent";
+export type CommentView = "all" | "awaiting" | "open" | "resolved" | "sent";
 
 const replyComposerId = (threadId: string): string => `review-reply-composer-${threadId}`;
 
@@ -760,6 +822,10 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   readonly railShown?: boolean;
   readonly onSendRequestHandled?: () => void;
   readonly sendRequested?: boolean;
+  /** A view the title bar asks the panel to show, e.g. Dispatched from its waiting control. */
+  readonly viewRequest?: {readonly id: number; readonly view: CommentView} | null;
+  /** The page line on a card names the file only when the artifact has more than one (UXR-058). */
+  readonly multiFile?: boolean;
   /**
    * Where the board's one Send to agent control renders: the title bar slot
    * (UXR-040). Null keeps it in the panel's footer, as in full screen.
@@ -782,6 +848,8 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   railShown = true,
   onSendRequestHandled,
   sendRequested = false,
+  viewRequest = null,
+  multiFile = false,
   sendTarget = null,
   session,
   versionId,
@@ -805,6 +873,12 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   const [sentLoading, setSentLoading] = useState(false);
   const [resolvingAll, setResolvingAll] = useState(false);
   const [sentError, setSentError] = useState<Error | null>(null);
+  const handledViewRequest = useRef(0);
+  useEffect(() => {
+    if (viewRequest === null || handledViewRequest.current === viewRequest.id) return;
+    handledViewRequest.current = viewRequest.id;
+    setView(viewRequest.view);
+  }, [viewRequest]);
   // Switching between Reading and Annotate (UXR-023) keeps the chosen filter;
   // Annotate has no Sent filter, so a Sent list falls back to Open.
   useEffect(() => {
@@ -913,13 +987,18 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   const boardOpenThreads = openThreads.filter((thread) => !dispatchedIds.has(thread.id) && !awaitingIds.has(thread.id));
   const filterOwned = boardMode && boardFilter !== undefined;
   const view: CommentView = filterOwned ? boardFilter.value : ownView;
-  const visibleThreads = view === "sent"
+  // Reading's All lists the threads an agent holds too, each with its state on
+  // its card, so sending every comment never empties the list (UXR-058).
+  const allOpenThreads = boardMode ? openThreads : boardThreads.filter((thread) => thread.state === "open");
+  const listedThreads = view === "sent"
     ? boardMode ? heldThreads : sentThreads
     : view === "all"
-      ? [...openThreads, ...resolvedThreads]
+      ? [...allOpenThreads, ...resolvedThreads]
       : view === "open"
         ? boardMode ? boardOpenThreads : openThreads
         : view === "awaiting" ? awaitingThreads : resolvedThreads;
+  // Annotate's cards follow the page from top to bottom, the order of the numbers on it.
+  const visibleThreads = boardMode ? listedThreads.toSorted(byDocumentPosition) : listedThreads;
   const visibleReplies = view === "sent" ? sentReplies : boardMode
     ? new Map([...sentReplies, ...session.repliesByThread]) : session.repliesByThread;
   const people = useMemo(() => ({
@@ -1045,6 +1124,8 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   // Claimed and then offline, the control no longer claims the agent is
   // working: it reads Working · Agent offline in the same warning ink (UXR-047).
   const workingOffline = agentConnected === false && agentWorking;
+  // The same word for the same state in the title bar of every mode (title-send.ts).
+  const waitingState: TitleWaitingState = workingOffline ? "working-offline" : agentWorking ? "working" : waitingOffline ? "offline" : "queued";
   // The distinct dispatches holding this version's threads, for the offline
   // line's own Cancel send.
   const heldDispatches = [...new Map(heldThreads.flatMap((thread) => {
@@ -1105,11 +1186,10 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
             <strong>{text.agentsHeading}</strong>
             {/* With no agent registered the one agent line says so and carries
                 the panel's one way to connect one, instead of a second line. */}
+            {/* The title bar's one Connect agent is the way to connect (UXR-043);
+                this line only says why nothing can be sent. */}
             {agentRegistered === false ? (
-              <span className="as-comments__connect">
-                {componentsText.dispatch.noAgentConnected}{" "}
-                <a href="/review/settings/mcp">{refinementText.connect}</a>
-              </span>
+              <span className="as-comments__connect">{componentsText.dispatch.noAgentConnected}</span>
             ) : <span>{agentPresenceSummary(agents)}</span>}
           </div>
         )}
@@ -1118,12 +1198,12 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
       {agentError === null ? null : (
         <p className="as-comments__agent-error">{displayError(agentError)}</p>
       )}
-      {canComment && !boardMode && agentRegistered !== false ? (
+      {canComment && !boardMode && agentRegistered !== false && openThreads.length > 0 ? (
         <div className="as-comments__send-all" ref={sendAllRef}>
           <SendToAgentControl
             agents={agents}
             buttonSize="xs"
-            buttonVariant="default"
+            buttonVariant="outline"
             feedback={dispatchUndo.feedback}
             label={text.sendAllOpen(openThreads.length)}
             onSent={onSent}
@@ -1161,7 +1241,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
               hiding a tab off its edge (the Dispatched tab included). */}
           {(boardMode ? ["all", "open", "awaiting", "resolved"] as const : ["all", "open", "awaiting", "sent", "resolved"] as const).map((candidate) => {
             const count = candidate === "all"
-              ? openThreads.length + resolvedThreads.length
+              ? allOpenThreads.length + resolvedThreads.length
               : candidate === "open"
                 ? openThreads.length
                 : candidate === "awaiting"
@@ -1175,7 +1255,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                 onClick={() => setView(candidate)}
                 // The count is printed after the name but kept out of the
                 // button's name; its title and description carry it.
-                title={count > 0 ? `${boardCommentsText.status[candidate]} ${count}` : undefined}
+                title={candidate === "awaiting" ? (count > 0 ? `${boardCommentsText.status[candidate]} ${count}: ${boardCommentsText.awaitingHint}` : boardCommentsText.awaitingHint) : count > 0 ? `${boardCommentsText.status[candidate]} ${count}` : undefined}
                 type="button"
               >
                 {boardCommentsText.status[candidate]}
@@ -1248,7 +1328,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
       ) : null}
       <ol className="as-comment-list" ref={commentList} tabIndex={-1}>
         {visibleThreads.map((thread) => {
-          const lastDispatch = boardMode || view === "sent" || view === "awaiting" || view === "open" || thread.id === linkedThreadId
+          const lastDispatch = boardMode || view === "all" || view === "sent" || view === "awaiting" || view === "open" || thread.id === linkedThreadId
             ? dispatchByThread.get(thread.id)
             : undefined;
           // On the board a canceled dispatch no longer says anything about
@@ -1291,10 +1371,12 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
               >
                 {/* Author row, then the quoted passage, then the comment (ARTSV-59.14). */}
                 <header>
+                  {session.annotationNumbers.has(thread.id) ? <span className="as-comment-card__number" title={text.markerNumber(session.annotationNumbers.get(thread.id) ?? 0)}>{session.annotationNumbers.get(thread.id)}</span> : null}
                   <AuthorAvatar name={commentAuthorName(thread.author, principalId)} />
                   <strong>{commentAuthorName(thread.author, principalId)}</strong>
                   {sentDispatch === undefined
-                    ? <span data-state={thread.state}>{text.state[thread.state]}</span>
+                    // A filter that already names the state leaves the card without it.
+                    ? (view === "all" ? <span data-state={thread.state}>{text.state[thread.state]}</span> : null)
                     // The board names a claimed or delivered dispatch Working,
                     // the title bar's word (UXR-046).
                     : boardMode && (sentDispatch.state === "queued" || sentDispatch.state === "claimed" || sentDispatch.state === "delivered")
@@ -1319,11 +1401,9 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                           {formatTimestamp(thread.updatedAt)}
                         </time>
                       </span>
-                      <span>
-                        {thread.path === null ? text.wholeVersion : (
-                          <>{text.pagePrefix}<span className="as-comment-card__path">{thread.path}</span></>
-                        )}
-                      </span>
+                      {thread.path === null ? <span>{text.wholeVersion}</span> : multiFile ? (
+                        <span>{text.pagePrefix}<span className="as-comment-card__path">{thread.path}</span></span>
+                      ) : null}
                       {boardCanceled ? <span data-dispatch-canceled="">{boardCommentsText.dispatchCanceled}</span> : null}
                     </div>
                     {view !== "sent" && unanchored.has(thread.id) && anchoredToPassage(thread) ? (
@@ -1442,19 +1522,19 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                 <button
                   aria-describedby={waitingId}
                   className="as-bar-button as-bar-button--line as-comments__waiting"
-                  data-board-waiting={workingOffline ? "working-offline" : agentWorking ? "working" : waitingOffline ? "offline" : "queued"}
+                  data-board-waiting={waitingState}
                   onClick={() => {
                     boardFilter?.onChange("sent");
                     onShowDispatched?.();
                   }}
-                  title={workingOffline ? boardCommentsText.waitingWorkingOfflineTitle : agentConnected === false ? boardCommentsText.waitingOfflineTitle : boardCommentsText.waitingTitle}
+                  title={titleWaitingTitle(waitingState)}
                   type="button"
                 >
-                  {workingOffline ? boardCommentsText.waitingWorkingOffline : agentWorking ? boardCommentsText.waitingWorking : waitingOffline ? boardCommentsText.waitingOffline : boardCommentsText.waitingQueued}
+                  {titleWaitingLabel(waitingState)}
                   <HugeiconsIcon aria-hidden="true" icon={ArrowRight01Icon} size={14} strokeWidth={1.8} />
                 </button>
                 <span className="as-visually-hidden" id={waitingId}>
-                  {workingOffline ? boardCommentsText.waitingWorkingOfflineTitle : agentConnected === false ? boardCommentsText.waitingOfflineTitle : boardCommentsText.waitingTitle}
+                  {titleWaitingTitle(waitingState)}
                 </span>
               </div>
             ) : agentRegistered === false ? (

@@ -10,7 +10,9 @@ import {resizeText, useStoredWidth, WidthHandle, type WidthBounds} from "./resiz
 import {boardDetailsText} from "./board-details.tsx";
 
 const cardsWidthKey = "artifact-server.review.board-cards-width";
-const cardsWidthBounds: WidthBounds = {initial: 300, max: 480, min: 160};
+// 216px keeps a 1440px window's sheet at the 780px Original width beside the
+// 360px comments panel, so the width menu and the zoom read the same sheet (UXR-058).
+const cardsWidthBounds: WidthBounds = {initial: 216, max: 480, min: 160};
 
 export const boardText = defineMessages({
   en: {context: "Context", board: "Board view", view: "Document position", centered: "Centered", free: "Free view", width: "Document width", widthOption: {narrow: "Narrow", original: "Original", wide: "Wide"}, customWidth: "Custom width", viewMenu: "View", widerThanWindow: (shown: number) => `Wider than the window: shown at ${shown}px`, shownAt: (shown: number) => `shown ${shown}px`, fit: "Fit width", zoom: "Zoom", move: "Move document (arrow keys)", reset: "Reset position"},
@@ -239,9 +241,14 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
   // full-width row above the sheet, so the sheet starts one row higher
   // (UXR-042); at 760 pixels and below they are a wrapping row again.
   const compact = useCompactBoard();
-  const contextToggle = contextShown ? <button type="button" className="as-board__context-toggle" aria-label={contextExpanded ? boardDetailsText.collapse : boardDetailsText.expand} aria-expanded={contextExpanded} aria-controls="as-board-context-details" onClick={() => setContextExpanded(!contextExpanded)}>
+  const contextToggle = contextShown ? <button type="button" className="as-board__context-toggle" aria-label={contextExpanded ? boardDetailsText.collapse : boardDetailsText.expand} aria-expanded={contextExpanded} aria-controls={contextExpanded ? "as-board-context-details" : undefined} onClick={() => setContextExpanded(!contextExpanded)}>
         <span aria-hidden="true">{contextExpanded ? "▾" : "▸"}</span> {boardText.context}
       </button> : null;
+  // Reading has no context to expand, but keeps the toggle's row in the rail,
+  // unseen, so switching to Annotate does not push the controls and cards down.
+  const contextRoom = enabled && !contextShown && !compact
+    ? <button aria-hidden="true" className="as-board__context-toggle" disabled inert style={{visibility: "hidden"}} tabIndex={-1} type="button"><span aria-hidden="true">▸</span> {boardText.context}</button>
+    : null;
   // One segmented choice, drawn like the title bar's mode group (UXR-041).
   const viewToggle = <ToggleGroup
         aria-label={boardText.view}
@@ -282,7 +289,7 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
               <button type="button" className="as-more-menu__item" data-board-zoom="reset" onClick={() => setPosition({x: 0, y: 0})}>{boardText.reset}</button>
             </>;
   const controls = enabled ? <div className="as-board__controls" role="group" aria-label={boardText.board} data-compact={compact ? "true" : undefined}>
-      {contextToggle}
+      {contextToggle ?? contextRoom}
       {compact ? (
         // A phone has room for one row: every view choice lives in one menu,
         // and the outline and status triggers stay beside it.

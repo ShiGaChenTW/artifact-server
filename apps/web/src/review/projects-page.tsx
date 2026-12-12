@@ -5,7 +5,6 @@ import {api, type Project, type ProjectSummaries, type ProjectSummary, type Sess
 import {EmptyState, ErrorState, LoadingState} from "@/components/product";
 import {ButtonLink} from "@/components/ui/button";
 import {projectsText} from "@/i18n/messages/projects";
-import {needsYouFromSummary, needsYouTotal} from "@/lib/needs-you";
 import {formatBytes} from "@/lib/presentation";
 import {AppTopBar, TopBarProjectSelect} from "./app-shell.tsx";
 import {fullDate, shortDate} from "./projects-dates.ts";
@@ -256,12 +255,7 @@ function ProjectList({
                   {summary === null ? null : <StatusWord summary={summary} />}
                 </span>
                 {sameNames.has(project.name) ? <span className="as-projects__id">{projectsText.list.projectId(project.id)}</span> : null}
-                {/* The figures live in the strip above and the detail grid beside; a row only says what needs you. */}
-                {summary === null || summary.status === "archived" || needsYouTotal(needsYouFromSummary(summary)) === 0 ? null : (
-                  <span className="as-projects__row-figures">
-                    {projectsText.list.needsYou(needsYouTotal(needsYouFromSummary(summary)))}
-                  </span>
-                )}
+                {/* The figures live in the strip above and the status line beside; a row carries only its name and status word. */}
               </a>
               {summary === null ? null : (
                 <span className="as-projects__reason" id={reasonId} role="tooltip">{statusReason(summary)}</span>
@@ -293,10 +287,7 @@ function ProjectDetail({
           <h2>{listed.name}</h2>
           {showId ? <p className="as-projects__id">{projectsText.list.projectId(listed.id)}</p> : null}
           {summary === null ? null : (
-            <p className="as-projects__detail-status">
-              <StatusWord summary={summary} />
-              <span>{statusReason(summary)}</span>
-            </p>
+            <p className="as-projects__detail-status">{statusReason(summary)}</p>
           )}
         </div>
         <nav aria-label={projectsText.actions.label} className="as-projects__actions">
@@ -325,6 +316,11 @@ function ProjectDetail({
   );
 }
 
+/**
+ * The chosen project's own figures (PST-004-B). The strip above totals every
+ * project and the status line names the reason, so these are the only
+ * per-project readings; the grid sits under the status line, once.
+ */
 function Figures({summary}: {readonly summary: ProjectSummary}) {
   const figures: readonly (readonly [string, string, string | undefined])[] = [
     [projectsText.figures.artifactsVersions, `${summary.artifactCount} / ${summary.versionCount}`, undefined],

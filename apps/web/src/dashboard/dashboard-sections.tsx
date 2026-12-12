@@ -127,8 +127,9 @@ export function ReviewSection({
           ? null
           : <Quiet>{reviewText.oldestOpened(formatRelativeTime(review.oldestOpenThreadAt, now)).trim()}</Quiet>}
       </div>
-      <div id="dispatches">
-        <h3 className="as-visually-hidden">{reviewText.dispatches}</h3>
+      <div className="as-review-progress__dispatches" id="dispatches">
+        {/* A plain row, "Dispatches: In progress 1", never a box that reads as a disabled field. */}
+        <h3>{reviewText.dispatchesLine}</h3>
         {/* Only the states that hold a dispatch; with none, one quiet line. */}
         {dispatchStates.every((entry) => review.dispatches[entry.state] === 0)
           ? <Quiet>{reviewText.noDispatches}</Quiet>
@@ -204,7 +205,6 @@ export function StorageSection({
             className="as-storage__figure"
             detail={homeText.versionsDetail(overview.versionCount)}
             label={storageText.acrossVersions}
-            trend={period.bytesTrend}
             value={formatBytes(storage.logicalBytes)}
           />
           <StatCard

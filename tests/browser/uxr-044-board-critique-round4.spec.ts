@@ -183,7 +183,7 @@ test.describe("UXR-044 board critique, fourth round", () => {
     });
     const zh = await zhContext.newPage();
     await zh.goto(`${fixture.server.baseUrl}/review?project=prj_default`);
-    await expect(zh.locator(".as-titlebar").getByRole("button", {name: "排隊中 · 等待 Agent", exact: true})).toBeVisible();
+    await expect(zh.locator(".as-titlebar").getByRole("button", {name: "排隊中，等待 Agent", exact: true})).toBeVisible();
     const zhInspector = zh.locator('.as-comments[data-board-mode="true"]');
     await expect(zhInspector.locator(".as-comments__board-gate-row button")).toHaveText("全部標為已解決（0）");
     await expect(zhInspector.locator(".as-comments__agents")).toContainText("1 個 Agent 已連線");

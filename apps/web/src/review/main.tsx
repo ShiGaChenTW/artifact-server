@@ -1,3 +1,5 @@
+// Before every module that builds a zod schema: the CSP forbids the eval zod would probe for.
+import "@/lib/zod-jitless";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import {CSPProvider} from "@base-ui/react/csp-provider";

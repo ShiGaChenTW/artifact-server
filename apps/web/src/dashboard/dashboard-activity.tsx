@@ -5,6 +5,7 @@ import {useEffect, useState} from "react";
 import {api, type InsightActivityEvent, type InsightWindow} from "@/api/client";
 import {EmptyState, ErrorState, LoadingState} from "@/components/product";
 import {Button} from "@/components/ui/button";
+import {locale} from "@/i18n/locale";
 import {dashboardText} from "@/i18n/messages/dashboard";
 import {formatRelativeTime, formatTimestamp} from "@/lib/presentation";
 import {activityActorLabel, activityGroupLabel, activityLabel, artifactReviewHref} from "./dashboard-format.ts";
@@ -24,12 +25,15 @@ type ActivityState =
 /** Newest-first durable changes for the selected scope and window. */
 export function ActivitySection({
   now,
+  ownerId,
   projectId,
   projectNames,
   window,
   windowLabel,
 }: {
   readonly now: number;
+  /** The signed-in principal, shown as 你 where it acted. */
+  readonly ownerId: string;
   readonly projectId: string | null;
   readonly projectNames: ReadonlyMap<string, string>;
   readonly window: InsightWindow;
@@ -106,6 +110,7 @@ export function ActivitySection({
                                 event={event}
                                 key={event.id}
                                 now={now}
+                                ownerId={ownerId}
                                 projectName={projectId === null ? projectNames.get(event.projectId) ?? null : null}
                               />
                             );
@@ -114,7 +119,7 @@ export function ActivitySection({
                               <li className="as-activity__group" key={first.id}>
                                 <details className="group">
                                   <summary className="as-activity__summary">
-                                    <ActorAvatar actor={first.actor} />
+                                    <ActorAvatar actor={first.actor} ownerId={ownerId} />
                                     <span className="as-activity__summary-label">
                                       <HugeiconsIcon
                                         aria-hidden="true"
@@ -122,7 +127,7 @@ export function ActivitySection({
                                         icon={ArrowRight01Icon}
                                         strokeWidth={2}
                                       />
-                                      {activityGroupLabel(first.kind, activityActorLabel(first.actor) ?? "", repeated.length + 1)}
+                                      {activityGroupLabel(first.kind, activityActorLabel(first.actor, ownerId) ?? "", repeated.length + 1)}
                                     </span>
                                     <ActivityTime now={now} occurredAt={first.occurredAt} />
                                   </summary>
@@ -186,8 +191,8 @@ function groupByDay(
 }
 
 /** The actor's initial in a small disc; an agent's reads in the dispatch blue. */
-function ActorAvatar({actor}: {readonly actor: InsightActivityEvent["actor"]}) {
-  const [first = "?"] = Array.from((activityActorLabel(actor) ?? "?").trim());
+function ActorAvatar({actor, ownerId}: {readonly actor: InsightActivityEvent["actor"]; readonly ownerId: string}) {
+  const [first = "?"] = Array.from((activityActorLabel(actor, ownerId) ?? "?").trim());
   return (
     <span aria-hidden="true" className="as-activity__avatar" data-kind={actor?.kind ?? "unknown"}>
       {first.toLocaleUpperCase()}
@@ -220,22 +225,24 @@ function groupActivity(events: readonly InsightActivityEvent[]): [InsightActivit
 function ActivityRow({
   event,
   now,
+  ownerId,
   projectName,
 }: {
   readonly event: InsightActivityEvent;
   readonly now: number;
+  readonly ownerId: string;
   readonly projectName: string | null;
 }) {
-  const actor = activityActorLabel(event.actor);
+  const actor = activityActorLabel(event.actor, ownerId);
   const label = activityLabel(event.kind);
   // Reader palette: an agent (a service principal) is an instrument and reads
   // in the dispatch blue; a person and an unknown actor read in ink.
   const actorTone = event.actor?.kind === "service" ? "as-activity__actor--agent" : "";
   return (
     <li className="as-activity__row">
-      <ActorAvatar actor={event.actor} />
+      <ActorAvatar actor={event.actor} ownerId={ownerId} />
       <p className="as-activity__what">
-        {actor === null ? null : <span className={`as-activity__actor ${actorTone}`}>{actor} </span>}
+        {actor === null ? null : <span className={`as-activity__actor ${actorTone}`}>{actor}{actor === text.actor.you && locale !== "en" ? "" : " "}</span>}
         {label.lead === "" ? null : <span>{label.lead}</span>}
         {event.artifactId === null || event.artifactName === null
           // Every phrase has a place for its artifact; an unreadable one is named generically.

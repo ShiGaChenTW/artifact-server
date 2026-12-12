@@ -77,6 +77,7 @@ export function DashboardPage({
                 <AttentionList state={attention} />
                 <ActivitySection
                   now={now}
+                  ownerId={principalId}
                   projectId={scope.projectId}
                   projectNames={projectNames}
                   window={scope.window}

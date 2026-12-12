@@ -1,10 +1,10 @@
 ---
 id: ARTSV-60
 title: 修正 DRF-001 草稿測試偶發失敗
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-12T09:10:33Z'
-updated_date: '2026-12-12T10:16:06Z'
+updated_date: '2026-12-12T12:23:40Z'
 labels:
   - bug
   - test
@@ -35,4 +35,6 @@ ordinal: 123000
 - 已排除：principalId 變動（來自 session.principal.id，固定）、openDrawer 打字（只點擊）、BoardContext 版本列回寫（只有 onClick）、composer 未依版本重掛（已用 versionId 當 key）。
 - 失敗的 trace 遺失：重跑時 test-results/browser 被清空。下次失敗先複製該資料夾再重跑。
 - 已加逐步斷言（fix/artsv-60-drf-001-flake）：填完立刻驗值、切版本後驗 URL、驗 composer id 屬於版本 2；下次失敗會指出是哪一步。
+
+2026-12-12 自然失敗一次（ARTSV-61 的 verify:iteration）。PR #73 的逐步斷言指出斷在 fill 後 toHaveValue：新留言框是空的。失敗截圖顯示文字落在 Reply 框。原因：點 Reply 後產品在下一個 requestAnimationFrame 才把焦點移進 Reply 框（review-comments.tsx 的 Reply onClick），測試若在那一幀前開始 fill 新留言框，焦點被搶走，文字進了 Reply。修正：點 Reply 後先 expect(reply).toBeFocused() 再填新留言。產品行為不變。現場備份 ~/Data/artsv-60-drf-001-failure-2026-12-12。修正後單跑 5 次全過。
 <!-- SECTION:NOTES:END -->

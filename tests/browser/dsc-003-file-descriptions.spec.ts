@@ -220,7 +220,8 @@ test.describe("DSC-003 file descriptions in the web application", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hant-TW");
     const trigger = infoTrigger(page);
     const panel = infoPanel(page);
-    await expect(trigger).toContainText("說明");
+    // The title-bar button and its panel are 檔案資訊; 說明 reads as Help in zh-TW (round 3, Q11).
+    await expect(trigger).toContainText("檔案資訊");
     await page.keyboard.press("i");
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
     await expect(panel.getByText("還沒有說明", {exact: true})).toBeVisible();
@@ -248,7 +249,7 @@ test.describe("DSC-003 file descriptions in the web application", () => {
     await page.keyboard.press("?");
     const sheet = page.getByRole("dialog", {name: "鍵盤快捷鍵"});
     await expect(sheet).toBeVisible();
-    const infoRow = sheet.locator("dl > div").filter({has: page.locator("dt", {hasText: /^說明$/u})});
+    const infoRow = sheet.locator("dl > div").filter({has: page.locator("dt", {hasText: /^檔案資訊$/u})});
     await expect(infoRow.locator("kbd")).toHaveText("I");
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);

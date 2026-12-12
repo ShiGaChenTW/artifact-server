@@ -59,6 +59,13 @@ export function AttentionList({state}: {readonly state: AttentionState}) {
                   {label}
                   <span className="as-attention__count">{count}</span>
                 </h3>
+                {/* Unread versions form a queue: enter it at the first, then U moves on (design critique round 3, Q14). */}
+                {kind === "versions" && items !== null && items !== undefined && items[0] !== undefined ? (
+                  <p className="as-attention__queue">
+                    <a href={items[0].href}>{attentionText.startQueue}</a>
+                    <span>{attentionText.queueHint}</span>
+                  </p>
+                ) : null}
                 {items === null && !loading
                   ? <p className="as-dashboard-quiet">{text.attentionUnknown}</p>
                   : (
@@ -75,8 +82,14 @@ export function AttentionList({state}: {readonly state: AttentionState}) {
   );
 }
 
-/** One list item: its link, what changed when it is an unread version, and a visible cue that it opens. */
+/**
+ * One list item: the row is its link (design critique round 3, Q13), with what
+ * changed when it is an unread version. The meta line never repeats the name.
+ */
 function AttentionRow({item}: {readonly item: AttentionItem}) {
+  const description = item.description === undefined || item.description === "" || item.description === item.label
+    ? null
+    : item.description;
   return (
     <li>
       <a
@@ -87,13 +100,11 @@ function AttentionRow({item}: {readonly item: AttentionItem}) {
         {item.label}
       </a>
       {item.version === undefined ? <span /> : <span className="as-version-number">v{item.version}</span>}
-      {/* The name's link covers the whole row; this is only its visible cue. */}
-      <span aria-hidden="true" className="as-attention__open">{text.open}</span>
       {item.version === undefined || item.createdAt === undefined ? null : (
         <span className="as-attention__meta">
           <span>{item.version === 1 ? attentionText.versionFirst : attentionText.versionUpdated(item.version)}</span>
           <time dateTime={item.createdAt}>{formatTimestamp(item.createdAt)}</time>
-          {item.description === undefined || item.description === "" ? null : <span className="as-attention__description">{item.description}</span>}
+          {description === null ? null : <span className="as-attention__description">{description}</span>}
         </span>
       )}
     </li>
@@ -131,14 +142,18 @@ export function ReadingsCard({insights}: {readonly insights: InsightsState}) {
         />
         <StatCard
           className="as-readings__cell"
-          detail={detail(({review}) => text.failed(review.dispatches.failed))}
+          // A failure count shows only when there is one to act on (Q15).
+          detail={detail(({review}) => review.dispatches.failed === 0 ? "" : text.failed(review.dispatches.failed))}
           label={readingsText.dispatches}
           value={figure(({review}) => review.dispatchesInWindow.toLocaleString())}
         />
         <StatCard
           change={period?.bytesChange}
           className="as-readings__cell"
-          detail={detail(({storage}) => text.inTotal(formatBytes(storage.logicalBytes)))}
+          // The logical total shows only when it differs from what is stored; equal, it repeated the figure (Q15).
+          detail={detail(({storage}) => formatBytes(storage.logicalBytes) === formatBytes(storage.storedBytes)
+            ? ""
+            : text.inTotal(formatBytes(storage.logicalBytes)))}
           label={readingsText.stored}
           value={figure(({storage}) => formatBytes(storage.storedBytes))}
         />

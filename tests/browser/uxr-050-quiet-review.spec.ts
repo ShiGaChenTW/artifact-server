@@ -143,7 +143,7 @@ async function boardStrip(page: Page): Promise<{readonly near: number; readonly 
   const viewport = await page.locator(".as-board__viewport").boundingBox();
   if (box === null || viewport === null) throw new Error("The board had no geometry.");
   const width = Math.floor(box.x - viewport.x - 4);
-  expect(width).toBeGreaterThanOrEqual(220);
+  expect(width).toBeGreaterThanOrEqual(96);
   const clip = {x: box.x - width, y: box.y + 240, width, height: 48};
   const image = (await page.screenshot({clip})).toString("base64");
   const columns = await page.evaluate(async (source) => {

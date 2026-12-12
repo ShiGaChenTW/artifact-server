@@ -118,7 +118,10 @@ test.describe("Review board", () => {
     });
     await expect(page.getByRole("button", {name: "Spoofed heading", exact: true})).toHaveCount(0);
     await page.screenshot({animations: "disabled", path: "test-results/board/board-desktop.png"});
-    await page.getByRole("combobox", {name: "Color palette", exact: true}).selectOption("borderloop");
+    // The palette is a top-bar menu button named with its current choice.
+    await page.getByRole("button", {name: /^Color palette: /u}).click();
+    await page.getByRole("menuitemradio", {name: "Borderloop", exact: true}).click();
+    await page.keyboard.press("Escape");
     const hostColor = await page.locator("html").evaluate((node) => getComputedStyle(node).getPropertyValue("--as-action").trim());
     await expect.poll(() => frame.locator("html").evaluate((node) => getComputedStyle(node).getPropertyValue("--primary").trim())).toBe(hostColor);
     await page.getByRole("button", {name: "Use light theme", exact: true}).click();

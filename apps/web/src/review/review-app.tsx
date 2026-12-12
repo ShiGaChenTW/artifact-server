@@ -345,6 +345,9 @@ function CatalogFilters({
                 </label>
               ))}
             </fieldset>
+            {/* With no tag in the catalog there is nothing to choose: the
+                tags group is left out rather than saying so (round 3, Q16). */}
+            {tags.length === 0 ? null : (
             <fieldset>
               <legend>{reviewAppText.filter.tagsLegend}</legend>
               <button
@@ -359,9 +362,7 @@ function CatalogFilters({
                   <HugeiconsIcon aria-hidden="true" icon={Tick02Icon} strokeWidth={2} />
                 ) : null}
               </button>
-              {tags.length === 0 ? (
-                <p className="as-catalog-filter-popover__empty">{reviewAppText.filter.noTags}</p>
-              ) : tags.map((tag) => (
+              {tags.map((tag) => (
                 <label className="as-catalog-filter-option" data-selected={tagFilters.includes(tag)} key={tag}>
                   <Checkbox
                     checked={tagFilters.includes(tag)}
@@ -373,6 +374,7 @@ function CatalogFilters({
                 </label>
               ))}
             </fieldset>
+            )}
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
@@ -2066,7 +2068,9 @@ function ArtifactReview({
                 (UXR-042); a count of none is not shown (UXR-050). */}
             {catalogCounted && catalogItems.length > 0
               ? reviewMode.annotate
-                ? <span aria-hidden="true" className="as-bar-button__count-space" />
+                // The held room is the number itself, unseen, so the button
+                // keeps its exact Reading width (Q10).
+                ? <span aria-hidden="true" className="as-bar-button__count-held">{catalogItems.length}</span>
                 : <span className="as-bar-button__count">{catalogItems.length}</span>
               : null}
           </button>
@@ -2208,7 +2212,7 @@ function ArtifactReview({
               : boardStatusShown || boardStats.open === 0
                 // The count's room stays reserved, so the controls beside it
                 // do not move when the panel shows the status card instead.
-                ? (openCommentCount > 0 || boardStats.open > 0 ? <span aria-hidden="true" className="as-bar-button__count-space" /> : null)
+                ? (openCommentCount > 0 || boardStats.open > 0 ? <span aria-hidden="true" className="as-bar-button__count-held">{Math.max(openCommentCount, boardStats.open)}</span> : null)
                 : <span className="as-bar-button__count">{boardStats.open}</span>}
           </button>
           {archived ? null : boardSendsFromPanel ? (
@@ -2340,7 +2344,7 @@ function ArtifactReview({
         </div>
       )}
 
-      <main className="as-workspace">
+      <main className="as-workspace" ref={(node) => node?.style.setProperty("--as-comments-drawer-width", `${commentsWidth.width}px`)}>
         {/* At 760 pixels and below a drawer covers the preview over the scrim
             (UI-41); a tap on the dimmed stage closes the top drawer. The scrim
             itself is the drawer's shadow, so this layer stays transparent. */}
@@ -2888,9 +2892,26 @@ function ArtifactReview({
             </header>
             {rightDrawer === "version" ? (
               <>
-                <div aria-label={readerText.drawer.versionTabs} className="as-tabs" role="tablist">
+                <div
+                  aria-label={readerText.drawer.versionTabs}
+                  className="as-tabs"
+                  // One Tab stop for the row; arrows, Home and End move between
+                  // the tabs and choose the one reached (round 3, R23).
+                  onKeyDown={(event) => {
+                    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+                    const tabs = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+                    const index = tabs.findIndex((tab) => tab === document.activeElement);
+                    if (index < 0) return;
+                    event.preventDefault();
+                    const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1
+                      : (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+                    tabs[next]?.focus();
+                    tabs[next]?.click();
+                  }}
+                  role="tablist"
+                >
                   {foldersAvailable ? (
-                    <InspectorTabButton active={inspectorTab === "info"} label={descriptionText.trigger} onClick={() => setInspectorTab("info")} tab="info" />
+                    <InspectorTabButton active={inspectorTab === "info"} label={descriptionText.tab} onClick={() => setInspectorTab("info")} tab="info" />
                   ) : null}
                   <InspectorTabButton active={inspectorTab === "versions"} count={versions.length} label={reviewAppText.inspector.versionsTab} onClick={() => setInspectorTab("versions")} tab="versions" />
                   <InspectorTabButton active={inspectorTab === "details"} label={reviewAppText.inspector.detailsTab} onClick={() => setInspectorTab("details")} tab="details" />
@@ -3168,7 +3189,7 @@ function CurrentFolderActions({folder, onAction}: {
     <Popover.Root>
       <Popover.Trigger className="as-button" aria-label={folderText.folderActions(folder.name)}>…</Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner sideOffset={4}>
+        <Popover.Positioner className="as-folder-menu-positioner" sideOffset={4}>
           <Popover.Popup className="as-folder-menu">
             <button className="as-button as-button--ghost" type="button"
               onClick={() => onAction({kind: "rename", subject: {kind: "folder", record: folder}})}>{folderText.rename}</button>
@@ -3776,6 +3797,7 @@ function InspectorTabButton({
       id={`review-inspector-tab-${tab}`}
       onClick={onClick}
       role="tab"
+      tabIndex={active ? 0 : -1}
       type="button"
     >
       {label}

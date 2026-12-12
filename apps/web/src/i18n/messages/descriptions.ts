@@ -9,6 +9,8 @@ export const descriptionText = defineMessages({
   en: {
     stale: "May be outdated",
     trigger: "Info",
+    /** The inspector's first tab: the file's short and long description (Q11). */
+    tab: "Info",
     openPanel: "Open info panel",
     panel: {
       title: "Info",
@@ -46,11 +48,12 @@ export const descriptionText = defineMessages({
   },
   "zh-TW": {
     stale: "可能過時",
-    trigger: "說明",
+    trigger: "檔案資訊",
+    tab: "簡介",
     openPanel: "開啟資訊面板",
     panel: {
-      title: "說明",
-      close: "關閉說明",
+      title: "檔案資訊",
+      close: "關閉檔案資訊",
       name: "檔名",
       short: "摘要",
       long: "詳述",

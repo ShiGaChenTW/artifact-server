@@ -108,7 +108,21 @@
 
 .as-titlebar__send .as-comments__send-all {
   border: 0;
+  display: flex;
+  flex: 1 1 auto;
   padding: 0;
+}
+
+/* The lent control fills the send slot, so Connect agent or the waiting
+   status reads one width in Reading and Annotate alike (Q10). */
+.as-titlebar__send .as-comments__send-all > :is(a, button):only-child {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+.as-titlebar__send .as-send-to-agent__primary {
+  flex: 1 1 auto;
+  justify-content: center;
 }
 
 .as-titlebar__send .as-send-to-agent__primary,

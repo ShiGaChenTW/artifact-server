@@ -195,7 +195,7 @@ export function ReviewShareControl({
               <TabsTrigger value="agent">{shareText.tabAgent}</TabsTrigger>
             </TabsList>
 
-            <TabsContent className="as-share-overview" value="share">
+            <TabsContent className="as-share-overview" keepMounted value="share">
               <section aria-labelledby="as-share-link-heading" className="as-share-link">
                 <h3 id="as-share-link-heading">{shareText.reviewHeading}</h3>
                 <div>
@@ -298,7 +298,7 @@ export function ReviewShareControl({
               </details>
             </TabsContent>
 
-            <TabsContent className="as-share-agent-setup" value="agent">
+            <TabsContent className="as-share-agent-setup" keepMounted value="agent">
               <section aria-labelledby="as-share-agent-heading" className="as-share-agent">
                 <h3 id="as-share-agent-heading">{shareText.agentHeading}</h3>
                 <p>{shareText.agentDescription}</p>
@@ -367,11 +367,7 @@ export function ReviewShareControl({
             </TabsContent>
           </Tabs>
 
-          {tab === "share" ? (
-            <footer className="as-share-dialog__footer">
-              {shareText.pinnedFooter(selectedVersion?.version.number ?? null, selectedPath)}
-            </footer>
-          ) : null}
+          {/* The header already names the pinned version; a footer sentence repeated it (design critique round 3, Q19). */}
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>

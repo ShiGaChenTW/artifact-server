@@ -8,7 +8,7 @@ import {defineMessages} from "../locale.ts";
 export const readerText = defineMessages({
   en: {
     preview: "Artifact preview",
-    palette: {label: "Color palette", reader: "Reader"},
+    palette: {label: "Color palette", reader: "Reader", borderloop: "Borderloop"},
     nav: {
       label: "Primary",
       review: "Review",
@@ -16,6 +16,7 @@ export const readerText = defineMessages({
       files: "Files",
       projects: "Projects",
       settings: "Settings",
+      siteMenu: "Site menu",
     },
     catalog: {
       trigger: "Catalog",
@@ -88,7 +89,7 @@ export const readerText = defineMessages({
   },
   "zh-TW": {
     preview: "Artifact 預覽",
-    palette: {label: "配色", reader: "閱讀器"},
+    palette: {label: "配色", reader: "閱讀器", borderloop: "靛藍"},
     nav: {
       label: "主要",
       review: "審閱",
@@ -96,6 +97,7 @@ export const readerText = defineMessages({
       files: "檔案",
       projects: "專案",
       settings: "設定",
+      siteMenu: "網站選單",
     },
     catalog: {
       trigger: "目錄",
@@ -108,7 +110,7 @@ export const readerText = defineMessages({
       versionLabel: (version: number) => `版本 ${version}，開啟版本資訊`,
       comments: "留言",
       sendToAgent: "交給 Agent",
-      more: "更多動作",
+      more: "文件更多動作",
       shortcuts: "鍵盤快捷鍵",
       keyed: (label: string, keys: string) => `${label}（${keys}）`,
       or: "或",

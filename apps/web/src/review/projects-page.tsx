@@ -5,6 +5,8 @@ import {api, type Project, type ProjectSummaries, type ProjectSummary, type Sess
 import {EmptyState, ErrorState, LoadingState} from "@/components/product";
 import {ButtonLink} from "@/components/ui/button";
 import {projectsText} from "@/i18n/messages/projects";
+import {refinementText} from "@/i18n/messages/review-refinements";
+import {needsYouFromSummary, needsYouTotal} from "@/lib/needs-you";
 import {formatBytes} from "@/lib/presentation";
 import {AppTopBar, TopBarProjectSelect} from "./app-shell.tsx";
 import {fullDate, shortDate} from "./projects-dates.ts";
@@ -169,7 +171,8 @@ export function ProjectsPage({
             />
           ) : (
             <>
-              {loaded.status === "ready" ? <Totals summaries={loaded.summaries} /> : (
+              {/* One strip per page (Q24): with a single project the totals equal its own figures, so only those show. */}
+              {loaded.status === "ready" ? (loaded.summaries.projects.length > 1 ? <Totals summaries={loaded.summaries} /> : null) : (
                 <p className="as-projects__unavailable" role="note">
                   <strong>{projectsText.unavailable}</strong> {projectsText.unavailableDescription}
                 </p>
@@ -201,22 +204,27 @@ export function ProjectsPage({
   );
 }
 
+/**
+ * The totals across projects. What needs the reader is one figure under one
+ * name, 需要你處理, counted as Home counts it (lib/needs-you) and linking to
+ * Home's list across every project (design critique round 3, Q12).
+ */
 function Totals({summaries}: {readonly summaries: ProjectSummaries}) {
   const {totals} = summaries;
-  const figures = [
-    [projectsText.totals.projects, String(totals.projects)],
-    [projectsText.totals.awaitingReview, String(totals.awaitingReviewProjects)],
-    [projectsText.totals.needsAttention, String(totals.needsAttentionProjects)],
-    [projectsText.totals.archivedFiles, String(totals.archivedArtifacts)],
-    [projectsText.totals.openThreads, String(totals.openThreads)],
-    [projectsText.totals.stored, formatBytes(totals.logicalBytes)],
-  ] as const;
+  const needsYou = summaries.projects.reduce((sum, summary) => sum + needsYouTotal(needsYouFromSummary(summary)), 0);
+  const figures: readonly (readonly [string, string, string | undefined])[] = [
+    [projectsText.totals.projects, String(totals.projects), undefined],
+    [refinementText.attention.title, String(needsYou), `${dashboardPath}#home-attention-title`],
+    [projectsText.totals.archivedFiles, String(totals.archivedArtifacts), undefined],
+    [projectsText.totals.openThreads, String(totals.openThreads), undefined],
+    [projectsText.totals.stored, formatBytes(totals.logicalBytes), undefined],
+  ];
   return (
     <dl aria-label={projectsText.totals.label} className="as-projects__totals">
-      {figures.map(([label, value]) => (
+      {figures.map(([label, value, href]) => (
         <div key={label}>
           <dt>{label}</dt>
-          <dd>{value}</dd>
+          <dd>{href === undefined ? value : <a href={href}>{value}</a>}</dd>
         </div>
       ))}
     </dl>

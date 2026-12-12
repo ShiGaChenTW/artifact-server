@@ -68,7 +68,7 @@
    stays one row whatever the palette's face or the platform's font measures,
    and Borderloop keeps the Reader board (UXR-035, UXR-050). */
 @media (max-width: 760px) {
-  :root .as-titlebar .as-bar-button--line:has(> .as-button__label):not(:has(> .as-bar-button__count)) {
+  :root .as-titlebar .as-bar-button--line:has(> .as-button__label):not(:has(> :is(.as-bar-button__count, .as-bar-button__count-held))) {
     justify-content: center;
     padding: 0;
     width: 32px;

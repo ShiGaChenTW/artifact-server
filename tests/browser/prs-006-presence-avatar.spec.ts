@@ -240,7 +240,7 @@ test.describe("PRS-006 presence avatar", () => {
       });
       // Annotate has no bottom bar; Reload is in More (UXR-040).
       await page.locator(".as-titlebar").getByRole("button", {name: "More actions", exact: true}).click();
-      await page.getByRole("button", {name: "Reload artifact", exact: true}).click();
+      await page.getByRole("button", {name: "Reload view", exact: true}).click();
       // A registered agent that is offline still takes a send: its inbox
       // queues the work, so no Connect an agent replaces the send (UXR-053).
       await expect(page.getByRole("link", {name: "Connect an agent"})).toHaveCount(0);

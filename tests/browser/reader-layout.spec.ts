@@ -121,7 +121,10 @@ test.describe("Reader layout", () => {
     await catalog.click();
     await expect(catalog).toHaveAttribute("aria-expanded", "true");
     await expect(catalogDrawer).toBeVisible();
-    await expect.poll(async () => (await preview.boundingBox())?.width ?? 0).toBeLessThan(fullWidth - 300);
+    // The catalog opens over the board from 761px, so the preview keeps its
+    // width and the sheet does not move (round 3, Q29).
+    await expect(catalogDrawer).toHaveCSS("position", "absolute");
+    await expect.poll(async () => (await preview.boundingBox())?.width ?? 0).toBeCloseTo(fullWidth, 0);
 
     // The right drawers share one side: opening one closes the other.
     await comments.click();

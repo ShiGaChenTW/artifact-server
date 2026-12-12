@@ -1180,6 +1180,18 @@ Added December 11, 2026. Three rounds of `impeccable critique` over `apps/web`.
     behavior: A medium window folds the board, a phone keeps its filters short and its controls touchable, and keyboard focus is always drawn.
 ```
 
+Round 3, December 13, 2026:
+
+- **Numbers follow the page (UXR-059).** Comment cards and margin markers are numbered by where each passage sits on the page, in Reading and in Annotate alike. The pane reports the order it resolved; until it does, a passage's stored offset orders it. Numbers are positions, not names: a comment added above an existing one pushes the numbers below it back by one. A comment whose passage is no longer on the page is listed after the placed ones and draws no marker.
+- **A marker says whose it is.** Hovering or focusing a margin marker shows 留言 n：and the start of its comment. On a coarse pointer a marker is 44 pixels; elsewhere 28. Plannotator's own floating marker is not drawn.
+- **The composer says which passage.** Its header names the selected words, which occurrence they are when the page repeats them (第 2 處，共 2 處) and the heading they sit under. A selection snaps to whole words. The composer has no attachment control, and Tab stays inside it until it closes.
+- **The document card keeps its place.** From 1400 pixels the sheet keeps the place it has with the comments panel open, whether or not the panel is open. From 761 pixels the catalog opens over the board instead of pushing it. Annotate keeps the bottom row Reading has. Switching mode, opening or closing the comments panel and opening or closing the catalog each move the card by a layout shift of at most 0.02.
+
+```yaml
+  - id: UXR-059
+    behavior: Comment cards and margin markers follow where each passage sits on the page in Reading and Annotate, a marker names its comment, the composer names the occurrence and heading, and the document card keeps its place across mode, comments panel and catalog changes.
+```
+
 ## 39. File name and type on the project overview
 
 <a id="project-file-names"></a>

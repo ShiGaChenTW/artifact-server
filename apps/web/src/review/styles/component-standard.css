@@ -830,10 +830,11 @@
 :root .as-comments__agents > div:last-child { max-width: min(16rem, 70cqi); }
 
 /* The comment status filter is one 32px segmented control on one row, All
-   through Resolved, with the count after each name (G7). */
+   through Resolved, with the count after each name (G7). Its corners are
+   DESIGN.md's rounded.control, like every other segmented control. */
 :root .as-comments .as-comments__filters {
   border: 1px solid var(--color-rule);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   box-sizing: border-box;
   flex-wrap: nowrap;
   gap: 0;
@@ -865,12 +866,12 @@
 }
 
 /* Resize handles are 24px to hit and a thin line to see (N7); the comments
-   handle sits on the panel's edge and reaches only 4px into it, so it
-   overlaps no card (N19). */
+   handle sits just outside the panel's edge, over the board, so it overlaps
+   no card (N19, round 3 R28). */
 .as-width-handle { width: 24px; }
 .as-width-handle::after { inset: 0 11px; }
 .as-comments-drawer { overflow: visible; }
-.as-comments-drawer__handle.as-width-handle { left: -20px; }
+.as-comments-drawer__handle.as-width-handle { left: -24px; }
 .as-comments-drawer__handle.as-width-handle::after { inset: 0 2px 0 auto; width: 2px; }
 .as-board__cards-handle.as-width-handle { margin-inline: -6px; position: relative; z-index: 3; }
 
@@ -879,12 +880,12 @@
 :root .as-board-outline__toggle-label { padding-block: 2px; }
 
 /* A title bar's button keeps its count beside the icon (G39). */
-:root .as-titlebar .as-bar-button:has(> .as-bar-button__count) {
+:root .as-titlebar .as-bar-button:has(> :is(.as-bar-button__count, .as-bar-button__count-held)) {
   gap: 4px;
   min-width: 44px;
   width: auto;
 }
-:root .as-titlebar .as-bar-button > .as-bar-button__count { display: inline; }
+:root .as-titlebar .as-bar-button > :is(.as-bar-button__count, .as-bar-button__count-held) { display: inline; }
 
 /* Touch targets in the review (G17, N10). */
 @media (pointer: coarse) {
@@ -909,5 +910,8 @@
     min-width: 44px;
   }
   :root .as-tab { min-width: 44px; }
-  :root .as-comments .as-comments__filters .as-button { min-width: 0; }
+  /* The status filters and the inspector's own actions are touch targets
+     too (round 3, R16 and R17). */
+  :root .as-comments .as-comments__filters .as-button { min-height: 44px; min-width: 0; }
+  :root .as-inspector__body :is(.as-inspector-section__action, .as-button, button) { min-height: 44px; }
 }

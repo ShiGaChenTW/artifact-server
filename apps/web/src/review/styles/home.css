@@ -655,7 +655,7 @@
   display: grid;
   font-size: 13px;
   gap: 16px;
-  grid-template-columns: minmax(0, 1fr) auto 64px;
+  grid-template-columns: minmax(0, 1fr) auto;
   min-height: 42px;
   padding: 4px 6px;
   position: relative;
@@ -716,10 +716,28 @@
   white-space: nowrap;
 }
 
-.as-attention__open {
+/* Unread versions are a queue: its entry link, then how to move on (Q14). */
+.as-attention__queue {
+  align-items: baseline;
+  color: var(--color-muted);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--type-caption);
+  gap: 4px 12px;
+  margin: 0;
+  padding: 8px 6px;
+}
+
+.as-attention__queue a {
   color: var(--color-accent);
+  font-size: 13px;
   font-weight: 500;
-  text-align: right;
+}
+
+/* The first visit to Home waits for its lists and readings together, then
+   draws them at once, so nothing below moves while groups arrive (R2, R3). */
+.as-dashboard__panel > .as-home-grid[hidden] {
+  display: none;
 }
 
 /* The readings card: four exact figures, two by two. */
@@ -978,10 +996,6 @@
 
   .as-attention__group li {
     grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .as-attention__open {
-    display: none;
   }
 }
 

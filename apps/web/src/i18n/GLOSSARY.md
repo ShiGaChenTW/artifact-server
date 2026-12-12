@@ -61,7 +61,7 @@
 | revoke | 撤銷 | 註銷 | API 金鑰 |
 | rotate | 輪替 | 更換 | API 金鑰 |
 | sign in／sign out | 登入／登出 | | |
-| refresh／reload | 重新整理／重新載入 | | |
+| refresh／reload | 重新載入畫面（這個 Artifact 的留言與版本）／更新清單（目錄） | 重新整理、重新載入 Artifact | 兩個動詞依範圍命名（2026-12 設計評審第 3 輪 Q33） |
 | copy | 複製 | | |
 
 ## 三、介面區塊與模式
@@ -70,7 +70,8 @@
 |---|---|---|
 | catalog | 目錄 | 清單、列表 |
 | inspector | 資訊面板 | 檢視器 |
-| inspector 標題與分頁（2026-12-13） | 標題「檔案資訊」；分頁 說明（I）／版本（V）／屬性／檔案／活動；說明裡的欄位叫「摘要」「詳述」 | 資訊與版本、詳細資料、詳細說明（UXR-058） |
+| inspector 標題與分頁（2026-12-13） | 標題列按鈕與面板標題都叫「檔案資訊」（I）；分頁 簡介／版本（V）／屬性／檔案／活動；簡介裡的欄位叫「摘要」「詳述」 | 說明（在 zh-TW 讀成「求助」）、資訊與版本、詳細資料、詳細說明（UXR-058，第 3 輪 Q11） |
+| 標題列的 ⋯（文件動作） | 文件更多動作 | 更多動作（和頂列的「網站選單」同名，第 3 輪 Q20） |
 | details | 詳細資料 | 細節 |
 | files (the area holding all files, trash and linked folders, ARTSV-17) | 檔案 | |
 | all (the Files tab listing every live file) | 全部 | 所有檔案 |
@@ -82,7 +83,7 @@
 | board view（標註時的白板版面） | 白板檢視 | 審閱白板 |
 | keyboard shortcuts | 鍵盤快捷鍵 | |
 | switch Reading and Annotate（快捷鍵） | | 切換閱讀與標註（A） | Esc 切換 | Esc 只負責關閉目前這一層與離開全螢幕，不再切換模式 |
-| next artifact that needs review（快捷鍵） | | 跳到下一個待審閱的 Artifact（U） | 下一個未讀 | 待審閱＝有尚未打開的新版本，或有未解決的留言；目錄列用「新版本」文字標示，篩選器用「待審閱」 |
+| next artifact that needs you（快捷鍵） | | 跳到下一個需要你處理的 Artifact（U） | 下一個未讀、下一個待審閱 | 目錄篩選器、Home 與專案頁的總數都叫「需要你處理」（2026-12 設計評審第 3 輪 Q12），專案頁的總數連到 Home 的清單；目錄列仍用「新版本」文字標示。「待審閱」只留作專案的狀態詞（PST-004-B） |
 | add a page comment | | 新增整頁留言 | 新增留言（單獨） | Annotate 右側欄的整頁留言入口，按下才展開輸入框 |
 | danger zone | 危險操作 | 危險區域 |
 | settings | 設定 | |

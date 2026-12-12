@@ -108,7 +108,7 @@ test.describe("UXR-042 board critique, second round", () => {
     await expect(statusCount(page, "Dispatched")).toHaveText("1");
     await createThreadOverApi(fixture, {artifactId: published.artifact.id, versionId: published.version.id, body: "Second point", idempotencyKey: "uxr042-second-point"});
     await page.getByRole("button", {name: "More actions"}).click();
-    await page.getByRole("menuitem", {name: "Reload artifact", exact: true}).click();
+    await page.getByRole("menuitem", {name: "Reload view", exact: true}).click();
     // The statuses are exclusive (UXR-043): the sent thread is Dispatched only.
     await expect(statusCount(page, "Open")).toHaveText("1");
     await expect(cards(page)).toHaveCount(2);

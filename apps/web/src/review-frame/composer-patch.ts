@@ -23,6 +23,10 @@ export const composerText = defineMessages({
     removeTarget: "Remove this target",
     save: "Save",
     scrollBack: "Scroll back to your open comment",
+    markerLabel: (number: number, excerpt: string) => excerpt === "" ? `Comment ${number}` : `Comment ${number}: ${excerpt}`,
+    occurrence: (index: number, count: number) => `occurrence ${index} of ${count}`,
+    pageLandmark: "Artifact under review",
+    underHeading: (heading: string) => `under “${heading}”`,
     selectComment: (number: number) => `Select comment ${number}`,
     submit: (keys: string) => `${keys} to save`,
     viewerTitle: (path: string) => `Artifact review: ${path}`,
@@ -42,6 +46,10 @@ export const composerText = defineMessages({
     removeTarget: "移除這個對象",
     save: "儲存",
     scrollBack: "捲回你正在寫的留言",
+    markerLabel: (number: number, excerpt: string) => excerpt === "" ? `留言 ${number}` : `留言 ${number}：${excerpt}`,
+    occurrence: (index: number, count: number) => `第 ${index} 處，共 ${count} 處`,
+    pageLandmark: "審閱中的 Artifact",
+    underHeading: (heading: string) => `在「${heading}」`,
     selectComment: (number: number) => `選取第 ${number} 則留言`,
     submit: (keys: string) => `${keys} 儲存`,
     viewerTitle: (path: string) => `Artifact 審閱：${path}`,
@@ -103,7 +111,44 @@ export function composerHeaderLabel(isGlobal: boolean, contextText: string): str
   if (plain === "") return composerText.comment;
   const cut = Array.from(plain);
   const excerpt = cut.length > excerptLimit ? `${cut.slice(0, excerptLimit).join("")}…` : plain;
-  return locale === "en" ? `“${excerpt}”` : `「${excerpt}」`;
+  const quoted = locale === "en" ? `“${excerpt}”` : `「${excerpt}」`;
+  const cue = selectionCue !== null && selectionCue.text === contextText ? passageCue(selectionCue.context) : "";
+  return cue === "" ? quoted : `${quoted} ${cue}`;
+}
+
+/** Where a passage sits, for a phrase the page repeats: what the bridge measured when it was selected. */
+export interface PassagePlace {
+  readonly heading?: string | undefined;
+  readonly occurrence?: number | undefined;
+  readonly occurrences?: number | undefined;
+}
+
+let selectionCue: {readonly context: PassagePlace; readonly text: string} | null = null;
+
+/** The frame records each selection's place, so the composer that opens on it can name it. */
+export function rememberSelectionPlace(text: string, context: PassagePlace): void {
+  selectionCue = {context, text};
+}
+
+/**
+ * "第 2 處，共 2 處，在「Risks」": which occurrence a repeated phrase is and the
+ * heading it sits under, shown on the composer and the saved card (Q5). A
+ * phrase the page has once names only its heading; nothing known, nothing shown.
+ */
+export function passageCue(place: PassagePlace | undefined): string {
+  if (place === undefined) return "";
+  const parts: string[] = [];
+  if (place.occurrence !== undefined && place.occurrences !== undefined && place.occurrences > 1) {
+    parts.push(composerText.occurrence(place.occurrence, place.occurrences));
+  }
+  if (place.heading !== undefined && place.heading !== "") parts.push(composerText.underHeading(place.heading));
+  return parts.join(locale === "en" ? ", " : "，");
+}
+
+/** A comment's first words for its marker's label: one line, 40 characters at most (Q7). */
+export function commentExcerpt(body: string): string {
+  const plain = Array.from(body.replace(/\s+/gu, " ").trim());
+  return plain.length > 40 ? `${plain.slice(0, 40).join("")}…` : plain.join("");
 }
 
 interface AnchorRect {

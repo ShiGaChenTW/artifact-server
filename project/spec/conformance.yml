@@ -6854,6 +6854,18 @@ requirements:
     status: specified
     depends_on: [UXR-057]
     evidence: []
+  - id: UXR-059
+    kind: behavior
+    behavior: Comment cards and margin markers follow where each passage sits on the page in Reading and Annotate, a marker names its comment in a tooltip, the composer header says which occurrence of a repeated phrase and under which heading the passage sits, and the document card keeps its place when the mode, the comments panel or the catalog changes.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: impeccable-critique}
+    acceptance:
+      behavior: {id: UXR-059-B, description: "Two comments created bottom-first list and number top-first as cards and markers; the first marker's tooltip quotes its comment; plannotator's own marker is not shown; Annotate keeps the order and the document card's box; toggling the comments panel keeps the box; selecting 'Risk' in the second list item, after the heading 'Risk report' and the first item, shows 'occurrence 3 of 3, under Risks' with no attachments control; no CSP violation is recorded."}
+      failure: {id: UXR-059-F, description: "A comment whose passage is no longer on the page is listed after the placed comments and draws no marker, and the placed comment keeps number 1."}
+    deployments: [local]
+    status: specified
+    depends_on: [UXR-058]
+    evidence: []
   - id: DSC-001
     kind: behavior
     behavior: An artifact carries an optional short description (1-30 characters, one line) and long description (1-200 characters), set, changed and cleared over HTTP, MCP and CLI under the current-version guard, returned by every artifact read with its author and anchor version, matched by file search on the short text, and never changing a version, content token, comment or link.

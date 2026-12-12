@@ -17,6 +17,8 @@ export interface PaletteCommand {
   readonly icon: IconSvgElement;
   readonly label: string;
   readonly run: () => void;
+  /** English words that also find the command in any interface language ("ann" finds 切換到標註). */
+  readonly keywords?: readonly string[];
   /** The key that does the same thing outside the palette, shown on the right. */
   readonly shortcut?: string;
 }
@@ -39,6 +41,30 @@ const text = refinementText.palette;
 const searchLimit = 8;
 
 const go = (href: string) => () => window.location.assign(href);
+
+/**
+ * English search words for the palette's own commands, keyed by their label in
+ * the active language, so a command is found by its English name in either
+ * language (design critique round 3, Q18). A command can add its own keywords.
+ */
+const commandAliases: ReadonlyMap<string, readonly string[]> = new Map([
+  [text.annotate, ["annotate", "annotation", "comment", "mode"]],
+  [text.compare, ["compare", "diff", "versions"]],
+  [text.send, ["send", "agent", "dispatch", "comments"]],
+  [text.switchVersion, ["switch", "version", "history"]],
+  [text.theme, ["theme", "dark", "light"]],
+  [readerText.nav.home, ["home", "dashboard"]],
+  [readerText.nav.files, ["files"]],
+  [readerText.nav.projects, ["projects"]],
+  [readerText.nav.settings, ["settings", "preferences"]],
+]);
+
+/** Whether a command's label, own keywords or English aliases hold the search. */
+function commandMatches(command: PaletteCommand, search: string): boolean {
+  if (command.label.toLowerCase().includes(search)) return true;
+  const words = [...(command.keywords ?? []), ...(commandAliases.get(command.label) ?? [])];
+  return words.some((word) => word.toLowerCase().includes(search));
+}
 
 /** Go to: the top bar's areas, so the palette reaches every page Review links to. */
 export function paletteNavigation(projectId: string, filesAvailable: boolean): readonly PaletteCommand[] {
@@ -131,7 +157,7 @@ export function ReviewCommandPalette({
     return () => { current = false; };
   }, [projectId, projectName, search]);
 
-  const matches = commands.filter((command) => command.label.toLowerCase().includes(search));
+  const matches = commands.filter((command) => commandMatches(command, search));
   const artifacts = result?.query === search ? result.items : [];
   const groups: readonly {readonly id: string; readonly label: string; readonly entries: readonly Entry[]}[] = [
     {
@@ -200,7 +226,8 @@ export function ReviewCommandPalette({
         value={query}
       />
       <div className="as-palette__body" data-preview={highlighted?.kind === "artifact" ? "" : undefined}>
-        <div aria-label={text.results} className="as-palette__list" id={listId} role="listbox">
+        {/* The input owns the keyboard (arrow keys move the highlight), so the scrolling list is not a second Tab stop. */}
+        <div aria-label={text.results} className="as-palette__list" id={listId} role="listbox" tabIndex={-1}>
           {groups.map((group) => (
             <div aria-labelledby={`${listId}-${group.id}`} className="as-palette__group" key={group.id} role="group">
               <div className="as-palette__group-label" id={`${listId}-${group.id}`} role="presentation">{group.label}</div>
@@ -287,7 +314,8 @@ export function ReviewKeyboardDialog({
   return (
     <Dialog onOpenChange={(open) => { if (!open) close(); }} open>
       <DialogContent
-        className={wide ? "as-review-keyboard-dialog sm:max-w-2xl" : "as-review-keyboard-dialog"}
+        // The palette's top is pinned at 15% of the window, so its input stays put while results change its height.
+        className={wide ? "as-review-keyboard-dialog top-[15vh] translate-y-0 sm:max-w-2xl" : "as-review-keyboard-dialog"}
         // Focus returns to the exact element that had it. Base UI would move
         // focus to the first tabbable inside a container that is not itself
         // tabbable (the preview panel holds the board controls), so the

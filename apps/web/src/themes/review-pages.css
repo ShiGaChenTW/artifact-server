@@ -28,12 +28,15 @@
   display: none;
 }
 
-/* The palette choice reads as 配色 beside its value, so it is not taken for a second light and dark switch. */
-:root .as-palette-select__label {
-  color: var(--color-muted);
-  font-size: var(--type-control);
-  margin-right: 6px;
-  white-space: nowrap;
+/* The palette is a themed bar button (Q32): its icon, the chosen palette's
+   name and a chevron in the flow, opening the top bar's own menu. */
+:root .as-topbar .as-palette-select {
+  gap: 6px;
+  padding-right: 8px;
+}
+
+:root .as-topbar .as-palette-select .as-palette-select__chevron {
+  position: static;
 }
 
 /* Every top bar control is the standard 32px (UI-13): brand, areas, icon and text buttons, the project and the palette. */
@@ -78,8 +81,12 @@
      one 44px target holding its icon: the control, which keeps the full name
      as its label, lies over the icon, invisible but focusable, so a name is
      never cut to one glyph. */
+  /* The slot is the bar's full 44px square, centred in it, so the control
+     laid over it neither hangs below the bar nor narrows (Q1, R19). */
   :root .as-topbar__project-slot {
+    align-self: center;
     flex: none;
+    height: 44px;
     position: relative;
     width: 44px;
   }
@@ -109,6 +116,7 @@
   :root .as-topbar .as-topbar__project-slot select,
   :root .as-topbar .as-topbar__project-slot .as-select__native {
     height: 100%;
+    min-width: 44px;
     width: 100%;
   }
 
@@ -190,6 +198,18 @@
     line-height: 44px;
   }
 
+  /* Every menu item, in the top bar's menus and the title bar's, is a 44px row (R18). */
+  :root .as-more-menu__item {
+    min-height: 44px;
+  }
+
+  /* The unread queue's entry link (Q14). */
+  :root .as-attention__queue a {
+    align-items: center;
+    display: inline-flex;
+    min-height: 44px;
+  }
+
   :root .as-page .as-icon-button,
   :root .as-settings .as-icon-button,
   :root .as-share-dialog .as-icon-button,
@@ -253,6 +273,25 @@
   }
 }
 
+/* ── Settings ─────────────────────────────────────────────────────────────── */
+
+/* On a phone the settings tabs wrap to a second row instead of scrolling past
+   the edge, so 公開連結 is never cut off without a cue (Q22, R22). */
+@media (max-width: 760px) {
+  :root .as-settings__nav {
+    flex-wrap: wrap;
+    mask-image: none;
+    overflow-x: visible;
+    padding-right: 0;
+  }
+}
+
+/* A card's description fills its card: a 48rem cap inside a 1390px card broke
+   CJK lines mid-word (Q25). */
+:root .as-settings section > header > p {
+  max-width: none;
+}
+
 /* ── Home ─────────────────────────────────────────────────────────────────── */
 
 /* The width of a progress bar's fill comes from a custom property set through CSSOM (CSP: style-src 'self'). */
@@ -312,10 +351,17 @@
   padding-top: 0.75rem;
 }
 
-/* A fixed height for the dialog: the Share and Agent panels share one top and
-   one height, so switching tabs does not move it. Long panels scroll inside. */
+/* The dialog is as tall as its panel, up to the window (Q19): a fixed 40rem
+   left 200px empty under Share. Long panels scroll inside. */
 :root .as-share-dialog {
-  height: min(40rem, calc(100dvh - 2rem));
+  height: auto;
+  max-height: calc(100dvh - 2rem);
+}
+
+/* Both panels stay mounted so each tab's aria-controls names a real panel
+   (R25); the one not chosen stays hidden. */
+:root .as-share-dialog [role="tabpanel"][hidden] {
+  display: none;
 }
 
 /* The title's two clamped lines keep their descenders. */
@@ -330,12 +376,16 @@
   outline-offset: -2px;
 }
 
-/* The Connect MCP rule runs the dialog's full width. */
+/* The Connect MCP rule runs the dialog's full width, through the panel's
+   0.9rem side padding (Q19). */
 :root .as-share-agent-setup__heading {
   align-self: stretch;
   box-sizing: border-box;
   display: block;
-  width: 100%;
+  margin-inline: -0.9rem;
+  max-width: none;
+  padding-inline: 0.9rem;
+  width: calc(100% + 1.8rem);
 }
 
 /* The words after a connection's name are plain muted text, not link blue. */

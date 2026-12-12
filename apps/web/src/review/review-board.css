@@ -220,9 +220,29 @@
 .as-board-cards nav [data-level="3"] { padding-inline-start: 36px; }
 
 /* The board keeps two bars above the document, the title bar and these
-   controls, and none below: the bottom bar's row closes (UXR-040). */
+   controls, and none below (UXR-040); the bottom bar's row stays as empty
+   paper, so the document card keeps one height in Reading and Annotate
+   (round 3, R6). */
 .as-app[data-review-mode="annotate"]:not([data-focus-mode="true"]) {
-  grid-template-rows: var(--as-bar-height) auto minmax(0, 1fr);
+  grid-template-rows: var(--as-bar-height) auto minmax(0, 1fr) var(--as-bottom-height);
+}
+
+/*
+ * The document card never moves when a drawer opens or closes, or when
+ * Reading and Annotate change (round 3, R4, R5, Q29). On a wide screen the
+ * board keeps the comments drawer's width free on its right while no right
+ * drawer is open, so the sheet sits where it sits with the drawer open; the
+ * catalog opens over the board's left edge instead of pushing it.
+ */
+@media (min-width: 1400px) {
+  .as-workspace { --as-end-reserve: var(--as-comments-drawer-width, 360px); }
+  .as-workspace:has(> .as-drawer--right:not([hidden])) { --as-end-reserve: 0px; }
+  .as-board[data-enabled="true"] .as-board__viewport { padding-inline-end: calc(24px + var(--as-end-reserve, 0px)); }
+}
+@media (min-width: 761px) {
+  .as-workspace > .as-drawer--left {
+    bottom: 0; box-shadow: var(--shadow-overlay); left: 0; position: absolute; top: 0; z-index: 5;
+  }
 }
 .as-board__context-toggle[aria-expanded="true"] { background: var(--as-hover); }
 /* Narrow: expanded context takes the cards' place and no more of their

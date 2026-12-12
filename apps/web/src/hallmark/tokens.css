@@ -17,6 +17,8 @@
   --font-display: "Geist Variable", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", ui-sans-serif, system-ui, sans-serif; --font-body: var(--font-display);
   --font-outlier: "Geist Mono Variable", "PingFang TC", "Noto Sans TC", ui-monospace, monospace;
   --radius-card: 8px; --radius-pill: 6px; --radius-chip: 4px; --rule-hair: 1px;
+  /* DESIGN.md rounded.control: buttons, fields, segmented controls and tiles. */
+  --radius-control: 6px;
   --shadow-card: none;
   --shadow-overlay: 0 12px 32px -8px var(--color-overlay-shadow), 0 2px 6px -2px var(--color-overlay-shadow);
   --tracking-display: -0.02em; --display-weight: 600;

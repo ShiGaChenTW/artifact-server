@@ -184,8 +184,9 @@ test.describe("Review interface refinements", () => {
     for (const kind of ["addressed", "versions", "failed"]) {
       const listed = attention.locator(`.as-attention__group[data-kind="${kind}"]`).getByRole("link");
       const items = kind === "versions" ? listed.filter({hasText: "Release artifact"}) : listed;
+      // Three unread versions plus the "start reviewing from the first" link (Q14).
       // eslint-disable-next-line no-await-in-loop
-      await expect(listed).toHaveCount(kind === "versions" ? 3 : 1);
+      await expect(listed).toHaveCount(kind === "versions" ? 4 : 1);
       // eslint-disable-next-line no-await-in-loop
       links.push(await items.getAttribute("href"));
     }

@@ -25,6 +25,7 @@ const summarySchema = z.object({
   latestVersionAt: z.string().nullable(),
   logicalBytes: z.number(),
   openThreads: z.number(),
+  awaitingReviewArtifacts: z.number(),
   inProgressDispatches: z.number(),
   failedDispatches: z.number(),
   archivedArtifacts: z.number(),
@@ -160,8 +161,10 @@ test.describe("PST-004 the projects page", () => {
     const totals = page.locator('dl[aria-label="All projects"]');
     const total = (label: string) => totals.locator("div").filter({has: page.getByRole("term").filter({hasText: new RegExp(`^${label}$`, "u")})}).getByRole("definition");
     await expect(total("Projects")).toHaveText(String(summaries.totals.projects));
-    await expect(total("Awaiting review")).toHaveText(String(summaries.totals.awaitingReviewProjects));
-    await expect(total("Needs attention")).toHaveText(String(summaries.totals.needsAttentionProjects));
+    // What needs the reader is one figure, counted as Home counts it, and it links to Home's list (Q12).
+    const needsYou = summaries.projects.reduce((sum, project) => sum + project.openThreads + project.awaitingReviewArtifacts + project.failedDispatches, 0);
+    await expect(total("Needs you")).toHaveText(String(needsYou));
+    await expect(totals.getByRole("link", {name: String(needsYou), exact: true})).toHaveAttribute("href", "/review/dashboard#home-attention-title");
     await expect(total("Archived files")).toHaveText(String(summaries.totals.archivedArtifacts));
     await expect(total("Open threads")).toHaveText(String(summaries.totals.openThreads));
     await expect(total("Stored")).toHaveText(formatBytes(summaries.totals.logicalBytes));

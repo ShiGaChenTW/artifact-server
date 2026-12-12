@@ -1,3 +1,7 @@
+// Must run before any schema below is built: zod probes `new Function` at
+// construction, which the CSP blocks. This module is shared by both entries,
+// so the switch lives in its chunk rather than only in one entry (R1).
+import "../lib/zod-jitless.ts";
 import { z } from "zod";
 
 /** Protocol version carried by every host <-> review-frame message. */
@@ -56,7 +60,12 @@ const htmlAnnotationTargetSchema = z.object({
  * anchor stored without it keeps resolving to the first match (UXR-058).
  */
 export const textContextSchema = z.object({
+  /** The heading the passage sits under, as the page showed it (Q5). */
+  heading: z.string().max(120).optional().catch(undefined),
   offset: z.number().int().min(0).max(100_000_000),
+  /** Which occurrence of the passage's text this is, and how many the page had (Q5). */
+  occurrence: z.number().int().min(1).max(2_000).optional().catch(undefined),
+  occurrences: z.number().int().min(1).max(2_000).optional().catch(undefined),
   prefix: z.string().max(32),
   suffix: z.string().max(32),
 });
@@ -181,6 +190,19 @@ export const frameMessageSchema = z.discriminatedUnion("type", [
     v: versionSchema,
   }),
 ]);
+
+/**
+ * Where each comment's passage resolves in the page, top to bottom (Q3). The
+ * artifact relay reports it and the review frame forwards it to the host with
+ * only known thread ids. It is not part of `frameMessageSchema`: the host's
+ * preview treats any frame message it does not recognise as a submission.
+ */
+export const reviewAnchorOrderSchema = z.object({
+  threadIds: z.array(threadIdSchema).max(reviewAnchorRectLimit).refine(ids => new Set(ids).size === ids.length),
+  type: z.literal("as-review-anchor-order"),
+  v: versionSchema,
+});
+export type ReviewAnchorOrder = z.infer<typeof reviewAnchorOrderSchema>;
 
 /** Private handshake from the opaque artifact relay, never forwarded to host. */
 export const reviewReaderReadySchema = z.object({type: z.literal("as-review-reader-ready"), v: versionSchema});

@@ -147,7 +147,9 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
   const board = useRef<HTMLDivElement>(null);
   const narrow = useNarrowBoard();
   const cardsWidth = useStoredWidth(cardsWidthKey, cardsWidthBounds);
-  useEffect(() => {
+  // Set before the first paint and before the sheet is measured below, so the
+  // rail never starts at its default width and then narrows (a load shift).
+  useLayoutEffect(() => {
     board.current?.style.setProperty("--as-board-cards-width", `${cardsWidth.width}px`);
   }, [cardsWidth.width]);
   const [available, setAvailable] = useState(0);
@@ -194,8 +196,16 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
   useLayoutEffect(() => {
     const element = viewport.current;
     if (element === null) return undefined;
-    setAvailable(element.clientWidth);
-    const observer = new ResizeObserver(() => setAvailable(element.clientWidth));
+    // The room the sheet has: the viewport less its padding beyond the board's
+    // own 24px each side, which a wide screen uses to keep the comments
+    // drawer's width free while it is closed (round 3, R5).
+    const measure = (): void => {
+      const style = getComputedStyle(element);
+      const reserved = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight) - 48;
+      setAvailable(element.clientWidth - Math.max(0, Number.isFinite(reserved) ? reserved : 0));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
   }, []);

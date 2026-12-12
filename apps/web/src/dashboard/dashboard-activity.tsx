@@ -5,9 +5,9 @@ import {useEffect, useState} from "react";
 import {api, type InsightActivityEvent, type InsightWindow} from "@/api/client";
 import {EmptyState, ErrorState, LoadingState} from "@/components/product";
 import {Button} from "@/components/ui/button";
-import {locale} from "@/i18n/locale";
+import {intlLocale, locale} from "@/i18n/locale";
 import {dashboardText} from "@/i18n/messages/dashboard";
-import {formatRelativeTime, formatTimestamp} from "@/lib/presentation";
+import {formatTimestamp} from "@/lib/presentation";
 import {activityActorLabel, activityGroupLabel, activityLabel, artifactReviewHref} from "./dashboard-format.ts";
 
 const text = dashboardText.activity;
@@ -25,6 +25,7 @@ type ActivityState =
 /** Newest-first durable changes for the selected scope and window. */
 export function ActivitySection({
   now,
+  onSettled,
   ownerId,
   projectId,
   projectNames,
@@ -32,6 +33,8 @@ export function ActivitySection({
   windowLabel,
 }: {
   readonly now: number;
+  /** Called once the first page of activity has loaded or failed, so Home can draw its columns at once. */
+  readonly onSettled?: () => void;
   /** The signed-in principal, shown as 你 where it acted. */
   readonly ownerId: string;
   readonly projectId: string | null;
@@ -41,6 +44,11 @@ export function ActivitySection({
 }) {
   const [state, setState] = useState<ActivityState>({status: "loading"});
   const [attempt, setAttempt] = useState(0);
+  const settled = state.status !== "loading";
+
+  useEffect(() => {
+    if (settled) onSettled?.();
+  }, [onSettled, settled]);
 
   useEffect(() => {
     let current = true;
@@ -84,7 +92,6 @@ export function ActivitySection({
     <section aria-labelledby="dashboard-activity-title" className="as-dashboard-section">
       <div className="as-dashboard-section__head">
         <h2 id="dashboard-activity-title">{text.title} <span className="as-dashboard-section__count">{windowLabel}</span></h2>
-        <span className="as-dashboard-section__aside">{text.description}</span>
       </div>
       <div>
         {state.status === "loading"
@@ -107,9 +114,9 @@ export function ActivitySection({
                           {groupActivity(events).map(([first, ...repeated]) => {
                             const row = (event: InsightActivityEvent) => (
                               <ActivityRow
+                                day={day}
                                 event={event}
                                 key={event.id}
-                                now={now}
                                 ownerId={ownerId}
                                 projectName={projectId === null ? projectNames.get(event.projectId) ?? null : null}
                               />
@@ -129,7 +136,7 @@ export function ActivitySection({
                                       />
                                       {activityGroupLabel(first.kind, activityActorLabel(first.actor, ownerId) ?? "", repeated.length + 1)}
                                     </span>
-                                    <ActivityTime now={now} occurredAt={first.occurredAt} />
+                                    <ActivityTime day={day} occurredAt={first.occurredAt} />
                                   </summary>
                                   <ol className="as-activity as-activity--nested">{[first, ...repeated].map(row)}</ol>
                                 </details>
@@ -200,10 +207,20 @@ function ActorAvatar({actor, ownerId}: {readonly actor: InsightActivityEvent["ac
   );
 }
 
-function ActivityTime({now, occurredAt}: {readonly now: number; readonly occurredAt: string}) {
+const clockTime = new Intl.DateTimeFormat(intlLocale, {timeStyle: "short"});
+
+/**
+ * One time style under the day headings (design critique round 3, Q34): the
+ * heading names the day, so Today and Yesterday rows give the clock time and
+ * Earlier rows the date and time. A relative "3 hours ago" under Yesterday
+ * read as a contradiction.
+ */
+function ActivityTime({day, occurredAt}: {readonly day: ActivityDay; readonly occurredAt: string}) {
+  const date = new Date(occurredAt);
+  const label = day === "earlier" || Number.isNaN(date.getTime()) ? formatTimestamp(occurredAt) : clockTime.format(date);
   return (
     <time className="as-activity__when" dateTime={occurredAt} title={formatTimestamp(occurredAt)}>
-      {formatRelativeTime(occurredAt, now)}
+      {label}
     </time>
   );
 }
@@ -223,13 +240,13 @@ function groupActivity(events: readonly InsightActivityEvent[]): [InsightActivit
 }
 
 function ActivityRow({
+  day,
   event,
-  now,
   ownerId,
   projectName,
 }: {
+  readonly day: ActivityDay;
   readonly event: InsightActivityEvent;
-  readonly now: number;
   readonly ownerId: string;
   readonly projectName: string | null;
 }) {
@@ -263,7 +280,7 @@ function ActivityRow({
           ? null
           : <span className="as-activity__project">{projectName}</span>}
       </p>
-      <ActivityTime now={now} occurredAt={event.occurredAt} />
+      <ActivityTime day={day} occurredAt={event.occurredAt} />
     </li>
   );
 }

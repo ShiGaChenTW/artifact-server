@@ -1,4 +1,4 @@
-import {useMemo, useState} from "react";
+import {useCallback, useMemo, useState} from "react";
 
 import {ApiError, type Project, type Session} from "@/api/client";
 import {EmptyState, ErrorState, LoadingState} from "@/components/product";
@@ -44,6 +44,14 @@ export function DashboardPage({
   // One load feeds both the attention list and the activity trail's dispatch names.
   const attention = useAttention(principalId, scope.projectId, projectIds);
   const retryInsights = () => setAttempt((value) => value + 1);
+  // The first visit draws the attention list, activity and rail together once
+  // all three have loaded or failed: groups arriving one by one pushed the
+  // rest down (layout shift 0.08 on a desktop, 0.51 on a phone; R2, R3).
+  // Later scope changes keep the page and update it in place.
+  const [activitySettled, setActivitySettled] = useState(false);
+  const markActivitySettled = useCallback(() => setActivitySettled(true), []);
+  const [revealed, setRevealed] = useState(false);
+  if (!revealed && activitySettled && !attention.loading && state.status !== "loading") setRevealed(true);
 
   return (
     <div className="as-page">
@@ -72,11 +80,13 @@ export function DashboardPage({
         />
         {tab === "activity" ? (
           <div className="as-dashboard__panel">
-            <div className="as-dashboard__grid as-home-grid">
+            {revealed ? null : <DashboardLoading />}
+            <div className="as-dashboard__grid as-home-grid" hidden={!revealed}>
               <div className="as-dashboard__main">
                 <AttentionList state={attention} />
                 <ActivitySection
                   now={now}
+                  onSettled={markActivitySettled}
                   ownerId={principalId}
                   projectId={scope.projectId}
                   projectNames={projectNames}

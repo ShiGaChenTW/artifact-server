@@ -252,8 +252,12 @@ test.describe("UXR-052 dark board and sheet margin", () => {
     // one level and at most 14 (before UXR-052 a dot rose about 30 levels).
     const measured = await expectMargins(page, "reader night", 8, true);
     expect(measured.topGap).toBeGreaterThanOrEqual(23.5);
-    const dotRow = Array.from({length: 48}, (_, index) => ({x: measured.board.x + 2 + index, y: measured.box.y + 240 + 11 - ((measured.box.y + 240) % 24)}));
-    const dotColumn = Array.from({length: 48}, (_, index) => ({x: measured.board.x + 11 + 24 * Math.floor(index / 24), y: measured.box.y + 200 + index}));
+    // Sampled to the right of the paper: the left of the board carries the
+    // controls and the outline, and from 1400px the right keeps the comments
+    // drawer's width free (round 3, R4), so 48 pixels there are bare board.
+    const farLeft = Math.ceil((measured.box.right + 40 - measured.board.x) / 24) * 24;
+    const dotRow = Array.from({length: 48}, (_, index) => ({x: measured.board.x + 2 + farLeft + index, y: measured.box.y + 240 + 11 - ((measured.box.y + 240) % 24)}));
+    const dotColumn = Array.from({length: 48}, (_, index) => ({x: measured.board.x + 11 + farLeft + 24 * Math.floor(index / 24), y: measured.box.y + 200 + index}));
     const grid = (await pixels(page, [...dotRow, ...dotColumn])).map(luma);
     const rise = Math.max(...grid) - Math.min(...grid);
     expect(rise, `dots rise ${rise}`).toBeGreaterThanOrEqual(1);
@@ -371,8 +375,8 @@ test.describe("UXR-052 dark board and sheet margin", () => {
     expect(magnified.scale).toBeCloseTo(2, 2);
     await closeNarrow();
 
-    // The widest custom width, 1600 pixels, on a window that shows it whole.
-    const {close: closeWide, page: wide} = await reviewPage(browser, fixture, {theme: "moon", width: 1920, height: 1080, documentWidth: 1600});
+    // The widest custom width, 1600 pixels, on a window that shows it whole (2400 wide: the board keeps the comments drawer's width free, round 3).
+    const {close: closeWide, page: wide} = await reviewPage(browser, fixture, {theme: "moon", width: 2400, height: 1080, documentWidth: 1600});
     await expect(wide.locator("#as-board-width-current")).toHaveText("Custom width 1600px");
     const widest = await expectMargins(wide, "1600px", 8, true);
     expect(Math.round(widest.box.right - widest.box.x)).toBeGreaterThanOrEqual(1500);

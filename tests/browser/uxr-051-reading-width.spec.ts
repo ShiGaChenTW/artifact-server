@@ -74,7 +74,11 @@ async function reviewPage(browser: Browser, fixture: BrowserFixture, options: Re
 }
 
 const sheetWidth = (page: Page) => page.locator(".as-board__sheet").evaluate((element) => Math.round(element.getBoundingClientRect().width));
-const roomOnBoard = (page: Page) => page.locator(".as-board__viewport").evaluate((viewport) => viewport.clientWidth - 48);
+// The board's padding includes the width kept free for the comments drawer on a wide screen (round 3, R4 to R6).
+const roomOnBoard = (page: Page) => page.locator(".as-board__viewport").evaluate((viewport) => {
+  const style = getComputedStyle(viewport);
+  return viewport.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight);
+});
 const widthTrigger = (page: Page) => page.locator(".as-board__controls .as-board__width-trigger");
 const slider = (page: Page) => page.locator("#as-board-width-custom");
 
@@ -110,7 +114,8 @@ test.describe("UXR-051 reading width", () => {
     await desk.close();
 
     // Where the board has room, Wide lays out at 1280px at 100%.
-    const {close, errors, page} = await reviewPage(browser, fixture, {width: 1920});
+    // 2400 wide: the board keeps the comments drawer's width free (round 3).
+    const {close, errors, page} = await reviewPage(browser, fixture, {width: 2400});
     await chooseWidth(page, 1280);
     expect(await roomOnBoard(page)).toBeGreaterThanOrEqual(1360);
     await expect.poll(() => sheetWidth(page)).toBe(1280);

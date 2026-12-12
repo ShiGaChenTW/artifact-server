@@ -80,6 +80,14 @@
   text-decoration: none;
 }
 
+/* The needs-you total links to Home's list; it keeps the figure's ink and type. */
+.as-projects__totals dd a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
 .as-projects__list a:hover {
   background: var(--color-hover);
 }
@@ -346,6 +354,14 @@
 
   .as-projects__figures > div:nth-last-child(-n + 2) {
     border-bottom: 0;
+  }
+}
+
+/* A project row is a 44px target on a phone (R20). */
+@media (max-width: 760px) {
+  .as-projects__list a {
+    align-content: center;
+    min-height: 44px;
   }
 }
 

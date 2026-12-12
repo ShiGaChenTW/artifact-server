@@ -188,7 +188,12 @@ test.describe("Artifact Server frontend MVP", () => {
       await readingMode.click();
       await expect(readingMode).toHaveAttribute("aria-pressed", "true");
       await expect(annotateMode).toHaveAttribute("aria-pressed", "false");
+      // The catalog opens over the board (Q29), so it covers the left of the
+      // sheet: close it to reach the artifact's own button, then reopen it.
+      await fixture.page.getByRole("complementary", {name: "Artifact catalog"}).getByRole("button", {name: "Close"}).click();
+      await expect(fixture.page.getByRole("complementary", {name: "Artifact catalog"})).toBeHidden();
       await preview.locator("#review-native-action").click();
+      await openDrawer(fixture.page, "catalog");
       await expect(preview.locator("#review-native-action"))
         .toHaveAttribute("data-clicked", "true");
       await expect(reviewFrame.getByPlaceholder("Add a comment...")).toHaveCount(0);
@@ -201,13 +206,16 @@ test.describe("Artifact Server frontend MVP", () => {
       const inspector = fixture.page.locator("#review-version-drawer");
       await expect(catalog).toBeVisible();
       await expect(inspector).toBeVisible();
-      // Drawers narrow the preview on a wide screen and overlay it on a narrow one.
-      await expect(catalog).toHaveCSS("position", "static");
+      // The catalog overlays the board from 761px (Q29) so the sheet never moves;
+      // the comments drawer narrows the preview on a wide screen and overlays it on a narrow one.
+      await expect(catalog).toHaveCSS("position", "absolute");
+      await expect(inspector).toHaveCSS("position", "static");
       await fixture.page.setViewportSize({height: 720, width: 680});
       await expect(catalog).toHaveCSS("position", "absolute");
       await expect(inspector).toHaveCSS("position", "absolute");
       await fixture.page.setViewportSize({height: 720, width: 1280});
-      await expect(catalog).toHaveCSS("position", "static");
+      await expect(catalog).toHaveCSS("position", "absolute");
+      await expect(inspector).toHaveCSS("position", "static");
 
       await preview.locator("#review-target").hover();
       await expect(preview.locator("[data-plannotator-pinpoint-box]"))
@@ -238,9 +246,9 @@ test.describe("Artifact Server frontend MVP", () => {
       await expect(fixture.page.locator(".as-bottombar")).toHaveCount(0);
       const more = fixture.page.locator(".as-titlebar").getByRole("button", {name: "More actions", exact: true});
       await more.click();
-      await expect(fixture.page.getByRole("menuitem", {name: "Reload artifact", exact: true})).toBeVisible();
+      await expect(fixture.page.getByRole("menuitem", {name: "Reload view", exact: true})).toBeVisible();
       await more.click();
-      await expect(fixture.page.getByRole("menuitem", {name: "Reload artifact", exact: true})).toHaveCount(0);
+      await expect(fixture.page.getByRole("menuitem", {name: "Reload view", exact: true})).toHaveCount(0);
       await expect(fixture.page.getByRole("button", {
         name: /Review fixture.*2 versions.*1 open thread/u,
       })).toBeVisible();

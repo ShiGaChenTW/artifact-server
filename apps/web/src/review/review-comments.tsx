@@ -54,10 +54,12 @@ import {useResolveAllUndo} from "./resolve-all-undo.tsx";
 import {titleWaitingLabel, titleWaitingTitle, type TitleWaitingState} from "./title-send.ts";
 import type {BoardFilter} from "./board-details.tsx";
 import {
+  reviewAnchorOrderSchema,
   reviewAnchorSchema,
   type ReviewAnchor,
   type ReviewAnnotation,
 } from "@/review-frame/protocol";
+import {passageCue} from "@/review-frame/composer-patch";
 
 const threadPageSize = 100;
 
@@ -139,6 +141,12 @@ function threadQuote(thread: CommentThread): string {
   return parsed.success ? parsed.data.originalText.trim() : "";
 }
 
+/** Which occurrence of a repeated phrase the comment is on, and its heading (Q5); empty when unknown. */
+function threadPlace(thread: CommentThread): string {
+  const parsed = reviewAnchorSchema.safeParse(thread.anchor);
+  return parsed.success ? passageCue(parsed.data.textContext) : "";
+}
+
 /** One letter for an author's avatar: the first character of the shown name. */
 function AuthorAvatar({name}: {readonly name: string}) {
   const letters = Array.from(name.trim());
@@ -171,9 +179,42 @@ function passageOffset(thread: CommentThread): number {
   return parsed.success && parsed.data.textContext !== undefined ? parsed.data.textContext.offset : Number.POSITIVE_INFINITY;
 }
 
-export function byDocumentPosition(a: CommentThread, b: CommentThread): number {
-  const offsets = passageOffset(a) === passageOffset(b) ? 0 : passageOffset(a) < passageOffset(b) ? -1 : 1;
-  return offsets !== 0 ? offsets : a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0;
+/**
+ * Cards and numbers follow the page from top to bottom (Q3, Q4). The frame
+ * reports where every passage actually resolved, element comments and older
+ * anchors included; until it has, the stored offset stands in. A thread the
+ * page did not place (a whole-version comment, a lost passage) follows the
+ * placed ones, oldest first. The same order holds in Reading, Annotate and
+ * on a phone, so a passage keeps its number in every view.
+ */
+function documentPositionOrder(resolved: ReadonlyMap<string, number>): (a: CommentThread, b: CommentThread) => number {
+  const position = (thread: CommentThread): number => resolved.get(thread.id) ?? (resolved.size > 0 ? Number.POSITIVE_INFINITY : passageOffset(thread));
+  return (a, b) => {
+    const left = position(a);
+    const right = position(b);
+    if (left !== right) return left < right ? -1 : 1;
+    return a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  };
+}
+
+/** The order the review frame reports for this artifact's passages, top to bottom. */
+function useResolvedPassageOrder(artifactId: string | null, versionId: string | null): ReadonlyMap<string, number> {
+  const [order, setOrder] = useState<ReadonlyMap<string, number>>(new Map());
+  useEffect(() => {
+    setOrder(new Map());
+    const receive = (event: MessageEvent<unknown>): void => {
+      // Only the same-origin review frame speaks this origin; the artifact
+      // itself is an opaque origin and is never trusted here.
+      if (event.origin !== window.location.origin || event.source === window) return;
+      const parsed = reviewAnchorOrderSchema.safeParse(event.data);
+      if (!parsed.success) return;
+      const next = new Map(parsed.data.threadIds.map((threadId, index) => [threadId, index] as const));
+      setOrder((current) => current.size === next.size && [...next].every(([threadId, index]) => current.get(threadId) === index) ? current : next);
+    };
+    window.addEventListener("message", receive);
+    return () => window.removeEventListener("message", receive);
+  }, [artifactId, versionId]);
+  return order;
 }
 
 async function loadConversations(
@@ -206,6 +247,8 @@ export interface ReviewCommentSession {
   readonly annotations: readonly ReviewAnnotation[];
   /** The number each passage carries on the page, and on its card: top to bottom. */
   readonly annotationNumbers: ReadonlyMap<string, number>;
+  /** Page order, top to bottom, for every list of cards in every mode. */
+  readonly byPosition: (a: CommentThread, b: CommentThread) => number;
   /** Threads an agent holds (queued or being worked on) and the dispatch holding each. */
   readonly heldDispatches: ReadonlyMap<string, AgentDispatch>;
   readonly heldThreads: readonly CommentThread[];
@@ -269,6 +312,8 @@ export function useReviewComments({
   const [selectionAttempt, setSelectionAttempt] = useState(0);
   const [extraSelection, setExtraSelection] = useState<CommentThread | null>(null);
   const [unanchoredIds, setUnanchoredIds] = useState<readonly string[]>([]);
+  const resolvedOrder = useResolvedPassageOrder(artifactId, versionId);
+  const byPosition = useMemo(() => documentPositionOrder(resolvedOrder), [resolvedOrder]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const watermarkRef = useRef<string | null>(null);
@@ -538,8 +583,8 @@ export function useReviewComments({
     if (extraSelection !== null && !open.some((thread) => thread.id === extraSelection.id)) {
       open.push(extraSelection);
     }
-    return open.toSorted(byDocumentPosition);
-  }, [extraSelection, held.threads, threads]);
+    return open.toSorted(byPosition);
+  }, [byPosition, extraSelection, held.threads, threads]);
   const annotations = useMemo(
     () => placed.map((thread) => toAnnotation(thread, heldIds.has(thread.id))),
     [heldIds, placed],
@@ -569,6 +614,7 @@ export function useReviewComments({
     annotations,
     annotationNumbers,
     artifactId,
+    byPosition,
     changeState,
     heldDispatches: held.dispatches,
     heldThreads: held.threads,
@@ -997,8 +1043,9 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
       : view === "open"
         ? boardMode ? boardOpenThreads : openThreads
         : view === "awaiting" ? awaitingThreads : resolvedThreads;
-  // Annotate's cards follow the page from top to bottom, the order of the numbers on it.
-  const visibleThreads = boardMode ? listedThreads.toSorted(byDocumentPosition) : listedThreads;
+  // Cards follow the page from top to bottom, the order of the numbers on it,
+  // in Reading, Annotate and on a phone alike (Q4).
+  const visibleThreads = listedThreads.toSorted(session.byPosition);
   const visibleReplies = view === "sent" ? sentReplies : boardMode
     ? new Map([...sentReplies, ...session.repliesByThread]) : session.repliesByThread;
   const people = useMemo(() => ({
@@ -1392,6 +1439,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                     {threadQuote(thread)}
                   </blockquote>
                 )}
+                {threadPlace(thread) === "" ? null : <p className="as-comment-card__place">{threadPlace(thread)}</p>}
                 <div className="as-comment-card__body">
                   <p>{thread.body}</p>
                   <footer>
@@ -1422,7 +1470,10 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                           {sentDispatch.threadIds.length > 1 ? boardCommentsText.cancelSendCount(sentDispatch.threadIds.length) : text.cancelSend}
                         </button>
                       ) : null}
-                      {canComment && thread.state === "open" && (!boardMode || sendableThreads.some((candidate) => candidate.id === thread.id)) ? (
+                      {/* With no agent registered the title bar's one send
+                          position is 連接 Agent; a card offers no greyed send
+                          that says the opposite (round 3, Q28). */}
+                      {canComment && agentRegistered === true && thread.state === "open" && (!boardMode || sendableThreads.some((candidate) => candidate.id === thread.id)) ? (
                         <div className="as-comment-card__secondary max-w-full shrink-0">
                           <SendToAgentControl
                             agents={agents}

@@ -1,19 +1,10 @@
 import {AxeBuilder} from "@axe-core/playwright";
-import {expect, test, type Page} from "@playwright/test";
+import {expect, test} from "@playwright/test";
 
 import {publishNew} from "../support/publishing.js";
 import {localLogin, startBrowserFixture, stopBrowserFixture, type BrowserFixture} from "./browser-fixture.js";
 
-/** The palette is a top-bar menu button named with its current choice (design critique round 3, Q32). */
-const paletteButton = (page: Page, current: "Borderloop" | "Reader") => page.getByRole("button", {name: `Color palette: ${current}`, exact: true});
-
-async function choosePalette(page: Page, next: "Borderloop" | "Reader"): Promise<void> {
-  await page.getByRole("button", {name: /^Color palette: /u}).click();
-  await page.getByRole("menuitemradio", {name: next, exact: true}).click();
-  await page.keyboard.press("Escape");
-}
-
-test.describe("ARTSV-7.6 Borderloop palette", () => {
+test.describe("UXR-018 the one palette", () => {
   let fixture: BrowserFixture;
   test.beforeEach(async ({browser}) => {
     fixture = await startBrowserFixture(browser);
@@ -30,9 +21,8 @@ test.describe("ARTSV-7.6 Borderloop palette", () => {
   test.afterEach(async () => { await stopBrowserFixture(fixture); });
 
   for (const mode of ["moon", "dawn"]) {
-    test(`UXR-018-B: Borderloop text and control boundaries meet AA in ${mode}`, async () => {
+    test(`UXR-018-B: the Reader palette's text and focus ring meet AA in ${mode}`, async () => {
       const {page} = fixture;
-      await choosePalette(page, "Borderloop");
       if (mode === "dawn") await page.getByRole("button", {name: "Use light theme", exact: true}).click();
       const pairs = await page.locator("html").evaluate((element) => {
         const style = getComputedStyle(element);
@@ -55,7 +45,7 @@ test.describe("ARTSV-7.6 Borderloop palette", () => {
           ...surfaces.flatMap((background) => ["ink", "ink-2", "muted", "accent", "cool", "warn", "ok", "bad"].map((foreground) => ({
             foreground, background, ratio: ratio(foreground, background), minimum: 4.5,
           }))),
-          ...surfaces.flatMap((background) => ["rule", "rule-2", "focus"].map((foreground) => ({
+          ...surfaces.flatMap((background) => ["focus"].map((foreground) => ({
             foreground, background, ratio: ratio(foreground, background), minimum: 3,
           }))),
           ...[["accent-ink", "accent"], ["accent-ink", "accent-hover"], ["ok", "ok-soft"], ["bad", "bad-soft"]].map(([foreground = "", background = ""]) => ({
@@ -74,39 +64,37 @@ test.describe("ARTSV-7.6 Borderloop palette", () => {
     });
   }
 
-  test("UXR-018-F: unknown stored palettes fall back safely and remain selectable", async () => {
+  test("UXR-018-F: an unknown or retired stored palette, Borderloop included, falls back to Reader and no palette choice is offered", async () => {
     const {page} = fixture;
-    await page.evaluate(() => localStorage.setItem("artifact-review-palette", "unknown-palette"));
-    await page.reload();
-    await expect(paletteButton(page, "Reader")).toBeVisible();
-    await expect(page.locator("html")).toHaveClass(/theme-reader/u);
-    await choosePalette(page, "Borderloop");
-    await expect(page.locator("html")).toHaveClass(/theme-borderloop/u);
+    const fallsBack = async (stored: string): Promise<void> => {
+      await page.evaluate((value) => localStorage.setItem("artifact-review-palette", value), stored);
+      await page.reload();
+      await expect(page.locator("html")).toHaveClass(/theme-reader/u);
+      await expect(page.locator("html")).not.toHaveClass(/theme-borderloop/u);
+      await expect(page.getByRole("button", {name: /^Color palette/u})).toHaveCount(0);
+    };
+    await fallsBack("unknown-palette");
+    await fallsBack("borderloop");
   });
 
-  test("UXR-018-B: palette and light/dark choices persist across reading, board and settings", async () => {
+  test("UXR-018-B: the light and dark choice persists across reading, board and settings", async () => {
     const {page} = fixture;
-    await expect(paletteButton(page, "Reader")).toBeVisible();
-    await choosePalette(page, "Borderloop");
-    await expect(page.locator("html")).toHaveClass(/theme-borderloop/u);
+    const paper = () => page.locator("html").evaluate((element) => getComputedStyle(element).getPropertyValue("--color-paper").trim().toUpperCase());
     const frame = page.locator("iframe.as-artifact-frame");
     await expect(frame).toBeVisible();
     const original = await frame.elementHandle();
     await page.getByRole("button", {name: "Use light theme", exact: true}).click();
     await expect(page.locator("html")).not.toHaveClass(/\bdark\b/u);
-    await expect.poll(() => page.locator("html").evaluate((element) => getComputedStyle(element).getPropertyValue("--color-paper").trim().toUpperCase())).toBe("#F3F4F8");
+    const light = await paper();
     await page.getByRole("button", {name: "Annotate", exact: true}).click();
     expect(await frame.evaluate((element, previous) => element === previous, original)).toBe(true);
     await page.reload();
-    await expect(paletteButton(page, "Borderloop")).toBeVisible();
     await expect(page.locator("html")).not.toHaveClass(/\bdark\b/u);
     await page.getByRole("button", {name: "Use dark theme", exact: true}).click();
-    await expect.poll(() => page.locator("html").evaluate((element) => getComputedStyle(element).getPropertyValue("--color-paper").trim().toUpperCase())).toBe("#15171E");
+    await expect(page.locator("html")).toHaveClass(/\bdark\b/u);
+    expect(await paper()).not.toBe(light);
     await page.getByRole("link", {name: "Settings", exact: true}).click();
-    await expect(paletteButton(page, "Borderloop")).toBeVisible();
-    await choosePalette(page, "Reader");
     await page.reload();
-    await expect(paletteButton(page, "Reader")).toBeVisible();
     await expect(page.locator("html")).toHaveClass(/theme-reader/u);
     await expect(page.locator("html")).toHaveClass(/\bdark\b/u);
   });

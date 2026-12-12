@@ -252,12 +252,12 @@ test.describe("UXR-051 reading width", () => {
     await desk.page.keyboard.press("End");
     await expect(widthReadout(desk.page)).toHaveText("Custom width 1600px");
     await shot(desk.page, "1440-custom-1600-menu");
-    const themes = [["reader", false], ["reader", true], ["borderloop", false], ["borderloop", true], ["plannotator", false], ["plannotator", true]] as const;
+    const themes = [["reader", false], ["reader", true], ["plannotator", false], ["plannotator", true]] as const;
     await themes.reduce<Promise<void>>(async (previous, [palette, dark]) => {
       await previous;
       await desk.page.evaluate(([name, isDark]) => {
         const root = document.documentElement;
-        root.classList.remove("theme-reader", "theme-borderloop", "theme-plannotator");
+        root.classList.remove("theme-reader", "theme-plannotator");
         root.classList.add(`theme-${name}`);
         root.classList.toggle("dark", isDark);
         root.classList.toggle("light", !isDark);

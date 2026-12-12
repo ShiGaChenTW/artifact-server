@@ -28,18 +28,7 @@
   display: none;
 }
 
-/* The palette is a themed bar button (Q32): its icon, the chosen palette's
-   name and a chevron in the flow, opening the top bar's own menu. */
-:root .as-topbar .as-palette-select {
-  gap: 6px;
-  padding-right: 8px;
-}
-
-:root .as-topbar .as-palette-select .as-palette-select__chevron {
-  position: static;
-}
-
-/* Every top bar control is the standard 32px (UI-13): brand, areas, icon and text buttons, the project and the palette. */
+/* Every top bar control is the standard 32px (UI-13): brand, areas, icon and text buttons, the project. */
 :root .as-topbar__brand,
 :root .as-topbar__nav a,
 :root .as-topbar .as-icon-button,

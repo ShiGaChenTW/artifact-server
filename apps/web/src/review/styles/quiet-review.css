@@ -65,8 +65,7 @@
    words step aside for its icon is a 32px square like More. The note sets in
    the 12px caption on 16px lines and is the one item that gives way: it
    shrinks and wraps onto a second line inside the buttons' 32px, so the row
-   stays one row whatever the palette's face or the platform's font measures,
-   and Borderloop keeps the Reader board (UXR-035, UXR-050). */
+   stays one row whatever the platform's font measures (UXR-035, UXR-050). */
 @media (max-width: 760px) {
   :root .as-titlebar .as-bar-button--line:has(> .as-button__label):not(:has(> :is(.as-bar-button__count, .as-bar-button__count-held))) {
     justify-content: center;

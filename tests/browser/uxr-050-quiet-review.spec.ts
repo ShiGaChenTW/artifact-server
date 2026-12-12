@@ -53,8 +53,8 @@ async function connectAgent(fixture: BrowserFixture): Promise<void> {
   await worker.registerAgent({agentSessionId: "quiet-session", connectionKey: "quiet-key", displayName: "Quiet Agent", workingDirectory: "/quiet"});
 }
 
-/** A signed-in page in the given language, scheme, palette and mode. */
-async function reviewPage(browser: Browser, fixture: BrowserFixture, options: {readonly locale: Locale; readonly theme: Theme; readonly mode: "reading" | "annotate"; readonly width: number; readonly height: number; readonly palette?: "reader" | "borderloop"}): Promise<{readonly close: () => Promise<void>; readonly page: Page}> {
+/** A signed-in page in the given language, scheme and mode. */
+async function reviewPage(browser: Browser, fixture: BrowserFixture, options: {readonly locale: Locale; readonly theme: Theme; readonly mode: "reading" | "annotate"; readonly width: number; readonly height: number}): Promise<{readonly close: () => Promise<void>; readonly page: Page}> {
   const context = await browser.newContext({viewport: {width: options.width, height: options.height}});
   await context.addCookies(await fixture.context.cookies());
   await context.addInitScript((value) => {
@@ -62,7 +62,6 @@ async function reviewPage(browser: Browser, fixture: BrowserFixture, options: {r
     localStorage.setItem("artifact-review-locale", value.locale);
     localStorage.setItem("artifact-review-theme", value.theme);
     localStorage.setItem("artifact-review-mode", value.mode);
-    localStorage.setItem("artifact-review-palette", value.palette ?? "reader");
   }, options);
   const page = await context.newPage();
   await page.goto(`${fixture.server.baseUrl}/review?project=prj_default`);
@@ -509,29 +508,29 @@ test.describe("UXR-050 quiet review", () => {
     // 4.5 to 6.7 levels. expectPaper still proves the halo lifts the board
     // beside the paper and the grid fades, so the check cannot pass by
     // dropping them.
-    const proveSeams = async (theme: Theme, palette: "reader" | "borderloop") => {
-      const {close, page} = await reviewPage(browser, fixture, {locale: "zh-TW", theme, mode: "annotate", width: 1440, height: 900, palette});
+    const proveSeams = async (theme: Theme) => {
+      const {close, page} = await reviewPage(browser, fixture, {locale: "zh-TW", theme, mode: "annotate", width: 1440, height: 900});
       if (await commentsTrigger(page).getAttribute("aria-expanded") !== "true") await commentsTrigger(page).click();
       await expect(commentsTrigger(page)).toHaveAttribute("aria-expanded", "true");
       const box = await sheet(page).boundingBox();
       const viewport = await page.locator(".as-board__viewport").boundingBox();
       expect(Math.round((box?.x ?? 0) - (viewport?.x ?? 0))).toBeLessThanOrEqual(32);
       const seams = await edgeSeams(page);
-      expect(Math.abs(seams.left.inside - seams.left.outside), `${palette} ${theme}: left edge ${JSON.stringify(seams.left)}`).toBeLessThan(1.5);
-      expect(Math.abs(seams.bottom.inside - seams.bottom.outside), `${palette} ${theme}: bottom edge ${JSON.stringify(seams.bottom)}`).toBeLessThan(1.5);
+      expect(Math.abs(seams.left.inside - seams.left.outside), `${theme}: left edge ${JSON.stringify(seams.left)}`).toBeLessThan(1.5);
+      expect(Math.abs(seams.bottom.inside - seams.bottom.outside), `${theme}: bottom edge ${JSON.stringify(seams.bottom)}`).toBeLessThan(1.5);
       await close();
     };
-    await inOrder([() => proveSeams("moon", "reader"), () => proveSeams("dawn", "reader"), () => proveSeams("moon", "borderloop"), () => proveSeams("dawn", "borderloop")]);
+    await inOrder([() => proveSeams("moon"), () => proveSeams("dawn")]);
 
-    // Borderloop: a 6px corner, its own halo, held at the 40% floor.
-    const {close: closeLoop, page: loop} = await reviewPage(browser, fixture, {locale: "zh-TW", theme: "moon", mode: "annotate", width: 1600, height: 1000, palette: "borderloop"});
+    // The night board holds its 8px corner and a halo lighter than the board at the 40% floor.
+    const {close: closeLoop, page: loop} = await reviewPage(browser, fixture, {locale: "zh-TW", theme: "moon", mode: "annotate", width: 1600, height: 1000});
     const controls = loop.getByRole("group", {name: "白板檢視"});
     await controls.locator(".as-board__zoom-trigger").click();
     await zoomOut(loop, 8);
     await loop.keyboard.press("Escape");
     const floor = await paper(loop);
     expect(floor.scale).toBeCloseTo(0.4, 2);
-    expect(floor.screenRadius).toBeCloseTo(6, 1);
+    expect(floor.screenRadius).toBeCloseTo(8, 1);
     const halo = floor.layers.at(-2) ?? "";
     const board = await loop.locator(".as-preview-panel").evaluate((node) => getComputedStyle(node).backgroundColor);
     expect(await luminance(loop, layerColor(halo))).toBeGreaterThan(await luminance(loop, board));

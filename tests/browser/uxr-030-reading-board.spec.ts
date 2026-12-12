@@ -202,23 +202,15 @@ test.describe("UXR-030 Reading on the whiteboard board", () => {
     await expect(outline).toBeVisible();
     await expectTopGap(page);
 
-    // Light theme and another palette keep the same board.
+    // Light and dark keep the same board.
     await boardZoom(page, "fit");
     await chooseWidth(page, 780);
     await page.getByRole("button", {name: "Use light theme", exact: true}).click();
     await expectTopGap(page);
     await page.screenshot({animations: "disabled", path: `${shots}/reading-light-1440.png`});
     await page.screenshot({animations: "disabled", clip: {x: 0, y: 40, width: 900, height: 220}, path: `${shots}/reading-light-top-gap.png`});
-    await page.getByRole("button", {name: /^Color palette: /u}).click();
-    await page.getByRole("menuitemradio", {name: "Borderloop", exact: true}).click();
-    await page.keyboard.press("Escape");
     expect(await backgroundImage(page.locator(".as-board__viewport"))).toContain("radial-gradient");
-    await page.screenshot({animations: "disabled", path: `${shots}/reading-light-borderloop-1440.png`});
     await page.getByRole("button", {name: "Use dark theme", exact: true}).click();
-    await page.screenshot({animations: "disabled", path: `${shots}/reading-dark-borderloop-1440.png`});
-    await page.getByRole("button", {name: /^Color palette: /u}).click();
-    await page.getByRole("menuitemradio", {name: "Reader", exact: true}).click();
-    await page.keyboard.press("Escape");
     await page.screenshot({animations: "disabled", clip: {x: 0, y: 40, width: 900, height: 220}, path: `${shots}/reading-dark-top-gap.png`});
   });
 

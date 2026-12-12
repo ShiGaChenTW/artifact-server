@@ -19,7 +19,7 @@
 }
 .as-board[data-enabled="true"] .as-board__sheet { margin-inline: auto; flex: none; transform-origin: top center; }
 /* The sheet is paper lying on the board (UXR-050): a faint hairline edge,
-   three soft shadows from near to far and 8px corners (6px in Borderloop),
+   three soft shadows from near to far and 8px corners,
    inside a halo one step lighter than the board. Everything that lights or
    darkens the board ends inside the 24px Board Rule gutter: the shadows and
    the halo are gone 16px from the paper, so when the paper sits 24px from

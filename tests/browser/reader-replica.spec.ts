@@ -26,8 +26,9 @@ test.describe("Reader palette replica", () => {
     test(`UXR-027-B: the Reader palette draws the comp's type, tabs and rail with AA text in ${mode}`, async () => {
       const {page, server} = fixture;
       await page.goto(`${server.baseUrl}/review/dashboard?project=prj_default`);
-      // The palette is a top-bar menu button named with its current choice (round 3, Q32).
-      await expect(page.getByRole("button", {name: "Color palette: Reader", exact: true})).toBeVisible();
+      // Reader is the one palette: it is applied, and the top bar has rendered before the theme is read.
+      await expect(page.locator("html")).toHaveClass(/theme-reader/u);
+      await expect(page.getByRole("link", {name: "Settings", exact: true})).toBeVisible();
       const toggle = page.getByRole("button", {name: mode === "moon" ? "Use dark theme" : "Use light theme", exact: true});
       if (await toggle.isVisible()) await toggle.click();
       await expect(page.locator("html")).toHaveClass(mode === "moon" ? /\bdark\b/u : /^(?!.*\bdark\b)/u);

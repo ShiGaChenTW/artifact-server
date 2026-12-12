@@ -1026,30 +1026,6 @@ body {
   font-size: var(--type-control);
 }
 
-/* The palette choice is as wide as its words, its chevron right after them (UI-34). */
-.as-palette-select {
-  align-items: center;
-  display: inline-flex;
-  flex: none;
-  position: relative;
-}
-
-.as-palette-select__control {
-  appearance: none;
-  cursor: pointer;
-  field-sizing: content;
-  padding-right: 26px;
-}
-
-.as-palette-select__chevron {
-  color: var(--color-muted);
-  height: 14px;
-  pointer-events: none;
-  position: absolute;
-  right: 9px;
-  width: 14px;
-}
-
 /* The phone's More menu holds what the bar's trailing controls hold (UI-10). */
 .as-topbar__more {
   display: none;

@@ -11,10 +11,11 @@ import {
 import {ToggleGroup, ToggleGroupItem} from "@/components/ui/toggle-group";
 import {Select} from "@/components/ui/select";
 import {serverErrorMessage} from "@/i18n/messages/common";
+import {folderText} from "@/i18n/messages/folders";
 import {projectsText} from "@/i18n/messages/projects";
 import {locale} from "@/i18n/locale";
-import {errorMessage, formatBytes} from "@/lib/presentation";
-import {fullDate, shortDate} from "./projects-dates.ts";
+import {errorMessage, formatBytes, formatTimestamp} from "@/lib/presentation";
+import {fullDate} from "./projects-dates.ts";
 
 const maximumBatch = 100;
 const text = projectsText.files;
@@ -335,6 +336,7 @@ export function ProjectFiles({
                   </th>
                 ) : null}
                 <th>{text.columns.name}</th>
+                <th className="as-projects__optional">{text.columns.kind}</th>
                 <th className="as-projects__optional">{text.columns.versions}</th>
                 <th className="as-projects__number">{text.columns.comments}</th>
                 <th className="as-projects__optional as-projects__number">{text.columns.size}</th>
@@ -354,13 +356,17 @@ export function ProjectFiles({
                     </td>
                   ) : null}
                   <td className="as-projects__file-name">
-                    <a href={reviewHref(file)}>{file.name}</a>
+                    <a href={reviewHref(file)} title={file.name}>{file.name}</a>
                     {isArchived(file) ? <span className="as-files-archived-mark"><StatusBadge>{text.archivedMark}</StatusBadge></span> : null}
+                    {file.entryPath === "" || file.entryPath === file.name ? null : (
+                      <span className="as-projects__file-path" title={file.entryPath}>{file.entryPath}</span>
+                    )}
                   </td>
+                  <td className="as-projects__optional">{folderText.kinds[file.fileKind]}</td>
                   <td className="as-projects__optional">{text.versionCount(file.currentVersionNumber)}</td>
                   <td className="as-projects__number">{file.commentCount}</td>
                   <td className="as-projects__optional as-projects__number">{formatBytes(file.size)}</td>
-                  <td className="as-projects__number"><time dateTime={file.updatedAt} title={fullDate(file.updatedAt)}>{shortDate(file.updatedAt)}</time></td>
+                  <td className="as-projects__number"><time dateTime={file.updatedAt} title={fullDate(file.updatedAt)}>{formatTimestamp(file.updatedAt)}</time></td>
                 </tr>
               ))}
             </tbody>

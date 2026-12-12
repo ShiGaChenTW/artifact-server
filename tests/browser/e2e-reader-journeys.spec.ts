@@ -454,7 +454,8 @@ function journeys(viewport: Viewport): void {
 
       await page.goto(`${fixture.server.baseUrl}/review/files`);
       await page.getByRole("checkbox", {name: "Select Filed report"}).click();
-      await page.getByRole("toolbar", {name: "Selection actions"}).getByRole("button", {name: "Move to Trash"}).click();
+      await page.getByRole("toolbar", {name: "Selection actions"}).getByRole("button", {name: "More actions"}).click();
+      await page.getByRole("menuitem", {name: "Move to Trash"}).click();
       await expect(page.getByText("Moved 1 file to the trash.")).toBeVisible();
 
       // The reader's catalog for the folder no longer offers the trashed artifact.

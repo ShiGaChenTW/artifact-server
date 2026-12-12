@@ -6572,7 +6572,7 @@ requirements:
         recorded_at: "2026-12-04T07:08:27.254Z"
   - id: UXR-042
     kind: behavior
-    behavior: In Annotate the comment cards keep their own height at the top of the comments column; the headings card is the Outline (文件大綱) and the catalog button shows no count beside ‹ n/N ›; the status card's four counts are buttons that filter the comments panel, pressed again to show every thread, the panel has no filter row of its own, and where the card is closed or out of view the panel names the filter with Clear; zoom, Fit width and Reset position share one zoom menu and the width choice is a menu named Document width (文件寬度), both on the shared popover; a card's close is a borderless 24px icon; above 760 pixels the board controls lead the cards column so the sheet starts under the title bar within the 24-pixel board rule; and at 760 pixels and below the version chip, Compare and Info move into More, with Reading keeping its filter row and counts.
+    behavior: In Annotate the comment cards keep their own height at the top of the comments column; the headings card is the Outline (文件大綱) and the catalog button shows no count beside ‹ n/N ›; the status card's four counts are buttons that filter the comments panel, pressed again to show every thread, the panel has no filter row of its own, and where the card is closed or out of view the panel names the filter with Clear; zoom, Fit width and Reset position share one zoom menu and the width choice is a menu named Document width (文件寬度), both on the shared popover; a card's close is a borderless 24px icon; above 1100 pixels (760 before UXR-054) the board controls lead the cards column so the sheet starts under the title bar within the 24-pixel board rule; and at 760 pixels and below the version chip, Compare and Info move into More, with Reading keeping its filter row and counts.
     owner: web-application
     source: {file: review-refinements-spec.md, anchor: board-critique-round2}
     acceptance:
@@ -6589,7 +6589,7 @@ requirements:
         recorded_at: "2026-12-04T08:59:07.110Z"
   - id: UXR-043
     kind: behavior
-    behavior: In Annotate the status card's rows are All followed by Open, Awaiting confirmation, Dispatched and Resolved, whose counts partition the version's threads and add up to All; All is pressed when the board opens, pressing the chosen row returns to All, and whenever another row is chosen the comments panel names it with Clear; the chosen row is drawn like a chosen segment with no side stripe (All quiet since UXR-044); comment cards keep no hidden reply or send space and open the reply field from a Reply text button reachable by keyboard, in Reading as in Annotate; at 760 pixels and below the outline scrolls and fades instead of cutting a heading and the sheet starts at least 40 pixels higher at 700 by 900 within the 24-pixel board rule; and with no agent connected the panel has no Connect agent link while its footer keeps its words and Resolve all on one line.
+    behavior: In Annotate the status card's rows are All followed by Open, Awaiting confirmation, Dispatched and Resolved, whose counts partition the version's threads and add up to All; All is pressed when the board opens, pressing the chosen row returns to All, and whenever another row is chosen the comments panel names it with Clear; a version with no comments says so in place of the rows (UXR-054); the chosen row is drawn like a chosen segment with no side stripe (All quiet since UXR-044); comment cards keep no hidden reply or send space and open the reply field from a Reply text button reachable by keyboard, in Reading as in Annotate; at 760 pixels and below the outline scrolls and fades instead of cutting a heading and the sheet starts at least 40 pixels higher at 700 by 900 within the 24-pixel board rule; and with no agent connected the panel has no Connect agent link while its footer keeps its words and Resolve all on one line.
     owner: web-application
     source: {file: review-refinements-spec.md, anchor: board-critique-round3}
     acceptance:
@@ -6774,6 +6774,40 @@ requirements:
         result: pass
         run: project/evidence/browser.json
         recorded_at: "2026-12-08T13:40:19.084Z"
+  - id: UXR-054
+    kind: behavior
+    behavior: Between 761 and 1100 pixels the board folds its cards into the controls row so the sheet keeps a readable width beside the comments; a phone keeps Files search, sort, folders and Filters in view with the other filters behind that one toggle, gives each file row its date and details, and gives a touch pointer 44-pixel-tall controls without clipping a top-bar area; selecting files never moves the table; a failed attention read offers retry; and keyboard focus is drawn on every checkbox and button.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: impeccable-critique}
+    acceptance:
+      behavior: {id: UXR-054-B, description: "At 1024 by 768 pixels in Annotate the sheet is at least 560 pixels wide; at 390 pixels with touch, Review's title bar and bottom bar controls are at least 44 pixels tall and all four top-bar areas are in view in Traditional Chinese, and Files shows search, sort, folders and Filters with the Kind filter hidden until Filters opens it."}
+      failure: {id: UXR-054-F, description: "At 390 pixels the Overview table's name column is at least 150 pixels wide and the page does not scroll sideways; a filtered Files list with no result offers to reset the filters; selecting a file leaves the first row where it was; and a checkbox reached by keyboard has a solid focus outline."}
+    deployments: [local]
+    status: verified
+    depends_on: [UXR-042, UXR-043, UXR-053]
+    evidence:
+      - deployment: local
+        tests: [UXR-054-B, UXR-054-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-11T10:08:34.006Z"
+  - id: UXR-055
+    kind: behavior
+    behavior: Each row of the project overview's file table names the current version's entry file under the title, unless the title already is that name, and names the file's type; the file list over HTTP and MCP carries the entry path.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: project-file-names}
+    acceptance:
+      behavior: {id: UXR-055-B, description: "An HTML file published under a title that names neither its file nor its type shows index.html under the title and HTML in the Type column, and the title's angle brackets stay text."}
+      failure: {id: UXR-055-F, description: "At 390 pixels a file titled index.html does not repeat the name, a long-titled file still shows its file name, the Type column is left out and the page does not scroll sideways."}
+    deployments: [local]
+    status: verified
+    depends_on: [UXR-054]
+    evidence:
+      - deployment: local
+        tests: [UXR-055-B, UXR-055-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-11T12:00:17.000Z"
   - id: DSC-001
     kind: behavior
     behavior: An artifact carries an optional short description (1-30 characters, one line) and long description (1-200 characters), set, changed and cleared over HTTP, MCP and CLI under the current-version guard, returned by every artifact read with its author and anchor version, matched by file search on the short text, and never changing a version, content token, comment or link.

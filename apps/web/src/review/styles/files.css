@@ -114,6 +114,10 @@
   padding: 10px 0;
 }
 
+.as-files-filter-toggle { display: none; }
+.as-files-mobile-date,
+.as-files-mobile-details { display: none; }
+
 .as-files-search {
   flex: 0 1 280px;
   min-width: 180px;
@@ -184,7 +188,7 @@
 .as-date-range {
   background: var(--color-paper);
   border: 1px solid var(--color-rule);
-  border-radius: 8px;
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-overlay);
   color: var(--color-ink);
   padding: 10px;
@@ -471,6 +475,21 @@
 }
 
 @media (max-width: 760px) {
+  .as-files-table:not(.as-project-files) table { table-layout: fixed; width: 100%; }
+  .as-files-table:not(.as-project-files) th:first-child,
+  .as-files-table:not(.as-project-files) td:first-child:has(input[type="checkbox"]) { width: 44px; }
+  .as-files-table:not(.as-project-files) .as-files-col-updated { display: none; }
+  .as-files-table:not(.as-project-files) td.as-files-name { min-width: 0; width: auto; }
+  .as-files-table:not(.as-project-files) .as-files-version { white-space: nowrap; }
+  .as-files-mobile-date { color: var(--color-muted); display: block; font-size: var(--text-sm); margin-top: 4px; }
+  .as-files-mobile-details { display: block; font-size: var(--text-sm); margin-top: 5px; }
+  .as-files-mobile-details summary { color: var(--color-accent); cursor: pointer; min-height: 28px; }
+  .as-files-mobile-details dl { display: grid; gap: 3px 8px; grid-template-columns: auto minmax(0, 1fr); margin: 4px 0; }
+  .as-files-mobile-details dt { color: var(--color-muted); }
+  .as-files-mobile-details dd { margin: 0; overflow-wrap: anywhere; }
+  .as-files-filter-toggle { display: inline-flex; }
+  /* Folders are navigation, not a filter, so their toggle stays in view. */
+  .as-files-toolbar[data-open="false"] > :not(.as-files-notice, .as-files-tree-toggle, .as-files-filter-toggle) { display: none; }
   .as-files-toolbar {
     padding: 8px 0;
   }
@@ -658,3 +677,19 @@
   overflow-wrap: anywhere;
   white-space: normal;
 }
+
+.as-files-list .as-files-selection {
+  background: var(--color-paper-2);
+  border: 1px solid var(--color-rule-2);
+  border-radius: var(--radius-card);
+  bottom: 16px;
+  box-shadow: var(--shadow-overlay);
+  left: 50%;
+  max-width: calc(100vw - 24px);
+  position: fixed;
+  transform: translateX(-50%);
+  width: max-content;
+  z-index: 20;
+}
+
+.as-files-list:has(.as-files-selection) { padding-bottom: 72px; }

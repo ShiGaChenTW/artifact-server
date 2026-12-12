@@ -184,6 +184,8 @@ test.describe("ARTSV-18.6 archive and project status journeys", () => {
       await page.goto(`${server.baseUrl}/review/files?project=${projectId}`);
       await expect(filesRow(page, "Working notes")).toBeVisible();
       await expect(filesRow(page, "Quarterly report")).toHaveCount(0);
+      // A phone keeps the advanced filters behind one toggle.
+      if (narrow) await page.getByRole("button", {name: /^Filters/u}).click();
       await page.getByRole("group", {name: "Archived files"}).getByRole("button", {name: "Show archived"}).click();
       await expect(page).toHaveURL(/archived=include/u);
       await expect(filesRow(page, "Quarterly report").getByText("Archived", {exact: true})).toBeVisible();
@@ -217,6 +219,7 @@ test.describe("ARTSV-18.6 archive and project status journeys", () => {
 
       // Every list has it back: Files by default, and the projects page with no archived file counted.
       await page.goto(`${server.baseUrl}/review/files?project=${projectId}`);
+      if (narrow) await page.getByRole("button", {name: /^Filters/u}).click();
       await expect(page.getByRole("button", {name: "Show archived"})).toHaveAttribute("aria-pressed", "false");
       await expect(filesRow(page, "Quarterly report")).toBeVisible();
       await expect(filesRow(page, "Quarterly report").getByText("Archived", {exact: true})).toHaveCount(0);

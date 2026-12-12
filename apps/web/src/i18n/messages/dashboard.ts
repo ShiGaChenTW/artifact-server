@@ -122,8 +122,8 @@ export const dashboardText = defineMessages({
     },
     home: {
       attentionCount: (count: number) => count === 1 ? "1 item" : `${count} items`,
-      attentionEmpty: "Nothing needs you in this scope.",
-      attentionEmptyTitle: "All caught up",
+      attentionEmpty: "No agent replies, new versions or failed dispatches in this scope.",
+      attentionEmptyTitle: "Nothing waiting on you",
       attentionUnknown: "Unknown: this browser cannot remember your last visit.",
       open: "Open",
       versions: (count: number) => count === 1 ? "1 version" : `${count} versions`,
@@ -332,8 +332,8 @@ export const dashboardText = defineMessages({
     },
     home: {
       attentionCount: (count: number) => `${count} 筆`,
-      attentionEmpty: "目前範圍沒有待處理項目。",
-      attentionEmptyTitle: "都處理完了",
+      attentionEmpty: "目前範圍沒有 Agent 回覆、新版本或失敗的派工。",
+      attentionEmptyTitle: "沒有等你處理的項目",
       attentionUnknown: "未知：這個瀏覽器記不住你上次造訪的時間。",
       open: "開啟",
       versions: (count: number) => `${count} 個版本`,

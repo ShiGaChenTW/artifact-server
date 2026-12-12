@@ -1161,3 +1161,31 @@ Added December 8, 2026 (Backlog ARTSV-58). An agent counts as connected only whi
         run: project/evidence/browser.json
         recorded_at: "2026-12-08T13:40:19.084Z"
 ```
+
+## 38. Impeccable critique rounds
+
+<a id="impeccable-critique"></a>
+
+Added December 11, 2026. Three rounds of `impeccable critique` over `apps/web`.
+
+- **A medium window folds the board (UXR-054).** From 761 to 1100 pixels the cards fold into the board controls row, as they do on a phone, so the sheet stays readable beside the comments. This moves the "above 760 pixels the controls lead the cards column" rule of UXR-042 to 1100 pixels. Drawers still overlay at 760 pixels and below.
+- **An empty status card says so.** A version with no comments reads 還沒有留言 (No comments yet) instead of five zero rows.
+- **Phone Files.** Search, sort, 資料夾 and 篩選 stay in view; the other filters open under 篩選. Rows carry their date and a 檔案詳情 disclosure.
+- **Selection does not move the table.** The selection bar floats; its less frequent actions sit in 更多操作.
+- **Failure and empty states.** A failed attention read offers 重試; a filtered list with no result offers to reset the filters; an empty attention list says what it checked rather than that everything is done.
+- **Touch and keyboard.** A phone's touch pointer gets 44-pixel-tall controls; checkboxes and buttons draw their focus outline.
+
+```yaml
+  - id: UXR-054
+    behavior: A medium window folds the board, a phone keeps its filters short and its controls touchable, and keyboard focus is always drawn.
+```
+
+## 39. File name and type on the project overview
+
+<a id="project-file-names"></a>
+
+Added December 11, 2026. A title is chosen by the publisher and need not say what the file is.
+
+- **The file name shows under the title (UXR-055).** Each row of the overview's file table names the current version's entry file. A row whose title already is that name does not repeat it. A long name is cut with an ellipsis and keeps the full path as its tooltip.
+- **A type column.** The table names each file's kind (Markdown, HTML, Site, PDF and so on). On a phone the column is left out and the file name's extension carries it.
+- **The file list answers the entry path.** `GET /api/v1/files` and `file_search` carry `entryPath` for each item.

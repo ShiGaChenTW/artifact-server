@@ -93,16 +93,21 @@ async function loadProjectAttention(
 /** What needs the reader, loaded for one scope; null while unknown or unreadable. */
 export interface AttentionState {
   readonly attention: Attention | null;
+  readonly error: Error | null;
   readonly loading: boolean;
+  readonly retry: () => void;
 }
 
 /** Load the three attention groups (awaiting you, new versions, failed dispatches) for one scope. */
 export function useAttention(principalId: string, projectId: string | null, projectIds: readonly string[]): AttentionState {
   const [attention, setAttention] = useState<Attention | null>(null);
+  const [error, setError] = useState<Error | null>(null);
   const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let current = true;
     setLoading(true);
+    setError(null);
     const visits = readReviewVisits();
     const scope = projectId === null ? projectIds : [projectId];
     const load = async (): Promise<void> => {
@@ -114,16 +119,20 @@ export function useAttention(principalId: string, projectId: string | null, proj
           failed: projects.flatMap((project) => project.failed),
           versions: visits === null ? null : projects.flatMap((project) => project.versions ?? []),
         });
-      } catch {
-        if (current) setAttention(null);
+        setError(null);
+      } catch (caught) {
+        if (current) {
+          setAttention(null);
+          setError(caught instanceof Error ? caught : new Error("Attention could not be loaded."));
+        }
       } finally {
         if (current) setLoading(false);
       }
     };
     void load();
     return () => { current = false; };
-  }, [principalId, projectId, projectIds]);
-  return {attention, loading};
+  }, [principalId, projectId, projectIds, attempt]);
+  return {attention, error, loading, retry: () => setAttempt((current) => current + 1)};
 }
 
 /** The attention groups in the order the summary shows them, with their labels. */

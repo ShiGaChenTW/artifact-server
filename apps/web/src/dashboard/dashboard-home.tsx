@@ -1,6 +1,7 @@
 import type {Insights} from "@/api/client";
 import {CheckmarkCircle02Icon} from "@hugeicons/core-free-icons";
 import {EmptyState} from "@/components/product";
+import {Button} from "@/components/ui/button";
 import {StatCard} from "@/components/ui/stat-card";
 import {dashboardText} from "@/i18n/messages/dashboard";
 import {readerText} from "@/i18n/messages/reader";
@@ -22,7 +23,7 @@ const unavailable = readerText.home.unavailable;
  * under its group's heading, so nothing hides behind a count.
  */
 export function AttentionList({state}: {readonly state: AttentionState}) {
-  const {attention, loading} = state;
+  const {attention, error, loading, retry} = state;
   const known = attention === null ? [] : attentionGroups.flatMap(({kind}) => attention[kind] ?? []);
   const total = loading || attention === null ? null : known.length;
   // A failed load reads Unknown, like each group, rather than still loading.
@@ -33,7 +34,12 @@ export function AttentionList({state}: {readonly state: AttentionState}) {
         <h2 id="home-attention-title">{attentionText.title}</h2>
         <span className="as-attention__total">{totalLabel}</span>
       </div>
-      {!loading && attention !== null && total === 0 && attention.versions !== null
+      {!loading && error !== null ? (
+        <div className="as-attention__failure" role="alert">
+          <p>{attentionText.loadFailed}</p>
+          <Button onClick={retry} size="sm" type="button" variant="outline">{attentionText.retry}</Button>
+        </div>
+      ) : !loading && attention !== null && total === 0 && attention.versions !== null
         ? <EmptyState compact description={text.attentionEmpty} icon={CheckmarkCircle02Icon} title={text.attentionEmptyTitle} />
         : attentionGroups.map(({kind, label}) => {
           const items = attention?.[kind];

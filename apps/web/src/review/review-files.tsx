@@ -13,6 +13,7 @@ import {
 import {EmptyState, ErrorState, LoadingState, StatusBadge, useUndoNotice} from "@/components/product";
 import {Button} from "@/components/ui/button";
 import {Checkbox} from "@/components/ui/checkbox";
+import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger} from "@/components/ui/dropdown-menu";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
@@ -90,7 +91,7 @@ function readFilters(search: string, archiveAvailable: boolean): FileFilters {
   };
 }
 
-/** Filters that narrow the list. The project and sort only scope or order it (UI-04). */
+/** Project is navigation scope, and "show archived" is visibility, not a narrowing filter (UI-04). */
 function narrowed(filters: FileFilters): boolean {
   return filters.folder !== "" || filters.kind !== "" || filters.tag.trim() !== "" || filters.linked !== "any"
     || filters.updatedAfter !== "" || filters.updatedBefore !== "" || filters.search.trim() !== ""
@@ -212,6 +213,7 @@ export function FilesPage({
   // drawer on a narrow one.
   const wide = useWideViewport();
   const [treeOpen, setTreeOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const treeToggleRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (wide || !treeOpen) return undefined;
@@ -357,6 +359,14 @@ export function FilesPage({
   const total = facets?.total ?? items.length;
   const facetCount = (kind: string) => facets?.kinds.find((facet) => facet.kind === kind)?.count ?? 0;
   const filtered = narrowed(filters);
+  const advancedFilterCount = [filters.kind, filters.tag, filters.linked !== "any" ? "linked" : "", filters.updatedAfter, filters.updatedBefore, filters.archived === "only" ? "archived" : ""].filter(Boolean).length;
+  const clearFilters = () => {
+    setSearchDraft("");
+    setFilters({
+      ...emptyFilters, project: filters.project, sort: filters.sort, direction: filters.direction,
+      archived: filters.archived === "exclude" ? "exclude" : "include",
+    });
+  };
   const selectedProject = projects.find(({id}) => id === filters.project) ?? null;
   // Archive applies to the active rows; Unarchive appears only when every selected row is archived.
   const selectedActive = selectedItems.filter((file) => !isArchived(file));
@@ -418,7 +428,14 @@ export function FilesPage({
           onScopeChange={() => undefined}
           scope={scope}
         />
-        <section aria-label={filesText.filters} className="as-files-toolbar">
+        <section aria-label={filesText.filters} className="as-files-toolbar" data-open={filtersOpen} id="files-advanced-filters">
+          <button
+            aria-controls="files-advanced-filters"
+            aria-expanded={filtersOpen}
+            className="as-bar-button as-bar-button--line as-files-filter-toggle"
+            onClick={() => setFiltersOpen((open) => !open)}
+            type="button"
+          >{filesText.filters} {advancedFilterCount > 0 ? `(${advancedFilterCount})` : ""}</button>
           <button
             aria-controls="files-folder-tree"
             aria-expanded={treeOpen}
@@ -484,14 +501,7 @@ export function FilesPage({
           {filtered ? (
             <button
               className="as-files-clear"
-              onClick={() => {
-                setSearchDraft("");
-                // Clearing keeps the project, the sort, and whether archived files show.
-                setFilters({
-                  ...emptyFilters, project: filters.project, sort: filters.sort, direction: filters.direction,
-                  archived: filters.archived === "exclude" ? "exclude" : "include",
-                });
-              }}
+              onClick={clearFilters}
               type="button"
             >
               {filesText.clear}
@@ -551,29 +561,35 @@ export function FilesPage({
                   <Button disabled={pending} onClick={() => setDialog({kind: "move"})} size="sm" type="button" variant="ghost">{filesText.move}</Button>
                 ) : null}
                 <Button disabled={pending} onClick={() => setDialog({kind: "tag", adding: true})} size="sm" type="button" variant="ghost">{filesText.addTag}</Button>
-                <Button disabled={pending} onClick={() => setDialog({kind: "tag", adding: false})} size="sm" type="button" variant="ghost">{filesText.removeTag}</Button>
-                {canArchive && !allSelectedArchived ? (
-                  <Button disabled={pending} onClick={() => void run("archive", selectedActive, {}, "unarchive")} size="sm" type="button" variant="ghost">
-                    {filesText.archive}
-                  </Button>
-                ) : null}
-                {canArchive && allSelectedArchived ? (
-                  <Button disabled={pending} onClick={() => void run("unarchive", selectedItems, {}, "archive")} size="sm" type="button" variant="ghost">
-                    {filesText.unarchive}
-                  </Button>
-                ) : null}
-                {session.capabilities.trash ? (
-                  <Button disabled={pending} onClick={() => void run("trash", selectedItems, {}, "recover")} size="sm" type="button" variant="destructive">
-                    {filesText.moveToTrash}
-                  </Button>
-                ) : null}
-                <Button disabled={pending} onClick={() => setSelected(new Set())} size="sm" type="button" variant="ghost">{filesText.clearSelection}</Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger className="as-bar-button as-bar-button--line" disabled={pending}>
+                    <HugeiconsIcon aria-hidden="true" icon={MoreHorizontalIcon} strokeWidth={1.6} />
+                    {filesText.moreActions}
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    <DropdownMenuItem onClick={() => setDialog({kind: "tag", adding: false})}>{filesText.removeTag}</DropdownMenuItem>
+                    {canArchive && !allSelectedArchived ? (
+                      <DropdownMenuItem onClick={() => void run("archive", selectedActive, {}, "unarchive")}>{filesText.archive}</DropdownMenuItem>
+                    ) : null}
+                    {canArchive && allSelectedArchived ? (
+                      <DropdownMenuItem onClick={() => void run("unarchive", selectedItems, {}, "archive")}>{filesText.unarchive}</DropdownMenuItem>
+                    ) : null}
+                    <DropdownMenuItem onClick={() => setSelected(new Set())}>{filesText.clearSelection}</DropdownMenuItem>
+                    {session.capabilities.trash ? (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem className="as-files-selection__danger" onClick={() => void run("trash", selectedItems, {}, "recover")}>{filesText.moveToTrash}</DropdownMenuItem>
+                      </>
+                    ) : null}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             ) : null}
             {loaded.status === "loading" ? <LoadingState description={filesText.loading} />
               : loaded.status === "failed" ? <ErrorState error={loaded.error} onRetry={() => setAttempt((value) => value + 1)} />
               : loaded.items.length === 0 ? (
                 <EmptyState
+                  action={filtered ? <Button onClick={clearFilters} type="button" variant="outline">{filesText.resetResults}</Button> : undefined}
                   description={filtered ? filesText.emptyDescription : filesText.emptyInstallationDescription}
                   title={filtered ? filesText.empty : filesText.emptyInstallation}
                 />
@@ -747,7 +763,7 @@ function FileTable({
             <TableHead className="as-files-col-optional text-right">{filesText.columns.comments}</TableHead>
             <TableHead className="as-files-col-source">{filesText.columns.linked}</TableHead>
             <TableHead className="as-files-col-optional text-right">{filesText.columns.size}</TableHead>
-            <TableHead className="text-right">{filesText.columns.updated}</TableHead>
+            <TableHead className="as-files-col-updated text-right">{filesText.columns.updated}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -773,6 +789,18 @@ function FileTable({
                   <span className="as-files-name__folder">{item.folderPath.map(({name}) => name).join("/")}</span>
                 )}
                 <FileDescriptionLine description={item.description} />
+                <span className="as-files-mobile-date" title={fullDate(item.updatedAt)}>{formatTimestamp(item.updatedAt)}</span>
+                <details className="as-files-mobile-details">
+                  <summary>{filesText.details}</summary>
+                  <dl>
+                    {showProject ? <><dt>{filesText.project}</dt><dd>{projectNames.get(item.projectId) ?? item.projectName}</dd></> : null}
+                    <dt>{filesText.columns.kind}</dt><dd>{folderText.kinds[item.fileKind]}</dd>
+                    <dt>{filesText.columns.tags}</dt><dd>{item.tags.join(", ") || "—"}</dd>
+                    <dt>{filesText.columns.comments}</dt><dd>{item.commentCount}</dd>
+                    <dt>{filesText.columns.linked}</dt><dd>{item.linked === null ? filesText.linkedStates["not-linked"] : sourceFreshnessLabel(item.linked)}</dd>
+                    <dt>{filesText.columns.size}</dt><dd>{formatBytes(item.size)}</dd>
+                  </dl>
+                </details>
               </TableCell>
               {showProject
                 ? <TableCell className="as-files-col-project">{projectNames.get(item.projectId) ?? item.projectName}</TableCell>
@@ -792,7 +820,7 @@ function FileTable({
                   : sourceFreshnessLabel(item.linked)}
               </TableCell>
               <TableCell className="as-files-col-optional as-files-num">{formatBytes(item.size)}</TableCell>
-              <TableCell className="as-files-num">
+              <TableCell className="as-files-col-updated as-files-num">
                 <time dateTime={item.updatedAt} title={fullDate(item.updatedAt)}>{formatTimestamp(item.updatedAt)}</time>
               </TableCell>
             </TableRow>

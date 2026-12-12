@@ -3,7 +3,7 @@ import {EmptyState, ForbiddenState} from "@/components/product";
 import {ButtonLink} from "@/components/ui/button";
 import {TabLink, TabLinks} from "@/components/ui/tabs";
 import {settingsText} from "@/i18n/messages/settings";
-import {useState} from "react";
+import {useEffect} from "react";
 
 import {AppTopBar, TopBarProjectSelect} from "./app-shell.tsx";
 import {parseSettingsRoute, projectSettingsHref, type SettingsRoute} from "./review-routes.ts";
@@ -38,7 +38,7 @@ export function ReviewSettings({
     || principal.capabilities.includes("project:manage");
   const administrator = directHuman
     && principal.membershipRole === "administrator";
-  const [reviewHref, setReviewHref] = useState(readReturnToReview);
+  const reviewHref = readReturnToReview();
   const projectId = route.kind === "project" ? route.projectId : reviewProjectId(reviewHref);
   // The projects list is the Projects area until its own page exists (ARTSV-18); the rest is Settings (UXR-022).
   const area = route.kind === "projects" ? "projects" : "settings";
@@ -47,14 +47,17 @@ export function ReviewSettings({
   const projectScoped = route.kind === "projects" || route.kind === "project";
   const chooseProject = (next: string | null): void => {
     if (next === null) return;
-    if (route.kind === "project") {
-      window.location.assign(projectSettingsHref(next));
-      return;
+    if (route.kind === "projects") {
+      window.sessionStorage.setItem("artifact-review-return-url", `/review?${new URLSearchParams({project: next})}`);
     }
-    const href = `/review?${new URLSearchParams({project: next})}`;
-    window.sessionStorage.setItem("artifact-review-return-url", href);
-    setReviewHref(href);
+    window.location.assign(projectSettingsHref(next));
   };
+  useEffect(() => {
+    const nav = document.querySelector<HTMLElement>(".as-settings__nav");
+    const active = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (nav === null || active === null || active === undefined) return;
+    nav.scrollLeft = Math.max(0, active.offsetLeft - nav.offsetLeft - (nav.clientWidth - active.clientWidth) / 2);
+  }, [route.kind]);
 
   return (
     <div className="as-settings">
@@ -81,10 +84,10 @@ export function ReviewSettings({
                 {settingsText.shell.navProjects}
               </SettingsLink>
             ) : null}
-            <SettingsLink active={route.kind === "mcp"} href="/review/settings/mcp">
+            <SettingsLink active={route.kind === "mcp"} href="/review/settings/mcp" title={settingsText.shell.navMcpHint}>
               MCP
             </SettingsLink>
-            <SettingsLink active={route.kind === "webmcp"} href="/review/settings/webmcp">
+            <SettingsLink active={route.kind === "webmcp"} href="/review/settings/webmcp" title={settingsText.shell.navWebmcpHint}>
               WebMCP
             </SettingsLink>
             {administrator ? (
@@ -179,13 +182,15 @@ function SettingsLink({
   active,
   children,
   href,
+  title,
 }: {
   readonly active: boolean;
   readonly children: React.ReactNode;
   readonly href: string;
+  readonly title?: string;
 }) {
   return (
-    <TabLink current={active} href={href}>
+    <TabLink current={active} href={href} title={title}>
       {children}
     </TabLink>
   );

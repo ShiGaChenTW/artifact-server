@@ -135,7 +135,7 @@ function CopyableValue({
   return (
     // An input group from the component standard (ARTSV-32): 32px tall with its border, like every field.
     <div className="flex min-w-0 items-stretch overflow-hidden rounded-[var(--radius-pill)] border bg-[var(--color-paper-3)]" data-slot="input-group">
-      <code className="flex h-[30px] min-w-0 flex-1 items-center overflow-x-auto px-3 text-xs whitespace-nowrap">
+      <code className="flex h-[30px] min-w-0 flex-1 items-center overflow-x-auto px-3 text-xs whitespace-nowrap" tabIndex={0}>
         {value}
       </code>
       <CopyButton

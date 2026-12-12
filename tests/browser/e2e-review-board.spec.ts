@@ -40,7 +40,7 @@ test.describe("Review board", () => {
     await page.locator(".as-version-trigger").click();
     const openCount = page.locator(".as-board-status button").filter({has: page.locator(".as-board-status__label", {hasText: /^Open$/u})}).locator(".as-board-status__count");
     await context.getByRole("button", {name: /^v1 ·/u}).click();
-    await expect(openCount).toHaveText("0");
+    await expect(page.locator(".as-board-status")).toHaveText("No comments yet");
     await context.getByRole("button", {name: /^v2 ·/u}).click();
     await expect(openCount).toHaveText("1");
     await page.locator(".as-version-trigger").click();

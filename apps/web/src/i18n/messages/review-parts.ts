@@ -291,7 +291,7 @@ export const reviewPartsText = defineMessages({
       presenceLabel: "Agent 在線狀態",
       sendAllOpen: (count: number) => `全部未解決交給…（${count}）`,
       sendAllOpenTo: (count: number, name: string) => joinZh(`把全部未解決（${count}）交給`, name),
-      send: "交給…",
+      send: "交給 Agent…",
       sendTo: (name: string) => joinZh("交給", name),
       readOnly: "這個帳號、已歸檔的檔案或已歸檔的專案只能查看留言，無法新增或變更。",
       filtersLabel: "留言篩選",

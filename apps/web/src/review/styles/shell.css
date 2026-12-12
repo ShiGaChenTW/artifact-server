@@ -1333,6 +1333,10 @@ body {
   padding-right: 6px;
 }
 
+.as-files-selection__danger {
+  color: var(--color-danger);
+}
+
 .as-files-table table {
   border-collapse: collapse;
   font-size: 13.5px;
@@ -1577,3 +1581,6 @@ body {
   height: 14px;
   width: 14px;
 }
+
+/* A page's description keeps its distance from the card under it. */
+.as-page-description + .as-files-status:empty + * { margin-top: 16px; }

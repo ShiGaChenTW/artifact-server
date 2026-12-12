@@ -598,6 +598,7 @@ const fileItemSchema = z.object({
   currentVersionNumber: z.number().int(),
   size: z.number().int().nonnegative(),
   entryMediaType: z.string(),
+  entryPath: z.string(),
   tags: z.array(z.string()),
   commentCount: z.number().int().nonnegative(),
   versionCount: z.number().int().nonnegative(),

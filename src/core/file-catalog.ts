@@ -80,6 +80,8 @@ export interface FileListItem {
   readonly currentVersionNumber: number;
   readonly size: number;
   readonly entryMediaType: string;
+  /** The current version's entry file, as named in its manifest. */
+  readonly entryPath: string;
   readonly tags: readonly string[];
   readonly commentCount: number;
   readonly versionCount: number;

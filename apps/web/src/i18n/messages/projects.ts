@@ -93,7 +93,7 @@ export const projectsText = defineMessages({
       trash: "Move to Trash",
       clearSelection: "Clear selection",
       loadMore: "Load more",
-      columns: {name: "Name", versions: "Versions", comments: "Comments", size: "Size", updated: "Updated"},
+      columns: {name: "Name", kind: "Type", versions: "Versions", comments: "Comments", size: "Size", updated: "Updated"},
       versionCount: (count: number) => `v${count}`,
     },
     notices: {
@@ -236,7 +236,7 @@ export const projectsText = defineMessages({
       trash: "移到垃圾桶",
       clearSelection: "取消選取",
       loadMore: "載入更多",
-      columns: {name: "名稱", versions: "版本", comments: "留言", size: "大小", updated: "更新時間"},
+      columns: {name: "名稱", kind: "類型", versions: "版本", comments: "留言", size: "大小", updated: "更新時間"},
       versionCount: (count: number) => `v${count}`,
     },
     notices: {

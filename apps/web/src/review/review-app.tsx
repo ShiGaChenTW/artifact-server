@@ -93,7 +93,7 @@ import {
 } from "./review-comments.tsx";
 import {BoardContext, BoardCards, BoardConnections, type BoardFilter, type BoardStats} from "./board-details.tsx";
 import type {ReviewOutlineEntry, ReviewAnchorRect} from "@/review-frame/protocol";
-import {ReviewBoard, useReviewMode} from "./review-board.tsx";
+import {ReviewBoard, useNarrowBoard, useReviewMode} from "./review-board.tsx";
 import {resizeText, useStoredWidth, WidthHandle, type WidthBounds} from "./resizable-width.tsx";
 import { ReviewPreview } from "./review-preview.tsx";
 import {FileDescriptionLine} from "./file-description.tsx";
@@ -398,7 +398,7 @@ function ReviewKeyboardShortcuts({info}: {readonly info: boolean}) {
           </div>
           <div>
             <dt>{reviewAppText.shortcuts.dispatchNotice}</dt>
-            <dd><kbd>N</kbd></dd>
+            <dd><Kbd>N</Kbd></dd>
           </div>
           <div>
             <dt>{reviewAppText.shortcuts.revealControls}</dt>
@@ -727,6 +727,7 @@ function ArtifactReview({
   // an expanded context takes its place, the Comments button counts again (UXR-041).
   const [boardStatusOpen, setBoardStatusOpen] = useState(true);
   const [boardContextExpanded, setBoardContextExpanded] = useState(false);
+  const boardFolded = useNarrowBoard();
   useEffect(() => {
     const media = window.matchMedia("(min-width: 761px)");
     const update = () => setBoardWide(media.matches);
@@ -1714,8 +1715,8 @@ function ArtifactReview({
   const previewBytes = selectedVersion?.manifest.entries.reduce((sum, entry) => sum + entry.size, 0) ?? 0;
   const viewingCurrent = selectedVersion !== null && details !== null
     && selectedVersion.version.id === details.artifact.currentVersionId;
-  // At 760 pixels and below an expanded context replaces the cards (UXR-013).
-  const boardStatusShown = boardStatusOpen && !(boardContextExpanded && !boardWide);
+  // On a folded board an expanded context replaces the cards (UXR-013).
+  const boardStatusShown = boardStatusOpen && !(boardContextExpanded && boardFolded);
   const boardSendsFromPanel = reviewMode.annotate && !focusMode && canComment
     && details !== null && selectedVersion !== null;
   const sendToAgent = (): void => {
@@ -2207,7 +2208,6 @@ function ArtifactReview({
                             {label: reviewAppText.catalog.newestFirst, value: "newest"},
                             {label: reviewAppText.catalog.mostComments, value: "comments"},
                           ]}
-                          size="sm"
                           value={catalogSort}
                         />
                       </label>
@@ -3252,7 +3252,7 @@ function VersionsInspector({
                 {versions.map(({version}) => <option key={version.id} value={version.id}>{reviewAppText.versions.versionNumber(version.number)}</option>)}
               </select>
             </label>
-            <button className="as-button" disabled={comparisonLoading || fromVersionId === toVersionId} type="submit">
+            <button className="as-bar-button as-bar-button--line" disabled={comparisonLoading || fromVersionId === toVersionId} type="submit">
               {comparisonLoading ? reviewAppText.versions.comparing : reviewAppText.versions.compare}
             </button>
           </form>

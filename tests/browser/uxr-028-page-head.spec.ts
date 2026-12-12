@@ -1,7 +1,7 @@
 import {expect, test, type Page} from "@playwright/test";
 
 import {publishNew} from "../support/publishing.js";
-import {localLogin, startBrowserFixture, stopBrowserFixture, type BrowserFixture} from "./browser-fixture.js";
+import {chooseOption, localLogin, startBrowserFixture, stopBrowserFixture, type BrowserFixture} from "./browser-fixture.js";
 
 /** A name long enough to crowd Review's actions at 1024 and wrap on a phone. */
 const longTitle = "第二季發布流程與審閱迴圈的改進提案－給產品與工程團隊的完整版本（含附錄與資料表）";
@@ -108,17 +108,29 @@ test.describe("UXR-028 One page head", () => {
     const crowded = await measureHead(page);
     expect(Math.abs(crowded.headHeight - (home?.headHeight ?? 0))).toBeLessThanOrEqual(1);
     await expect(page.locator(pageHead).getByRole("button", {name: "Send to Agent"})).toBeInViewport();
+    await page.getByRole("button", {name: "Annotate", exact: true}).click();
+    expect(await page.locator(".as-titlebar h1").evaluate((heading) => heading.getBoundingClientRect().width)).toBeGreaterThanOrEqual(160);
+    await expect(page.locator(".as-titlebar .as-version-trigger")).toBeHidden();
+    await page.locator(".as-titlebar").getByRole("button", {name: "More actions"}).click();
+    await expect(page.getByRole("menuitem", {name: /Version 1/u})).toBeVisible();
+    await page.keyboard.press("Escape");
     await page.setViewportSize({height: 900, width: 1440});
 
     // Settings' tabs live in the head, like Home's and Files'; each screen's own title is a section heading under it.
     await page.goto(`${server.baseUrl}/review/settings/mcp`);
     const tabs = page.locator(pageHead).getByRole("navigation", {name: "Settings"});
     await expect(tabs.getByRole("link", {name: "MCP", exact: true})).toHaveAttribute("aria-current", "page");
+    await expect(tabs.getByRole("link", {name: "MCP", exact: true})).toHaveAttribute("title", "Connect external coding agents");
+    await expect(tabs.getByRole("link", {name: "WebMCP", exact: true})).toHaveAttribute("title", "Browser tools for Review");
     await expect(page.getByRole("main").getByRole("heading", {level: 2, name: "Connect agents with MCP"})).toBeVisible();
     await tabs.getByRole("link", {name: "Projects", exact: true}).click();
     await expect(page).toHaveURL(`${server.baseUrl}/review/settings/projects`);
     await expect(page.locator(pageHead).getByRole("heading", {level: 1, name: "Projects", exact: true})).toBeVisible();
     await expect(page.getByRole("main").getByRole("heading", {level: 2, name: "All projects"})).toBeVisible();
+    await page.evaluate(() => window.sessionStorage.removeItem("artifact-review-return-url"));
+    await page.reload();
+    await chooseOption(page.locator(".as-settings__topbar").getByRole("combobox", {name: "Project"}), "prj_default");
+    await expect(page).toHaveURL(`${server.baseUrl}/review/settings/projects/prj_default`);
   });
 
   test("UXR-028-F: at 390 pixels every page head fits without sideways scrolling and keeps its one title", async ({browser}) => {

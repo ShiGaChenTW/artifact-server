@@ -1233,6 +1233,7 @@ export function createArtifactMcpServer(
     currentVersionNumber: z.number().int(),
     size: z.number().int(),
     entryMediaType: z.string(),
+    entryPath: z.string(),
     tags: z.array(z.string()),
     commentCount: z.number().int(),
     versionCount: z.number().int(),

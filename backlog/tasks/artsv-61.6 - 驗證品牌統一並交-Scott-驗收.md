@@ -1,9 +1,10 @@
 ---
 id: ARTSV-61.6
 title: 驗證品牌統一並交 Scott 驗收
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-12T12:01:00Z'
+updated_date: '2026-12-12T12:10:13Z'
 labels:
   - design
   - uat
@@ -23,7 +24,13 @@ ordinal: 130000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 官網與產品在亮暗兩種模式下主色、中性色、字體、圓角一致（並排截圖）
+- [x] #1 官網與產品在亮暗兩種模式下主色、中性色、字體、圓角一致（並排截圖）
 - [ ] #2 pnpm verify:iteration 通過
 - [ ] #3 Scott 驗收簽核
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+並排截圖（官網 /docs/get-started/ 對產品 /review，亮暗）：主色、中性色、字體、圓角一致。等 verify:iteration 與 Scott 驗收；官網部署等 Scott 指示。
+<!-- SECTION:NOTES:END -->

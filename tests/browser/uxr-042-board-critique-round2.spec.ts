@@ -98,7 +98,8 @@ test.describe("UXR-042 board critique, second round", () => {
     // and pressing the chosen status again shows all. All leads the card and
     // starts pressed (UXR-043, which replaced the Open default).
     await expect(inspector.locator(".as-comments__filters")).toHaveCount(0);
-    await expect(statusCard(page).getByRole("button")).toHaveCount(5);
+    // Only statuses that hold a comment get a row: one Open comment, so All and Open.
+    await expect(statusCard(page).getByRole("button")).toHaveCount(2);
     await expect(statusFilter(page, "All")).toHaveAttribute("aria-pressed", "true");
     await expect(statusCount(page, "Open")).toHaveText("1");
 
@@ -107,7 +108,7 @@ test.describe("UXR-042 board critique, second round", () => {
     await expect(statusCount(page, "Dispatched")).toHaveText("1");
     await createThreadOverApi(fixture, {artifactId: published.artifact.id, versionId: published.version.id, body: "Second point", idempotencyKey: "uxr042-second-point"});
     await page.getByRole("button", {name: "More actions"}).click();
-    await page.getByRole("menuitem", {name: "Reload", exact: true}).click();
+    await page.getByRole("menuitem", {name: "Reload artifact", exact: true}).click();
     // The statuses are exclusive (UXR-043): the sent thread is Dispatched only.
     await expect(statusCount(page, "Open")).toHaveText("1");
     await expect(cards(page)).toHaveCount(2);
@@ -153,10 +154,11 @@ test.describe("UXR-042 board critique, second round", () => {
     await expect(width).toHaveAccessibleDescription("Original 780px");
     await width.click();
     const widths = page.getByRole("dialog", {name: "Document width", exact: true}).getByRole("button");
-    await expect(widths).toHaveText(["Narrow 560px", "Original 780px", "Wide 1280px"]);
+    // A width wider than the sheet's room adds a note under its label; the labels read the same.
+    await expect(page.getByRole("dialog", {name: "Document width", exact: true}).locator(".as-board-menu__label")).toHaveText(["Narrow 560px", "Original 780px", "Wide 1280px"]);
     await expect(widths.nth(1)).toHaveAttribute("aria-pressed", "true");
     await widths.nth(2).click();
-    await expect(width).toHaveAccessibleDescription("Wide 1280px");
+    await expect(width).toHaveAccessibleDescription(/^Wide 1280px/u);
     // Wide lays out at 1280px or the board's width less 48px, whichever is less.
     const wideWidth = await page.locator(".as-board__viewport").evaluate((viewport) => Math.min(1280, viewport.clientWidth - 48));
     expect(wideWidth).toBeGreaterThan(780);
@@ -187,7 +189,8 @@ test.describe("UXR-042 board critique, second round", () => {
     await expect(zh.getByRole("navigation", {name: "文件大綱", exact: true})).toBeVisible();
     await expect(zh.getByText("文件目錄", {exact: true})).toHaveCount(0);
     await expect(zh.getByRole("button", {name: "文件寬度", exact: true})).toHaveAccessibleDescription("原始寬度 780px");
-    await expect(zh.getByRole("group", {name: "留言狀態", exact: true}).locator(".as-board-status__label")).toHaveText(["全部", "未解決", "待你確認", "已派工", "已解決"]);
+    // Statuses with no comment have no row: one thread is dispatched, one resolved.
+    await expect(zh.getByRole("group", {name: "留言狀態", exact: true}).locator(".as-board-status__label")).toHaveText(["全部", "已派工", "已解決"]);
     await expect(zh.getByRole("button", {name: /^縮放 \d+%$/u})).toBeVisible();
     await zhContext.close();
   });

@@ -17,7 +17,7 @@ export const descriptionText = defineMessages({
       short: "Short description",
       long: "Long description",
       written: (version: number | null, author: string, time: string) =>
-        `Written for ${version === null ? "an earlier version" : `v${version}`} · ${author} · ${time}`,
+        `Written for ${version === null ? "an earlier version" : `v${version}`} by ${author}, ${time}`,
       staleNotice: (written: number | null, current: number) =>
         `This description was written for ${written === null ? "an earlier version" : `v${written}`}; the current version is v${current}. It may be outdated.`,
       stillAccurate: "Still accurate",
@@ -55,7 +55,7 @@ export const descriptionText = defineMessages({
       short: "簡短說明",
       long: "詳細說明",
       written: (version: number | null, author: string, time: string) =>
-        `寫於 ${version === null ? "較早的版本" : `v${version}`} · ${author} · ${time}`,
+        `寫於 ${version === null ? "較早的版本" : `v${version}`}，${author}，${time}`,
       staleNotice: (written: number | null, current: number) =>
         `這段說明寫於 ${written === null ? "較早的版本" : `v${written}`}，目前是 v${current}，可能已過時`,
       stillAccurate: "仍然適用",

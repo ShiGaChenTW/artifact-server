@@ -101,7 +101,8 @@ export function AppTopBar({
         <span className="as-topbar__brand-label">Artifact Server</span>
       </a>
       <span aria-hidden="true" className="as-topbar__sep" />
-      {showProject ? projectControl : null}
+      {/* A fixed-width slot, filled or not, so the area links stay at the same x on every page. */}
+      <span className="as-topbar__project-slot">{showProject ? projectControl : null}</span>
       <nav aria-label={readerText.nav.label} className="as-topbar__nav">
         <a aria-current={current("home")} href={withProject(dashboardPath, projectId)}>{readerText.nav.home}</a>
         {capabilities.fileOverview
@@ -199,7 +200,6 @@ export function TopBarProjectSelect({
         ...(unknown ? [{disabled: true, label: dashboardText.page.unknownProject, value}] : []),
         ...choices.map((project) => ({label: project.name, value: project.id})),
       ]}
-      size="sm"
       value={value ?? ""}
     />
   );

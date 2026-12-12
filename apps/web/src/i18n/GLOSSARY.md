@@ -3,7 +3,7 @@
 介面翻譯一律照這份；要改用詞，先改這裡再改字典（`apps/web/src/i18n/messages/`）。2026-11-24 定案。
 
 - 用途：fork 的網頁介面加入繁體中文（預設），英文保留為第二語言。
-- 範圍：`/review`、`/review/dashboard`、`/review/settings/*`。不含 iframe 內的標註工具、給 agent 的提示詞、CLI 與 MCP 輸出。
+- 範圍：`/review`、`/review/dashboard`、`/review/settings/*`，以及 Annotate 時 iframe 內的選取留言框（輸入框、儲存、移除目標、展開與關閉、段落／清單項目等目標標籤、送出快捷鍵提示，字典在 `review-frame/composer-patch.ts`）。不含給 agent 的提示詞、CLI 與 MCP 輸出。2026-12 起 iframe 內的留言框也照語言設定翻譯。
 - 次數是英文字串裡出現的大約次數，只用來判斷優先順序。
 - ★ 表示需要你決定；其他項目沒意見就照「建議」走。
 - ✅ 表示 2026-11-24 已由 Scott 定案。
@@ -80,6 +80,9 @@
 | Reading／Annotate（Review 的唯一模式切換，ARTSV-20） | 閱讀／標註 | 不再用「互動模式」「審閱白板」；按鈕上只寫兩個字，不加「模式」 |
 | board view（標註時的白板版面） | 白板檢視 | 審閱白板 |
 | keyboard shortcuts | 鍵盤快捷鍵 | |
+| switch Reading and Annotate（快捷鍵） | | 切換閱讀與標註（A） | Esc 切換 | Esc 只負責關閉目前這一層與離開全螢幕，不再切換模式 |
+| next artifact that needs review（快捷鍵） | | 跳到下一個待審閱的 Artifact（U） | 下一個未讀 | 待審閱＝有尚未打開的新版本，或有未解決的留言；目錄列用「新版本」文字標示，篩選器用「待審閱」 |
+| add a page comment | | 新增整頁留言 | 新增留言（單獨） | Annotate 右側欄的整頁留言入口，按下才展開輸入框 |
 | danger zone | 危險操作 | 危險區域 |
 | settings | 設定 | |
 | home (the area holding the activity, overview and storage tabs; files moved to the Files area in ARTSV-17) | 首頁 | 主頁 |

@@ -62,6 +62,22 @@ export function isProjectsPagePath(pathname: string): boolean {
   return pathname === projectsPagePath || pathname === `${projectsPagePath}/`;
 }
 
+/**
+ * Return whether a path is one this application answers: Review itself, the
+ * Home tabs, Files, Trash, linked folders, the projects page or Settings.
+ * Anything else renders the not-found screen.
+ */
+export function isKnownApplicationPath(pathname: string): boolean {
+  const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+  return path === "/review"
+    || isDashboardPath(path)
+    || isFilesPath(path)
+    || isTrashPath(path)
+    || isLinkedFoldersPath(path)
+    || isProjectsPagePath(path)
+    || isSettingsPath(path);
+}
+
 /** Return whether the current document path belongs to the settings mode. */
 export function isSettingsPath(pathname: string): boolean {
   return pathname === "/review/settings"

@@ -9,7 +9,8 @@ import {refinementText} from "@/i18n/messages/review-refinements";
 import {formatBytes, formatRelativeTime, formatTimestamp} from "@/lib/presentation";
 import {homeTabHref, type HomeScope, type InsightsState} from "../home/home-head.tsx";
 import {dashboardOverviewPath} from "../review/review-routes.ts";
-import {attentionGroups, type AttentionState} from "./dashboard-attention.tsx";
+import {needsYouFromInsights} from "@/lib/needs-you";
+import {attentionGroups, attentionTotal, type AttentionState} from "./dashboard-attention.tsx";
 import {artifactReviewHref, periodReadings} from "./dashboard-format.ts";
 
 const text = dashboardText.home;
@@ -24,8 +25,7 @@ const unavailable = readerText.home.unavailable;
  */
 export function AttentionList({state}: {readonly state: AttentionState}) {
   const {attention, error, loading, retry} = state;
-  const known = attention === null ? [] : attentionGroups.flatMap(({kind}) => attention[kind] ?? []);
-  const total = loading || attention === null ? null : known.length;
+  const total = loading || attention === null ? null : attentionTotal(attention);
   // A failed load reads Unknown, like each group, rather than still loading.
   const totalLabel = loading ? "…" : total === null ? attentionText.unknown : text.attentionCount(total);
   return (
@@ -48,7 +48,6 @@ export function AttentionList({state}: {readonly state: AttentionState}) {
           return (
             <section aria-labelledby={`home-attention-${kind}`} className="as-attention__group" data-kind={kind} key={kind}>
               <h3 id={`home-attention-${kind}`}>
-                <span aria-hidden="true" className="as-attention__dot" />
                 {label}
                 <span className="as-attention__count">{count}</span>
               </h3>
@@ -101,7 +100,7 @@ export function ReadingsCard({insights}: {readonly insights: InsightsState}) {
             ? text.resolvedInTotal(review.threadsResolvedInWindow)
             : text.resolvedInWindow(review.threadsResolvedInWindow))}
           label={readingsText.openThreads}
-          value={figure(({review}) => review.openThreads.toLocaleString())}
+          value={figure((loaded) => needsYouFromInsights(loaded, 0).openThreads.toLocaleString())}
         />
         <StatCard
           className="as-readings__cell"

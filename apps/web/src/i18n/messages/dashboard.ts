@@ -122,7 +122,7 @@ export const dashboardText = defineMessages({
     },
     home: {
       attentionCount: (count: number) => count === 1 ? "1 item" : `${count} items`,
-      attentionEmpty: "No agent replies, new versions or failed dispatches in this scope.",
+      attentionEmpty: "No unresolved threads, new versions or failed dispatches in this scope.",
       attentionEmptyTitle: "Nothing waiting on you",
       attentionUnknown: "Unknown: this browser cannot remember your last visit.",
       open: "Open",
@@ -148,8 +148,8 @@ export const dashboardText = defineMessages({
       description: "How the live artifacts are tagged.",
       tags: "Tags",
       noTags: "No artifact carries a tag.",
-      tagSummary: (untagged: number, publicLinks: number) =>
-        `${untagged} untagged, ${publicLinks} with a public link.`,
+      tagSummary: (untagged: number) =>
+        untagged === 1 ? "1 artifact has no tag." : `${untagged} artifacts have no tag.`,
     },
     projectFiles: {
       title: (project: string) => `Files in ${project}`,
@@ -177,6 +177,7 @@ export const dashboardText = defineMessages({
       dispatches: "Dispatches",
       mostOpenThreads: "Most open threads",
       nothingWaiting: "Nothing is waiting for review.",
+      noDispatches: "No dispatches in this window.",
     },
     storage: {
       title: "Storage",
@@ -332,7 +333,7 @@ export const dashboardText = defineMessages({
     },
     home: {
       attentionCount: (count: number) => `${count} 筆`,
-      attentionEmpty: "目前範圍沒有 Agent 回覆、新版本或失敗的派工。",
+      attentionEmpty: "目前範圍沒有未解決的留言串、新版本或失敗的派工。",
       attentionEmptyTitle: "沒有等你處理的項目",
       attentionUnknown: "未知：這個瀏覽器記不住你上次造訪的時間。",
       open: "開啟",
@@ -358,8 +359,7 @@ export const dashboardText = defineMessages({
       description: "現存 Artifact 的標籤分布。",
       tags: "標籤",
       noTags: "沒有任何 Artifact 加上標籤。",
-      tagSummary: (untagged: number, publicLinks: number) =>
-        `${untagged} 個沒有標籤，${publicLinks} 個有公開連結。`,
+      tagSummary: (untagged: number) => `${untagged} 個 Artifact 沒有標籤。`,
     },
     projectFiles: {
       title: (project: string) => `${project} 的檔案`,
@@ -387,6 +387,7 @@ export const dashboardText = defineMessages({
       dispatches: "派工",
       mostOpenThreads: "未解決留言最多",
       nothingWaiting: "沒有等待審閱的內容。",
+      noDispatches: "這段期間沒有派工。",
     },
     storage: {
       title: "儲存空間",

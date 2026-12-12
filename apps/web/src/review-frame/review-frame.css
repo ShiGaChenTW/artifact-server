@@ -87,7 +87,7 @@ body {
 .as-reader-frame { height: 100%; }
 .as-reader-markers { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
 .as-reader-marker {
-  position: absolute; right: 8px; width: 26px; height: 26px;
+  position: absolute; right: 8px; width: 28px; height: 28px;
   display: grid; place-items: center; border: 1px solid var(--foreground);
   border-radius: 50%; background: var(--background); color: var(--foreground);
   font: 600 12px/1 system-ui; cursor: pointer; pointer-events: auto;
@@ -95,3 +95,65 @@ body {
 }
 .as-reader-marker:hover, .as-reader-marker[aria-pressed="true"] { background: var(--foreground); color: var(--background); }
 .as-reader-marker:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; box-shadow: 0 0 0 4px var(--background); }
+
+/*
+ * The comment composer follows the Review component standard rather than the
+ * viewer's own: Save is a line button (the title bar's send is the screen's one
+ * fill), dark has a border where light has a shadow, text is 12px or more and
+ * every control is 24px, 44px to touch. Placement and strings are patched in
+ * at build time (vite.config.ts, composer-patch.ts).
+ */
+[data-comment-popover] button.bg-primary {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 28px;
+}
+[data-comment-popover] button.bg-primary:hover:not(:disabled) {
+  background: var(--muted);
+  opacity: 1;
+}
+[data-comment-popover] button.bg-primary:disabled {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+:root:not(.light) [data-comment-popover].shadow-2xl,
+:root:not(.light) [data-comment-popover] .shadow-2xl {
+  box-shadow: none;
+}
+[data-comment-popover] .text-\[10px\] {
+  font-size: 12px;
+  line-height: 1.3;
+}
+[data-comment-popover] button.p-1,
+[data-comment-popover] [data-target-chip-remove] {
+  align-items: center;
+  display: inline-flex;
+  justify-content: center;
+  min-height: 24px;
+  min-width: 24px;
+}
+[data-comment-popover] [data-target-chip-remove] > svg {
+  height: 12px;
+  width: 12px;
+}
+[data-comment-popover] button.p-1 > svg {
+  height: 16px;
+  width: 16px;
+}
+[data-comment-popover] button:focus-visible,
+[data-comment-popover] textarea:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  [data-comment-popover] button.bg-primary,
+  [data-comment-popover] button.p-1,
+  [data-comment-popover] [data-target-chip-remove] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .as-reader-marker { height: 44px; width: 44px; }
+}

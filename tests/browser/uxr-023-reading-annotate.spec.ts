@@ -102,7 +102,8 @@ test.describe("UXR-023 Reading and Annotate", () => {
     await shell.getByRole("button", {name: "Save"}).click();
     await expect(drawer.getByRole("article").filter({hasText: "Annotate starts a comment"})).toBeVisible();
 
-    // Escape: a dialog, then the open drawer, close first; then Escape toggles.
+    // Escape: a dialog, then the open drawer, close first; Escape never switches
+    // the mode, the A key does.
     await page.locator(".as-preview-panel").focus();
     await page.keyboard.press("?");
     const sheet = page.getByRole("dialog", {name: "Keyboard shortcuts"});
@@ -114,8 +115,10 @@ test.describe("UXR-023 Reading and Annotate", () => {
     await expect(page.locator(".as-app")).toHaveAttribute("data-right-drawer", "none");
     await expect(modeButton(page, "Annotate")).toHaveAttribute("aria-pressed", "true");
     await page.keyboard.press("Escape");
+    await expect(modeButton(page, "Annotate")).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("a");
     await expect(modeButton(page, "Reading")).toHaveAttribute("aria-pressed", "true");
-    await page.keyboard.press("Escape");
+    await page.keyboard.press("a");
     await expect(modeButton(page, "Annotate")).toHaveAttribute("aria-pressed", "true");
 
     // The choice survives a reload.
@@ -229,8 +232,9 @@ test.describe("UXR-023 Reading and Annotate", () => {
     await page.keyboard.press("Escape");
     await frames(page).document.locator("#act").click();
     await expect(frames(page).document.locator("#act")).toHaveAttribute("data-count", "1");
-    // Escape has no mode to switch to, and the comments drawer says why it has no composer.
+    // Neither Escape nor A has a mode to switch to on a phone, and the comments drawer says why it has no composer.
     await page.keyboard.press("Escape");
+    await page.keyboard.press("a");
     await expect(page.locator(".as-app")).toHaveAttribute("data-review-mode", "reading");
     await openDrawer(page, "comments");
     await expect(page.locator("#review-comments-drawer").getByText("Comments can't be started on a phone. Annotate on a desktop.")).toBeVisible();

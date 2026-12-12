@@ -268,9 +268,10 @@ function journeys(viewport: Viewport): void {
       await expect(metric(page, "Artifacts")).toHaveText("2");
       // The new version is listed under its group in the attention list.
       const newVersions = page.getByRole("region", {name: "Needs you"}).locator('.as-attention__group[data-kind="versions"]');
-      await expect(newVersions.locator(".as-attention__count")).toHaveText("1");
+      // Beta was never opened here, so its version is new too.
+      await expect(newVersions.locator(".as-attention__count")).toHaveText("2");
       await expect(newVersions.getByRole("link", {name: "Alpha plan"})).toBeVisible();
-      await expect(newVersions.locator(".as-version-number")).toHaveText("v2");
+      await expect(newVersions.getByRole("link", {name: "Alpha plan"}).locator("xpath=..").locator(".as-version-number")).toHaveText("v2");
 
       // Consecutive publishes collapse into one group that still links each artifact.
       const activity = page.getByRole("list", {name: "Activity trail"});

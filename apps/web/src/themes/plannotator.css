@@ -83,7 +83,7 @@
   --color-success: oklch(0.72 0.17 150);
   --color-scrim: oklch(0.08 0.02 260 / 0.62);
   --color-overlay-shadow: oklch(0 0 0 / 0.5);
-  --stage-light: radial-gradient(110% 60% at 50% -12%, oklch(0.75 0.18 280 / 0.08), transparent 72%);
+  --stage-light: radial-gradient(110% 60% at 50% -12%, color-mix(in oklab, var(--color-accent) 8%, transparent), transparent 72%);
   --sheet-edge: color-mix(in oklab, var(--color-ink) 9%, transparent);
   --sheet-shadow: var(--color-overlay-shadow);
   --sheet-halo: color-mix(in oklab, var(--color-stage) 90%, var(--color-ink));

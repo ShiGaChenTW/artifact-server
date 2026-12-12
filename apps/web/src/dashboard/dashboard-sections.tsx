@@ -1,4 +1,4 @@
-import type {ReactNode} from "react";
+import {useCallback, type ReactNode} from "react";
 
 import type {Insights} from "@/api/client";
 import {Progress} from "@/components/ui/progress";
@@ -50,6 +50,14 @@ export function SectionCard({
   );
 }
 
+/** The filled part of a progress bar: its width is a custom property set through CSSOM, which the page's CSP allows. */
+function ProgressFill({percent}: {readonly percent: number}) {
+  const apply = useCallback((node: HTMLSpanElement | null) => {
+    node?.style.setProperty("--as-fill", `${percent}%`);
+  }, [percent]);
+  return <span ref={apply} />;
+}
+
 export function Quiet({children}: {readonly children: ReactNode}) {
   return <p className="as-dashboard-quiet">{children}</p>;
 }
@@ -70,7 +78,7 @@ export function OverviewSection({insights}: {readonly insights: Insights}) {
         ? <Quiet>{overviewText.noTags}</Quiet>
         : <TagChart tags={overview.tags} />}
       <Quiet>
-        {overviewText.tagSummary(overview.untaggedArtifactCount, overview.publicLinkCount)}
+        {overviewText.tagSummary(overview.untaggedArtifactCount)}
       </Quiet>
     </section>
   );
@@ -108,7 +116,7 @@ export function ReviewSection({
           : (
             <div aria-label={reviewText.resolvedThreads} aria-valuemax={100} aria-valuemin={0} aria-valuenow={resolvedShare}
               className="as-progress" role="progressbar">
-              <span style={{width: `${resolvedShare}%`}} />
+              <ProgressFill percent={resolvedShare} />
             </div>
           )}
         <p className="as-review-progress__counts">
@@ -121,14 +129,19 @@ export function ReviewSection({
       </div>
       <div id="dispatches">
         <h3 className="as-visually-hidden">{reviewText.dispatches}</h3>
-        <dl className="as-dispatch-states">
-          {dispatchStates.map((entry) => (
-            <div data-state={entry.state} data-tone={review.dispatches[entry.state] > 0 ? entry.tone : "neutral"} key={entry.state}>
-              <dt><span aria-hidden="true" className="as-dispatch-states__dot" />{entry.label}</dt>
-              <dd>{review.dispatches[entry.state]}</dd>
-            </div>
-          ))}
-        </dl>
+        {/* Only the states that hold a dispatch; with none, one quiet line. */}
+        {dispatchStates.every((entry) => review.dispatches[entry.state] === 0)
+          ? <Quiet>{reviewText.noDispatches}</Quiet>
+          : (
+            <dl className="as-dispatch-states">
+              {dispatchStates.filter((entry) => review.dispatches[entry.state] > 0).map((entry) => (
+                <div data-state={entry.state} data-tone={entry.tone} key={entry.state}>
+                  <dt>{entry.label}</dt>
+                  <dd>{review.dispatches[entry.state]}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
       </div>
     </section>
   );

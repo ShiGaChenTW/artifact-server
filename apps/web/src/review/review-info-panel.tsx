@@ -15,6 +15,8 @@ import {type DispatchFeedback, useDispatchUndo} from "@/components/dispatch/disp
 import {SendToAgentControl} from "@/components/dispatch/send-to-agent-dialog";
 import {descriptionText} from "@/i18n/messages/descriptions";
 import {errorMessage, formatTimestamp} from "@/lib/presentation";
+import {descriptionRepeatsName} from "./file-description.tsx";
+import {principalLabel} from "./review-comments.tsx";
 import {visibleArtifactName} from "./review-folders.tsx";
 
 const text = descriptionText.panel;
@@ -66,6 +68,7 @@ export function ReviewInfoPanel({
   artifact,
   canManage,
   currentVersionNumber,
+  fileName,
   onArtifactChanged,
   principal,
   versionNumber,
@@ -73,6 +76,8 @@ export function ReviewInfoPanel({
   readonly artifact: Artifact;
   readonly canManage: boolean;
   readonly currentVersionNumber: number;
+  /** The entry file's real name in the version on screen; the artifact's own name stands in when none is open. */
+  readonly fileName: string | null;
   readonly onArtifactChanged: (artifact: Artifact) => void;
   readonly principal: {readonly displayName?: string | undefined; readonly id: string};
   readonly versionNumber: (versionId: string) => number | null;
@@ -240,7 +245,8 @@ export function ReviewInfoPanel({
 
   const authorName = (principalId: string): string => {
     if (principalId === principal.id) return principal.displayName ?? text.you;
-    return agents?.find((agent) => agent.principalId === principalId)?.displayName ?? principalId;
+    // The local token's raw id is never shown; it reads as this machine.
+    return agents?.find((agent) => agent.principalId === principalId)?.displayName ?? principalLabel(principalId);
   };
 
   const shortCount = editing === null ? 0 : graphemeCount(editing.short);
@@ -256,7 +262,7 @@ export function ReviewInfoPanel({
         <div className="as-inspector-section__body">
           <dl className="as-info-panel__field">
             <dt>{text.name}</dt>
-            <dd className="as-info-panel__name">{visibleArtifactName(artifact.name)}</dd>
+            <dd className="as-info-panel__name">{visibleArtifactName(fileName ?? artifact.name)}</dd>
           </dl>
         </div>
       </section>
@@ -329,10 +335,12 @@ export function ReviewInfoPanel({
       ) : (
         <section className="as-inspector-section">
           <div className="as-inspector-section__body">
-            <dl className="as-info-panel__field">
-              <dt>{text.short}</dt>
-              <dd className="as-info-panel__short">{description.short ?? ""}</dd>
-            </dl>
+            {descriptionRepeatsName(fileName ?? artifact.name, description.short) || descriptionRepeatsName(artifact.name, description.short) ? null : (
+              <dl className="as-info-panel__field">
+                <dt>{text.short}</dt>
+                <dd className="as-info-panel__short">{description.short ?? ""}</dd>
+              </dl>
+            )}
             <dl className="as-info-panel__field">
               <dt>{text.long}</dt>
               <dd className="as-info-panel__long">{description.long ?? ""}</dd>

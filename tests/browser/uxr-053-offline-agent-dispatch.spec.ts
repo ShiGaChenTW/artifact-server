@@ -269,7 +269,7 @@ test.describe("UXR-053 dispatch to an offline agent", () => {
     await dispatchInbox(fixture, northToken, {agentName: "North mailbox", operation: "list"});
     await page.reload();
     await expect(page.locator("iframe.as-artifact-frame")).toBeVisible();
-    await expect(inspector(page).locator(".as-comments__agents")).toContainText("1 agent connected · 1 offline", {timeout: 30_000});
+    await expect(inspector(page).locator(".as-comments__agents")).toContainText("1 agent connected, 1 offline", {timeout: 30_000});
     const remembered = titlebar(page).getByRole("button", {name: "Send to South mailbox", exact: true});
     await expect(remembered).toBeDisabled();
     await expect(remembered).toHaveAccessibleDescription("South mailbox disconnected — pick another");

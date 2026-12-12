@@ -224,7 +224,7 @@ export function ApiKeysScreen() {
                     options={[
                       {label: settingsText.apiKeys.servicePrincipal, value: ""},
                       ...members.filter((member) => member.status === "active").map((member) => ({
-                        label: `${member.displayName} · ${member.email}`,
+                        label: `${member.displayName} (${member.email})`,
                         value: member.id,
                       })),
                     ]}

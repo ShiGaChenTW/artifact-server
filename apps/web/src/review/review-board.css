@@ -674,8 +674,24 @@
 
 .as-board-status__empty { color: var(--as-muted); font-size: var(--text-sm); line-height: 1.4; margin: 8px 0 2px; }
 
-/* Only a phone has the row to spare for the shown width. */
-.as-board__width-shown { color: var(--as-muted); display: none; }
-@media (max-width: 480px) {
-  .as-board__width-shown { display: inline; }
+/* The trigger names the width the sheet is really shown at whenever it differs from the chosen one. */
+.as-board__width-shown { color: var(--as-muted); display: inline; }
+/* Where the outline and status triggers share the controls row (760px and
+   below) the row has no room for it and must stay one line; the full sentence
+   is still the trigger's title and description, and the menu's note. */
+@media (max-width: 760px) {
+  .as-board__width-shown { display: none; }
+}
+.as-board__width-trigger { flex-wrap: wrap; height: auto; min-height: 32px; row-gap: 0; text-align: start; }
+
+/* A phone's controls are one row: the View menu, the outline and the status
+   triggers sit in a single line that scrolls sideways rather than wrapping. */
+.as-board__controls[data-compact="true"] { flex-wrap: nowrap; max-height: none; overflow-x: auto; scrollbar-width: none; }
+.as-board__controls[data-compact="true"] > * { flex: none; }
+.as-board-menu--view { display: grid; gap: 4px; min-width: min(20rem, calc(100vw - 32px)); }
+.as-board-menu__heading { color: var(--as-muted); font-size: 12px; font-weight: 600; margin: 8px 8px 0; }
+.as-board__view-trigger { align-items: center; display: inline-flex; gap: 6px; }
+.as-board__controls button, .as-board__handle { min-height: 28px; }
+@media (pointer: coarse) {
+  .as-board__controls button, .as-board__handle, .as-board-menu button { min-height: 44px; }
 }

@@ -58,7 +58,7 @@ async function inOrder(steps: readonly (() => Promise<void>)[]): Promise<void> {
 
 /** Presses a zoom menu button the given number of times and closes the menu. */
 async function zoom(page: Page, direction: "in" | "out", times: number): Promise<void> {
-  await page.getByRole("group", {name: "Board view"}).locator(".as-board__zoom-trigger").click();
+  await page.getByRole("group", {name: "Board view"}).locator(".as-board__zoom-trigger, .as-board__view-trigger").click();
   await inOrder(Array.from({length: times}, () => () => page.locator(`[data-board-zoom='${direction}']`).click()));
   await page.keyboard.press("Escape");
 }

@@ -406,17 +406,19 @@ test.describe("UXR-050 quiet review", () => {
         await page.keyboard.press("Escape");
         await expect(control).toHaveAttribute("aria-expanded", "false");
       }));
-      // Escape with nothing open switches the mode; ? lists every key.
+      // A switches the mode and Escape with nothing open does nothing; ? lists every key.
       const mode = page.getByRole("group", {name: "Review mode"});
       await page.keyboard.press("Escape");
+      await expect(mode.getByRole("button", {name: "Reading", exact: true})).toHaveAttribute("aria-pressed", "true");
+      await page.keyboard.press("a");
       await expect(mode.getByRole("button", {name: "Annotate", exact: true})).toHaveAttribute("aria-pressed", "true");
-      await page.keyboard.press("Escape");
+      await page.keyboard.press("a");
       await expect(mode.getByRole("button", {name: "Reading", exact: true})).toHaveAttribute("aria-pressed", "true");
       await page.keyboard.press("?");
       const shortcuts = page.getByRole("dialog", {name: "Keyboard shortcuts"});
       await expect(shortcuts).toBeVisible();
       // ARTSV-59.1: a combination is one cap per key, so ⌘K / Ctrl+K reads ⌘, K, Ctrl, K.
-      expect(await shortcuts.locator("kbd").allTextContents()).toEqual(expect.arrayContaining(["←", "K", "↑", "→", "J", "↓", "T", "[", "C", "]", "V", "I", "F", "Esc", "N", "\\", "⌘", "Ctrl", "?"]));
+      expect(await shortcuts.locator("kbd").allTextContents()).toEqual(expect.arrayContaining(["←", "K", "↑", "→", "J", "↓", "T", "[", "C", "]", "V", "I", "F", "A", "U", "Esc", "N", "\\", "⌘", "Ctrl", "?"]));
       await page.keyboard.press("Escape");
       await expect(shortcuts).toHaveCount(0);
       await page.keyboard.press("f");
@@ -470,9 +472,10 @@ test.describe("UXR-050 quiet review", () => {
       await expect(page.getByRole("heading", {level: 1})).toHaveText("Plain report");
       await expect(commentsTrigger(page).locator(".as-bar-button__count")).toHaveCount(0);
       await expect(commentsTrigger(page)).toHaveAccessibleName("留言");
-      await expectLineAccent(page, titlebar(page).getByRole("button", {name: "交給 Agent", exact: true}));
+      // Reading with no agent: Connect agent takes the send's place as a line.
+      await expectLineAccent(page, titlebar(page).getByRole("link", {name: "連接 Agent", exact: true}));
 
-      // Annotate with no agent: Connect agent takes the send's place as a line.
+      // Annotate with no agent: the same Connect agent line.
       await page.getByRole("group", {name: "審閱模式"}).getByRole("button", {name: "標註", exact: true}).click();
       const connect = titlebar(page).getByRole("link", {name: "連接 Agent"});
       await expect(connect).toBeVisible();
@@ -481,6 +484,8 @@ test.describe("UXR-050 quiet review", () => {
       await shot(page, `zh-annotate-${theme}`);
 
       // A shortcut letter typed into a field stays in the field.
+      // The page composer is folded behind 新增整頁留言 until it is asked for.
+      await page.getByRole("button", {name: "新增整頁留言", exact: true}).click();
       const field = page.getByRole("textbox").first();
       await field.click();
       await page.keyboard.type("T");

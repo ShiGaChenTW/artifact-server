@@ -2,11 +2,12 @@ import {useEffect, useId, useRef, useState} from "react";
 import {ArrowDown01Icon, Cancel01Icon} from "@hugeicons/core-free-icons";
 import {HugeiconsIcon} from "@hugeicons/react";
 import type {ArtifactVersion, CommentThread, Version} from "@/api/client";
-import {formatBytes} from "@/lib/presentation";
+import {formatBytes, formatTimestamp} from "@/lib/presentation";
+import {readerText} from "@/i18n/messages/reader";
 import {defineMessages} from "../i18n/locale.ts";
 import {reviewProtocolVersion, type ReviewAnchorRect, type ReviewOutlineEntry} from "@/review-frame/protocol";
 import {boardCommentsText} from "@/i18n/messages/review-board-comments";
-import {commentAuthorName} from "./review-comments.tsx";
+import {commentAuthorName, principalLabel} from "./review-comments.tsx";
 
 export const boardDetailsText = defineMessages({
   en: {context: "Document context", expand: "Expand context", collapse: "Collapse context", people: "Publisher and reviewers", history: "Version history", none: "None", outline: "Outline", cards: "Board cards", status: "Comment status", noComments: "No comments yet", close: "Close", empty: "No headings in this preview", targets: "Dispatch targets are shown on comment threads", showSections: (title: string, current: number, total: number) => `${title} ${current}/${total} · Show all sections`, hideSections: "Hide the section list", showStatuses: (label: string, count: number) => `${label} ${count} · Show comment statuses`, hideStatuses: "Hide the comment statuses"},
@@ -40,9 +41,9 @@ export function BoardContext({version, path, threads, versions, onVersion, peopl
   return <section className="as-board-context" aria-label={boardDetailsText.context} data-expanded="true">
     <div className="as-board-context__columns" id="as-board-context-details">
       <div><strong>{path ?? version?.manifest.entryPath ?? boardDetailsText.none}</strong>
-        {version === null ? null : <p className="as-board-context__facts">v{version.version.number} · {version.manifest.entries.length} · {formatBytes(version.manifest.entries.reduce((sum, entry) => sum + entry.size, 0))}</p>}</div>
-      <div><strong>{boardDetailsText.people}</strong><p>{version?.version.publisherPrincipalId ?? boardDetailsText.none}</p><p>{reviewers.join(", ") || boardDetailsText.none}</p><p>{people.targets.join(", ") || boardDetailsText.none}</p></div>
-      <div><strong>{boardDetailsText.history}</strong><ul className="as-board-context__history">{versions.map(({version: item}) => <li key={item.id}><button type="button" aria-current={item.id === version?.version.id ? "true" : undefined} onClick={() => onVersion(item.id)}>v{item.number} · {item.createdAt}</button></li>)}</ul></div>
+        {version === null ? null : <p className="as-board-context__facts"><span>v{version.version.number}</span> <span>{readerText.bottom.files(version.manifest.entries.length)}</span> <span>{formatBytes(version.manifest.entries.reduce((sum, entry) => sum + entry.size, 0))}</span></p>}</div>
+      <div><strong>{boardDetailsText.people}</strong><p>{version === null ? boardDetailsText.none : principalLabel(version.version.publisherPrincipalId)}</p><p>{reviewers.join(", ") || boardDetailsText.none}</p><p>{people.targets.join(", ") || boardDetailsText.none}</p></div>
+      <div><strong>{boardDetailsText.history}</strong><ul className="as-board-context__history">{versions.map(({version: item}) => <li key={item.id}><button type="button" aria-current={item.id === version?.version.id ? "true" : undefined} onClick={() => onVersion(item.id)}>v{item.number} <time dateTime={item.createdAt}>{formatTimestamp(item.createdAt)}</time></button></li>)}</ul></div>
     </div>
   </section>;
 }
@@ -58,8 +59,12 @@ const scrollTo = (id: string) => {
 export function BoardCards({outline, stats, showStatus, filter, onFilterChange, onSpaceChange, onStatusChange}: {readonly outline: readonly ReviewOutlineEntry[]; readonly stats: BoardStats; readonly showStatus: boolean; readonly filter: BoardFilter; readonly onFilterChange: (filter: BoardFilter) => void; readonly onSpaceChange: (visible: boolean) => void; readonly onStatusChange?: (open: boolean) => void}) {
   const [contents, setContents] = useState(true);
   const [status, setStatus] = useState(true);
-  useEffect(() => onSpaceChange(contents || (showStatus && status)), [contents, showStatus, status, onSpaceChange]);
-  useEffect(() => onStatusChange?.(showStatus && status), [onStatusChange, showStatus, status]);
+  // With no comment yet the status card has nothing to count, so it is not
+  // drawn at all: the comments panel's own empty state is the one message.
+  const hasComments = boardFilterCount(stats, "all") > 0;
+  const statusCardShown = showStatus && hasComments;
+  useEffect(() => onSpaceChange(contents || (statusCardShown && status)), [contents, statusCardShown, status, onSpaceChange]);
+  useEffect(() => onStatusChange?.(statusCardShown && status), [onStatusChange, statusCardShown, status]);
   // The outline keeps the current section in its own view, so the narrow
   // card's one row shows where the reader is rather than the title the bar
   // already carries (UXR-044). Only the outline scrolls, never the page.
@@ -191,7 +196,7 @@ export function BoardCards({outline, stats, showStatus, filter, onFilterChange, 
     </section> : <button type="button" onClick={() => setContents(true)}>{boardDetailsText.outline}</button>}
     {/* Each row is the filter for its comments: pressing one filters the
         comments panel, pressing the chosen one again returns to All (UXR-042, UXR-043). */}
-    {!showStatus ? null : status ? <section data-card="status" data-status-expanded={statusesOpen}><header><strong>{boardDetailsText.status}</strong><button type="button" className="as-board-cards__close" aria-label={`${boardDetailsText.close} ${boardDetailsText.status}`} onClick={() => setStatus(false)}>{close}</button></header>
+    {!statusCardShown ? null : status ? <section data-card="status" data-status-expanded={statusesOpen}><header><strong>{boardDetailsText.status}</strong><button type="button" className="as-board-cards__close" aria-label={`${boardDetailsText.close} ${boardDetailsText.status}`} onClick={() => setStatus(false)}>{close}</button></header>
       <button type="button" className="as-board-status__trigger" ref={statusesTrigger} aria-controls={statusGroupId} aria-expanded={statusesOpen} aria-label={statusesOpen ? boardDetailsText.hideStatuses : boardDetailsText.showStatuses(boardCommentsText.status[filter], boardFilterCount(stats, filter))} onClick={() => statusesOpen ? closeStatuses(false) : openStatuses()}>
         <span className="as-board-status__trigger-label" aria-hidden="true">{boardCommentsText.status[filter]}</span><span className="as-board-status__trigger-count" aria-hidden="true">{boardFilterCount(stats, filter)}</span>{chevron}
       </button>
@@ -203,7 +208,7 @@ export function BoardCards({outline, stats, showStatus, filter, onFilterChange, 
             closeStatuses(true);
           }
         }}
-      >{boardFilterCount(stats, "all") === 0 ? <p className="as-board-status__empty">{boardDetailsText.noComments}</p> : boardFilters.map((key) => <button type="button" key={key} data-status={key} aria-pressed={filter === key} aria-describedby={`${statusHintId}-${key}`} title={boardCommentsText.statusTitle[key]} onClick={() => {onFilterChange(filter === key ? "all" : key); if (statusesOpen) setStatusesOpen(false);}}><span className="as-board-status__label">{boardCommentsText.status[key]}</span> <span className="as-board-status__count">{boardFilterCount(stats, key)}</span></button>)}</div>
+      >{boardFilters.filter((key) => key === "all" || key === filter || boardFilterCount(stats, key) > 0).map((key) => <button type="button" key={key} data-status={key} aria-pressed={filter === key} aria-describedby={`${statusHintId}-${key}`} title={boardCommentsText.statusTitle[key]} onClick={() => {onFilterChange(filter === key ? "all" : key); if (statusesOpen) setStatusesOpen(false);}}><span className="as-board-status__label">{boardCommentsText.status[key]}</span> <span className="as-board-status__count">{boardFilterCount(stats, key)}</span></button>)}</div>
       {/* Each row's explanation is its accessible description as well as its
           title, so focus reaches it, not only hover (UXR-045). */}
       <div className="as-visually-hidden">{boardFilters.map((key) => <span id={`${statusHintId}-${key}`} key={key}>{boardCommentsText.statusTitle[key]}</span>)}</div></section> : <button type="button" onClick={() => setStatus(true)}>{boardDetailsText.status}</button>}

@@ -24,10 +24,11 @@ const statusRow = (page: Page, label: string) => statusCard(page).getByRole("but
 const inspector = (page: Page) => page.locator('.as-comments[data-board-mode="true"]');
 const cards = (page: Page) => inspector(page).locator(".as-comment-card");
 const filterNote = (page: Page) => inspector(page).locator(".as-comments__filter-note");
-const labels = ["All", "Open", "Awaiting confirmation", "Dispatched", "Resolved"] as const;
 
+/** Counts in All, Open, Awaiting, Dispatched, Resolved order; a status with none has no row (the status card draws only non-zero rows), so it reads 0. */
 async function counts(page: Page): Promise<number[]> {
-  return (await statusCard(page).locator(".as-board-status__count").allTextContents()).map(Number);
+  const present = await statusCard(page).locator("button").evaluateAll((rows) => Object.fromEntries(rows.map((row) => [row.getAttribute("data-status") ?? "", Number(row.querySelector(".as-board-status__count")?.textContent ?? "NaN")])));
+  return ["all", "open", "awaiting", "sent", "resolved"].map((status) => present[status] ?? 0);
 }
 
 async function seed(fixture: BrowserFixture, key: string): Promise<void> {
@@ -103,7 +104,7 @@ test.describe("UXR-043 board critique, third round", () => {
   });
   test.afterEach(async () => {await stopBrowserFixture(fixture);});
 
-  test("UXR-043-B: the status rows are All and four exclusive statuses, the chosen row is a filled segment, and comment cards open Reply without dead space", async ({browser}) => {
+  test("UXR-043-B: the status rows are All and the exclusive statuses that hold a comment, the chosen row is a filled segment, and comment cards open Reply without dead space", async ({browser}) => {
     test.setTimeout(120_000);
     const {page} = fixture;
     await seed(fixture, "b");
@@ -113,7 +114,8 @@ test.describe("UXR-043 board critique, third round", () => {
     await openAnnotate(fixture);
 
     // All leads the card and is chosen when the board opens; no filter is named.
-    await expect(statusCard(page).locator(".as-board-status__label")).toHaveText([...labels]);
+    // Only statuses that hold a comment get a row: two Open comments, so All and Open.
+    await expect(statusCard(page).locator(".as-board-status__label")).toHaveText(["All", "Open"]);
     await expect(statusRow(page, "All")).toHaveAttribute("aria-pressed", "true");
     await expect(statusCard(page).locator('[aria-pressed="true"]')).toHaveCount(1);
     await expect.poll(() => counts(page)).toEqual([2, 2, 0, 0, 0]);
@@ -157,14 +159,16 @@ test.describe("UXR-043 board critique, third round", () => {
     await filterNote(page).getByRole("button", {name: "Clear the comment filter"}).click();
     await expect(filterNote(page)).toHaveCount(0);
     await expect(statusRow(page, "All")).toHaveAttribute("aria-pressed", "true");
-    // Open is empty now, and pressing the chosen row again returns to All.
-    await statusRow(page, "Open").click();
-    await expect(cards(page)).toHaveCount(0);
-    await statusRow(page, "Open").click();
+    // Open is empty now, so it has no row; pressing the chosen row again returns to All.
+    await expect(statusRow(page, "Open")).toHaveCount(0);
+    await expect(statusCard(page).locator(".as-board-status__label")).toHaveText(["All", "Dispatched"]);
+    await statusRow(page, "Dispatched").click();
+    await expect(cards(page)).toHaveCount(2);
+    await statusRow(page, "Dispatched").click();
     await expect(statusRow(page, "All")).toHaveAttribute("aria-pressed", "true");
     await expect(cards(page)).toHaveCount(2);
 
-    // Traditional Chinese: 全部 and the four statuses, and the filter note.
+    // Traditional Chinese: 全部 and the statuses that hold a comment, and the filter note.
     const zhContext = await browser.newContext({viewport: {width: 1600, height: 1000}});
     await zhContext.addCookies(await fixture.context.cookies());
     await zhContext.addInitScript(() => {
@@ -175,7 +179,7 @@ test.describe("UXR-043 board critique, third round", () => {
     const zh = await zhContext.newPage();
     await zh.goto(`${fixture.server.baseUrl}/review?project=prj_default`);
     const zhCard = zh.getByRole("group", {name: "留言狀態", exact: true});
-    await expect(zhCard.locator(".as-board-status__label")).toHaveText(["全部", "未解決", "待你確認", "已派工", "已解決"]);
+    await expect(zhCard.locator(".as-board-status__label")).toHaveText(["全部", "已派工"]);
     await zhCard.locator('[data-status="sent"]').click();
     const zhNote = zh.locator('.as-comments[data-board-mode="true"] .as-comments__filter-note');
     await expect(zhNote).toContainText("篩選：已派工");

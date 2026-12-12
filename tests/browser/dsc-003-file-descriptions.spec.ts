@@ -75,10 +75,11 @@ test.describe("DSC-003 file descriptions in the web application", () => {
     await trigger.click();
     const panel = infoPanel(page);
     await expect(panel).toBeVisible();
-    await expect(panel.locator(".as-info-panel__name")).toHaveText("Fresh report");
+    // The panel names the real file, not the artifact title.
+    await expect(panel.locator(".as-info-panel__name")).toHaveText(/^[\w.-]+\.html$/u);
     await expect(panel.locator(".as-info-panel__short")).toHaveText("Revenue summary");
     await expect(panel.locator(".as-info-panel__long")).toHaveText("Why the quarter closed early.\nRead the second table first.");
-    await expect(panel.locator(".as-info-panel__meta")).toContainText("Written for v1 · ");
+    await expect(panel.locator(".as-info-panel__meta")).toContainText("Written for v1 by ");
     await expect(page.locator(".as-artifact-frame[data-dsc-probe='kept']")).toHaveCount(1);
     await trigger.click();
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
@@ -86,7 +87,7 @@ test.describe("DSC-003 file descriptions in the web application", () => {
     // I opens it in Reading and in Annotate alike, focusing its heading.
     await page.keyboard.press("i");
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
-    await expect(page.locator("#review-info-drawer-title")).toBeFocused();
+    await expect(page.locator("#review-version-drawer-title")).toBeFocused();
     await chooseAnnotate(page);
     await expect(panel).toBeVisible();
     await expect(panel.locator(".as-info-panel__short")).toHaveText("Revenue summary");
@@ -114,7 +115,7 @@ test.describe("DSC-003 file descriptions in the web application", () => {
       .toContainText("This description was written for v1; the current version is v2. It may be outdated.");
     await panel.getByRole("button", {name: "Still accurate"}).click();
     await expect(panel.locator(".as-info-panel__stale")).toHaveCount(0);
-    await expect(panel.locator(".as-info-panel__meta")).toContainText("Written for v2 · ");
+    await expect(panel.locator(".as-info-panel__meta")).toContainText("Written for v2 by ");
     expect(await readDescriptionOverApi(fixture, stale.artifact.id)).toMatchObject({
       short: "Launch checklist", versionId: staleV2, stale: false,
     });

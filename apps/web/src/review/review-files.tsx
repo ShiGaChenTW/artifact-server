@@ -32,7 +32,7 @@ import {HomeHead, readHomeScope, setHomeScopeQuery, writeHomeScope} from "../hom
 import {AppTopBar, TopBarProjectSelect} from "./app-shell.tsx";
 import {FileDescriptionLine} from "./file-description.tsx";
 import {DateRangeFilter} from "./files-date-range.tsx";
-import {fullDate} from "./projects-dates.ts";
+import {fullDate, shortDate} from "./projects-dates.ts";
 import {folderTreeKeys, LoadedFolderTree} from "./folder-tree.tsx";
 import {FolderDestinationPicker, visibleArtifactName} from "./review-folders.tsx";
 import {filesPath, linkedFoldersPath} from "./review-routes.ts";
@@ -115,6 +115,13 @@ function pageQuery(filters: FileFilters): URLSearchParams {
   ] as const;
   for (const [name, value] of values) if (value !== "") query.set(name, value);
   return query;
+}
+
+/** Whether the file's short description only says its name or its file name again. */
+function repeatsName(item: FileItem): boolean {
+  const short = item.description?.short?.trim().toLocaleLowerCase();
+  if (short === undefined || short === "") return false;
+  return [item.name, item.entryPath].some((value) => value.trim().toLocaleLowerCase() === short);
 }
 
 /** The API query for the same filters; dates are whole UTC days. */
@@ -459,18 +466,21 @@ export function FilesPage({
               value={filters.kind}
             />
           </label>
-          <label>
-            <span className="as-visually-hidden">{filesText.linked}</span>
-            <Select
-              aria-label={filesText.linked}
-              onValueChange={(next) => change({linked: linkedStates.find((value) => value === next) ?? "any"})}
-              options={linkedStates.map((state) => ({label: filesText.linkedStates[state], value: state}))}
-              value={filters.linked}
-            />
-          </label>
+          {/* Without linked folders every file reads "not linked", so the filter would offer nothing. */}
+          {session.capabilities.linkedFolders ? (
+            <label>
+              <span className="as-visually-hidden">{filesText.linked}</span>
+              <Select
+                aria-label={filesText.linked}
+                onValueChange={(next) => change({linked: linkedStates.find((value) => value === next) ?? "any"})}
+                options={linkedStates.map((state) => ({label: filesText.linkedStates[state], value: state}))}
+                value={filters.linked}
+              />
+            </label>
+          ) : null}
           <label className="as-files-field">
             <span>{filesText.tag}</span>
-            <Input className="w-32" list="files-tag-facets" maxLength={40} onChange={(event) => change({tag: event.currentTarget.value})} value={filters.tag} />
+            <Input className="w-32" list="files-tag-facets" maxLength={40} onChange={(event) => change({tag: event.currentTarget.value})} placeholder={filesText.tagPlaceholder} value={filters.tag} />
             <datalist id="files-tag-facets">
               {facets?.tags.map(({tag}) => <option key={tag} value={tag} />)}
             </datalist>
@@ -740,7 +750,10 @@ function FileTable({
     <section aria-labelledby="files-table-title" className="as-files-table" onKeyDown={onKeyDown}>
       <div className="as-files-table__head">
         <h2 id="files-table-title">{title}</h2>
-        <span>{filesText.tableMeta(total, sortLabel)}</span>
+        <span className="as-files-table__meta">
+          <span>{filesText.tableCount(total)}</span>
+          <span>{filesText.tableSort(sortLabel)}</span>
+        </span>
       </div>
       <Table>
         <TableHeader>
@@ -791,8 +804,9 @@ function FileTable({
                 {item.entryPath === "" || item.entryPath === item.name ? null : (
                   <span className="as-files-name__file" title={item.entryPath}>{visibleArtifactName(item.entryPath)}</span>
                 )}
-                <FileDescriptionLine description={item.description} />
-                <span className="as-files-mobile-date" title={fullDate(item.updatedAt)}>{formatTimestamp(item.updatedAt)}</span>
+                {/* A description that only repeats the name or the file name adds no line (UXR-056). */}
+                <FileDescriptionLine description={repeatsName(item) ? null : item.description} />
+                <span className="as-files-mobile-date" title={formatTimestamp(item.updatedAt)}>{shortDate(item.updatedAt)}</span>
                 <details className="as-files-mobile-details">
                   <summary>{filesText.details}</summary>
                   <dl>

@@ -1,4 +1,5 @@
 import {reviewAnchorRectLimit, reviewOutlineLimit, reviewProtocolVersion} from "./protocol.ts";
+import {storageShimScript} from "./storage-shim.ts";
 
 /** Install the reader relay inside the opaque artifact. Coordinates here are
  * inner viewport CSS pixels; ReviewFrame converts them before speaking to host.
@@ -7,7 +8,7 @@ import {reviewAnchorRectLimit, reviewOutlineLimit, reviewProtocolVersion} from "
 export function withReaderBridge(html: string): string {
   const parsed = new DOMParser().parseFromString(html, "text/html");
   const script = parsed.createElement("script");
-  script.textContent = `(() => {
+  script.textContent = `(() => {${storageShimScript}
     const hostOrigin = ${JSON.stringify(window.location.origin)};
     let annotations = [];
     let boardMode = false;

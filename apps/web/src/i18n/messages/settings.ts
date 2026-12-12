@@ -246,7 +246,7 @@ export const settingsText = defineMessages({
       selectAll: (count: number) => `Select all (${count})`,
       selectAllLoaded: (count: number) => `Select all loaded (${count})`,
       clearSelection: "Clear selection",
-      selectedCount: (count: number, maximum: number) => `${count} selected · maximum ${maximum}`,
+      selectedCount: (count: number, maximum: number) => `${count} selected, maximum ${maximum}`,
       makeCountPrivate: (count: number) => `Make ${count} private`,
       fullyLoadedHint:
         "All inventory pages are loaded, so Select all covers every listed public link.",
@@ -555,7 +555,7 @@ export const settingsText = defineMessages({
       selectAll: (count: number) => `全選（${count}）`,
       selectAllLoaded: (count: number) => `選取已載入（${count}）`,
       clearSelection: "清除選取",
-      selectedCount: (count: number, maximum: number) => `已選取 ${count} 個 · 上限 ${maximum} 個`,
+      selectedCount: (count: number, maximum: number) => `已選取 ${count} 個，上限 ${maximum} 個`,
       makeCountPrivate: (count: number) => `將 ${count} 個改為不公開`,
       fullyLoadedHint: "所有頁面都已載入，「全選」會涵蓋列出的每個公開連結。",
       partiallyLoadedHint: "還有其他頁面。「選取已載入」不會包含你還沒瀏覽的頁面。",

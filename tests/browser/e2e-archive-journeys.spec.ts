@@ -213,7 +213,7 @@ test.describe("ARTSV-18.6 archive and project status journeys", () => {
       await expect(banner).toHaveCount(0);
       expect(await archivedOnServer(fixture, report)).toBe(false);
       if (!narrow) {
-        await expect(page.getByRole("button", {name: "Send to agent", exact: true})).toBeVisible();
+        await expect(page.locator(".as-titlebar .as-bar-button--accent")).toBeVisible();
         await chooseAnnotate(page);
       }
 

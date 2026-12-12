@@ -21,6 +21,9 @@ export const reviewAppText = defineMessages({
       unavailableTitle: "Artifact Server unavailable",
       unavailableDescription: "The server could not be reached or returned an error. Try again; if it keeps failing, check that the server is running.",
       startFailed: "Artifact Server could not start.",
+      notFoundTitle: "Page not found",
+      notFoundDescription: "This address does not lead to a page here. Check the link, or go back to Review.",
+      notFoundHome: "Back to Review",
     },
     home: {
       skipLink: "Skip to artifact preview",
@@ -61,7 +64,7 @@ export const reviewAppText = defineMessages({
       catalog: "Artifact catalog",
       inspectorOrComments: "Inspector or comments",
       fullScreen: "Full screen",
-      backOrClose: "Close this layer, or switch Reading and Annotate",
+      backOrClose: "Close the open layer or leave full screen",
       revealControls: "Reveal hidden viewer controls",
       dispatchNotice: "Go to the dispatch notice",
     },
@@ -148,7 +151,7 @@ export const reviewAppText = defineMessages({
       nextArtifactTitle: "Next artifact (J or ↓)",
       noVersion: "No version selected",
       versionSummary: (fileCount: number, routingMode: string) =>
-        `${fileCount} file${fileCount === 1 ? "" : "s"} · ${routingMode}`,
+        `${fileCount} file${fileCount === 1 ? "" : "s"}, ${routingMode}`,
       reload: "Reload",
     },
     inspector: {
@@ -288,6 +291,9 @@ export const reviewAppText = defineMessages({
       unavailableTitle: "無法使用 Artifact Server",
       unavailableDescription: "無法連線到伺服器，或伺服器回應錯誤。請再試一次；如果一直失敗，請確認伺服器是否正常運作。",
       startFailed: "Artifact Server 無法啟動，請再試一次。",
+      notFoundTitle: "找不到這個頁面",
+      notFoundDescription: "這個網址在這裡沒有對應的頁面。請檢查連結，或回到審閱。",
+      notFoundHome: "回到審閱",
     },
     home: {
       skipLink: "跳到 Artifact 預覽",
@@ -328,7 +334,7 @@ export const reviewAppText = defineMessages({
       catalog: "Artifact 目錄",
       inspectorOrComments: "資訊面板或留言",
       fullScreen: "全螢幕",
-      backOrClose: "關閉目前這一層；沒有開啟的層時切換閱讀與標註",
+      backOrClose: "關閉目前這一層，或離開全螢幕",
       revealControls: "顯示隱藏的檢視器控制項",
       dispatchNotice: "跳到派工通知",
     },
@@ -415,7 +421,7 @@ export const reviewAppText = defineMessages({
       nextArtifactTitle: "下一個 Artifact（J 或 ↓）",
       noVersion: "尚未選擇版本",
       versionSummary: (fileCount: number, routingMode: string) =>
-        `${fileCount} 個檔案 · ${routingMode}`,
+        `${fileCount} 個檔案，${routingMode}`,
       reload: "重新載入",
     },
     inspector: {

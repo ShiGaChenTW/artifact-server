@@ -9,6 +9,7 @@ import { flushSync } from "react-dom";
 import {withReaderBridge} from "./reader-bridge.ts";
 import {withComparisonScroll} from "./comparison-scroll.ts";
 import { withBaseHref } from "./base-href.ts";
+import {composerText} from "./composer-patch.ts";
 import { withFallbackTokens } from "./fallback-tokens.ts";
 import { needsLightSheet, withSheetProbe } from "./frame-sheet.ts";
 import {
@@ -371,7 +372,7 @@ export function ReviewFrame(): React.ReactNode {
   if (session === null) {
     return (
       <p className="p-4 text-sm text-muted-foreground" role="status">
-        Waiting for the artifact to load.
+        {composerText.waiting}
       </p>
     );
   }
@@ -385,9 +386,8 @@ export function ReviewFrame(): React.ReactNode {
       inputMethod="pinpoint"
       mode="comment"
       onAddAnnotation={handleAdd}
-      onAnnotateModeExit={session.supportsAnnotateMode
-        ? () => requestAnnotateMode(false)
-        : undefined}
+      // Escape closes a draft or a hover and nothing more: it never leaves
+      // Annotate (the A key and the mode toggle do), so no onAnnotateModeExit.
       onAnnotateModeToggle={session.supportsAnnotateMode
         ? () => requestAnnotateMode(!session.annotateModeActive)
         : undefined}
@@ -397,7 +397,7 @@ export function ReviewFrame(): React.ReactNode {
       readOnly={readOnlyNow(session)}
       ref={viewerRef}
       selectedAnnotationId={selectedThreadId}
-      title={`Artifact review: ${session.entryPath}`}
+      title={composerText.viewerTitle(session.entryPath)}
     />
   );
   let previousMarkerY = -32;
@@ -416,7 +416,7 @@ export function ReviewFrame(): React.ReactNode {
     {viewer}
     {!session.comparison && <div className="as-reader-markers" ref={markerLayerRef}>
       {markers.map(rect => <button
-        aria-label={`Select comment ${session.annotations.findIndex(annotation => annotation.id === rect.threadId) + 1}`}
+        aria-label={composerText.selectComment(session.annotations.findIndex(annotation => annotation.id === rect.threadId) + 1)}
         aria-pressed={selectedThreadId === rect.threadId}
         className="as-reader-marker"
         data-thread-id={rect.threadId}

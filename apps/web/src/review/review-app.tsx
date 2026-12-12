@@ -34,7 +34,6 @@ import {
   FullScreenIcon,
   GithubIcon,
   Home01Icon,
-  KeyboardIcon,
   LayoutLeftIcon,
   Link01Icon,
   MoreHorizontalIcon,
@@ -69,14 +68,15 @@ import {
 import {
   actionLabel,
   formatBytes,
-  formatRelativeTime,
   formatTimestamp,
   sourceDriftDescription,
   sourceFreshnessLabel,
   displayError} from "@/lib/presentation";
 import {boardCommentsText} from "@/i18n/messages/review-board-comments";
+import {critiqueText} from "@/i18n/messages/review-critique";
 import {refinementText} from "@/i18n/messages/review-refinements";
-import {recordReviewVisit} from "@/lib/review-visits";
+import {readReviewVisits, recordReviewVisit} from "@/lib/review-visits";
+import {isUnseenVersion} from "@/lib/needs-you";
 import {paletteNavigation, ReviewCommandPalette, ReviewKeyboardDialog} from "./review-command-palette.tsx";
 import {ComparisonPreview} from "./comparison-preview.tsx";
 import {useCatalogOpenCounts} from "./use-catalog-open-counts.ts";
@@ -96,12 +96,14 @@ import type {ReviewOutlineEntry, ReviewAnchorRect} from "@/review-frame/protocol
 import {ReviewBoard, useNarrowBoard, useReviewMode} from "./review-board.tsx";
 import {resizeText, useStoredWidth, WidthHandle, type WidthBounds} from "./resizable-width.tsx";
 import { ReviewPreview } from "./review-preview.tsx";
-import {FileDescriptionLine} from "./file-description.tsx";
+import {descriptionRepeatsName, FileDescriptionLine} from "./file-description.tsx";
 import {ReviewInfoPanel} from "./review-info-panel.tsx";
+import {keyboardIcon} from "./keyboard-icon.ts";
+import {useAgentPresence} from "./use-agent-presence.ts";
 import {readReviewTheme, type ReviewTheme} from "./review-theme.ts";
 import {ReviewProjectPicker} from "./review-project-picker.tsx";
 import {
-  isDashboardPath, isFilesPath, isLinkedFoldersPath, isProjectsPagePath, isSettingsPath, isTrashPath,
+  isDashboardPath, isFilesPath, isKnownApplicationPath, isLinkedFoldersPath, isProjectsPagePath, isSettingsPath, isTrashPath,
 } from "./review-routes.ts";
 import {FilesPage} from "./review-files.tsx";
 import {MoveToTrashButton, TrashPage, useTrashUndo} from "./review-trash.tsx";
@@ -138,10 +140,11 @@ const DashboardPage = lazy(async () => ({
   default: (await import("../dashboard/dashboard-page.tsx")).DashboardPage,
 }));
 
-type InspectorTab = "activity" | "compare" | "details" | "files" | "versions";
+type InspectorTab = "activity" | "compare" | "details" | "files" | "info" | "versions";
 /** A cleared comparison takes its tab with it; the Versions tab is where a new one starts. */
 const leaveClearedComparison = (tab: InspectorTab): InspectorTab => tab === "compare" ? "versions" : tab;
-type RightDrawer = "comments" | "info" | "version";
+/** One right-hand inspector holds the info panel, versions, details, files and activity as tabs. */
+type RightDrawer = "comments" | "version";
 type DrawerName = "catalog" | RightDrawer;
 type ArtifactListLoadResult = "failed" | "loaded" | "skipped";
 type CatalogCommentFilter = "all" | "with" | "without";
@@ -222,19 +225,29 @@ interface ReviewLocation {
 function CatalogFilters({
   commentFilter,
   knownTags,
+  needsReviewCount,
+  needsReviewOnly,
   onCommentFilterChange,
+  onNeedsReviewOnlyChange,
   onTagFiltersChange,
   tagFilters,
 }: {
   readonly commentFilter: CatalogCommentFilter;
   readonly knownTags: readonly string[];
+  readonly needsReviewCount: number;
+  readonly needsReviewOnly: boolean;
   readonly onCommentFilterChange: (filter: CatalogCommentFilter) => void;
+  readonly onNeedsReviewOnlyChange: (only: boolean) => void;
   readonly onTagFiltersChange: (tags: readonly string[]) => void;
   readonly tagFilters: readonly string[];
 }) {
-  const activeFilterCount = Number(commentFilter !== "all") + tagFilters.length;
+  const activeFilterCount = Number(commentFilter !== "all") + Number(needsReviewOnly) + tagFilters.length;
   let triggerLabel = reviewAppText.filter.allArtifacts;
-  if (commentFilter === "all" && tagFilters.length === 1) {
+  if (needsReviewOnly && commentFilter === "all" && tagFilters.length === 0) {
+    triggerLabel = critiqueText.needsReviewFilter;
+  } else if (needsReviewOnly) {
+    triggerLabel = reviewAppText.filter.filterCount(activeFilterCount);
+  } else if (commentFilter === "all" && tagFilters.length === 1) {
     triggerLabel = tagFilters[0] ?? reviewAppText.filter.oneTag;
   } else if (commentFilter === "all" && tagFilters.length > 1) {
     triggerLabel = reviewAppText.filter.tagCount(tagFilters.length);
@@ -286,6 +299,7 @@ function CatalogFilters({
                   className="as-catalog-filter-popover__clear"
                   onClick={() => {
                     onCommentFilterChange("all");
+                    onNeedsReviewOnlyChange(false);
                     onTagFiltersChange([]);
                   }}
                   type="button"
@@ -294,6 +308,14 @@ function CatalogFilters({
                 </button>
               </div>
             )}
+            <label className="as-catalog-filter-option" data-selected={needsReviewOnly} title={critiqueText.needsReviewHint}>
+              <Checkbox
+                checked={needsReviewOnly}
+                name="catalog-needs-review-filter"
+                onCheckedChange={onNeedsReviewOnlyChange}
+              />
+              <span>{critiqueText.needsReviewFilter}{needsReviewCount > 0 ? ` ${needsReviewCount}` : ""}</span>
+            </label>
             <fieldset>
               <legend>{reviewAppText.filter.commentsLegend}</legend>
               {([
@@ -391,6 +413,14 @@ function ReviewKeyboardShortcuts({info}: {readonly info: boolean}) {
           <div>
             <dt>{reviewAppText.shortcuts.fullScreen}</dt>
             <dd><Kbd>F</Kbd></dd>
+          </div>
+          <div>
+            <dt>{critiqueText.modeShortcut}</dt>
+            <dd><Kbd>A</Kbd></dd>
+          </div>
+          <div>
+            <dt>{critiqueText.nextReviewShortcut}</dt>
+            <dd><Kbd>U</Kbd></dd>
           </div>
           <div>
             <dt>{reviewAppText.shortcuts.backOrClose}</dt>
@@ -553,6 +583,16 @@ export function ReviewApp() {
   }
   if (session === null) return null;
 
+  if (!isKnownApplicationPath(window.location.pathname)) {
+    return (
+      <ReviewGate
+        action={<a className="as-button as-button--primary" href="/review">{reviewAppText.gate.notFoundHome}</a>}
+        description={reviewAppText.gate.notFoundDescription}
+        title={reviewAppText.gate.notFoundTitle}
+      />
+    );
+  }
+
   if (isDashboardPath(window.location.pathname)) {
     return (
       <Suspense fallback={null}>
@@ -678,6 +718,8 @@ function ArtifactReview({
   const searchQuery = useDeferredValue(query.trim());
   const [catalogCommentFilter, setCatalogCommentFilter] = useState<CatalogCommentFilter>("all");
   const [catalogTagFilters, setCatalogTagFilters] = useState<readonly string[]>([]);
+  // Only artifacts with a version not opened yet or an unresolved comment (F4).
+  const [catalogNeedsReviewOnly, setCatalogNeedsReviewOnly] = useState(false);
   const [catalogKnownTags, setCatalogKnownTags] = useState<readonly string[]>([]);
   const [catalogSort, setCatalogSort] = useState<CatalogSort>("newest");
   const [listLoading, setListLoading] = useState(true);
@@ -765,13 +807,13 @@ function ArtifactReview({
   const drawerTriggerRefs = {
     catalog: useRef<HTMLButtonElement>(null),
     comments: useRef<HTMLButtonElement>(null),
-    info: useRef<HTMLButtonElement>(null),
     version: useRef<HTMLButtonElement>(null),
   };
+  // The inspector opens from two buttons, version and info; focus goes back to the one that opened it.
+  const infoTriggerRef = useRef<HTMLButtonElement>(null);
   const drawerHeadingRefs = {
     catalog: useRef<HTMLHeadingElement>(null),
     comments: useRef<HTMLHeadingElement>(null),
-    info: useRef<HTMLHeadingElement>(null),
     version: useRef<HTMLHeadingElement>(null),
   };
   // The desktop board shows comments beside the document until the reader
@@ -792,7 +834,7 @@ function ArtifactReview({
   const [focusMode, setFocusMode] = useState(initialLocation.view === "focus");
   const [focusCommentsOpen, setFocusCommentsOpen] = useState(false);
   const boardCommentsVisible = reviewMode.annotate && boardWide && !focusMode
-    && rightDrawer !== "version" && rightDrawer !== "info" && !boardCommentsDismissed;
+    && rightDrawer !== "version" && !boardCommentsDismissed;
   const commentsDrawerShown = rightDrawer === "comments" || boardCommentsVisible;
   // The status card filters the board's comments (UXR-042) and starts on
   // All, its first row, so every thread is listed until a status is chosen (UXR-043).
@@ -843,7 +885,9 @@ function ArtifactReview({
     pendingDrawerFocusRef.current = null;
     const target = pending.target === "heading"
       ? drawerHeadingRefs[pending.name].current
-      : drawerTriggerRefs[pending.name].current;
+      : pending.name === "version" && inspectorTab === "info" && infoTriggerRef.current !== null
+        ? infoTriggerRef.current
+        : drawerTriggerRefs[pending.name].current;
     target?.focus({preventScroll: true});
   });
   const followCommentVersion = useCallback((versionId: string): void => {
@@ -905,7 +949,7 @@ function ArtifactReview({
   useWebmcp(webmcpRef);
 
   const selectedProject = projects.find((project) => project.id === projectId) ?? null;
-  const catalogItems = useMemo<ArtifactPage["artifacts"]>(() => {
+  const catalogLoaded = useMemo<ArtifactPage["artifacts"]>(() => {
     if (
       details === null
       || (foldersAvailable && (details.artifact.folderId ?? null) !== folderId)
@@ -931,6 +975,36 @@ function ArtifactReview({
     searchQuery,
     versions.length,
   ]);
+  const catalogOpenCounts = useCatalogOpenCounts({
+    comments: comments.threads, items: catalogLoaded, projectId, selectedArtifactId,
+  });
+  // A version this browser has not opened yet, from the same visit record the
+  // dashboard reads; the artifact on screen counts as seen. With the record
+  // unreadable nothing is claimed unseen.
+  const unseenArtifactIds = useMemo(() => {
+    const unseen = new Set<string>();
+    const visits = readReviewVisits();
+    if (visits === null) return unseen;
+    const now = Date.now();
+    // The visit to the artifact on screen is recorded once its details load.
+    const onScreen = details?.artifact.id ?? selectedArtifactId;
+    for (const {artifact} of catalogLoaded) {
+      if (artifact.id === onScreen) continue;
+      if (isUnseenVersion(artifact.currentVersionCreatedAt ?? "", visits[`${session.principal.id}:${artifact.id}`], now)) unseen.add(artifact.id);
+    }
+    return unseen;
+  }, [catalogLoaded, details, selectedArtifactId, session.principal.id]);
+  const needsReview = useCallback((artifactId: string): boolean =>
+    unseenArtifactIds.has(artifactId) || (catalogOpenCounts.get(artifactId) ?? 0) > 0,
+  [catalogOpenCounts, unseenArtifactIds]);
+  const needsReviewCount = useMemo(
+    () => catalogLoaded.filter(({artifact}) => needsReview(artifact.id)).length,
+    [catalogLoaded, needsReview],
+  );
+  const catalogItems = useMemo(
+    () => catalogNeedsReviewOnly ? catalogLoaded.filter(({artifact}) => artifact.id === selectedArtifactId || needsReview(artifact.id)) : catalogLoaded,
+    [catalogLoaded, catalogNeedsReviewOnly, needsReview, selectedArtifactId],
+  );
   const duplicateNames = useMemo(() => {
     const seen = new Set<string>();
     const duplicates = new Set<string>();
@@ -943,9 +1017,6 @@ function ArtifactReview({
   const selectedIndex = catalogItems.findIndex(
     ({artifact}) => artifact.id === selectedArtifactId,
   );
-  const catalogOpenCounts = useCatalogOpenCounts({
-    comments: comments.threads, items: catalogItems, projectId, selectedArtifactId,
-  });
   const selectedItem = selectedIndex < 0 ? null : catalogItems[selectedIndex] ?? null;
   const loadArtifacts = useCallback(async (
     cursor: string | null,
@@ -1525,6 +1596,28 @@ function ArtifactReview({
       selectArtifact(next.artifact.id, next.artifact.currentVersionId);
     }
   }, [catalogItems, selectArtifact, selectedIndex]);
+  // The next artifact, after this one and wrapping round, that needs a review.
+  const nextNeedsReview = useMemo(() => {
+    const count = catalogItems.length;
+    for (let offset = 1; offset <= count; offset += 1) {
+      const candidate = catalogItems[(selectedIndex + offset + count) % count];
+      if (candidate !== undefined && candidate.artifact.id !== selectedArtifactId && needsReview(candidate.artifact.id)) return candidate.artifact;
+    }
+    return null;
+  }, [catalogItems, needsReview, selectedArtifactId, selectedIndex]);
+  const jumpToNextNeedsReview = useCallback((): void => {
+    if (nextNeedsReview !== null) selectArtifact(nextNeedsReview.id, nextNeedsReview.currentVersionId);
+  }, [nextNeedsReview, selectArtifact]);
+  // V and I open the same inspector on different tabs; pressing the key of
+  // the tab that is showing closes it.
+  const toggleInspector = useCallback((tab: InspectorTab, moveFocus: boolean): void => {
+    if (rightDrawer === "version" && (tab === "info") === (inspectorTab === "info")) {
+      setDrawer("version", false, moveFocus);
+      return;
+    }
+    setInspectorTab(tab);
+    setDrawer("version", true, moveFocus);
+  }, [inspectorTab, rightDrawer, setDrawer]);
   useEffect(() => {
     const handleReviewShortcut = (event: KeyboardEvent): void => {
       if (homeOpen || keyboardDialog !== null) return;
@@ -1553,15 +1646,25 @@ function ArtifactReview({
         } else if (!focusMode && lastDrawer !== undefined) {
           event.preventDefault();
           setDrawer(lastDrawer, false, true);
-        } else if (focusMode && !reviewMode.annotate) {
-          // Full screen keeps its exit: Annotate reads first, then Esc leaves.
+        } else if (focusMode) {
+          // Full screen keeps its exit, in either mode.
           event.preventDefault();
           exitFocusMode();
-        } else {
-          // Nothing else owns this Escape: switch between Reading and Annotate.
-          event.preventDefault();
-          reviewMode.change(reviewMode.annotate ? "reading" : "annotate");
         }
+        // Escape only dismisses; it never switches Reading and Annotate (A does).
+        return;
+      }
+
+      // A switches between Reading and Annotate; U jumps to the next artifact
+      // that needs a review: a version not seen yet, or an unresolved comment.
+      if (key === "a" && !phone && !archived) {
+        event.preventDefault();
+        reviewMode.change(reviewMode.annotate ? "reading" : "annotate");
+        return;
+      }
+      if (key === "u" && !focusMode) {
+        event.preventDefault();
+        jumpToNextNeedsReview();
         return;
       }
 
@@ -1602,13 +1705,13 @@ function ArtifactReview({
       }
       if (key === "v" && !focusMode) {
         event.preventDefault();
-        setDrawer("version", rightDrawer !== "version", true);
+        toggleInspector("versions", true);
         return;
       }
-      // I opens the information panel with the file's descriptions (DSC-003).
+      // I opens the inspector on its info tab, the file's descriptions (DSC-003).
       if (key === "i" && !focusMode && foldersAvailable) {
         event.preventDefault();
-        setDrawer("info", rightDrawer !== "info", true);
+        toggleInspector("info", true);
         return;
       }
 
@@ -1634,13 +1737,17 @@ function ArtifactReview({
     focusMode,
     foldersAvailable,
     homeOpen,
+    jumpToNextNeedsReview,
     keyboardDialog,
     openKeyboardDialog,
+    archived,
+    phone,
     reviewMode,
     rightDrawer,
     selectedVersionId,
     setDrawer,
     stepArtifact,
+    toggleInspector,
   ]);
   const hideFocusControls = (event: ReactMouseEvent<HTMLButtonElement>): void => {
     previewPanelRef.current?.focus({preventScroll: true});
@@ -1719,6 +1826,9 @@ function ArtifactReview({
   const boardStatusShown = boardStatusOpen && !(boardContextExpanded && boardFolded);
   const boardSendsFromPanel = reviewMode.annotate && !focusMode && canComment
     && details !== null && selectedVersion !== null;
+  // The title bar's send position reads the agent state alone, so its label is
+  // the same in Reading and Annotate (it says Connect agent only when none is registered).
+  const agentPresence = useAgentPresence(!archived && selectedVersion !== null);
   const sendToAgent = (): void => {
     if (focusMode) setFocusCommentsOpen(true);
     else openDrawer("comments");
@@ -1911,10 +2021,70 @@ function ArtifactReview({
             <span className="as-button__label">{readerText.catalog.trigger}</span>
             {/* Annotate's ‹ n/N › already says how many artifacts there are
                 (UXR-042); a count of none is not shown (UXR-050). */}
-            {catalogCounted && !reviewMode.annotate && catalogItems.length > 0 ? <span className="as-bar-button__count">{catalogItems.length}</span> : null}
+            {catalogCounted && catalogItems.length > 0
+              ? reviewMode.annotate
+                ? <span aria-hidden="true" className="as-bar-button__count-space" />
+                : <span className="as-bar-button__count">{catalogItems.length}</span>
+              : null}
           </button>
+          <h1 title={previewName}>{previewName}</h1>
+          {selectedVersion === null ? null : (
+            <button
+              aria-controls="review-version-drawer"
+              aria-expanded={rightDrawer === "version" && inspectorTab !== "info"}
+              aria-keyshortcuts="V"
+              className="as-bar-button as-bar-button--line as-version-trigger"
+              onClick={() => toggleInspector("versions", false)}
+              ref={drawerTriggerRefs.version}
+              title={readerText.title.keyed(readerText.title.versionLabel(selectedVersion.version.number), "V")}
+              type="button"
+            >
+              <HugeiconsIcon aria-hidden="true" icon={Layers01Icon} strokeWidth={1.6} />
+              <span className="as-version-trigger__number">v{selectedVersion.version.number}</span>
+              <span className="as-version-trigger__tag">
+                {viewingCurrent ? readerText.title.currentVersion : readerText.title.earlierVersion}
+              </span>
+            </button>
+          )}
+          {foldersAvailable ? (
+            <button
+              aria-controls="review-version-drawer"
+              aria-expanded={rightDrawer === "version" && inspectorTab === "info"}
+              aria-keyshortcuts="I"
+              className="as-bar-button as-bar-button--line as-info-trigger"
+              onClick={() => toggleInspector("info", false)}
+              ref={infoTriggerRef}
+              title={readerText.title.keyed(descriptionText.trigger, "I")}
+              type="button"
+            >
+              <HugeiconsIcon aria-hidden="true" icon={InformationCircleIcon} strokeWidth={1.6} />
+              <span className="as-button__label">{descriptionText.trigger}</span>
+            </button>
+          ) : null}
+          {/* Compare opens the version drawer, so it sits by the version, not
+              in the mode group, and only once there is a second version (UXR-041).
+              It comes last in the left group so nothing before it moves when
+              Reading and Annotate change. */}
+          {reviewMode.annotate && selectedVersion !== null && versions.length > 1 ? (
+            <button
+              aria-controls="review-version-drawer"
+              aria-expanded={rightDrawer === "version" && inspectorTab === "compare"}
+              className="as-bar-button as-bar-button--line as-compare-trigger"
+              onClick={() => {
+                setInspectorTab(comparison === null ? "versions" : "compare");
+                setDrawer("version", true, true);
+              }}
+              title={boardCommentsText.compare}
+              type="button"
+            >
+              <HugeiconsIcon aria-hidden="true" icon={GitCompareIcon} strokeWidth={1.6} />
+              <span className="as-button__label">{reviewAppText.inspector.compareTab}</span>
+            </button>
+          ) : null}
+          <span className="as-titlebar__grow" />
           {/* Annotate has no bottom bar, so the catalog's step controls sit
-              beside it; Reading keeps them in its bottom bar (UXR-041). */}
+              here, right of the spacer, where nothing on the left depends on
+              them; Reading keeps them in its bottom bar (UXR-041). */}
           {reviewMode.annotate ? (
             <span aria-label={boardCommentsText.stepper} className="as-titlebar__stepper" role="group">
               <Tooltip label={boardCommentsText.previousTitle}>
@@ -1946,56 +2116,6 @@ function ArtifactReview({
               </Tooltip>
             </span>
           ) : null}
-          <h1 title={previewName}>{previewName}</h1>
-          {selectedVersion === null ? null : (
-            <button
-              aria-controls="review-version-drawer"
-              aria-expanded={rightDrawer === "version"}
-              aria-keyshortcuts="V"
-              className="as-bar-button as-bar-button--line as-version-trigger"
-              onClick={() => toggleDrawer("version")}
-              ref={drawerTriggerRefs.version}
-              title={readerText.title.keyed(readerText.title.versionLabel(selectedVersion.version.number), "V")}
-              type="button"
-            >
-              <span className="as-version-trigger__number">v{selectedVersion.version.number}</span>
-              <span className="as-version-trigger__tag">
-                {viewingCurrent ? readerText.title.currentVersion : readerText.title.earlierVersion}
-              </span>
-            </button>
-          )}
-          {/* Compare opens the version drawer, so it sits by the version, not
-              in the mode group, and only once there is a second version (UXR-041). */}
-          {reviewMode.annotate && selectedVersion !== null && versions.length > 1 ? (
-            <button
-              aria-controls="review-version-drawer"
-              aria-expanded={rightDrawer === "version" && inspectorTab === "compare"}
-              className="as-bar-button as-bar-button--line as-compare-trigger"
-              onClick={() => {
-                setInspectorTab(comparison === null ? "versions" : "compare");
-                setDrawer("version", true, true);
-              }}
-              title={boardCommentsText.compare}
-              type="button"
-            >
-              {reviewAppText.inspector.compareTab}
-            </button>
-          ) : null}
-          {foldersAvailable ? (
-            <button
-              aria-controls="review-info-drawer"
-              aria-expanded={rightDrawer === "info"}
-              aria-keyshortcuts="I"
-              className="as-bar-button as-bar-button--line as-info-trigger"
-              onClick={() => toggleDrawer("info")}
-              ref={drawerTriggerRefs.info}
-              title={readerText.title.keyed(descriptionText.trigger, "I")}
-              type="button"
-            >
-              {descriptionText.trigger}
-            </button>
-          ) : null}
-          <span className="as-titlebar__grow" />
           {archived ? null : phone ? (
             <p className="m-0 text-[13px] text-[var(--color-muted)]" role="note">{reviewAppText.focus.annotateOnDesktop}</p>
           ) : (
@@ -2005,15 +2125,15 @@ function ArtifactReview({
             value={reviewMode.annotate ? "annotate" : "reading"}
           >
             <ToggleGroupItem
-              aria-keyshortcuts="Escape"
-              title={reviewAppText.focus.readingDescription}
+              aria-keyshortcuts="A"
+              title={critiqueText.toggleModeTitle(reviewAppText.focus.readingDescription)}
               value="reading"
             >
               {reviewAppText.focus.reading}
             </ToggleGroupItem>
             <ToggleGroupItem
-              aria-keyshortcuts="Escape"
-              title={reviewAppText.focus.annotateDescription}
+              aria-keyshortcuts="A"
+              title={critiqueText.toggleModeTitle(reviewAppText.focus.annotateDescription)}
               value="annotate"
             >
               {reviewAppText.focus.annotate}
@@ -2042,20 +2162,36 @@ function ArtifactReview({
             <span className="as-button__label">{readerText.title.comments}</span>
             {/* A count shows only when there is something to count (UXR-050). */}
             {!reviewMode.annotate ? (openCommentCount > 0 ? <span className="as-bar-button__count">{openCommentCount}</span> : null)
-              : boardStatusShown || boardStats.open === 0 ? null : <span className="as-bar-button__count">{boardStats.open}</span>}
+              : boardStatusShown || boardStats.open === 0
+                // The count's room stays reserved, so the controls beside it
+                // do not move when the panel shows the status card instead.
+                ? (openCommentCount > 0 || boardStats.open > 0 ? <span aria-hidden="true" className="as-bar-button__count-space" /> : null)
+                : <span className="as-bar-button__count">{boardStats.open}</span>}
           </button>
           {archived ? null : boardSendsFromPanel ? (
             <span className="as-titlebar__send" ref={setBoardSendSlot} />
-          ) : (
-            <button
-              className="as-bar-button as-bar-button--accent"
-              disabled={selectedVersion === null}
-              onClick={sendToAgent}
-              type="button"
+          ) : agentPresence.registered === false ? (
+            // The label follows the agent state alone, in either mode: with no
+            // agent registered the one send position is the way to connect one.
+            <a
+              className="as-bar-button as-bar-button--accent as-titlebar__connect"
+              href="/review/settings/mcp"
+              title={boardCommentsText.connectReason}
             >
-              <HugeiconsIcon aria-hidden="true" icon={ArrowRight02Icon} strokeWidth={1.6} />
-              {readerText.title.sendToAgent}
-            </button>
+              {boardCommentsText.connect}
+            </a>
+          ) : (
+            <Tooltip label={critiqueText.sendTooltip}>
+              <button
+                className="as-bar-button as-bar-button--accent as-titlebar__connect"
+                disabled={selectedVersion === null}
+                onClick={sendToAgent}
+                type="button"
+              >
+                <HugeiconsIcon aria-hidden="true" icon={ArrowRight02Icon} strokeWidth={1.6} />
+                {readerText.title.sendToAgent}
+              </button>
+            </Tooltip>
           )}
           <DropdownMenu>
             <Tooltip label={readerText.title.more}>
@@ -2086,7 +2222,7 @@ function ArtifactReview({
                 </DropdownMenuItem>
               ) : null}
               {reviewMode.annotate && foldersAvailable ? (
-                <DropdownMenuItem className="as-more-menu__narrow" onClick={() => setDrawer("info", true, true)}>
+                <DropdownMenuItem className="as-more-menu__narrow" onClick={() => { setInspectorTab("info"); setDrawer("version", true, true); }}>
                   {descriptionText.trigger}
                 </DropdownMenuItem>
               ) : null}
@@ -2104,6 +2240,16 @@ function ArtifactReview({
                   {reviewAppText.download.label}
                 </DropdownMenuLinkItem>
               )}
+              <DropdownMenuItem
+                aria-keyshortcuts="U"
+                disabled={nextNeedsReview === null}
+                icon={ArrowRight01Icon}
+                onClick={jumpToNextNeedsReview}
+                shortcut="U"
+                title={nextNeedsReview === null ? critiqueText.noneToReview : critiqueText.needsReviewHint}
+              >
+                {critiqueText.nextReviewCommand}
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 aria-keyshortcuts="F"
@@ -2116,7 +2262,7 @@ function ArtifactReview({
               </DropdownMenuItem>
               <DropdownMenuItem
                 aria-keyshortcuts="?"
-                icon={KeyboardIcon}
+                icon={keyboardIcon}
                 onClick={() => openKeyboardDialog("shortcuts")}
                 shortcut="?"
               >
@@ -2129,7 +2275,7 @@ function ArtifactReview({
                   icon={RefreshIcon}
                   onClick={() => void (commentsInspectorRef.current?.reload() ?? comments.reload())}
                 >
-                  {comments.loading ? reviewAppText.general.loading : reviewAppText.footer.reload}
+                  {comments.loading ? reviewAppText.general.loading : critiqueText.reloadObject}
                 </DropdownMenuItem>
               ) : null}
             </DropdownMenuContent>
@@ -2193,7 +2339,10 @@ function ArtifactReview({
                       <CatalogFilters
                         commentFilter={catalogCommentFilter}
                         knownTags={catalogKnownTags}
+                        needsReviewCount={needsReviewCount}
+                        needsReviewOnly={catalogNeedsReviewOnly}
                         onCommentFilterChange={setCatalogCommentFilter}
+                        onNeedsReviewOnlyChange={setCatalogNeedsReviewOnly}
                         onTagFiltersChange={setCatalogTagFilters}
                         tagFilters={catalogTagFilters}
                       />
@@ -2246,12 +2395,12 @@ function ArtifactReview({
                   {!listLoading && listError === null && catalogItems.length === 0 && folders.length === 0 ? (
                     <InlineState
                       description={
-                        query !== "" || catalogCommentFilter !== "all" || catalogTagFilters.length > 0
+                        query !== "" || catalogCommentFilter !== "all" || catalogNeedsReviewOnly || catalogTagFilters.length > 0
                           ? reviewAppText.catalog.noMatchDescription
                           : folderId === null ? reviewAppText.catalog.emptyDescription : folderText.emptyDescription
                       }
                       title={
-                        query !== "" || catalogCommentFilter !== "all" || catalogTagFilters.length > 0
+                        query !== "" || catalogCommentFilter !== "all" || catalogNeedsReviewOnly || catalogTagFilters.length > 0
                           ? reviewAppText.catalog.noMatchTitle
                           : folderId === null ? reviewAppText.catalog.emptyTitle : folderText.empty
                       }
@@ -2259,9 +2408,11 @@ function ArtifactReview({
                   ) : null}
                   {catalogItems.map(({artifact, commentCount, versionCount}) => {
                     const openCount = catalogOpenCounts.get(artifact.id) ?? 0;
+                    // An absolute time, with its full timestamp on hover (a relative
+                    // "3 days ago" cannot be read back later).
                     const timestamp = artifact.createdAt;
-                    const now = Date.now();
-                    const relative = Date.parse(timestamp) <= now ? formatRelativeTime(timestamp, now) : timestamp;
+                    const absolute = formatTimestamp(timestamp);
+                    const unseen = unseenArtifactIds.has(artifact.id);
                     return (
                       <button
                         aria-current={artifact.id === selectedArtifactId ? "true" : undefined}
@@ -2275,21 +2426,22 @@ function ArtifactReview({
                           <span className="as-artifact-card__name">{visibleArtifactName(artifact.name)}</span>
                           {artifact.accessSetting === "account_required" ? null : <AccessPill access={artifact.accessSetting} />}
                         </span>
-                        <FileDescriptionLine description={artifact.description} />
+                        {descriptionRepeatsName(artifact.name, artifact.description?.short) ? null : <FileDescriptionLine description={artifact.description} />}
                         <span className="as-artifact-card__meta">
                           <span className="as-artifact-card__history">
                             <span>{reviewAppText.catalog.versionCount(versionCount)}</span>
-                            <time aria-label={timestamp} dateTime={timestamp} title={timestamp}>{relative}</time>
+                            <time dateTime={timestamp} title={timestamp}>{absolute}</time>
                           </span>
+                          {unseen ? <span className="as-artifact-card__flag" title={critiqueText.needsReviewHint}>{critiqueText.newVersion}</span> : null}
                           {foldersAvailable && duplicateNames.has(artifact.name)
-                            ? <span title={artifact.id}>{folderText.kinds[artifact.fileKind ?? "other"]} · {compactId(artifact.id.slice(4))}</span>
+                            ? <span title={artifact.id}>{folderText.kinds[artifact.fileKind ?? "other"]} {compactId(artifact.id.slice(4))}</span>
                             : null}
                           {openCount === 0 && commentCount === 0 ? null : (
                             <span className="as-artifact-card__counts">
                               <span aria-label={openCount > 0 ? refinementText.openThreads(openCount) : undefined}
                                 data-open-count={openCount > 0 ? openCount : undefined}>
                                 <HugeiconsIcon aria-hidden="true" icon={Comment01Icon} strokeWidth={1.8} />
-                                {openCount > 0 ? openCount : reviewAppText.catalog.commentCount(commentCount)}
+                                {openCount > 0 ? critiqueText.openComments(openCount) : reviewAppText.catalog.commentCount(commentCount)}
                               </span>
                             </span>
                           )}
@@ -2337,11 +2489,11 @@ function ArtifactReview({
                         {listLoading ? reviewAppText.general.loading : reviewAppText.general.loadMore}
                       </button>
                     )}
-                    <Tooltip label={reviewAppText.shortcuts.title} side="top">
+                    <Tooltip label={critiqueText.shortcutsTooltip} side="top">
                       <button aria-label={reviewAppText.shortcuts.title} aria-keyshortcuts="?"
                         className="as-keyboard-shortcuts__trigger" onClick={() => openKeyboardDialog("shortcuts")}
                         type="button">
-                        <HugeiconsIcon aria-hidden="true" icon={KeyboardIcon} strokeWidth={1.8} />
+                        <HugeiconsIcon aria-hidden="true" icon={keyboardIcon} strokeWidth={1.8} />
                       </button>
                     </Tooltip>
                   </div>
@@ -2663,7 +2815,7 @@ function ArtifactReview({
           >
             <header className="as-drawer__head">
               <h2 id="review-version-drawer-title" ref={drawerHeadingRefs.version} tabIndex={-1}>
-                {readerText.drawer.version}
+                {critiqueText.inspectorTitle}
               </h2>
               <IconButton
                 keyShortcuts="V"
@@ -2676,6 +2828,9 @@ function ArtifactReview({
             {rightDrawer === "version" ? (
               <>
                 <div aria-label={readerText.drawer.versionTabs} className="as-tabs" role="tablist">
+                  {foldersAvailable ? (
+                    <InspectorTabButton active={inspectorTab === "info"} label={descriptionText.trigger} onClick={() => setInspectorTab("info")} tab="info" />
+                  ) : null}
                   <InspectorTabButton active={inspectorTab === "versions"} count={versions.length} label={reviewAppText.inspector.versionsTab} onClick={() => setInspectorTab("versions")} tab="versions" />
                   <InspectorTabButton active={inspectorTab === "details"} label={reviewAppText.inspector.detailsTab} onClick={() => setInspectorTab("details")} tab="details" />
                   <InspectorTabButton active={inspectorTab === "files"} count={selectedVersion?.manifest.entries.length ?? 0} label={reviewAppText.inspector.filesTab} onClick={() => setInspectorTab("files")} tab="files" />
@@ -2690,7 +2845,19 @@ function ArtifactReview({
                   id="review-inspector-panel"
                   role="tabpanel"
                 >
-                  {details === null || selectedVersion === null ? (
+                  {inspectorTab === "info" && foldersAvailable && details !== null ? (
+                    <ReviewInfoPanel
+                      artifact={details.artifact}
+                      canManage={canEditArtifact}
+                      currentVersionNumber={details.current.version.number}
+                      fileName={selectedVersion?.manifest.entryPath ?? null}
+                      key={details.artifact.id}
+                      onArtifactChanged={updateArtifactRecord}
+                      principal={session.principal}
+                      versionNumber={(versionId) =>
+                        versions.find((item) => item.version.id === versionId)?.version.number ?? null}
+                    />
+                  ) : details === null || selectedVersion === null ? (
                     <InlineState description={reviewAppText.inspector.nothingDescription} title={reviewAppText.inspector.nothingTitle} />
                   ) : inspectorTab === "details" ? (
                     <DetailsInspector
@@ -2767,45 +2934,6 @@ function ArtifactReview({
             ) : null}
           </aside>
         )}
-        {focusMode || !foldersAvailable ? null : (
-          <aside
-            aria-labelledby="review-info-drawer-title"
-            className="as-drawer as-drawer--right as-inspector"
-            hidden={rightDrawer !== "info"}
-            id="review-info-drawer"
-          >
-            <header className="as-drawer__head">
-              <h2 id="review-info-drawer-title" ref={drawerHeadingRefs.info} tabIndex={-1}>
-                {descriptionText.panel.title}
-              </h2>
-              <IconButton
-                keyShortcuts="I"
-                label={descriptionText.panel.close}
-                onClick={() => setDrawer("info", false, true)}
-              >
-                <HugeiconsIcon icon={Cancel01Icon} strokeWidth={1.6} />
-              </IconButton>
-            </header>
-            {rightDrawer === "info" ? (
-              <div className="as-drawer__body as-inspector__body">
-                {details === null ? (
-                  <InlineState description={reviewAppText.inspector.nothingDescription} title={reviewAppText.inspector.nothingTitle} />
-                ) : (
-                  <ReviewInfoPanel
-                    artifact={details.artifact}
-                    canManage={canEditArtifact}
-                    currentVersionNumber={details.current.version.number}
-                    key={details.artifact.id}
-                    onArtifactChanged={updateArtifactRecord}
-                    principal={session.principal}
-                    versionNumber={(versionId) =>
-                      versions.find((item) => item.version.id === versionId)?.version.number ?? null}
-                  />
-                )}
-              </div>
-            ) : null}
-          </aside>
-        )}
         {keyboardDialog === null ? null : (
           <ReviewKeyboardDialog
             close={() => setKeyboardDialog(null)}
@@ -2821,7 +2949,7 @@ function ArtifactReview({
                     openDrawer("version");
                     setInspectorTab("versions");
                   }},
-                  ...(phone || archived ? [] : [{group: "action" as const, icon: PencilEdit02Icon, label: refinementText.palette.annotate, shortcut: "Esc", run: () => reviewMode.change("annotate")}]),
+                  ...(phone || archived ? [] : [{group: "action" as const, icon: PencilEdit02Icon, label: refinementText.palette.annotate, shortcut: "A", run: () => reviewMode.change("annotate")}]),
                   ...(archived ? [] : [{group: "action" as const, icon: ArrowRight02Icon, label: refinementText.palette.send, run: sendToAgent}]),
                   {group: "action", icon: GitCompareIcon, label: refinementText.palette.compare, run: () => {
                     exitFocusMode();
@@ -2831,8 +2959,13 @@ function ArtifactReview({
                   {group: "action", icon: Sun03Icon, label: refinementText.palette.theme, run: onThemeChange},
                   ...(foldersAvailable ? [{group: "action" as const, icon: InformationCircleIcon, label: descriptionText.openPanel, shortcut: "I", run: () => {
                     exitFocusMode();
-                    openDrawer("info");
+                    setInspectorTab("info");
+                    openDrawer("version");
                   }}] : []),
+                  ...(nextNeedsReview === null ? [] : [{group: "action" as const, icon: ArrowRight01Icon, label: critiqueText.nextReviewCommand, shortcut: "U", run: () => {
+                    exitFocusMode();
+                    jumpToNextNeedsReview();
+                  }}]),
                   ...paletteNavigation(projectId, session.capabilities.fileOverview),
                 ]}
                 onClose={() => setKeyboardDialog(null)}
@@ -2890,19 +3023,21 @@ function ArtifactReview({
           )}
           {/* The bar prints no shortcut hints; each control's tooltip and
               aria-keyshortcuts name its keys, and ? lists them all (UXR-050). */}
-          <button
-            className="as-bar-button as-preview-footer__reload"
-            disabled={comments.loading || selectedVersion === null}
-            onClick={() => void (
-              commentsInspectorRef.current?.reload() ?? comments.reload()
-            )}
-            type="button"
-          >
-            <HugeiconsIcon aria-hidden="true" icon={RefreshIcon} strokeWidth={1.6} />
-            <span className="as-bottombar__label">
-              {comments.loading ? reviewAppText.general.loading : reviewAppText.footer.reload}
-            </span>
-          </button>
+          <Tooltip label={critiqueText.reloadTitle}>
+            <button
+              className="as-bar-button as-preview-footer__reload"
+              disabled={comments.loading || selectedVersion === null}
+              onClick={() => void (
+                commentsInspectorRef.current?.reload() ?? comments.reload()
+              )}
+              type="button"
+            >
+              <HugeiconsIcon aria-hidden="true" icon={RefreshIcon} strokeWidth={1.6} />
+              <span className="as-bottombar__label">
+                {comments.loading ? reviewAppText.general.loading : critiqueText.reloadObject}
+              </span>
+            </button>
+          </Tooltip>
         </footer>
       )}
     </div>

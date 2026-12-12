@@ -141,7 +141,8 @@ test.describe("Review send-all", () => {
       expect(dispatches).toHaveLength(2);
       expect(dispatches.flatMap((dispatch) => dispatch.threadIds)).toHaveLength(101);
 
-      await page.getByRole("button", {name: "Sent (101)"}).click();
+      await expect(page.getByRole("button", {name: "Dispatched", exact: true})).toHaveAttribute("title", "Dispatched 101");
+      await page.getByRole("button", {name: "Dispatched", exact: true}).click();
       await expect(page.locator(".as-comment-card")).toHaveCount(101);
       await expect(page.getByText("Queued", {exact: true})).toHaveCount(101);
 

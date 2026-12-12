@@ -77,7 +77,7 @@ export function ReviewSettings({
       <div className="as-settings__layout">
         {/* The same page head as Home and Files (ARTSV-31): the area title, its tabs, one rule. */}
         <div className="as-page-head as-settings__head">
-          <h1>{area === "projects" ? settingsText.shell.navProjects : settingsText.shell.navHeading}</h1>
+          <h1>{settingsText.shell.navHeading}</h1>
           <TabLinks className="as-settings__nav" label={settingsText.shell.navLabel}>
             {canManageProjects ? (
               <SettingsLink active={route.kind === "projects" || route.kind === "project"} href="/review/settings/projects">

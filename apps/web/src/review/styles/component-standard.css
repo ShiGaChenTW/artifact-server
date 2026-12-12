@@ -146,10 +146,18 @@
 }
 
 :root [data-slot="checkbox"] {
+  position: relative;
   background: var(--color-paper);
   border-color: var(--color-rule-2);
   height: 16px;
   width: 16px;
+}
+
+/* The box stays 16px; its hit area reaches 24px. */
+:root [data-slot="checkbox"]::before {
+  content: "";
+  inset: -4px;
+  position: absolute;
 }
 
 :root [data-slot="checkbox"]:is([data-checked], [data-indeterminate]) {
@@ -680,7 +688,7 @@
 }
 
 :root .as-avatar-group > * {
-  border-radius: 999px;
+  border-radius: var(--radius-chip, 4px);
   box-shadow: 0 0 0 2px var(--color-paper);
   position: relative;
   transition: transform var(--dur-short, 160ms) var(--ease-out, ease);
@@ -794,4 +802,14 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 1.5;
+}
+
+/* Base UI's select list hides its scrollbar with an injected style element,
+   which the page's CSP forbids (it skips that element); the rule lives here. */
+.base-ui-disable-scrollbar {
+  scrollbar-width: none;
+}
+
+.base-ui-disable-scrollbar::-webkit-scrollbar {
+  display: none;
 }

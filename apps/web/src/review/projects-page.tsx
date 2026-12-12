@@ -5,6 +5,7 @@ import {api, type Project, type ProjectSummaries, type ProjectSummary, type Sess
 import {EmptyState, ErrorState, LoadingState} from "@/components/product";
 import {ButtonLink} from "@/components/ui/button";
 import {projectsText} from "@/i18n/messages/projects";
+import {needsYouFromSummary, needsYouTotal} from "@/lib/needs-you";
 import {formatBytes} from "@/lib/presentation";
 import {AppTopBar, TopBarProjectSelect} from "./app-shell.tsx";
 import {fullDate, shortDate} from "./projects-dates.ts";
@@ -255,13 +256,10 @@ function ProjectList({
                   {summary === null ? null : <StatusWord summary={summary} />}
                 </span>
                 {sameNames.has(project.name) ? <span className="as-projects__id">{projectsText.list.projectId(project.id)}</span> : null}
-                {summary === null ? null : (
+                {/* The figures live in the strip above and the detail grid beside; a row only says what needs you. */}
+                {summary === null || summary.status === "archived" || needsYouTotal(needsYouFromSummary(summary)) === 0 ? null : (
                   <span className="as-projects__row-figures">
-                    <span>{projectsText.list.artifacts} {summary.artifactCount}</span>
-                    <span>{projectsText.list.comments} {summary.openThreads}</span>
-                    {summary.latestVersionAt === null
-                      ? <span>{projectsText.list.never}</span>
-                      : <span title={fullDate(summary.latestVersionAt)}>{projectsText.list.updated} {shortDate(summary.latestVersionAt)}</span>}
+                    {projectsText.list.needsYou(needsYouTotal(needsYouFromSummary(summary)))}
                   </span>
                 )}
               </a>
@@ -302,12 +300,13 @@ function ProjectDetail({
           )}
         </div>
         <nav aria-label={projectsText.actions.label} className="as-projects__actions">
-          <ButtonLink href={withProject("/review", listed.id)} size="sm" variant="outline">{projectsText.actions.review}</ButtonLink>
+          {/* One filled action per screen: opening the project is what this page is for. */}
+          <ButtonLink href={withProject("/review", listed.id)} size="sm">{projectsText.actions.review}</ButtonLink>
           {session.capabilities.fileOverview
-            ? <ButtonLink href={withProject(filesPath, listed.id)} size="sm" variant="outline">{projectsText.actions.files}</ButtonLink>
+            ? <ButtonLink href={withProject(filesPath, listed.id)} size="sm" variant="ghost">{projectsText.actions.files}</ButtonLink>
             : null}
-          <ButtonLink href={withProject(dashboardPath, listed.id)} size="sm" variant="outline">{projectsText.actions.dashboard}</ButtonLink>
-          <ButtonLink href={projectSettingsHref(listed.id)} size="sm" variant="outline">{projectsText.actions.settings}</ButtonLink>
+          <ButtonLink href={withProject(dashboardPath, listed.id)} size="sm" variant="ghost">{projectsText.actions.dashboard}</ButtonLink>
+          <ButtonLink href={projectSettingsHref(listed.id)} size="sm" variant="ghost">{projectsText.actions.settings}</ButtonLink>
         </nav>
       </header>
       {summary === null ? null : <Figures summary={summary} />}

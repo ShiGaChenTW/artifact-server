@@ -149,6 +149,7 @@ export function ReviewPreview({
     annotateModeActive,
     annotations,
     artifactId,
+    artifactName,
     entry,
     isLight,
     onAnnotateModeChange,
@@ -477,6 +478,7 @@ export function HtmlPreview({
   annotateModeActive,
   annotations,
   artifactId,
+  artifactName,
   comparison,
   entry,
   isLight,
@@ -499,6 +501,8 @@ export function HtmlPreview({
   readonly annotateModeActive: boolean;
   readonly annotations: readonly ReviewAnnotation[];
   readonly artifactId: string;
+  /** The artifact's name, which names the frame for assistive technology. */
+  readonly artifactName?: string;
   readonly comparison?: {
     readonly onScroll: (progress: number) => void;
     readonly position: {readonly progress: number} | null;
@@ -749,7 +753,7 @@ export function HtmlPreview({
       className="as-artifact-frame"
       ref={frameRef}
       src="/review-frame"
-      title={comparison?.title ?? text.frameTitle(version.version.artifactId, version.version.number)}
+      title={comparison?.title ?? text.frameTitle(artifactName ?? entry.path, version.version.number)}
     />
   );
 }

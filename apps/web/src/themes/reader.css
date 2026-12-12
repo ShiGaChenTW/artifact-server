@@ -162,7 +162,7 @@
 }
 
 :root.theme-reader .as-topbar__nav {
-  /* Full bar height, so a 30px link's underline can reach the bottom rule
+  /* Full bar height, so a 32px link's underline can reach the bottom rule
      inside the nav's own (scrollable) box. */
   align-items: center;
   align-self: stretch;
@@ -189,8 +189,8 @@
 
 :root.theme-reader .as-topbar__nav a[aria-current="page"]::after {
   background: var(--color-rail);
-  /* The 30px link sits centred in the bar; drop the rail to the bar's bottom rule. */
-  bottom: calc((30px - var(--as-bar-height)) / 2 + 1px);
+  /* The 32px link sits centred in the bar; drop the rail to the bar's bottom rule. */
+  bottom: calc((32px - var(--as-bar-height)) / 2 + 1px);
   content: "";
   height: 2px;
   left: 6px;

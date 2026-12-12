@@ -30,6 +30,7 @@ export const projectsText = defineMessages({
       comments: "Comments",
       updated: "Last updated",
       never: "No versions yet",
+      needsYou: (count: number) => count === 1 ? "1 item needs you" : `${count} items need you`,
       projectId: (id: string) => `ID ${id}`,
     },
     status: {
@@ -175,6 +176,7 @@ export const projectsText = defineMessages({
       comments: "留言",
       updated: "最後更新",
       never: "還沒有版本",
+      needsYou: (count: number) => `${count} 項需要你處理`,
       projectId: (id: string) => `ID ${id}`,
     },
     status: {

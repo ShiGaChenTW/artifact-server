@@ -355,7 +355,7 @@ export function ProjectFiles({
                       />
                     </td>
                   ) : null}
-                  <td className="as-projects__file-name">
+                  <td className="as-projects__file-name" title={file.entryPath === "" || file.entryPath === file.name ? file.name : `${file.name} (${file.entryPath})`}>
                     <a href={reviewHref(file)} title={file.name}>{file.name}</a>
                     {isArchived(file) ? <span className="as-files-archived-mark"><StatusBadge>{text.archivedMark}</StatusBadge></span> : null}
                     {file.entryPath === "" || file.entryPath === file.name ? null : (
@@ -380,7 +380,6 @@ export function ProjectFiles({
       )}
       {dialog?.kind === "move" ? (
         <MoveDialog
-          count={selectedItems.length}
           onClose={() => setDialog(null)}
           onConfirm={move}
           pending={pending}
@@ -404,9 +403,8 @@ export function ProjectFiles({
 }
 
 function MoveDialog({
-  count, onClose, onConfirm, pending, projects,
+  onClose, onConfirm, pending, projects,
 }: {
-  readonly count: number;
   readonly onClose: () => void;
   readonly onConfirm: (toProjectId: string) => void;
   readonly pending: boolean;
@@ -423,7 +421,7 @@ function MoveDialog({
         <form className="grid gap-4" onSubmit={submit}>
           <DialogHeader>
             <DialogTitle>{projectsText.move.title}</DialogTitle>
-            <DialogDescription>{projectsText.files.selected(count)} · {projectsText.move.description}</DialogDescription>
+            <DialogDescription>{projectsText.move.description}</DialogDescription>
           </DialogHeader>
           {projects.length === 0 ? <p className="text-sm text-muted-foreground">{projectsText.move.noOtherProject}</p> : (
             <label className="grid gap-1.5 text-sm">

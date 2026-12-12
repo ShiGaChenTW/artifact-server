@@ -26,8 +26,10 @@ const footerWords = (page: Page) => inspector(page).locator(".as-comments__board
 const waiting = (page: Page) => titlebar(page).locator(".as-comments__waiting");
 const toast = (page: Page) => page.locator("section[role='status']").filter({hasText: /dispatch|派工/u});
 
+/** Counts in All, Open, Awaiting, Dispatched, Resolved order; a status with none has no row (the status card draws only non-zero rows), so it reads 0. */
 async function counts(page: Page): Promise<number[]> {
-  return (await statusCard(page).locator(".as-board-status__count").allTextContents()).map(Number);
+  const present = await statusCard(page).locator("button").evaluateAll((rows) => Object.fromEntries(rows.map((row) => [row.getAttribute("data-status") ?? "", Number(row.querySelector(".as-board-status__count")?.textContent ?? "NaN")])));
+  return ["all", "open", "awaiting", "sent", "resolved"].map((status) => present[status] ?? 0);
 }
 
 async function seed(fixture: BrowserFixture, key: string): Promise<void> {
@@ -201,9 +203,10 @@ test.describe("UXR-046 board critique, sixth round", () => {
     await statusTrigger.click();
     await expect(statusTrigger).toHaveAttribute("aria-expanded", "true");
     const rows = statusCard(page).locator("button");
-    await expect(rows).toHaveCount(5);
+    // Two Open comments: All and Open are the rows drawn (a status with none has no row).
+    await expect(rows).toHaveCount(2);
     await expect(statusCard(page).locator('[data-status="all"]')).toBeFocused();
-    await expect(statusCard(page).locator('[data-status="sent"]')).toHaveAccessibleDescription(/dispatched to an agent/u);
+    await expect(statusCard(page).locator('[data-status="open"]')).toHaveAccessibleDescription(/not dispatched to an agent/u);
     expect((await frame()).top).toBe(before.top);
     expect((await frame()).sideways).toBe(false);
     await page.keyboard.press("Escape");

@@ -3,6 +3,7 @@ import {expect, test, type Locator, type Page} from "@playwright/test";
 import {publishNew} from "../support/publishing.js";
 import {boardZoom, chooseWidth, widthReadout, zoomReadout} from "./board-controls.js";
 import {localLogin, openDrawer, startBrowserFixture, stopBrowserFixture, type BrowserFixture} from "./browser-fixture.js";
+import {createThreadOverApi} from "./comment-api.js";
 
 /*
  * UXR-030 browser proof (ARTSV-33): Reading sits on the same whiteboard board
@@ -59,8 +60,8 @@ async function noSidewaysScroll(page: Page): Promise<boolean> {
   return page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 }
 
-async function publishReport(fixture: BrowserFixture): Promise<void> {
-  await publishNew(fixture.server, fixture.installation, {accessSetting: "account_required", content: report, idempotencyKey: "uxr-030-reading-report", name: "Reading board"});
+async function publishReport(fixture: BrowserFixture) {
+  return (await publishNew(fixture.server, fixture.installation, {accessSetting: "account_required", content: report, idempotencyKey: "uxr-030-reading-report", name: "Reading board"})).body;
 }
 
 async function openReview(page: Page, fixture: BrowserFixture): Promise<void> {
@@ -91,7 +92,10 @@ test.describe("UXR-030 Reading on the whiteboard board", () => {
 
   test("UXR-030-B: Reading shows the grid, a centred sheet, widths with per-mode caps, zoom, pan and the outline card without the review layer", async () => {
     const {page} = fixture;
-    await publishReport(fixture);
+    const published = await publishReport(fixture);
+    // The status card is drawn once a comment exists, so Reading proves it is
+    // absent even then and Annotate proves it appears.
+    await createThreadOverApi(fixture, {artifactId: published.artifact.id, versionId: published.version.id, body: "A point to review", idempotencyKey: "uxr-030-reading-thread"});
     await openReview(page, fixture);
     await expect(modeButton(page, "Reading")).toHaveAttribute("aria-pressed", "true");
 

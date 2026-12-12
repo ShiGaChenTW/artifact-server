@@ -28,8 +28,10 @@ const card = (page: Page, body: string) => cards(page).filter({hasText: body});
 const waiting = (page: Page) => titlebar(page).locator(".as-comments__waiting");
 const notice = (page: Page) => page.locator("section[role='status'][data-dispatch-notice]");
 
+/** Counts in All, Open, Awaiting, Dispatched, Resolved order; a status with none has no row (the status card draws only non-zero rows), so it reads 0. */
 async function counts(page: Page): Promise<number[]> {
-  return (await statusCard(page).locator(".as-board-status__count").allTextContents()).map(Number);
+  const present = await statusCard(page).locator("button").evaluateAll((rows) => Object.fromEntries(rows.map((row) => [row.getAttribute("data-status") ?? "", Number(row.querySelector(".as-board-status__count")?.textContent ?? "NaN")])));
+  return ["all", "open", "awaiting", "sent", "resolved"].map((status) => present[status] ?? 0);
 }
 
 async function seed(fixture: BrowserFixture, key: string): Promise<void> {

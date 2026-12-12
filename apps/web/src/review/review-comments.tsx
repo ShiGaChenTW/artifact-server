@@ -34,6 +34,7 @@ import {
 } from "@/components/comments/comment-poll";
 import {componentsText} from "@/i18n/messages/components";
 import {boardCommentsText} from "@/i18n/messages/review-board-comments";
+import {critiqueText} from "@/i18n/messages/review-critique";
 import "./review-board-comments.css";
 import {refinementText} from "@/i18n/messages/review-refinements";
 import {reviewAppText} from "@/i18n/messages/review-app";
@@ -139,7 +140,11 @@ function threadQuote(thread: CommentThread): string {
 
 /** One letter for an author's avatar: the first character of the shown name. */
 function AuthorAvatar({name}: {readonly name: string}) {
-  const [first = "?"] = Array.from(name.trim());
+  const letters = Array.from(name.trim());
+  // A one-character name (你) is already the letter, so showing it again as an
+  // avatar would print the author twice.
+  if (letters.length <= 1) return null;
+  const [first = "?"] = letters;
   return <span aria-hidden="true" className="as-comment-avatar">{first.toLocaleUpperCase()}</span>;
 }
 
@@ -543,13 +548,41 @@ function NewThreadComposer({
     threadId: null,
     versionId,
   });
+  // The page-wide composer stays folded behind one control until it is wanted
+  // (or a draft was restored), so it does not hold a permanent block of the
+  // panel; the comment list keeps the room.
+  const [open, setOpen] = useState(draft.restored);
+  const inputId = `review-new-thread-${versionId}`;
+  const focusInput = useRef(false);
+  useEffect(() => {
+    if (!open || !focusInput.current) return;
+    focusInput.current = false;
+    document.getElementById(inputId)?.focus();
+  }, [inputId, open]);
+  if (!open) {
+    return (
+      <div data-new-thread-composer data-collapsed="">
+        <button
+          aria-expanded="false"
+          className="as-button as-comments__new-thread"
+          onClick={() => {
+            focusInput.current = true;
+            setOpen(true);
+          }}
+          type="button"
+        >
+          {critiqueText.addPageComment}
+        </button>
+      </div>
+    );
+  }
   return (
     <div data-new-thread-composer>
       <CommentComposer
         cancelLabel={null}
         draftRestored={draft.restored}
         initialBody={draft.initialBody}
-        inputId={`review-new-thread-${versionId}`}
+        inputId={inputId}
         key={`new-thread-${versionId}-${draft.restored ? "draft" : "empty"}`}
         label={text.addComment}
         maximumCharacters={maximumCommentBodyCharacters}
@@ -558,7 +591,10 @@ function NewThreadComposer({
         onDiscardDraft={draft.onDiscard}
         onSubmit={async (body, idempotencyKey) => {
           const saved = await session.submit(body, null, null, idempotencyKey);
-          if (saved) draft.onPosted();
+          if (saved) {
+            draft.onPosted();
+            setOpen(false);
+          }
           return saved;
         }}
         submitLabel={text.postComment}
@@ -668,6 +704,12 @@ function useOpenReplies() {
  * site addresses them (UXR-044, GLOSSARY).
  */
 const localApiPrincipalId = "local-api-token";
+
+/** A principal id as a reader should see it: the local token reads as this machine, never as its raw id. */
+export function principalLabel(principalId: string, currentPrincipalId?: string): string {
+  if (currentPrincipalId !== undefined && principalId === currentPrincipalId) return boardCommentsText.you;
+  return principalId === localApiPrincipalId ? boardCommentsText.localAuthor : principalId;
+}
 export function commentAuthorName(author: {readonly displayName: string; readonly principalId: string}, currentPrincipalId?: string): string {
   if (currentPrincipalId !== undefined && author.principalId === currentPrincipalId) return boardCommentsText.you;
   return author.principalId === localApiPrincipalId ? boardCommentsText.localAuthor : author.displayName;
@@ -1061,7 +1103,14 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
         ) : (
           <div>
             <strong>{text.agentsHeading}</strong>
-            <span>{agentPresenceSummary(agents)}</span>
+            {/* With no agent registered the one agent line says so and carries
+                the panel's one way to connect one, instead of a second line. */}
+            {agentRegistered === false ? (
+              <span className="as-comments__connect">
+                {componentsText.dispatch.noAgentConnected}{" "}
+                <a href="/review/settings/mcp">{refinementText.connect}</a>
+              </span>
+            ) : <span>{agentPresenceSummary(agents)}</span>}
           </div>
         )}
         <PresenceAvatarGroup agents={agents ?? []} label={text.presenceLabel} now={now} />
@@ -1069,14 +1118,9 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
       {agentError === null ? null : (
         <p className="as-comments__agent-error">{displayError(agentError)}</p>
       )}
-      {canComment && !boardMode ? (
+      {canComment && !boardMode && agentRegistered !== false ? (
         <div className="as-comments__send-all" ref={sendAllRef}>
-          {agentRegistered === false ? (
-            <p className="as-comments__connect">
-              {componentsText.dispatch.noAgentConnected}{" "}
-              <a href="/review/settings/mcp">{refinementText.connect}</a>
-            </p>
-          ) : <SendToAgentControl
+          <SendToAgentControl
             agents={agents}
             buttonSize="xs"
             buttonVariant="default"
@@ -1088,7 +1132,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
             principalId={principalId}
             projectId={session.projectId}
             resolveBundle={() => Promise.resolve(bundleOfThreads(openThreads))}
-          />}
+          />
         </div>
       ) : null}
       {canComment ? null : (
@@ -1111,22 +1155,34 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
         </p>
       )) : (
         <nav aria-label={text.filtersLabel} className="as-comments__filters">
-          {(boardMode ? ["open", "awaiting", "all", "resolved"] as const : ["open", "awaiting", "all", "resolved", "sent"] as const).map((candidate) => (
-            <button
-              aria-pressed={view === candidate}
-              className="as-button"
-              key={candidate}
-              onClick={() => setView(candidate)}
-              type="button"
-            >
-              {candidate === "sent"
-                ? text.filter.sent(sentThreads.length)
+          {/* The same names, in the same order, as the board's status card: All
+              first, then the states a comment moves through. A count shows only
+              when there is something to count, and the row wraps instead of
+              hiding a tab off its edge (the Dispatched tab included). */}
+          {(boardMode ? ["all", "open", "awaiting", "resolved"] as const : ["all", "open", "awaiting", "sent", "resolved"] as const).map((candidate) => {
+            const count = candidate === "all"
+              ? openThreads.length + resolvedThreads.length
+              : candidate === "open"
+                ? openThreads.length
                 : candidate === "awaiting"
-                  // The board counts comments once, in its status card (UXR-040).
-                  ? boardMode ? boardCommentsText.awaiting : refinementText.awaiting(awaitingThreads.length)
-                  : text.filter[candidate]}
-            </button>
-          ))}
+                  ? awaitingThreads.length
+                  : candidate === "sent" ? sentThreads.length : resolvedThreads.length;
+            return (
+              <button
+                aria-pressed={view === candidate}
+                className="as-button"
+                key={candidate}
+                onClick={() => setView(candidate)}
+                // The count is printed after the name but kept out of the
+                // button's name; its title and description carry it.
+                title={count > 0 ? `${boardCommentsText.status[candidate]} ${count}` : undefined}
+                type="button"
+              >
+                {boardCommentsText.status[candidate]}
+                {count > 0 ? <span aria-hidden="true" className="as-comments__filter-count">{count}</span> : null}
+              </button>
+            );
+          })}
         </nav>
       )}
       {offlineLineShown ? (
@@ -1161,7 +1217,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
           </div>
         </div>
       ) : null}
-      {canComment && !composing ? (
+      {canComment && !composing && !loadingVisible && openThreads.length + resolvedThreads.length + sentThreads.length === 0 ? (
         <p className="as-comments__reading" data-reading-no-composer>
           {onRequestAnnotate === undefined ? reviewAppText.focus.readingNoComposerPhone : reviewAppText.focus.readingNoComposer}{" "}
           {onRequestAnnotate === undefined ? null : (
@@ -1265,7 +1321,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                       </span>
                       <span>
                         {thread.path === null ? text.wholeVersion : (
-                          <>{text.pagePrefix}<code>{thread.path}</code></>
+                          <>{text.pagePrefix}<span className="as-comment-card__path">{thread.path}</span></>
                         )}
                       </span>
                       {boardCanceled ? <span data-dispatch-canceled="">{boardCommentsText.dispatchCanceled}</span> : null}

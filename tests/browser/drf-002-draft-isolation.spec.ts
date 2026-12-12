@@ -70,7 +70,8 @@ test.describe("DRF-002 draft isolation", () => {
       page.on("dialog", (dialog) => void dialog.accept());
       await page.reload();
       await openDrawer(page, "comments");
-      await expect(page.getByLabel("Add a comment")).toHaveValue("");
+      // No new-thread draft was restored, so its composer stays folded.
+      await expect(page.getByLabel("Add a comment")).toHaveCount(0);
       await expect(page.getByLabel("Reply", {exact: true})).toHaveValue("Reply-only draft.");
       expect(await page.evaluate(([key]) => localStorage.getItem(key ?? ""), [foreignKey]))
         .not.toBeNull();
@@ -94,9 +95,10 @@ test.describe("DRF-002 draft isolation", () => {
       await expect(page.getByLabel("Reply", {exact: true})).toHaveCount(0);
       await thread.focus();
       await expect(thread.getByRole("button", {exact: true, name: "Reply"})).toBeVisible();
-      await expect(page.getByLabel("Add a comment")).toHaveValue("");
+      await expect(page.getByLabel("Add a comment")).toHaveCount(0);
 
       // Closing the tab over a non-empty draft asks first.
+      await page.getByRole("button", {exact: true, name: "Add a page comment"}).click();
       await page.getByLabel("Add a comment").fill("Unsaved thought.");
       const dialogTypes: string[] = [];
       page.removeAllListeners("dialog");

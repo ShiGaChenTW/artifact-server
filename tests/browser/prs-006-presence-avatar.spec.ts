@@ -117,6 +117,8 @@ test.describe("PRS-006 presence avatar", () => {
       // The primary compose action reads as a real input at rest: its label
       // names the action plainly and the writing surface stays visibly
       // bounded before focus instead of disappearing into the inspector.
+      // The page-wide composer opens from its one control; once open it reads as a real input.
+      await page.getByRole("button", {name: "Add a page comment", exact: true}).click();
       const newCommentInput = page.getByLabel("Add a comment");
       await expect(newCommentInput).toBeVisible();
       expect(await newCommentInput.evaluate((element) => {
@@ -238,7 +240,7 @@ test.describe("PRS-006 presence avatar", () => {
       });
       // Annotate has no bottom bar; Reload is in More (UXR-040).
       await page.locator(".as-titlebar").getByRole("button", {name: "More actions", exact: true}).click();
-      await page.getByRole("button", {name: "Reload", exact: true}).click();
+      await page.getByRole("button", {name: "Reload artifact", exact: true}).click();
       // A registered agent that is offline still takes a send: its inbox
       // queues the work, so no Connect an agent replaces the send (UXR-053).
       await expect(page.getByRole("link", {name: "Connect an agent"})).toHaveCount(0);

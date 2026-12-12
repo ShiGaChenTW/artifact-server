@@ -20,7 +20,7 @@ export default defineConfig({
       },
     },
   },
-  plugins: [react(), tailwindcss(), documentRoutes()],
+  plugins: [react(), tailwindcss(), documentRoutes(), plannotatorReviewFrame()],
   resolve: {
     alias: {
       "@": new URL("./src", import.meta.url).pathname,
@@ -117,5 +117,128 @@ function backendProxy(): ProxyOptions {
       });
     },
     target,
+  };
+}
+
+/** One exact edit to a vendored file: it must match exactly `count` times, or the build stops. */
+interface VendoredEdit {
+  readonly count?: number;
+  readonly from: string;
+  readonly to: string;
+}
+
+function applyVendoredEdits(file: string, code: string, edits: readonly VendoredEdit[]): string {
+  let result = code;
+  for (const edit of edits) {
+    const found = result.split(edit.from).length - 1;
+    const expected = edit.count ?? 1;
+    if (found !== expected) {
+      throw new Error(
+        `${file}: expected ${expected} match(es) of ${JSON.stringify(edit.from.slice(0, 80))} but found ${found}. `
+        + "@plannotator/ui changed; update plannotatorReviewFrame() in apps/web/vite.config.ts.",
+      );
+    }
+    result = result.split(edit.from).join(edit.to);
+  }
+  return result;
+}
+
+const composerPatchImport = 'import {composerChipLabel, composerHeaderLabel, composerPosition, composerText} from "@/review-frame/composer-patch";\n';
+
+const commentPopoverEdits: readonly VendoredEdit[] = [
+  {
+    from: "import React, { useState, useEffect, useRef, useCallback, useId } from 'react';\n",
+    to: `import React, { useState, useEffect, useRef, useCallback, useId } from 'react';\n${composerPatchImport}`,
+  },
+  {
+    // The composer sits beside or above the passage before it covers the lines under it.
+    from: `export function computeCommentPopoverPosition(
+  anchorRect: Pick<DOMRect, 'top' | 'right' | 'bottom' | 'left' | 'width'>,
+  bounds: VisibleViewportBounds,
+): CommentPopoverPosition {
+`,
+    to: `export function computeCommentPopoverPosition(
+  anchorRect: Pick<DOMRect, 'top' | 'right' | 'bottom' | 'left' | 'width'>,
+  bounds: VisibleViewportBounds,
+): CommentPopoverPosition {
+  return composerPosition(anchorRect, bounds);
+}
+
+function vendoredCommentPopoverPosition(
+  anchorRect: Pick<DOMRect, 'top' | 'right' | 'bottom' | 'left' | 'width'>,
+  bounds: VisibleViewportBounds,
+): CommentPopoverPosition {
+`,
+  },
+  {from: "{chip.label || 'Element'}", to: "{composerChipLabel(chip.label)}"},
+  {from: 'title="Remove this target"', to: "title={composerText.removeTarget} aria-label={composerText.removeTarget}"},
+  {from: 'title="Collapse"', to: "title={composerText.collapse} aria-label={composerText.collapse}"},
+  {from: 'title="Close"', to: "title={composerText.close} aria-label={composerText.close}", count: 2},
+  {from: 'title="Expand"', to: "title={composerText.expand} aria-label={composerText.expand}"},
+  {from: 'aria-label="Dismiss comment"', to: "aria-label={composerText.dismiss}"},
+  {from: "aria-label={isGlobal ? 'Global comment' : 'Comment'}", to: "aria-label={isGlobal ? composerText.globalComment : composerText.comment}"},
+  {from: "placeholder={isGlobal ? 'Add a global comment...' : 'Add a comment...'}", to: "placeholder={isGlobal ? composerText.addGlobalComment : composerText.addComment}", count: 2},
+  {from: "{isGlobal ? 'Add' : 'Save'}", to: "{isGlobal ? composerText.add : composerText.save}", count: 2},
+  {from: "{submitHint}", to: "{composerText.submit(submitHint)}", count: 2},
+  {from: 'title="Scroll back to your open comment"', to: "title={composerText.scrollBack}"},
+  {from: "<span>Open comment</span>", to: "<span>{composerText.openComment}</span>"},
+  {
+    from: `  const headerLabel = isGlobal
+    ? 'Global Comment'
+    : contextText
+      ? \`"\${contextText.length > 50 ? contextText.slice(0, 50) + '...' : contextText}"\`
+      : 'Comment';
+`,
+    to: "  const headerLabel = composerHeaderLabel(isGlobal, contextText);\n",
+  },
+];
+
+/**
+ * The marks in the artifact's own frame. The comment highlight is a wash of
+ * the interface's Ocean (the host's secondary token), with no underline in a
+ * third colour; the numbered bubble sits just after the passage instead of
+ * on its last characters; its number is 12px and it is 44px to touch.
+ */
+const bridgeScriptEdits: readonly VendoredEdit[] = [
+  {
+    from: "'.pn-hl-comment { background: oklch(0.70 0.18 60 / 0.28); border-bottom: 2px solid var(--pn-accent, #d97757); }',",
+    to: "'.pn-hl-comment { background: color-mix(in oklab, var(--pn-secondary, #1D84B5) 22%, transparent); }',",
+  },
+  {
+    from: "var PRINT_HL_COMMENT = 'background:oklch(0.70 0.18 60 / 0.28);border-bottom:2px solid var(--pn-accent, #d97757);';",
+    to: "var PRINT_HL_COMMENT = 'background:color-mix(in oklab, var(--pn-secondary, #1D84B5) 22%, transparent);';",
+  },
+  {
+    from: "transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer;",
+    to: "transform: translate(4px, -50%); pointer-events: auto; cursor: pointer;",
+  },
+  {
+    from: "'.pn-marker[data-selected=\"true\"] { transform: translate(-50%, -50%) scale(1.08); }',",
+    to: "'.pn-marker[data-selected=\"true\"] { transform: translate(4px, -50%) scale(1.08); }',",
+  },
+  {from: "filter: drop-shadow(0 1px 3px rgba(0,0,0,.3)); }',", to: "}',"},
+  {from: "font: 700 10px/1 system-ui, -apple-system, sans-serif; user-select: none; }',", to: "font: 700 12px/1 system-ui, -apple-system, sans-serif; user-select: none; }',\n    '@media (pointer: coarse) { .pn-marker { width: 44px; height: 44px; } }',"},
+];
+
+/**
+ * The review frame renders Plannotator's comment composer and marks from the
+ * vendored `@plannotator/ui` source, which is English and has its own idea of
+ * placement and colour. Rewriting that source while it is bundled keeps the
+ * package untouched in node_modules and lets the build fail if it ever drifts.
+ */
+function plannotatorReviewFrame(): Plugin {
+  return {
+    enforce: "pre",
+    name: "artifact-server-plannotator-review-frame",
+    transform(code, id) {
+      const file = id.split("?", 1)[0] ?? id;
+      if (file.endsWith("/@plannotator/ui/components/CommentPopover.tsx")) {
+        return {code: applyVendoredEdits(file, code, commentPopoverEdits), map: null};
+      }
+      if (file.endsWith("/@plannotator/ui/components/html-viewer/bridge-script.ts")) {
+        return {code: applyVendoredEdits(file, code, bridgeScriptEdits), map: null};
+      }
+      return null;
+    },
   };
 }

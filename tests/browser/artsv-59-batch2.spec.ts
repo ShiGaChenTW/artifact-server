@@ -102,11 +102,16 @@ test.describe("ARTSV-59 batch 2 components", () => {
       await expect(card.locator("header .as-comment-avatar")).toBeVisible();
       const filters = page.locator("#review-comments-drawer .as-comments__filters");
       await expect(filters).toBeVisible();
-      const tops = await filters.getByRole("button").evaluateAll((buttons) =>
-        buttons.map((button) => Math.round(button.getBoundingClientRect().top))
+      // The tabs wrap instead of clipping: every one lies fully inside the panel.
+      const panel = await page.locator("#review-comments-drawer").boundingBox();
+      const boxes = await filters.getByRole("button").evaluateAll((buttons) =>
+        buttons.map((button) => {
+          const {left, right} = button.getBoundingClientRect();
+          return {left, right};
+        })
       );
-      expect(tops.length).toBeGreaterThan(3);
-      expect(new Set(tops).size, "every comment filter sits on one row").toBe(1);
+      expect(boxes.length).toBeGreaterThan(3);
+      expect(boxes.every(({left, right}) => left >= (panel?.x ?? 0) - 1 && right <= (panel?.x ?? 0) + (panel?.width ?? 0) + 1), "no comment filter is clipped").toBe(true);
     } finally {
       await stopBrowserFixture(fixture);
     }

@@ -109,8 +109,8 @@ test.describe("UXR-035 UI consistency cleanup", () => {
     await page.setViewportSize({height: 844, width: 390});
     await openReview(page, fixture, "reader");
     const phone = await controlBoxes(page);
-    // Zoom and width are menus on the row since UXR-042; their triggers must be in view.
-    expect(phone.controls.map(({name}) => name)).toEqual(expect.arrayContaining(["Document width", "Zoom 100%"]));
+    // Zoom and width are menus since UXR-042; on a phone they share one View menu so the row is one line.
+    expect(phone.controls.map(({name}) => name)).toEqual(expect.arrayContaining(["View"]));
     expect(phone.controls.filter(({inside}) => !inside)).toEqual([]);
     expect(phone.scrollsSideways).toBe(false);
     expect(phone.pageScrollsSideways).toBe(false);
@@ -149,7 +149,7 @@ test.describe("UXR-035 UI consistency cleanup", () => {
     expect(borderloopFiles.filter((signature) => !["h28 r6px", "h32 r6px", "checkbox h16"].includes(signature))).toEqual([]);
   });
 
-  test("UXR-035-F: a 360-pixel touch screen in Chinese wraps the board controls instead of hiding them, keeps half the board for the document and never scrolls sideways", async ({browser}) => {
+  test("UXR-035-F: a 360-pixel touch screen in Chinese folds the board controls into one View menu instead of hiding them, keeps half the board for the document and never scrolls sideways", async ({browser}) => {
     test.setTimeout(120_000);
     await stopBrowserFixture(fixture);
     fixture = await startBrowserFixture(browser, {hasTouch: true, isMobile: true, viewport: {height: 780, width: 360}});
@@ -175,15 +175,13 @@ test.describe("UXR-035 UI consistency cleanup", () => {
     await expect.poll(async () => (await controlBoxes(page)).controls
       .filter(({tag, box}) => tag !== "output" && box.height < 44).map(({name}) => name)).toEqual([]);
     const touch = await controlBoxes(page);
-    expect(touch.controls.map(({name}) => name)).toEqual(expect.arrayContaining(["文件寬度", "縮放 100%"]));
-    // Touch targets are 44 pixels, so the row wraps; nothing is cut off or hidden behind a scroll.
+    // At 600 pixels and below, the position, width and zoom choices fold into one 檢視 menu (they are not hidden, they are one tap away).
+    expect(touch.controls.map(({name}) => name)).toEqual(expect.arrayContaining(["檢視"]));
+    // Touch targets are 44 pixels; nothing is cut off or hidden behind a scroll.
     expect(touch.controls.filter(({tag}) => tag !== "output").every(({box}) => box.height >= 44)).toBe(true);
     expect(touch.controls.filter(({inside}) => !inside)).toEqual([]);
     expect(touch.scrollsSideways).toBe(false);
     expect(touch.pageScrollsSideways).toBe(false);
-    const rows = new Set(await page.locator(".as-board__controls > *").evaluateAll((controls) =>
-      controls.map((control) => Math.round(control.getBoundingClientRect().top))));
-    expect(rows.size).toBeGreaterThan(1);
 
     // The document keeps at least half of the board's height.
     const share = await page.locator(".as-board").evaluate((board) => {
@@ -193,10 +191,11 @@ test.describe("UXR-035 UI consistency cleanup", () => {
     });
     expect(share).toBeGreaterThanOrEqual(0.5);
 
-    // The zoom menu's own controls are touch targets too.
-    await page.getByRole("button", {name: "縮放 100%", exact: true}).tap();
-    const menu = page.getByRole("dialog", {name: "縮放", exact: true});
+    // The view menu holds the width and zoom choices, and they are touch targets too.
+    await page.getByRole("button", {name: "檢視", exact: true}).tap();
+    const menu = page.getByRole("dialog", {name: "檢視", exact: true});
     await expect(menu.getByRole("button", {name: "符合寬度", exact: true})).toBeVisible();
+    await expect(menu.getByRole("button", {name: /^窄版寬度/u})).toBeVisible();
     expect(await menu.getByRole("button").evaluateAll((buttons) => buttons.every((button) => button.getBoundingClientRect().height >= 44))).toBe(true);
     await menu.getByRole("button", {name: "縮放 +", exact: true}).tap();
     await expect(menu.getByRole("status", {name: "縮放", exact: true})).not.toHaveText("100%");

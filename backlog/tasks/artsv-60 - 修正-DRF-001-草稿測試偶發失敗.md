@@ -1,9 +1,10 @@
 ---
 id: ARTSV-60
 title: 修正 DRF-001 草稿測試偶發失敗
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-12T09:10:33Z'
+updated_date: '2026-12-12T10:16:06Z'
 labels:
   - bug
   - test
@@ -24,3 +25,14 @@ ordinal: 123000
 - [ ] #2 修正產品程式或測試（依原因而定），不靠加長等待時間
 - [ ] #3 DRF-001 用 --repeat-each 20 在負載下全部通過，且完整 verify:iteration 連續兩次通過
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-12 調查（未重現，根本原因未找到）：
+- 兩次失敗都在 verify:iteration 的 test:web，第 91 行新留言草稿為空；回覆草稿那行沒跑到，不能確定回覆也丟了。
+- 未重現：單跑 80+ 次（含 8 並行、CPU 滿載、CDP CPU 節流 4x/8x）、完整瀏覽器套件 4 次、前 14 個測試 12 次、先跑 pnpm check 再跑前 14 個測試 3 次，全部通過。
+- 已排除：principalId 變動（來自 session.principal.id，固定）、openDrawer 打字（只點擊）、BoardContext 版本列回寫（只有 onClick）、composer 未依版本重掛（已用 versionId 當 key）。
+- 失敗的 trace 遺失：重跑時 test-results/browser 被清空。下次失敗先複製該資料夾再重跑。
+- 已加逐步斷言（fix/artsv-60-drf-001-flake）：填完立刻驗值、切版本後驗 URL、驗 composer id 屬於版本 2；下次失敗會指出是哪一步。
+<!-- SECTION:NOTES:END -->

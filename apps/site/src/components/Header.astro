@@ -32,9 +32,12 @@ const currentSlug = Astro.url.pathname.replace(/\/$/, "") || "/";
 const sections = await getSidebarSections(currentSlug, { collection });
 const showSections = sections.length >= 2;
 const isDocs = currentSlug === "/docs" || currentSlug.startsWith("/docs/");
+// The most specific primary link is the current page: Agents on its own
+// page, Docs everywhere else under /docs.
+const isAgents = currentSlug === "/docs/agents";
 ---
 
-<header class="site-header sticky top-0 z-30 border-b border-border bg-card/90 backdrop-blur-lg">
+<header class:list={["site-header sticky top-0 z-30 border-b border-border bg-card/90 backdrop-blur-lg", { "site-header--docs": isDocs }]}>
   <div class="site-header__rail mx-auto flex items-center justify-between h-16 px-4 lg:px-6">
     <div class="flex min-w-0 items-center gap-3">
       <a href="/" class="site-header__brand group" aria-label={`${config.title} home`}>
@@ -46,9 +49,9 @@ const isDocs = currentSlug === "/docs" || currentSlug.startsWith("/docs/");
 
       <nav aria-label="Primary" class="site-header__nav hidden md:flex items-center gap-1 ml-4 pl-4 border-l border-border h-6">
         <a href="/#how-it-works">How it works</a>
-        <a href="/docs/" aria-current={isDocs ? "page" : undefined}>Docs</a>
-        <a href="/docs/agents/">Agents</a>
-        <a href="https://github.com/plannotator/artifact-server">GitHub</a>
+        <a href="/docs/" aria-current={isDocs && !isAgents ? "page" : undefined}>Docs</a>
+        <a href="/docs/agents/" aria-current={isAgents ? "page" : undefined}>Agents</a>
+        <a href={repositoryUrl}>GitHub</a>
       </nav>
 
       {showSections && isDocs && (
@@ -80,7 +83,7 @@ const isDocs = currentSlug === "/docs" || currentSlug.startsWith("/docs/");
           <Icon name="ph:arrow-up-right" class="w-4 h-4" />
         </LinkButton>
       )}
-      <LinkButton href={repositoryUrl} variant="primary" size="sm" class="site-header__app-link hidden sm:inline-flex">
+      <LinkButton href={repositoryUrl} variant="secondary" size="sm" class="site-header__app-link hidden sm:inline-flex">
         <Icon name="ph:star" class="w-4 h-4" />
         Star on GitHub
         <Icon name="ph:arrow-up-right" class="w-4 h-4" />
@@ -113,6 +116,26 @@ const isDocs = currentSlug === "/docs" || currentSlug.startsWith("/docs/");
     </div>
   </div>
 </header>
+
+<script>
+  // The landing menu is a <details>: close it on Escape, on a tap outside,
+  // and after choosing a link, and give focus back to its button.
+  for (const menu of document.querySelectorAll<HTMLDetailsElement>(".site-header__mobile-menu")) {
+    const summary = menu.querySelector("summary");
+    const close = (restoreFocus: boolean) => {
+      if (!menu.open) return;
+      menu.open = false;
+      if (restoreFocus) summary?.focus();
+    };
+    menu.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") close(true);
+    });
+    document.addEventListener("pointerdown", (event) => {
+      if (event.target instanceof Node && !menu.contains(event.target)) close(false);
+    });
+    for (const link of menu.querySelectorAll("nav a")) link.addEventListener("click", () => close(false));
+  }
+</script>
 
 <style>
   .site-header__rail {
@@ -182,7 +205,7 @@ const isDocs = currentSlug === "/docs" || currentSlug.startsWith("/docs/");
     width: min(17rem, calc(100vw - 2rem));
     border: 1px solid var(--nb-border-strong);
     background: var(--nb-card);
-    box-shadow: 0.75rem 0.75rem 0 color-mix(in oklch, var(--nb-primary) 12%, transparent);
+    box-shadow: var(--nb-shadow-lg);
   }
 
   .site-header__mobile-menu nav a {
@@ -200,12 +223,27 @@ const isDocs = currentSlug === "/docs" || currentSlug.startsWith("/docs/");
 
   .site-header__mobile-menu nav a:last-child {
     border-bottom: 0;
-    background: var(--nb-primary);
-    color: var(--nb-primary-foreground);
   }
 
   .site-header__mobile-menu nav a :global(svg) {
     width: 1rem;
+  }
+
+  /* Touch screens: every header control gets a 44px target; the icons
+     keep their size. */
+  @media (pointer: coarse) {
+    .site-header :global(button),
+    .site-header__mobile-menu summary {
+      min-width: 44px;
+      min-height: 44px;
+    }
+  }
+
+  /* Docs pages run full width under the header, so the landing page's
+     bordered rail would float over the sidebar. */
+  .site-header--docs .site-header__rail {
+    width: 100%;
+    border-inline: 0;
   }
 
   @media (max-width: 39.99rem) {

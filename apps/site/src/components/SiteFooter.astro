@@ -1,5 +1,6 @@
 ---
 import ArtifactMark from "./ArtifactMark.astro";
+import { repositoryUrl } from "../lib/public-config";
 
 const year = new Date().getUTCFullYear();
 ---
@@ -13,9 +14,9 @@ const year = new Date().getUTCFullYear();
     <p>Self-hosted artifact review for people and agents.</p>
     <nav aria-label="Footer navigation">
       <a href="/docs/">Docs</a>
-      <a href="https://github.com/plannotator/artifact-server">GitHub</a>
+      <a href={repositoryUrl}>GitHub</a>
       <a href="/llms.txt">llms.txt</a>
-      <a href="https://github.com/plannotator/artifact-server#license">License</a>
+      <a href={`${repositoryUrl}#license`}>License</a>
     </nav>
     <small>Open source · MIT or Apache-2.0 · {year} · created by <a href="https://x.com/backnotprop">backnotprop</a></small>
   </div>

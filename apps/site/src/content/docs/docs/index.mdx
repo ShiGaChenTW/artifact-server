@@ -1,50 +1,34 @@
 ---
 title: Artifact Server documentation
 description: Run Artifact Server, publish artifacts, review them live with coding agents, understand the version model, and deploy it for a team.
+sidebar:
+  order: 1
 ---
 
 Artifact Server stores finished browser files as immutable versions and serves each version from an isolated hostname. People and agents can publish, inspect, review, share, and revisit the same work without treating generated output as source code.
 
+## Start here
+
 <CardGrid>
-  <Card title="Welcome your team" icon="ph:users-three">
-    Give teammates and agents one short setup path into your team's Artifact Server.
+  <Card title="Run it locally" icon="ph:laptop">
+    Run Artifact Server on your own machine, with no sign-in, and publish a first artifact.
 
-    [Open the team introduction →](/docs/connect-agents/)
-  </Card>
-  <Card title="Get started locally" icon="ph:laptop">
-    Run the application on your machine with loopback-only owner access and publish a first artifact.
-
-    [Start locally →](/docs/get-started/)
-  </Card>
-  <Card title="Understand the model" icon="ph:stack">
-    Learn why projects contain artifacts, artifacts point at current versions, and versions never change.
-
-    [Read the mental model →](/docs/concepts/mental-model/)
+    [Run it locally →](/docs/get-started/)
   </Card>
   <Card title="Built-in MCP server" icon="ph:plugs-connected">
     Connect Claude Code, Codex, Cursor, or another MCP client. Install the Agent Skill to publish from the agent.
 
-    [Connect your agent →](/docs/mcp/)
+    [Connect over MCP →](/docs/mcp/)
   </Card>
-  <Card title="Publish from agents" icon="ph:robot">
-    Use the CLI for local files. If the connected agent has the bytes and context, use MCP.
-
-    [Choose a publishing path →](/docs/publish/)
-  </Card>
-  <Card title="Review with your coding agent" icon="ph:chats-circle">
+  <Card title="Review with coding agents" icon="ph:chats-circle">
     Leave comments and send them to Pi, OpenCode, or Claude Code. The agent can reply to and resolve each thread.
 
-    [Connect a coding agent →](/docs/agents/)
+    [Connect a live agent →](/docs/agents/)
   </Card>
   <Card title="Deploy for a team" icon="ph:cloud">
-    Compare each deployment target and its current qualification level.
+    Compare each deployment target and how far its testing has gone.
 
     [Choose a deployment →](/docs/deploy/)
-  </Card>
-  <Card title="Verify the supply chain" icon="ph:shield-check">
-    Read how CI protects source changes and how to verify release checksums, attestations, and software bills of materials.
-
-    [Read the security evidence →](/docs/security/)
   </Card>
 </CardGrid>
 
@@ -60,7 +44,7 @@ Artifact Server installation
 One installation represents one person, team, or company. A fresh installation creates a default project. Stable artifact links resolve to the current version. Exact version links never move.
 
 <Aside type="note" title="Release status">
-Artifact Server `v0.1.2` is the current release. It fixes publication on Windows and includes a portable Node.js package, three agent integration packages, software bills of materials, checksums, and a multi-platform container image. Each deployment page identifies the tests that its target passed.
+The current release is Artifact Server `v0.1.2`. See the [release notes](https://github.com/plannotator/artifact-server/releases/tag/v0.1.2) for what it includes.
 </Aside>
 
 ## License
@@ -71,16 +55,29 @@ The [@plannotator/agent-bridge](https://github.com/plannotator/agent-bridge) pro
 
 ## Browse by job
 
-- [Run the local application](/docs/get-started/)
+**Run it**
+
+- [Run it locally](/docs/get-started/)
+- [Understand immutable versions](/docs/concepts/mental-model/)
+- [Welcome your team](/docs/connect-agents/)
+
+**Publish and review**
+
 - [Publish an artifact](/docs/publish/)
 - [Connect an agent to the MCP server](/docs/mcp/)
-- [Connect a coding agent for live review](/docs/agents/)
-- [Understand immutable versions](/docs/concepts/mental-model/)
-- [Understand isolated content origins](/docs/concepts/security-boundary/)
-- [Verify software supply-chain evidence](/docs/security/)
+- [Review with coding agents](/docs/agents/)
+
+**Deploy**
+
 - [Deploy for a team](/docs/deploy/)
 - [Deploy the Cloudflare package](/docs/deploy/cloudflare/)
+- [Use Cloudflare Access for sign-in](/docs/deploy/cloudflare-access/)
 - [Deploy with Compose](/docs/deploy/compose/)
 - [Deploy on Kubernetes](/docs/deploy/kubernetes/)
 - [Deploy on AWS](/docs/deploy/aws/)
 - [Deploy on Google Cloud](/docs/deploy/google-cloud/)
+
+**Trust**
+
+- [Understand isolated content origins](/docs/concepts/security-boundary/)
+- [Verify software supply-chain evidence](/docs/security/)

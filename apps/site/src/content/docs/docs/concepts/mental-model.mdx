@@ -1,11 +1,13 @@
 ---
 title: Mental model
 description: The five product ideas that explain Artifact Server's hierarchy, versions, attribution, providers, and linked files.
+sidebar:
+  order: 3
 ---
 
 Five ideas explain most Artifact Server behavior.
 
-## 1. Artifact links can select different immutable versions
+## 1. Artifact links follow the current version; version links never change
 
 An artifact is the durable record people recognize. Each publication adds a version with immutable bytes and identity. The artifact's current-version pointer can move forward or be restored to an earlier version without rewriting history.
 
@@ -13,17 +15,17 @@ An artifact is the durable record people recognize. Each publication adds a vers
 
 An installation represents one person, team, or company. Projects group related artifacts. Each artifact belongs to one project. Each version belongs to one artifact.
 
-## 3. Attribution and idempotency are product behavior
+## 3. Every action records who did it, and retries never duplicate work
 
-Publications, access changes, comments, restores, and destructive actions record who acted. Retried requests must return the same result rather than create new durable state.
+Publications, access changes, comments, restores, and destructive actions record who acted. Retrying a request returns the same result instead of creating a second record.
 
-## 4. Storage providers do not change product behavior
+## 4. Any storage provider, the same product
 
-SQLite and local files, Postgres and S3-compatible storage, and Cloudflare D1 and R2 implement narrow ports. Storage paths, database details, and deployment SDKs do not choose product behavior.
+SQLite and local files, Postgres and S3-compatible storage, and Cloudflare D1 and R2 all sit behind the same small interfaces. The storage you choose never changes how the product behaves.
 
-## 5. Linked files still produce captured versions
+## 5. Linked files still publish fixed versions
 
-A linked local file can provide a live view for admitted local members. Every shareable or public version remains a captured immutable snapshot. File changes never modify a captured version.
+A linked local file can show a live view to local members of the installation. Every shareable or public version remains a captured immutable snapshot. File changes never modify a captured version.
 
 ## The hierarchy
 

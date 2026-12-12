@@ -22,7 +22,8 @@ const formattedDate = lastUpdated
   <div
     data-nb-page-actions
     data-md-url={markdownUrl}
-    class={cn("not-prose -ml-2 flex flex-wrap items-center gap-y-1 text-[0.8125rem]", className)}
+    data-pagefind-ignore
+    class={cn("not-prose -ml-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem]", className)}
     {...attrs}
   >
     {lastUpdated && (
@@ -32,10 +33,6 @@ const formattedDate = lastUpdated
       </span>
     )}
 
-    {markdownUrl && lastUpdated && (
-      <span aria-hidden="true" class="select-none text-muted-foreground/40">|</span>
-    )}
-
     {markdownUrl && (
       <>
         <button type="button" data-nb-page-actions-copy class={baseBtn}>
@@ -43,8 +40,6 @@ const formattedDate = lastUpdated
           <Icon name="ph:check" class="hidden w-3.5 h-3.5 text-success" data-nb-page-actions-check-icon />
           <span data-nb-page-actions-label aria-live="polite">Copy page</span>
         </button>
-
-        <span aria-hidden="true" class="select-none text-muted-foreground/40">|</span>
 
         <a
           href={markdownUrl}

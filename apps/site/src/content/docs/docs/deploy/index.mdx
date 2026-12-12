@@ -1,13 +1,17 @@
 ---
 title: Deploy for a team
 description: Compare the deployment targets, data layers, and verified qualification boundaries.
+sidebar:
+  order: 9
 ---
 
-Artifact Server provides five team deployment guides. The Compose guide covers compact and external-storage modes.
+Each team deployment below has its own guide. The Compose guide covers both compact and external-storage modes.
 
 ## Choose a deployment
 
-| Deployment | Data layer | Verified qualification | Guide |
+Not sure where to start? Compact Compose runs everything on one server with SQLite and one file volume, so it has the fewest moving parts.
+
+| Deployment | Data layer | How it was tested | Guide |
 | --- | --- | --- | --- |
 | Cloudflare | D1 and R2 | Live staging passed | [Deploy on Cloudflare](/docs/deploy/cloudflare/) |
 | Compact Compose | SQLite and one file volume | Automated runtime passed | [Deploy with Compose](/docs/deploy/compose/) |
@@ -15,6 +19,12 @@ Artifact Server provides five team deployment guides. The Compose guide covers c
 | Kubernetes | PostgreSQL and object storage | Helm and disposable kind-cluster verification passed | [Deploy on Kubernetes](/docs/deploy/kubernetes/) |
 | AWS (Amazon Web Services) | ECS Fargate, RDS, and S3 | Default public stack passed live isolated qualification | [Deploy on AWS](/docs/deploy/aws/) |
 | Google Cloud (GCP) | Cloud Run, Cloud SQL, and Cloud Storage | Public stack passed live isolated qualification | [Deploy on Google Cloud](/docs/deploy/google-cloud/) |
+
+How to read the testing column:
+
+- **Live** results ran the full product against real cloud resources.
+- **Automated runtime** results ran the packaged server and its storage together in containers.
+- **Helm and kind-cluster** verification installed the chart into a disposable local Kubernetes cluster.
 
 The AWS private-ingress variant has not passed its live lifecycle gate. The Google Cloud package rejects private ingress.
 

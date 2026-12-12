@@ -128,7 +128,13 @@ export function initSearch(config: SearchConfig): SearchInstance {
 
       if (results.length === 0) {
         emptyState.style.display = "";
-        emptyState.textContent = "No results found.";
+        emptyState.replaceChildren(
+          `No results for “${query}”. Try another word, or start from `,
+          emptyLink("/docs/", "the docs home"),
+          " or ",
+          emptyLink("/docs/get-started/", "Run it locally"),
+          ".",
+        );
         return;
       }
 
@@ -185,8 +191,14 @@ export function initSearch(config: SearchConfig): SearchInstance {
     async reset() {
       activeController?.abort();
       if (debounceTimer) clearTimeout(debounceTimer);
-      input.value = "";
       input.focus();
+      const previous = input.value.trim();
+      if (previous) {
+        input.select();
+        await runSearch(previous);
+        return;
+      }
+      input.value = "";
       activeIndex = -1;
       clearResults();
       emptyState.style.display = "";
@@ -273,3 +285,11 @@ mount("[data-search-dialog]", (root) => {
 });
 
 bindGlobals();
+
+function emptyLink(href: string, label: string): HTMLAnchorElement {
+  const link = document.createElement("a");
+  link.href = href;
+  link.textContent = label;
+  link.className = "text-foreground underline underline-offset-2";
+  return link;
+}

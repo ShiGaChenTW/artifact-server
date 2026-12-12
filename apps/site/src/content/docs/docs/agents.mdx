@@ -1,11 +1,17 @@
 ---
 title: Review with coding agents
 description: Connect Pi, OpenCode, Claude Code, or any MCP client so review comments reach the agent in one click and it replies and resolves them in place.
+sidebar:
+  order: 7
 ---
 
 Artifact Server sends review comments to the agent that did the work. You comment on an exact version and send all open comments as one bundle. The agent can reply to each thread, resolve completed work, and publish the next version. You do not have to copy feedback into a chat window.
 
 ## How the loop works
+
+![The Artifact Server review screen: the artifact on a centered sheet, comment status filters on the left, and three open comments on the right, with Pi connected and a Send to Pi control in the title bar.](/images/review-comments.png)
+
+A real review with three open comments. Pi is connected: its avatar sits at the top of the comment panel, and the title bar offers **Send to Pi**.
 
 <Steps>
   <Step title="The agent connects">
@@ -41,6 +47,10 @@ Pick the agent you use. The choice is remembered across pages.
 
 <Tabs syncKey="agent">
   <TabItem label="Pi">
+    <Aside type="caution" title="Not on npm yet">
+      The npm package is not published yet, so the install command below does not work today. Until it is, load the extension from a source checkout: <code className="whitespace-nowrap">pi -e integrations/pi/index.ts</code>.
+    </Aside>
+
     <Steps>
       <Step title="Install the extension">
         ```sh
@@ -66,16 +76,16 @@ Pick the agent you use. The choice is remembered across pages.
         `ARTIFACT_SERVER_AGENT_NAME` overrides the display name. The default is the name of the working directory.
       </Step>
       <Step title="Send a bundle">
-        Open a review and add comments. Then click **Send all open to ‹name›**. Restarts, `/new`, and `/resume` keep the same agent identity. Pending bundles remain available.
+        Open a review and add comments. Then click **Send all open (N) to ‹agent›**. Restarts, `/new`, and `/resume` keep the same agent identity. Pending bundles remain available.
       </Step>
     </Steps>
-
-    <Aside type="note" title="Before the npm release">
-      Until the package is published, load it from a source checkout: `pi -e integrations/pi/index.ts`.
-    </Aside>
   </TabItem>
 
   <TabItem label="OpenCode">
+    <Aside type="caution" title="Not on npm yet">
+      The npm package is not published yet, so the plugin entry below does not resolve today. Until it is, symlink `integrations/opencode/index.ts` into an OpenCode plugin directory (`.opencode/plugins/` or `~/.config/opencode/plugins/`) with `@plannotator/agent-bridge` and `zod` resolvable.
+    </Aside>
+
     <Steps>
       <Step title="Add the plugin">
         In `opencode.json`:
@@ -94,10 +104,6 @@ Pick the agent you use. The choice is remembered across pages.
         The plugin targets the most recently active top-level session and never a subagent session. It is built against OpenCode 1.18.18 and the V1 plugin API.
       </Step>
     </Steps>
-
-    <Aside type="note" title="Before the npm release">
-      Until the package is published, symlink `integrations/opencode/index.ts` into an OpenCode plugin directory (`.opencode/plugins/` or `~/.config/opencode/plugins/`) with `@plannotator/agent-bridge` and `zod` resolvable.
-    </Aside>
   </TabItem>
 
   <TabItem label="Claude Code">

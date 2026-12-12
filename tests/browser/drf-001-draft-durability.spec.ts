@@ -46,6 +46,7 @@ test.describe("DRF-001 draft durability", () => {
         path: "index.html",
       });
       const artifactId = first.body.artifact.id;
+      const firstVersionId = first.body.version.id;
       const versionId = second.body.version.id;
       await createThreadOverApi(fixture, {
         artifactId,
@@ -71,6 +72,8 @@ test.describe("DRF-001 draft durability", () => {
       const newText = "A careful multi-paragraph thought about the heading.";
       const replyText = "Reply in progress, do not lose me.";
       await newThread.fill(newText);
+      // Each step proves its own state, so a failure names the step that broke (ARTSV-60).
+      await expect(newThread).toHaveValue(newText);
       await reply.fill(replyText);
       await page.getByRole("button", {exact: true, name: "Cancel"}).click();
       await expect(page.getByRole("textbox", {exact: true, name: "Reply"})).toHaveCount(0);
@@ -84,10 +87,13 @@ test.describe("DRF-001 draft durability", () => {
       await openDrawer(page, "version");
       await page.getByRole("tab", {name: /Versions/u}).click();
       await page.getByRole("button", {name: /Version 1/u}).click();
+      await expect(page).toHaveURL(new RegExp(`version=${firstVersionId}`, "u"));
       await openDrawer(page, "version");
       await page.getByRole("tab", {name: /Versions/u}).click();
       await page.getByRole("button", {name: /Version 2/u}).click();
+      await expect(page).toHaveURL(new RegExp(`version=${versionId}`, "u"));
       await openDrawer(page, "comments");
+      await expect(page.getByLabel("Add a comment")).toHaveAttribute("id", `review-new-thread-${versionId}`);
       await expect(page.getByLabel("Add a comment")).toHaveValue(newText);
       await expect(page.getByLabel("Reply", {exact: true})).toHaveValue(replyText);
       await expect(page.locator("[data-draft-marker]")).toHaveCount(2);

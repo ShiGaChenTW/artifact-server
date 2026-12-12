@@ -1,0 +1,13 @@
+{
+  "name": "@artifact-server/brand",
+  "version": "0.0.1",
+  "private": true,
+  "description": "The Artifact Server brand layer shared by the application (apps/web) and the public site (apps/site).",
+  "exports": {
+    "./brand.css": {
+      "style": "./brand.css",
+      "default": "./brand.css"
+    }
+  },
+  "files": ["brand.css"]
+}

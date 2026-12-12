@@ -15,39 +15,39 @@
  */
 :root.theme-reader {
   color-scheme: light;
-  --color-paper: #F1F6F9;
-  --color-paper-2: #F8FBFD;
-  --color-paper-3: #EDF3F7;
-  --color-panel: #F8FBFD;
-  --color-hover: #E5EEF3;
+  --color-paper: var(--brand-paper);
+  --color-paper-2: var(--brand-paper-raised);
+  --color-paper-3: var(--brand-paper-sunk);
+  --color-panel: var(--brand-paper-raised);
+  --color-hover: var(--brand-hover);
   /* The stage follows the theme (ARTSV-29): by day a sunk paper one step
      below the bar, so the white sheet still reads as lit. */
   --color-stage: #E1E9EF;
   --color-surround: #E1E9EF;
-  --color-sheet: #FFFFFF;
-  --color-ink: #0A2239;
-  --color-ink-2: #2F4458;
+  --color-sheet: var(--brand-sheet);
+  --color-ink: var(--brand-ink);
+  --color-ink-2: var(--brand-ink-soft);
   /* The comp's 68% ink, solid: 5.6:1 on the paper. */
-  --color-muted: #546676;
-  --color-rule: #D5DDE2;
-  --color-rule-2: #C3CCD3;
+  --color-muted: var(--brand-muted);
+  --color-rule: var(--brand-rule);
+  --color-rule-2: var(--brand-rule-strong);
   --color-rule-subtle: #E0E6EB;
   --color-track: #DCE5EB;
-  --color-accent: #176087;
-  --color-accent-hover: #124E6E;
-  --color-accent-ink: #FFFFFF;
-  --color-accent-soft: #DCEBF2;
-  --color-focus: #1D84B5;
+  --color-accent: var(--brand-accent);
+  --color-accent-hover: var(--brand-accent-hover);
+  --color-accent-ink: var(--brand-accent-ink);
+  --color-accent-soft: var(--brand-accent-soft);
+  --color-focus: var(--brand-focus);
   --color-cool: #176087;
   --color-cool-soft: #DCEBF2;
   --color-rail: #1D84B5;
-  --color-warn: #8A5300;
-  --color-ok: #2D6A4F;
-  --color-ok-soft: #E6F1EC;
-  --color-bad: #9E2A2B;
-  --color-bad-soft: #EAE6E9;
-  --color-error: #9E2A2B;
-  --color-success: #2D6A4F;
+  --color-warn: var(--brand-warn);
+  --color-ok: var(--brand-ok);
+  --color-ok-soft: var(--brand-ok-soft);
+  --color-bad: var(--brand-bad);
+  --color-bad-soft: var(--brand-bad-soft);
+  --color-error: var(--brand-bad);
+  --color-success: var(--brand-ok);
   --color-scrim: rgb(10 34 57 / 0.32);
   --color-overlay-shadow: rgb(10 34 57 / 0.12);
   --color-kbd: #FFFFFF;
@@ -58,57 +58,57 @@
   --sheet-edge: color-mix(in oklab, var(--color-ink) 10%, transparent);
   --sheet-shadow: var(--color-overlay-shadow);
   --sheet-halo: color-mix(in oklab, var(--color-stage) 45%, var(--color-sheet));
-  --sheet-radius: 8px;
-  --radius: 6px;
-  --radius-card: 6px;
-  --radius-pill: 6px;
-  --radius-chip: 4px;
-  --font-body: "Source Sans 3 Variable", "Noto Sans TC Variable", "PingFang TC", "Microsoft JhengHei", sans-serif;
-  --font-display: "Noticia Text", "Noto Serif TC Variable", "Songti TC", serif;
+  --sheet-radius: var(--brand-radius-sheet);
+  --radius: var(--brand-radius);
+  --radius-card: var(--brand-radius);
+  --radius-pill: var(--brand-radius);
+  --radius-chip: var(--brand-radius-small);
+  --font-body: var(--brand-font-text);
+  --font-display: var(--brand-font-display);
   /* The comp sets measured facts (times, counts, versions) in the text face
      with tabular figures, never in a monospace; code keeps its own mono. */
   --font-outlier: var(--font-body);
-  --font-mono: ui-monospace, "SF Mono", "Geist Mono Variable", Menlo, Consolas, "Noto Sans TC Variable", monospace;
+  --font-mono: var(--brand-font-mono);
   --tracking-display: -0.01em;
 }
 
 /* Night: the same paper and ink inverted, the blues lifted for the dark ground. */
 :root.theme-reader.dark {
   color-scheme: dark;
-  --color-paper: #0D1923;
-  --color-paper-2: #12202B;
-  --color-paper-3: #0A141D;
-  --color-panel: #12202B;
-  --color-hover: #182A38;
+  --color-paper: var(--brand-paper);
+  --color-paper-2: var(--brand-paper-raised);
+  --color-paper-3: var(--brand-paper-sunk);
+  --color-panel: var(--brand-paper-raised);
+  --color-hover: var(--brand-hover);
   /* The board is one step above the panels, not a pit below them (UXR-052):
      #15212C sits just over the drawers' #12202B and the bars' #0D1923, so the
      paper on it is a sheet on a desk rather than a white cut-out of the dark.
      The sheet's own ground is a soft white; an artifact paints its own page. */
   --color-stage: #15212C;
   --color-surround: #15212C;
-  --color-sheet: #F5F7F9;
-  --color-ink: #DFE8EF;
-  --color-ink-2: #BCCAD6;
-  --color-muted: #93A6B6;
-  --color-rule: #223340;
-  --color-rule-2: #2F4454;
+  --color-sheet: var(--brand-sheet);
+  --color-ink: var(--brand-ink);
+  --color-ink-2: var(--brand-ink-soft);
+  --color-muted: var(--brand-muted);
+  --color-rule: var(--brand-rule);
+  --color-rule-2: var(--brand-rule-strong);
   --color-rule-subtle: #1A2A36;
   --color-track: #1B2C3A;
-  --color-accent: #5DAAD4;
-  --color-accent-hover: #7BBCE0;
-  --color-accent-ink: #061420;
-  --color-accent-soft: #15303F;
-  --color-focus: #5DAAD4;
+  --color-accent: var(--brand-accent);
+  --color-accent-hover: var(--brand-accent-hover);
+  --color-accent-ink: var(--brand-accent-ink);
+  --color-accent-soft: var(--brand-accent-soft);
+  --color-focus: var(--brand-focus);
   --color-cool: #7FBFE0;
   --color-cool-soft: #132C3B;
   --color-rail: #53A2BE;
-  --color-warn: #E2B15C;
-  --color-ok: #7CC9A0;
-  --color-ok-soft: #12291F;
-  --color-bad: #EF8B82;
-  --color-bad-soft: #2E1716;
-  --color-error: #EF8B82;
-  --color-success: #7CC9A0;
+  --color-warn: var(--brand-warn);
+  --color-ok: var(--brand-ok);
+  --color-ok-soft: var(--brand-ok-soft);
+  --color-bad: var(--brand-bad);
+  --color-bad-soft: var(--brand-bad-soft);
+  --color-error: var(--brand-bad);
+  --color-success: var(--brand-ok);
   --color-scrim: rgb(2 6 10 / 0.6);
   --color-overlay-shadow: rgb(0 0 0 / 0);
   --color-kbd: #0D1923;
@@ -123,7 +123,7 @@
   --sheet-edge: color-mix(in oklab, var(--color-ink) 9%, transparent);
   --sheet-shadow: color-mix(in oklab, var(--color-paper-3) 85%, transparent);
   --sheet-halo: color-mix(in oklab, var(--color-stage) 90%, var(--color-ink));
-  --sheet-radius: 8px;
+  --sheet-radius: var(--brand-radius-sheet);
   --board-dot: rgb(140 152 166 / 0.1);
   --board-line: rgb(140 152 166 / 0.035);
 }

@@ -1,0 +1,82 @@
+/*
+ * The Artifact Server brand layer (ARTSV-61): one definition of the colours,
+ * faces and corners that the application and the public site share.
+ *
+ * The values are the application's Reader palette, the one people see by
+ * default. apps/web/src/themes/reader.css maps its workbench tokens onto
+ * these; apps/site/src/styles/globals.css maps the docs theme's tokens onto
+ * them. Type scale, spacing and component styles stay with each app.
+ *
+ * Light is the default. Dark applies under the application's `.dark` class
+ * and the site's `data-mode="dark"`; both mean the same night palette.
+ */
+:root {
+  /* Surfaces, from the page ground up to the raised panel. */
+  --brand-paper: #F1F6F9;
+  --brand-paper-raised: #F8FBFD;
+  --brand-paper-sunk: #EDF3F7;
+  --brand-hover: #E5EEF3;
+  --brand-sheet: #FFFFFF;
+
+  /* Text. Muted is solid, 5.6:1 on the paper. */
+  --brand-ink: #0A2239;
+  --brand-ink-soft: #2F4458;
+  --brand-muted: #546676;
+
+  /* Rules: a hairline and a stronger edge. */
+  --brand-rule: #D5DDE2;
+  --brand-rule-strong: #C3CCD3;
+
+  /* The one accent: the current selection and the primary action. */
+  --brand-accent: #176087;
+  --brand-accent-hover: #124E6E;
+  --brand-accent-ink: #FFFFFF;
+  --brand-accent-soft: #DCEBF2;
+  --brand-focus: #1D84B5;
+
+  /* Status. */
+  --brand-warn: #8A5300;
+  --brand-ok: #2D6A4F;
+  --brand-ok-soft: #E6F1EC;
+  --brand-bad: #9E2A2B;
+  --brand-bad-soft: #EAE6E9;
+
+  /* Faces: a humanist sans for text, a serif for page titles, the system
+     monospace for code. Han characters fall to Traditional Chinese faces. */
+  --brand-font-text: "Source Sans 3 Variable", "Noto Sans TC Variable", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --brand-font-display: "Noticia Text", "Noto Serif TC Variable", "Songti TC", serif;
+  --brand-font-mono: ui-monospace, "SF Mono", "Geist Mono Variable", Menlo, Consolas, "Noto Sans TC Variable", monospace;
+
+  /* Corners: controls and cards, small labels, and the reading sheet. */
+  --brand-radius: 6px;
+  --brand-radius-small: 4px;
+  --brand-radius-sheet: 8px;
+}
+
+:root.dark,
+:root[data-mode="dark"] {
+  --brand-paper: #0D1923;
+  --brand-paper-raised: #12202B;
+  --brand-paper-sunk: #0A141D;
+  --brand-hover: #182A38;
+  --brand-sheet: #F5F7F9;
+
+  --brand-ink: #DFE8EF;
+  --brand-ink-soft: #BCCAD6;
+  --brand-muted: #93A6B6;
+
+  --brand-rule: #223340;
+  --brand-rule-strong: #2F4454;
+
+  --brand-accent: #5DAAD4;
+  --brand-accent-hover: #7BBCE0;
+  --brand-accent-ink: #061420;
+  --brand-accent-soft: #15303F;
+  --brand-focus: #5DAAD4;
+
+  --brand-warn: #E2B15C;
+  --brand-ok: #7CC9A0;
+  --brand-ok-soft: #12291F;
+  --brand-bad: #EF8B82;
+  --brand-bad-soft: #2E1716;
+}

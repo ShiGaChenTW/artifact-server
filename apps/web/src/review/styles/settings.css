@@ -312,6 +312,7 @@ body:has(.as-settings),
 }
 
 @media (max-width: 760px) {
+  .as-settings__nav { overflow-x: auto; scrollbar-width: thin; }
   .as-page__wrap,
   .as-settings__layout {
     padding: 0 12px 32px;

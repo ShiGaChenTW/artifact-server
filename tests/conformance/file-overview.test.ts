@@ -36,6 +36,7 @@ const fileItemSchema = z.object({
   currentVersionNumber: z.number(),
   size: z.number(),
   entryMediaType: z.string(),
+  entryPath: z.string(),
   tags: z.array(z.string()),
   commentCount: z.number(),
   versionCount: z.number(),
@@ -114,7 +115,7 @@ describe("file overview and batch operations", () => {
     expect(byId.get(early.artifact.id)).toMatchObject({
       projectId: defaultProject, projectName: "Default", folderId: null, folderPath: [], fileKind: "html",
       currentVersionId: updated.body.version.id, currentVersionNumber: 2, versionCount: 2,
-      entryMediaType: "text/html; charset=utf-8", tags: ["draft"], linked: null,
+      entryMediaType: "text/html; charset=utf-8", entryPath: "index.html", tags: ["draft"], linked: null,
       createdAt: early.artifact.createdAt, updatedAt: updated.body.version.createdAt,
     });
     expect(byId.get(nested.artifact.id)).toMatchObject({

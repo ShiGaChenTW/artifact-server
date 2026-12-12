@@ -136,4 +136,24 @@ test.describe("UXR-019 Home", () => {
       await phone.close();
     }
   });
+
+  test("UXR-019-F: a failed attention read explains the failure and retries only that section", async () => {
+    const {page, server} = fixture;
+    let fail = true;
+    await page.route("**/api/v1/artifacts?*", async (route) => {
+      if (fail) {
+        await route.fulfill({json: {error: {code: "INTERNAL_ERROR", message: "Attention failed."}}, status: 500});
+      } else {
+        await route.fallback();
+      }
+    });
+    await page.goto(`${server.baseUrl}/review/dashboard`);
+    const attention = page.getByRole("region", {name: "Needs you"});
+    await expect(attention.getByRole("alert")).toContainText("Could not load what needs you");
+    await expect(summaryValue(page, "Artifacts")).toHaveText("1");
+    fail = false;
+    await attention.getByRole("button", {name: "Retry"}).click();
+    await expect(attention.getByRole("alert")).toHaveCount(0);
+    await expect(attention.getByRole("button", {name: "Retry"})).toHaveCount(0);
+  });
 });

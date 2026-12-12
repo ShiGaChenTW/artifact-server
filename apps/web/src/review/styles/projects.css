@@ -86,7 +86,6 @@
 
 .as-projects__list a[aria-current="page"] {
   background: var(--color-hover);
-  box-shadow: inset 2px 0 0 var(--color-ink);
 }
 
 .as-projects__list a:focus-visible {
@@ -316,6 +315,15 @@
 
 .as-projects__file-name a:hover {
   text-decoration: underline;
+}
+
+/* The entry file under the title, so a title never hides what the file is. */
+.as-projects__file-path {
+  color: var(--color-muted);
+  display: block;
+  font-size: var(--type-control);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .as-projects__pick {

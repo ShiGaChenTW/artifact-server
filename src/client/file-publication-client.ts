@@ -30,7 +30,7 @@ const maximumManifestPathLength = 1_024;
 const defaultDirectoryEntryPath = "index.html";
 const uploadConcurrency = 4;
 
-const mediaTypesByExtension = new Map<string, string>([
+export const mediaTypesByExtension = new Map<string, string>([
   [".aac", "audio/aac"],
   [".avif", "image/avif"],
   [".avi", "video/x-msvideo"],

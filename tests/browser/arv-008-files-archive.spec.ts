@@ -116,8 +116,9 @@ test.describe("ARV-008 Files page archive", () => {
     await page.getByRole("checkbox", {name: "Select Alpha brief"}).check();
     await page.getByRole("checkbox", {name: "Select Beta brief"}).check();
     const selection = page.getByRole("toolbar", {name: "Selection actions"});
-    await expect(selection.getByRole("button", {name: "Unarchive", exact: true})).toHaveCount(0);
-    await selection.getByRole("button", {name: "Archive", exact: true}).click();
+    await selection.getByRole("button", {name: "More actions"}).click();
+    await expect(page.getByRole("menuitem", {name: "Unarchive", exact: true})).toHaveCount(0);
+    await page.getByRole("menuitem", {name: "Archive", exact: true}).click();
     const notice = page.getByRole("status").filter({hasText: "Archived 2 files."});
     await expect(notice).toBeVisible();
     await expect(page.locator("tbody tr")).toHaveCount(1);
@@ -130,7 +131,8 @@ test.describe("ARV-008 Files page archive", () => {
     // Archive them again and leave them archived.
     await page.getByRole("checkbox", {name: "Select Alpha brief"}).check();
     await page.getByRole("checkbox", {name: "Select Beta brief"}).check();
-    await selection.getByRole("button", {name: "Archive", exact: true}).click();
+    await selection.getByRole("button", {name: "More actions"}).click();
+    await page.getByRole("menuitem", {name: "Archive", exact: true}).click();
     await expect(page.getByRole("status").filter({hasText: "Archived 2 files."})).toBeVisible();
     await expect(page.locator("tbody tr")).toHaveCount(1);
     expect(await archivedOnServer(fixture, beta)).toBe(true);
@@ -161,8 +163,10 @@ test.describe("ARV-008 Files page archive", () => {
 
     // With only archived files selected, the selection offers Unarchive instead of Archive.
     await page.getByRole("checkbox", {name: "Select Beta brief"}).check();
-    await expect(selection.getByRole("button", {name: "Archive", exact: true})).toHaveCount(0);
-    await expect(selection.getByRole("button", {name: "Unarchive", exact: true})).toBeVisible();
+    await selection.getByRole("button", {name: "More actions"}).click();
+    await expect(page.getByRole("menuitem", {name: "Archive", exact: true})).toHaveCount(0);
+    await expect(page.getByRole("menuitem", {name: "Unarchive", exact: true})).toBeVisible();
+    await page.keyboard.press("Escape");
     await page.getByRole("checkbox", {name: "Select Beta brief"}).uncheck();
 
     // Open Alpha brief in Review: it reads under the archive banner, and Unarchive there returns it to the default list.
@@ -192,13 +196,19 @@ test.describe("ARV-008 Files page archive", () => {
           // eslint-disable-next-line no-await-in-loop
           await zh.goto(`${server.baseUrl}/review/files?archived=include`);
           // eslint-disable-next-line no-await-in-loop
+          if (width < 761) await zh.getByRole("button", {name: /^篩選/u}).click();
+          // eslint-disable-next-line no-await-in-loop
           await expect(zh.getByRole("button", {name: "顯示已歸檔"})).toHaveAttribute("aria-pressed", "true");
           // eslint-disable-next-line no-await-in-loop
           await expect(row(zh, "Beta brief").getByText("已歸檔", {exact: true})).toBeVisible();
           // eslint-disable-next-line no-await-in-loop
           await zh.getByRole("checkbox", {name: "選取「Gamma brief」"}).check();
           // eslint-disable-next-line no-await-in-loop
-          await expect(zh.getByRole("toolbar", {name: "選取項目的操作"}).getByRole("button", {name: "歸檔", exact: true})).toBeVisible();
+          await zh.getByRole("toolbar", {name: "選取項目的操作"}).getByRole("button", {name: "更多操作"}).click();
+          // eslint-disable-next-line no-await-in-loop
+          await expect(zh.getByRole("menuitem", {name: "歸檔", exact: true})).toBeVisible();
+          // eslint-disable-next-line no-await-in-loop
+          await zh.keyboard.press("Escape");
           // eslint-disable-next-line no-await-in-loop
           await expectNoSidewaysScroll(zh);
           // eslint-disable-next-line no-await-in-loop
@@ -269,7 +279,8 @@ test.describe("ARV-008 Files page archive", () => {
     // Archiving Held report is refused while its dispatch holds it, in plain words.
     await page.getByRole("checkbox", {name: "Select Held report"}).check();
     await page.getByRole("checkbox", {name: "Select Kept report"}).check();
-    await page.getByRole("toolbar", {name: "Selection actions"}).getByRole("button", {name: "Archive", exact: true}).click();
+    await page.getByRole("toolbar", {name: "Selection actions"}).getByRole("button", {name: "More actions"}).click();
+    await page.getByRole("menuitem", {name: "Archive", exact: true}).click();
     const refused = page.getByRole("dialog", {name: "1 item did not change"});
     await expect(refused.getByRole("listitem").filter({hasText: "Held report"})).toContainText("An agent is working on its comments.");
     await refused.getByRole("button", {name: "Close", exact: true}).last().click();
@@ -292,7 +303,8 @@ test.describe("ARV-008 Files page archive", () => {
 
     // Unarchiving a file below the archived folder says to unarchive the folder first.
     await page.getByRole("checkbox", {name: "Select Filed report"}).check();
-    await page.getByRole("toolbar", {name: "Selection actions"}).getByRole("button", {name: "Unarchive", exact: true}).click();
+    await page.getByRole("toolbar", {name: "Selection actions"}).getByRole("button", {name: "More actions"}).click();
+    await page.getByRole("menuitem", {name: "Unarchive", exact: true}).click();
     const below = page.getByRole("dialog", {name: "1 item did not change"});
     await expect(below.getByRole("listitem").filter({hasText: "Filed report"})).toContainText("Unarchive the folder first.");
     await below.getByRole("button", {name: "Close", exact: true}).last().click();

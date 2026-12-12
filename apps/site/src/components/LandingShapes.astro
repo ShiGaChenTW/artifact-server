@@ -18,29 +18,14 @@ interface Shape {
   drift: number; // seconds
 }
 
+// A handful of marks at the edges of the hero only: they frame the first
+// screen and stay out of the reading sections below it.
 const shapes: Shape[] = [
-  { kind: "doc", color: "#6d6eff", top: 4, left: 3, size: 5, rotate: -8, drift: 18 },
-  { kind: "circle", color: "#2dd4bf", top: 9, left: 92, size: 3, rotate: 0, drift: 14 },
-  { kind: "triangle", color: "#f5b342", top: 14, left: 47, size: 2.5, rotate: 18, drift: 16 },
-  { kind: "square", color: "#e05cff", top: 21, left: 7, size: 2.25, rotate: 12, drift: 20 },
-  { kind: "image", color: "#4ade80", top: 26, left: 88, size: 5.5, rotate: 6, drift: 22 },
-  { kind: "ring", color: "#6d6eff", top: 33, left: 55, size: 3.5, rotate: 0, drift: 15 },
-  { kind: "video", color: "#ff7a59", top: 38, left: 12, size: 4.5, rotate: -6, drift: 19 },
-  { kind: "square", color: "#2dd4bf", top: 45, left: 95, size: 1.75, rotate: 30, drift: 13 },
-  { kind: "doc", color: "#f5b342", top: 51, left: 2, size: 4, rotate: 10, drift: 21 },
-  { kind: "circle", color: "#e05cff", top: 57, left: 70, size: 2, rotate: 0, drift: 17 },
-  { kind: "triangle", color: "#4ade80", top: 63, left: 90, size: 3, rotate: -24, drift: 16 },
-  { kind: "image", color: "#6d6eff", top: 69, left: 6, size: 5, rotate: -4, drift: 23 },
-  { kind: "ring", color: "#ff7a59", top: 75, left: 48, size: 2.5, rotate: 0, drift: 14 },
-  { kind: "video", color: "#2dd4bf", top: 81, left: 93, size: 4, rotate: 8, drift: 20 },
-  { kind: "square", color: "#f5b342", top: 88, left: 15, size: 2.5, rotate: -15, drift: 18 },
-  { kind: "doc", color: "#e05cff", top: 94, left: 84, size: 4.5, rotate: 5, drift: 22 },
-  { kind: "circle", color: "#f5b342", top: 17, left: 78, size: 1.5, rotate: 0, drift: 15 },
-  { kind: "image", color: "#e05cff", top: 42, left: 40, size: 3.5, rotate: 14, drift: 19 },
-  { kind: "triangle", color: "#6d6eff", top: 60, left: 30, size: 2, rotate: 40, drift: 17 },
-  { kind: "video", color: "#4ade80", top: 84, left: 62, size: 3.5, rotate: -10, drift: 21 },
-  { kind: "ring", color: "#2dd4bf", top: 28, left: 22, size: 1.75, rotate: 0, drift: 13 },
-  { kind: "square", color: "#ff7a59", top: 72, left: 77, size: 1.5, rotate: 22, drift: 16 },
+  { kind: "doc", color: "#6d6eff", top: 3, left: 2, size: 4.5, rotate: -8, drift: 18 },
+  { kind: "circle", color: "#2dd4bf", top: 3, left: 93, size: 2.5, rotate: 0, drift: 14 },
+  { kind: "square", color: "#e05cff", top: 10, left: 3, size: 2, rotate: 12, drift: 20 },
+  { kind: "triangle", color: "#f5b342", top: 7, left: 46, size: 2, rotate: 18, drift: 16 },
+  { kind: "image", color: "#4ade80", top: 11, left: 95, size: 3.5, rotate: 6, drift: 22 },
 ];
 ---
 

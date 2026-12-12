@@ -20,6 +20,13 @@
   margin-top: 1.25rem;
 }
 
+/* Running text keeps a readable measure; code, tables, and cards still use
+   the full column. */
+.docs-content > :where(p, ul, ol, blockquote),
+.docs-content :where(p) {
+  max-width: 68ch;
+}
+
 .docs-content :where(ul:not([class])) {
   padding-left: 1.25rem;
   list-style-type: disc;
@@ -68,6 +75,10 @@
   font-weight: var(--nb-h1-weight);
   letter-spacing: var(--nb-h1-tracking);
   margin-top: 0;
+}
+
+.docs-content :where(h2:not([class]), h3:not([class]), h4:not([class])) {
+  line-height: 1.25;
 }
 
 .docs-content :where(h2:not([class])) {
@@ -130,7 +141,7 @@
   unicode-bidi: isolate;
   background: var(--nb-muted);
   border: 1px solid var(--nb-border);
-  border-radius: 0.375rem;
+  border-radius: 0;
   padding: 0.125rem 0.375rem;
   font-size: 0.8125em;
   font-weight: 450;
@@ -173,7 +184,7 @@
   text-align: left;
   border-collapse: separate;
   border-spacing: 0;
-  border-radius: 0.75rem;
+  border-radius: 0;
   border: 1px solid var(--nb-border);
   table-layout: auto;
 }
@@ -212,16 +223,16 @@
    thead fill in particular) that would otherwise poke past the rounded
    table border. */
 .docs-content :where(thead:not([class]) tr:not([class]):first-child th:not([class]):first-child) {
-  border-top-left-radius: 0.75rem;
+  border-top-left-radius: 0;
 }
 .docs-content :where(thead:not([class]) tr:not([class]):first-child th:not([class]):last-child) {
-  border-top-right-radius: 0.75rem;
+  border-top-right-radius: 0;
 }
 .docs-content :where(tbody:not([class]) tr:not([class]):last-child td:not([class]):first-child) {
-  border-bottom-left-radius: 0.75rem;
+  border-bottom-left-radius: 0;
 }
 .docs-content :where(tbody:not([class]) tr:not([class]):last-child td:not([class]):last-child) {
-  border-bottom-right-radius: 0.75rem;
+  border-bottom-right-radius: 0;
 }
 
 .docs-content :where(a:not([class])) {
@@ -255,7 +266,7 @@
   background: var(--nb-muted);
   border: 1px solid var(--nb-border);
   border-bottom-width: 2px;
-  border-radius: 0.375rem;
+  border-radius: 0;
   padding: 0.1875rem 0.375rem;
   vertical-align: 0.0625rem;
 }
@@ -266,7 +277,7 @@
 .docs-content :where(mark:not([class])) {
   background: color-mix(in oklch, var(--nb-primary) 12%, transparent);
   color: var(--nb-foreground);
-  border-radius: 0.25rem;
+  border-radius: 0;
   padding: 0.0625rem 0.25rem;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
@@ -277,7 +288,7 @@
    without this the rows below would grow double carets and borders. */
 .docs-content :where(details:not([class]):not(.file-tree *)) {
   border: 1px solid var(--nb-border);
-  border-radius: 0.5rem;
+  border-radius: 0;
   padding: 0.625rem 0.875rem;
 }
 
@@ -329,3 +340,4 @@
   margin-left: 1rem;
   color: var(--nb-muted-foreground);
 }
+

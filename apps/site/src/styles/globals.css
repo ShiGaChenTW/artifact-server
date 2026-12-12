@@ -44,7 +44,9 @@
 	--nb-border: oklch(0.922 0.005 325.62);
 	--nb-border-strong: oklch(0.82 0.014 323);
 	--nb-selected: oklch(0.94 0.026 277);
-	--nb-ring: oklch(0.511 0.262 276.966 / 0.42);
+	--nb-ring: oklch(0.511 0.262 276.966);
+	/* Outline of a control whose border is its only edge: 3:1 on the page. */
+	--nb-control-border: oklch(0.64 0.018 323);
 
 	/* Status colors — paired (saturated for text/border + muted for bg) */
 	--nb-info: oklch(0.45 0.18 255);
@@ -78,7 +80,7 @@
 	--nb-h1-size: 2.1875rem;
 	--nb-h1-weight: 600;
 	--nb-h1-tracking: -0.025em;
-	--nb-h2-size: 1.3rem;
+	--nb-h2-size: 1.5rem;
 	--nb-h2-weight: 650;
 	--nb-h2-tracking: -0.015em;
 	--nb-h3-size: 1.1rem;
@@ -115,14 +117,17 @@
 	--nb-accent: oklch(0.225 0.025 322);
 	--nb-accent-foreground: var(--nb-foreground);
 
-	--nb-primary: oklch(0.64 0.22 277);
-	--nb-primary-foreground: oklch(0.985 0 0);
-	--nb-primary-hover: oklch(0.7 0.19 277);
+	/* Light enough to read as link text on the dark page (7.5:1) and to
+	   carry dark ink as a filled button (7.5:1). */
+	--nb-primary: oklch(0.72 0.17 277);
+	--nb-primary-foreground: oklch(0.145 0.008 326);
+	--nb-primary-hover: oklch(0.78 0.14 277);
 
 	--nb-border: oklch(1 0 0 / 10%);
 	--nb-border-strong: oklch(1 0 0 / 20%);
 	--nb-selected: oklch(0.28 0.045 277);
-	--nb-ring: oklch(0.64 0.22 277 / 0.45);
+	--nb-ring: oklch(0.72 0.17 277);
+	--nb-control-border: oklch(0.5 0.015 323);
 
 	--nb-info: oklch(0.75 0.12 255);
 	--nb-info-foreground: oklch(0.75 0.12 255);
@@ -260,6 +265,9 @@ body {
 }
 
 .site-footer nav a {
+	display: inline-flex;
+	min-height: 2.75rem;
+	align-items: center;
 	color: var(--nb-muted-foreground);
 	font-size: 0.875rem;
 	text-decoration: none;
@@ -361,7 +369,7 @@ pre.astro-code {
 	position: relative;
 	margin: 1rem 0;
 	padding: 0.75rem 1rem;
-	border-radius: 0.5rem;
+	border-radius: 0;
 	border: 1px solid var(--nb-border);
 	background-color: var(--nb-card);
 	overflow-x: auto;
@@ -380,6 +388,11 @@ pre.astro-code span {
 [data-mode="dark"] pre.astro-code span {
 	color: var(--shiki-dark, inherit);
 }
+/* The theme's comment grey (#6a737d) is 4.0:1 on the dark code surface;
+   lift it to AA. The class is Nimbus's hash of that colour pair. */
+[data-mode="dark"] pre.astro-code span.nb-shiki-21nrsd {
+	color: #8b949e;
+}
 
 /* Copy button injected by initCodeCopy. */
 .nb-code-copy {
@@ -394,7 +407,7 @@ pre.astro-code span {
 	margin: 0;
 	padding: 0;
 	border: 1px solid var(--nb-border);
-	border-radius: 0.375rem;
+	border-radius: 0;
 	background: var(--nb-card);
 	color: var(--nb-muted-foreground);
 	cursor: pointer;
@@ -420,6 +433,41 @@ pre.astro-code span {
 .nb-code-copy[data-state="copied"] {
 	color: var(--nb-success);
 }
+/* Touch screens have no hover: keep the copy button visible, give it a
+   larger target, and let it replace the language badge it would cover. */
+@media (hover: none) {
+	.nb-code-copy {
+		width: 2.5rem;
+		height: 2.5rem;
+		top: 0.25rem;
+		right: 0.25rem;
+		opacity: 1;
+	}
+	.nb-code-figure[data-nb-lang]:not(.nb-code-figure-titled)::before {
+		display: none;
+	}
+}
+.nb-code-figure > pre.astro-code {
+	padding-right: 3rem;
+}
+.nb-code-copy[data-state="copied"]::after {
+	content: "Copied";
+	position: absolute;
+	right: calc(100% + 0.375rem);
+	padding: 0.125rem 0.375rem;
+	border: 1px solid var(--nb-border);
+	background: var(--nb-card);
+	color: var(--nb-success);
+	font-size: 0.75rem;
+	white-space: nowrap;
+}
+
+/* Search excerpts: highlight in the palette, not the browser's yellow. */
+[data-search-dialog] mark {
+	background: var(--nb-selected);
+	color: var(--nb-foreground);
+	font-weight: 600;
+}
 
 /* ---- Premium code chrome ---- */
 
@@ -431,7 +479,7 @@ pre.astro-code span {
 	position: relative;
 	margin: 1rem 0;
 	border: 1px solid var(--nb-border);
-	border-radius: 0.5rem;
+	border-radius: 0;
 	background-color: var(--nb-card);
 	overflow: hidden;
 }
@@ -463,7 +511,7 @@ pre.astro-code span {
 .nb-code-title-lang {
 	flex-shrink: 0;
 	padding: 0.0625rem 0.375rem;
-	border-radius: 0.25rem;
+	border-radius: 0;
 	background: var(--nb-muted);
 	color: var(--nb-muted-foreground);
 	font-size: 0.6875rem;
@@ -480,7 +528,7 @@ pre.astro-code span {
 	top: 0.5rem;
 	right: 0.625rem;
 	padding: 0.0625rem 0.375rem;
-	border-radius: 0.25rem;
+	border-radius: 0;
 	background: var(--nb-muted);
 	color: var(--nb-muted-foreground);
 	font-family: var(--nb-font-mono);
@@ -576,7 +624,7 @@ pre.astro-code .line.highlighted.warning {
 pre.astro-code .highlighted-word {
 	padding: 0.0625rem 0.25rem;
 	margin: -0.0625rem -0.125rem;
-	border-radius: 0.25rem;
+	border-radius: 0;
 	background: color-mix(in oklch, var(--nb-info) 18%, transparent);
 	box-shadow: 0 0 0 1px color-mix(in oklch, var(--nb-info) 30%, transparent);
 }
@@ -623,4 +671,10 @@ body:not(:has([data-mobile-sidebar])) [data-menu-btn] {
 	::view-transition-new(root) {
 		animation: none;
 	}
+}
+
+/* Running text avoids a single word alone on its last line. */
+p,
+li {
+	text-wrap: pretty;
 }

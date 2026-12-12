@@ -23,9 +23,21 @@ function initThemeToggle(button: HTMLElement): () => void {
     window.__nbApplyTheme?.();
   }
 
+  // Reflect the applied theme: pressed means dark mode is on.
+  function syncState() {
+    const isDark = document.documentElement.getAttribute("data-mode") === "dark";
+    button.setAttribute("aria-pressed", String(isDark));
+  }
+
   window.__nbApplyTheme?.();
+  syncState();
+  const observer = new MutationObserver(syncState);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-mode"] });
   button.addEventListener("click", handleClick);
-  return () => button.removeEventListener("click", handleClick);
+  return () => {
+    observer.disconnect();
+    button.removeEventListener("click", handleClick);
+  };
 }
 
 mount("[data-nb-theme-toggle]", initThemeToggle);

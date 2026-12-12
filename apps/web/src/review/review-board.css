@@ -74,7 +74,7 @@
 .as-board-cards [data-level="3"] { padding-inline-start: 24px; }
 .as-board-connections { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; }
 .as-board-connections path { fill: none; stroke: var(--as-text); stroke-width: 1.5; opacity: .6; }
-@media (max-width: 760px) {
+@media (max-width: 1100px) {
   .as-board-context__columns { grid-template-columns: minmax(0, 1fr); }
   .as-board__stage { flex-direction: column; }
   .as-board-cards { width: auto; max-height: 130px; padding: 8px; display: flex; gap: 8px; }
@@ -82,7 +82,7 @@
   .as-board[data-cards="false"] .as-board-cards { max-width: none; }
   .as-board-connections { display: none; }
 }
-@media (max-width: 760px) {
+@media (max-width: 1100px) {
   .as-board-context { max-height: 140px; overflow: auto; }
   .as-board__controls { max-height: 110px; overflow: auto; flex: none; }
   .as-board-cards { max-height: 100px; flex: none; }
@@ -102,7 +102,7 @@
   outline: 2px solid var(--as-text);
   outline-offset: -2px;
 }
-@media (max-width: 760px) {
+@media (max-width: 1100px) {
   .as-board-cards { align-items: stretch; }
   .as-board-cards section {
     display: flex;
@@ -130,7 +130,7 @@
    controls wrap onto a second row rather than hide the last ones behind a
    sideways scroll (ARTSV-40, UXR-035), and expanded context takes the cards'
    place until it collapses again (UXR-013). */
-@media (max-width: 760px) {
+@media (max-width: 1100px) {
   .as-board__controls { flex-wrap: wrap; max-height: none; overflow: visible; }
   .as-board__controls > * { flex: none; }
   .as-board[data-context-expanded="true"] .as-board-cards { display: none; }
@@ -138,7 +138,7 @@
 
 /* The viewer drags the cards column's end edge to resize it (UXR-026). */
 .as-board__cards-handle { flex: none; align-self: stretch; margin-inline-start: 4px; }
-@media (max-width: 760px) {
+@media (max-width: 1100px) {
   .as-board__cards-handle { display: none; }
 }
 
@@ -227,8 +227,8 @@
 .as-board__context-toggle[aria-expanded="true"] { background: var(--as-hover); }
 /* Narrow: expanded context takes the cards' place and no more of their
    height, so expanding it never shrinks the document (UXR-013, UXR-040). */
-@media (max-width: 760px) { .as-board-context { max-height: 100px; } }
-@media (max-width: 760px) and (pointer: coarse) { .as-board-context { max-height: 120px; } }
+@media (max-width: 1100px) { .as-board-context { max-height: 100px; } }
+@media (max-width: 1100px) and (pointer: coarse) { .as-board-context { max-height: 120px; } }
 
 /* Annotate's catalog step controls, ‹ n/N ›, beside the catalog (UXR-041). */
 .as-titlebar__stepper { align-items: center; display: inline-flex; flex: none; gap: 4px; }
@@ -243,7 +243,7 @@
 
 /* Narrow: the status card lays its rows out in one row of five columns, so
    全部, 未解決, 待你確認, 已派工 and 已解決 show without scrolling (UXR-041, UXR-043). */
-@media (max-width: 760px) {
+@media (max-width: 1100px) {
   .as-board-cards section[data-card="status"] { flex: 2 1 0; min-width: 0; }
   .as-board-cards section:not([data-card="status"]) { flex: 1 1 0; }
   .as-board-cards section[data-card="status"] .as-board-status {
@@ -336,7 +336,7 @@
 }
 .as-board[data-cards="false"] .as-board__rail { max-width: 200px; width: auto; }
 .as-board__rail .as-board-cards section:last-child { margin-bottom: 0; }
-@media (min-width: 761px) {
+@media (min-width: 1101px) {
   .as-board__rail .as-board__controls {
     -webkit-backdrop-filter: blur(10px) saturate(1.2);
     backdrop-filter: blur(10px) saturate(1.2);
@@ -348,7 +348,7 @@
 }
 /* Narrow: the rail and the main column dissolve back into one column of
    controls, context, cards and sheet, in that order (UXR-013, UXR-035). */
-@media (max-width: 760px) {
+@media (max-width: 1100px) {
   .as-board__rail,
   .as-board__main { display: contents; }
   .as-board__controls { order: 0; }
@@ -413,10 +413,9 @@
   .as-board-cards header button { min-height: 44px; min-width: 44px; }
 }
 
-/* At 760 pixels and below the board's title bar keeps the catalog, name and
-   actions; the version, Compare and Info move into More (UXR-042). */
+/* Preserve the artifact name before the title bar runs out of space. */
 .as-more-menu .as-more-menu__narrow { display: none; }
-@media (max-width: 760px) {
+@media (max-width: 1100px) {
   .as-more-menu .as-more-menu__narrow { display: flex; }
   .as-app[data-review-mode="annotate"] .as-titlebar .as-version-trigger,
   .as-app[data-review-mode="annotate"] .as-titlebar .as-compare-trigger,
@@ -429,7 +428,7 @@
    higher while the 24px Board Rule still holds below the cards. The outline
    scrolls inside its card and fades at its bottom edge instead of cutting a
    line of text in half; the fade covers only the space below a row's words. The fade is a CSS mask, so no style is injected (CSP). */
-@media (max-width: 760px) {
+@media (max-width: 1100px) {
   .as-board__controls { padding-block: 4px; }
   .as-board-cards { max-height: 64px; padding-block: 2px; }
   .as-board-cards section { padding-block: 2px; }
@@ -444,7 +443,7 @@
   .as-board-cards nav button,
   .as-board-cards .as-board-status button { height: 28px; }
 }
-@media (max-width: 760px) and (pointer: coarse) {
+@media (max-width: 1100px) and (pointer: coarse) {
   .as-board-cards { max-height: 120px; }
   .as-board-cards nav button,
   .as-board-cards .as-board-status button { height: 44px; }
@@ -454,7 +453,7 @@
    bar above already carries. The leading H1 entry steps aside and the outline
    scrolls itself to the current entry (UXR-044); the rest stay reachable by
    scrolling, as before. */
-@media (max-width: 760px) {
+@media (max-width: 1100px) {
   .as-board-cards nav [data-title-entry="true"] { display: none; }
 }
 
@@ -466,7 +465,7 @@
 .as-board-outline__row { display: flex; align-items: stretch; gap: 4px; min-height: 0; min-width: 0; }
 .as-board-outline__row > nav { flex: 1 1 auto; min-width: 0; }
 .as-board-cards .as-board-outline__toggle { display: none; }
-@media (max-width: 760px) {
+@media (max-width: 1100px) {
   .as-board-cards section[data-card="outline"] { position: relative; }
   .as-board-cards section[data-outline-expanded="true"] { z-index: 20; }
   .as-board-outline__row { flex: 1 1 auto; }
@@ -499,7 +498,7 @@
     z-index: 20;
   }
 }
-@media (max-width: 760px) and (pointer: coarse) {
+@media (max-width: 1100px) and (pointer: coarse) {
   .as-board-cards .as-board-outline__toggle { height: 44px; }
 }
 
@@ -510,7 +509,7 @@
    sheet, anchored to the row's end so nothing scrolls sideways. Wide screens
    show the cards as before and no trigger. */
 .as-board-cards .as-board-status__trigger { display: none; }
-@media (max-width: 760px) {
+@media (max-width: 1100px) {
   .as-board__controls .as-board-cards {
     align-items: center;
     display: flex;
@@ -600,7 +599,7 @@
   .as-board__controls .as-board-cards nav button,
   .as-board__controls .as-board-cards .as-board-status button { height: 32px; }
 }
-@media (max-width: 760px) and (pointer: coarse) {
+@media (max-width: 1100px) and (pointer: coarse) {
   .as-board__controls .as-board-cards .as-board-outline__toggle,
   .as-board__controls .as-board-cards .as-board-status__trigger,
   .as-board__controls .as-board-cards nav button,
@@ -610,7 +609,7 @@
 /* Narrow: with no cards row left to take the place of, the expanded context
    drops below the board controls over the sheet, so expanding it never
    shrinks the document (UXR-013, UXR-040, UXR-046). */
-@media (max-width: 760px) {
+@media (max-width: 1100px) {
   .as-board__controls { position: relative; }
   .as-board__controls > .as-board-context {
     border: 1px solid var(--as-border);
@@ -634,7 +633,7 @@
    (背景 1/3); a long name ends in an ellipsis so the row never scrolls
    sideways (UXR-047). In the dropped list the current section is marked
    as on a wide screen (UXR-048). */
-@media (max-width: 760px) {
+@media (max-width: 1100px) {
   /* The triggers take what the row has left, at least 9rem, so a long name
      shrinks its own label rather than wrapping the row or pushing past it. */
   .as-board__controls .as-board-cards { flex: 1 1 0; justify-content: flex-end; min-width: 9rem; }
@@ -655,7 +654,7 @@
    groups lie on the stage beside the grid, apart by space and a small muted
    heading alone. The controls keep their own boundaries; only the cards'
    frame, fill and glass go. */
-@media (min-width: 761px) {
+@media (min-width: 1101px) {
   .as-board[data-enabled="true"] .as-board__rail {
     gap: 20px;
     padding: 12px;
@@ -671,4 +670,12 @@
   .as-board__rail .as-board__controls { padding: 0; }
   .as-board__rail .as-board-cards section { margin-bottom: 20px; padding: 0; }
   .as-board__rail .as-board-cards section header strong { color: var(--as-subtle); font-size: 12px; font-weight: 600; }
+}
+
+.as-board-status__empty { color: var(--as-muted); font-size: var(--text-sm); line-height: 1.4; margin: 8px 0 2px; }
+
+/* Only a phone has the row to spare for the shown width. */
+.as-board__width-shown { color: var(--as-muted); display: none; }
+@media (max-width: 480px) {
+  .as-board__width-shown { display: inline; }
 }

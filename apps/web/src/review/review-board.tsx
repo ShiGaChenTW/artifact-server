@@ -13,8 +13,8 @@ const cardsWidthKey = "artifact-server.review.board-cards-width";
 const cardsWidthBounds: WidthBounds = {initial: 300, max: 480, min: 160};
 
 export const boardText = defineMessages({
-  en: {context: "Context", board: "Board view", view: "Document position", centered: "Centered", free: "Free view", width: "Document width", widthOption: {narrow: "Narrow", original: "Original", wide: "Wide"}, customWidth: "Custom width", widerThanWindow: (shown: number) => `Wider than the window: shown at ${shown}px`, fit: "Fit width", zoom: "Zoom", move: "Move document (arrow keys)", reset: "Reset position"},
-  "zh-TW": {context: "脈絡", board: "白板檢視", view: "文件位置", centered: "置中", free: "自由視角", width: "文件寬度", widthOption: {narrow: "窄版寬度", original: "原始寬度", wide: "寬版寬度"}, customWidth: "自訂寬度", widerThanWindow: (shown) => `大於視窗，以 ${shown}px 顯示`, fit: "符合寬度", zoom: "縮放", move: "移動文件（方向鍵）", reset: "重設位置"},
+  en: {context: "Context", board: "Board view", view: "Document position", centered: "Centered", free: "Free view", width: "Document width", widthOption: {narrow: "Narrow", original: "Original", wide: "Wide"}, customWidth: "Custom width", widerThanWindow: (shown: number) => `Wider than the window: shown at ${shown}px`, shownAt: (shown: number) => `shown ${shown}px`, fit: "Fit width", zoom: "Zoom", move: "Move document (arrow keys)", reset: "Reset position"},
+  "zh-TW": {context: "脈絡", board: "白板檢視", view: "文件位置", centered: "置中", free: "自由視角", width: "文件寬度", widthOption: {narrow: "窄版寬度", original: "原始寬度", wide: "寬版寬度"}, customWidth: "自訂寬度", widerThanWindow: (shown) => `大於視窗，以 ${shown}px 顯示`, shownAt: (shown) => `顯示 ${shown}px`, fit: "符合寬度", zoom: "縮放", move: "移動文件（方向鍵）", reset: "重設位置"},
 });
 
 /**
@@ -111,9 +111,9 @@ function sheetStyle(width: number, scale: number, position: {readonly x: number;
   return style;
 }
 
-const narrowQuery = "(max-width: 760px)";
-/** True at 760 pixels and below, where the board is one column. */
-function useNarrowBoard(): boolean {
+const narrowQuery = "(max-width: 1100px)";
+/** Fold the cards when the board shares a medium viewport with the comment rail. */
+export function useNarrowBoard(): boolean {
   const [narrow, setNarrow] = useState(() => window.matchMedia(narrowQuery).matches);
   useEffect(() => {
     const media = window.matchMedia(narrowQuery);
@@ -243,6 +243,9 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
       <Popover.Root open={widthMenuOpen} onOpenChange={setWidthMenuOpen}>
         <Popover.Trigger render={<button type="button" className="as-board__menu-trigger as-board__width-trigger" aria-label={boardText.width} aria-describedby={currentNote === null ? "as-board-width-current" : "as-board-width-current as-board-width-note"} title={currentNote ?? undefined} />}>
           <span id="as-board-width-current">{currentLabel}</span>
+          {/* A phone also says the width the sheet is shown at; the full sentence
+              is already the trigger's title and description. */}
+          {currentNote === null ? null : <span aria-hidden="true" className="as-board__width-shown">{boardText.shownAt(fitWidth)}</span>}
           {currentNote === null ? null : <span className="as-visually-hidden" id="as-board-width-note">{currentNote}</span>}
           <HugeiconsIcon aria-hidden="true" className="as-board__chevron" icon={ArrowDown01Icon} size={14} strokeWidth={1.8} />
         </Popover.Trigger>

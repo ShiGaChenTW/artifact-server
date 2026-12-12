@@ -158,7 +158,7 @@ export function PresenceGlyph({
       >
         {brand.glyphUrl === null
           ? (
-            <span className="text-[0.5rem] leading-none font-semibold text-background">
+            <span className="text-xs leading-none font-semibold text-background">
               {kind.slice(0, 1).toUpperCase()}
             </span>
           )

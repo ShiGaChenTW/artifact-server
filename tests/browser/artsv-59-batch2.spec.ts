@@ -165,6 +165,8 @@ test.describe("ARTSV-59 batch 2 components", () => {
 
       await page.setViewportSize({height: 844, width: 390});
       await page.reload();
+      // A phone keeps the advanced filters behind one toggle.
+      await page.getByRole("button", {name: /^Filters/u}).click();
       const phoneKind = page.getByRole("combobox", {name: "Kind"});
       await expect(phoneKind).toBeVisible();
       expect(await phoneKind.evaluate((element) => element.tagName)).toBe("SELECT");

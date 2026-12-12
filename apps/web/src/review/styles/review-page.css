@@ -2221,7 +2221,7 @@
   color: var(--color-ink-2, var(--as-text));
   display: inline-flex;
   flex: none;
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 600;
   height: 22px;
   justify-content: center;
@@ -2230,9 +2230,9 @@
 }
 
 .as-comment-replies .as-comment-avatar {
-  font-size: 10px;
-  height: 18px;
-  width: 18px;
+  font-size: var(--text-xs);
+  height: 22px;
+  width: 22px;
 }
 
 /* The passage the comment is on, quoted above it and cut at three lines. */
@@ -3353,6 +3353,33 @@
   }
 }
 
+@media (min-width: 761px) and (max-width: 1100px) {
+  .as-titlebar .as-bar-button:not(.as-bar-button--accent) .as-button__label {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+
+  .as-titlebar h1 {
+    flex: 1 1 12rem;
+    min-width: 10rem;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 980px) {
+  .as-titlebar {
+    flex-wrap: wrap;
+  }
+
+  .as-titlebar__grow {
+    flex: 0 0 100%;
+    height: 0;
+  }
+}
+
 /* Command palette rows read left to right (UI-26): a utility's justify-start
    must win over the centred .as-button. `.as-command-item` is the row's own
    class for when the palette adopts it, with a trailing shortcut slot. */
@@ -3965,4 +3992,119 @@
   grid-column: 1 / -1;
   font-size: var(--text-sm);
   margin: 0;
+}
+
+/* A touch pointer on a phone gets 44px targets: the shared top bar, Review's
+   title bar and bottom bar, the board's view switch and the page tabs. */
+@media (max-width: 760px) and (pointer: coarse) {
+  .as-topbar__brand,
+  .as-topbar__nav a,
+  .as-topbar .as-icon-button,
+  .as-topbar .as-project-trigger,
+  .as-topbar .as-topbar__project select,
+  .as-titlebar .as-bar-button,
+  .as-bottombar .as-bar-button,
+  .as-page-tab {
+    min-height: 44px;
+  }
+
+  .as-titlebar .as-bar-button,
+  .as-bottombar .as-bar-button {
+    min-width: 44px;
+  }
+
+  /* Four areas must stay in view: the project name gives way first. */
+  .as-topbar {
+    gap: 4px;
+  }
+
+  .as-topbar .as-topbar__project,
+  .as-topbar .as-project-trigger {
+    max-width: 76px;
+  }
+
+  .as-topbar__brand {
+    min-width: 32px;
+  }
+
+  .as-bottombar {
+    height: auto;
+    min-height: 44px;
+  }
+
+  .as-topbar .as-topbar__nav a {
+    padding-inline: 4px;
+  }
+
+  .as-bar-button,
+  .as-copy-button,
+  [data-slot="button"],
+  [data-slot="button-link"],
+  a[class~="group/button"],
+  .as-project-files__all,
+  .as-project-files .as-files-name a,
+  .as-select__native,
+  input[type="search"],
+  .as-rail-panel__link,
+  .as-recent a,
+  .as-projects__file-name a {
+    min-height: 44px;
+  }
+
+  .as-project-files__all,
+  .as-project-files .as-files-name a,
+  .as-projects__file-name a {
+    align-content: center;
+    display: inline-block;
+  }
+
+  .as-segmented {
+    height: auto;
+    min-height: 50px;
+  }
+
+  .as-topbar__brand {
+    justify-content: center;
+  }
+
+  :root .as-board .as-board__controls .as-segmented {
+    height: 50px;
+  }
+
+  :root .as-board .as-board__controls .as-segmented > .as-bar-button {
+    height: 44px;
+  }
+
+  .as-files-filter-toggle {
+    min-height: 44px;
+  }
+
+  .as-files-table .as-files-mobile-details summary {
+    align-content: center;
+    min-height: 44px;
+  }
+}
+
+/* A long name wraps at the dialog's width, not balanced into half of it. */
+.as-share-dialog__header h2 { text-wrap: wrap; }
+
+.as-palette > .as-input { min-height: 32px; padding-inline: 10px; }
+
+/* The version list's numbers carry the version rail. */
+.as-version-list__select strong::before {
+  background: var(--color-focus);
+  content: "";
+  display: inline-block;
+  height: 13px;
+  margin-inline-end: 6px;
+  vertical-align: -2px;
+  width: 2.5px;
+}
+
+/* Five filters stay on one row in a 360-pixel panel; a narrower one scrolls. */
+.as-comments .as-comments__filters { gap: 2px; overflow-x: auto; }
+.as-comments .as-comments__filters .as-button { flex: none; padding-inline: 6px; white-space: nowrap; }
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  .as-board__controls .as-board-cards { min-width: 18rem; }
 }

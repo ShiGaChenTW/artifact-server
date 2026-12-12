@@ -151,7 +151,8 @@ test.describe("Board comment workflow", () => {
     await expect(gate.getByRole("button", {name: /^Send to /u})).toHaveCount(0);
     await expect(gate.getByRole("button", {name: "Resolve all open comments"})).toBeDisabled();
     await expect(gate.getByRole("status").last()).toHaveText("No comments to dispatch to an agent");
-    await expectCounts(fixture.page, 0, 0);
+    // With no comments the status card says so instead of five zeros.
+    await expect(fixture.page.locator(".as-board-status")).toHaveText("No comments yet");
     // The panel never repeats the title bar's Connect agent (UXR-043).
     await expect(inspector.locator(".as-comments__agents").getByRole("link")).toHaveCount(0);
   });

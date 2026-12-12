@@ -3,10 +3,34 @@ import tailwindcss from "@tailwindcss/vite";
 import nimbus, { defineConfig as defineNimbusConfig } from "@cloudflare/nimbus-docs";
 import { tableScroll } from "@cloudflare/nimbus-docs/markdown";
 
+// Wrap each wide table in a scroller that a keyboard can reach: Nimbus's own
+// `tableScroll` emits the same `.nb-table-scroll` div without a tab stop, so
+// a table wider than a phone cannot be scrolled without a pointer.
+function focusableTableScroll(): ReturnType<typeof tableScroll> {
+  const base = tableScroll();
+  const element = base.element;
+  if (!element || !("visit" in element) || typeof element.visit !== "function") return base;
+  const wrap = element.visit.bind(element);
+  return {
+    ...base,
+    name: "artifact-server:table-scroll",
+    element: {
+      ...element,
+      visit(node, ctx) {
+        const wrapper = wrap(node, ctx);
+        if (wrapper && typeof wrapper === "object" && "properties" in wrapper && wrapper.properties) {
+          Object.assign(wrapper.properties, { tabIndex: 0, role: "region", ariaLabel: "Table" });
+        }
+        return wrapper;
+      },
+    },
+  };
+}
+
 const nimbusConfig = defineNimbusConfig({
   site: process.env["ARTIFACT_SERVER_SITE_ORIGIN"] ?? "https://artifactserver.com",
   title: "Artifact Server",
-  description: "Open-source, self-hostable infrastructure for publishing, reviewing, and sharing immutable browser artifacts with people and agents.",
+  description: "Open-source, self-hosted artifact review: publish, review, version, and share work from people and agents.",
   locale: "en",
   homeLabel: "Artifact Server",
   github: "https://github.com/plannotator/artifact-server",
@@ -43,7 +67,7 @@ export default defineConfig({
       // Wrap wide tables so they scroll instead of overflowing the page
       // (styled by `.nb-table-scroll` in src/styles/prose.css).
       markdown: {
-        hastPlugins: [tableScroll()],
+        hastPlugins: [focusableTableScroll()],
       },
     }),
   ],

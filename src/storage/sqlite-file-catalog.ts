@@ -40,6 +40,7 @@ const detailRowSchema = z.object({
   id: z.string(),
   versionNumber: z.number().int(),
   entryMediaType: z.string(),
+  entryPath: z.string(),
   commentCount: z.number().int(),
   versionCount: z.number().int(),
 });
@@ -226,7 +227,7 @@ export class SqliteFileCatalog implements FileCatalogRepository {
     if (rows.length === 0) return [];
     const ids = JSON.stringify(rows.map(({id}) => id));
     const details = new Map(z.array(detailRowSchema).parse(this.database.prepare(`
-      SELECT a.id, version.number AS versionNumber, entry.media_type AS entryMediaType,
+      SELECT a.id, version.number AS versionNumber, entry.media_type AS entryMediaType, entry.path AS entryPath,
         ${commentCountSql} AS commentCount,
         (SELECT COUNT(*) FROM versions counted
           WHERE counted.project_id = a.project_id AND counted.artifact_id = a.id) AS versionCount
@@ -260,6 +261,7 @@ export class SqliteFileCatalog implements FileCatalogRepository {
         currentVersionNumber: detail?.versionNumber ?? 0,
         size: row.size ?? 0,
         entryMediaType: detail?.entryMediaType ?? "application/octet-stream",
+        entryPath: detail?.entryPath ?? "",
         tags: tags.get(row.id) ?? [],
         commentCount: detail?.commentCount ?? 0,
         versionCount: detail?.versionCount ?? 0,

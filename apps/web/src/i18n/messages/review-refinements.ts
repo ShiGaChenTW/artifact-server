@@ -5,6 +5,8 @@ export const refinementText = defineMessages({
     attention: {
       addressed: "Awaiting you",
       failed: "Failed dispatches",
+      loadFailed: "Could not load what needs you. Try again.",
+      retry: "Retry",
       thread: (artifact: string, body: string) => `“${body}” on ${artifact}`,
       title: "Needs you",
       unknown: "Unknown",
@@ -50,6 +52,8 @@ export const refinementText = defineMessages({
     attention: {
       addressed: "待你確認",
       failed: "失敗的派工",
+      loadFailed: "無法載入待處理項目，請重試。",
+      retry: "重試",
       thread: (artifact, body) => `${artifact} 上的「${body}」`,
       title: "需要你處理",
       unknown: "未知",

@@ -230,7 +230,8 @@ test.describe("UXR-034 Files, Trash and Linked folders", () => {
 
         // Trash names the member who trashed an item, and an unknown principal reads as Unknown member (UI-28).
         await page.getByRole("checkbox", {name: "選取「Alpha notes」"}).check();
-        await page.getByRole("toolbar", {name: "選取項目的操作"}).getByRole("button", {name: "移到垃圾桶"}).click();
+        await page.getByRole("toolbar", {name: "選取項目的操作"}).getByRole("button", {name: "更多操作"}).click();
+        await page.getByRole("menuitem", {name: "移到垃圾桶"}).click();
         await expect(page.getByRole("status").filter({hasText: "已將 1 個檔案移到垃圾桶。"})).toBeVisible();
         const session = sessionSchema.parse(await page.evaluate(async () => (await fetch("/api/v1/session")).json()));
         const trash = trashPageSchema.parse(await page.evaluate(async () => (await fetch("/api/v1/trash")).json()));

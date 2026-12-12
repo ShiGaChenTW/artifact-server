@@ -86,7 +86,8 @@ test.describe("Files page", () => {
       await expect(page).toHaveURL(new RegExp(`folder=${reports}`, "u"));
       await expect(rows(page)).toHaveCount(3);
       await page.getByRole("checkbox", {name: "Select all loaded files"}).check();
-      await page.getByRole("toolbar", {name: "Selection actions"}).getByRole("button", {name: "Move to Trash"}).click();
+      await page.getByRole("toolbar", {name: "Selection actions"}).getByRole("button", {name: "More actions"}).click();
+      await page.getByRole("menuitem", {name: "Move to Trash"}).click();
       await expect(page.getByText("Moved 3 files to the trash.")).toBeVisible();
       await expect(page.getByRole("heading", {name: "No files match these filters"})).toBeVisible();
       await page.getByRole("button", {name: "Undo"}).click();
@@ -94,7 +95,8 @@ test.describe("Files page", () => {
       await expect(rows(page)).toHaveCount(3);
 
       await page.getByRole("checkbox", {name: "Select Beta notes"}).click();
-      await page.getByRole("toolbar", {name: "Selection actions"}).getByRole("button", {name: "Move to Trash"}).click();
+      await page.getByRole("toolbar", {name: "Selection actions"}).getByRole("button", {name: "More actions"}).click();
+      await page.getByRole("menuitem", {name: "Move to Trash"}).click();
       await expect(rows(page)).toHaveCount(2);
       await page.getByRole("navigation", {name: "Files sections"}).getByRole("link", {name: /^Trash/u}).click();
       await expect(page).toHaveURL(/\/review\/files\/trash(?:\?project=[^&]+)?$/u);
@@ -256,6 +258,32 @@ test.describe("Files page", () => {
       await context.close();
       await provider.stop();
       await removeTestInstallation(installation);
+    }
+  });
+  test("FOV-004-B: the empty result can reset narrowing filters and the batch menu keeps secondary actions accessible", async ({browser}) => {
+    const fixture = await startBrowserFixture(browser);
+    try {
+      await publish(fixture.server, fixture.installation, "Filter report", "text/markdown", "report.md");
+      await localLogin(fixture);
+      const {page} = fixture;
+      await page.goto(`${fixture.server.baseUrl}/review/files?project=prj_default&search=missing&archived=include`);
+      await expect(page.getByRole("heading", {name: "No files match these filters"})).toBeVisible();
+      await page.getByRole("button", {name: "Reset these filters"}).click();
+      await expect(page.getByRole("row").filter({hasText: "Filter report"})).toBeVisible();
+      const query = new URL(page.url()).searchParams;
+      expect(query.get("project")).toBe("prj_default");
+      expect(query.has("search")).toBe(false);
+      expect(query.get("archived")).toBe("include");
+      await page.getByRole("checkbox", {name: "Select Filter report"}).check();
+      const selection = page.getByRole("toolbar", {name: "Selection actions"});
+      await expect(selection.getByRole("button")).toHaveCount(3);
+      await selection.getByRole("button", {name: "More actions"}).click();
+      await expect(page.getByRole("menuitem", {name: "Remove tag"})).toBeVisible();
+      await expect(page.getByRole("menuitem", {name: "Move to Trash"})).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(selection.getByRole("button", {name: "More actions"})).toBeFocused();
+    } finally {
+      await stopBrowserFixture(fixture);
     }
   });
 });

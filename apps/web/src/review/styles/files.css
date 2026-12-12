@@ -447,6 +447,19 @@
   margin-left: 8px;
 }
 
+/* The current version's entry file, under the title when the title is not already that name (UXR-056). */
+.as-files-name__file {
+  color: var(--color-muted);
+  display: block;
+  font-family: var(--font-outlier);
+  font-size: var(--text-xs);
+  margin-top: 2px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Source status is coloured text: modified in heavy ink, missing in red. */
 .as-files-source {
   color: var(--color-muted);

@@ -6808,6 +6808,40 @@ requirements:
         result: pass
         run: project/evidence/browser.json
         recorded_at: "2026-12-11T12:00:17.000Z"
+  - id: UXR-056
+    kind: behavior
+    behavior: Each row of the Files page's table names the current version's entry file under the title, unless the title already is that name, with the full name as its tooltip.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: files-file-names}
+    acceptance:
+      behavior: {id: UXR-056-B, description: "An HTML file published under a title that names neither its file nor its type shows index.html under the title on the Files page, with index.html as its tooltip, and the title's angle brackets stay text."}
+      failure: {id: UXR-056-F, description: "At 390 pixels a file titled index.html does not repeat the name, a long-titled file still shows its file name, and the page does not scroll sideways."}
+    deployments: [local]
+    status: verified
+    depends_on: [UXR-055]
+    evidence:
+      - deployment: local
+        tests: [UXR-056-B, UXR-056-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-12T08:47:23.912Z"
+  - id: UXR-057
+    kind: behavior
+    behavior: A file uploaded through the web application declares the media type its file name's extension names, from the same table the CLI uses; the browser's type is used only for an unknown extension, and a file with neither is application/octet-stream.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: files-file-names}
+    acceptance:
+      behavior: {id: UXR-057-B, description: "Uploading notes.MD that the browser labels text/plain stores text/markdown and the project overview names it Markdown."}
+      failure: {id: UXR-057-F, description: "An upload with an extension the table does not know keeps the browser's type, and an upload with no extension and no browser type is stored as application/octet-stream."}
+    deployments: [local]
+    status: verified
+    depends_on: [UXR-056]
+    evidence:
+      - deployment: local
+        tests: [UXR-057-B, UXR-057-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-12T08:47:23.912Z"
   - id: DSC-001
     kind: behavior
     behavior: An artifact carries an optional short description (1-30 characters, one line) and long description (1-200 characters), set, changed and cleared over HTTP, MCP and CLI under the current-version guard, returned by every artifact read with its author and anchor version, matched by file search on the short text, and never changing a version, content token, comment or link.

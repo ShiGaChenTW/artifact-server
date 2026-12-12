@@ -1189,3 +1189,12 @@ Added December 11, 2026. A title is chosen by the publisher and need not say wha
 - **The file name shows under the title (UXR-055).** Each row of the overview's file table names the current version's entry file. A row whose title already is that name does not repeat it. A long name is cut with an ellipsis and keeps the full path as its tooltip.
 - **A type column.** The table names each file's kind (Markdown, HTML, Site, PDF and so on). On a phone the column is left out and the file name's extension carries it.
 - **The file list answers the entry path.** `GET /api/v1/files` and `file_search` carry `entryPath` for each item.
+
+## 40. File name on the Files page, and upload types from the file name
+
+<a id="files-file-names"></a>
+
+Added December 12, 2026.
+
+- **The Files page names the file too (UXR-056).** Each row of the Files table names the current version's entry file under the title, as the project overview does. A row whose title already is that name does not repeat it. A long name is cut with an ellipsis and keeps the full path as its tooltip, and a phone keeps the line without scrolling sideways.
+- **An upload's type comes from its extension (UXR-057).** A file added through the web application declares the media type its file name's extension names, from the same table the CLI uses, so a file previews the same way however it arrives. The browser's own type, which is often empty or plain text for project files, is used only for an extension the table does not know; a file with neither is stored as `application/octet-stream`.

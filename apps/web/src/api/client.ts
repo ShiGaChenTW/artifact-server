@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { uploadMediaType } from "./upload-media-type";
+
 const accessSettingSchema = z.enum(["account_required", "public_link"]);
 const membershipRoleSchema = z.enum(["administrator", "member"]);
 const principalKindSchema = z.enum(["human", "service"]);
@@ -1482,7 +1484,7 @@ export const api = {
       headers: mutationHeaders(`${key}-plan`),
       body: JSON.stringify({
         entryPath: path,
-        files: [{mediaType: file.type === "" ? "application/octet-stream" : file.type, path, sha256, size: file.size}],
+        files: [{mediaType: uploadMediaType(file.name, file.type), path, sha256, size: file.size}],
         projectId,
       }),
     });

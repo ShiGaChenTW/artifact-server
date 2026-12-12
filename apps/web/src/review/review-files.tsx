@@ -788,6 +788,9 @@ function FileTable({
                 {item.folderPath.length === 0 ? null : (
                   <span className="as-files-name__folder">{item.folderPath.map(({name}) => name).join("/")}</span>
                 )}
+                {item.entryPath === "" || item.entryPath === item.name ? null : (
+                  <span className="as-files-name__file" title={item.entryPath}>{visibleArtifactName(item.entryPath)}</span>
+                )}
                 <FileDescriptionLine description={item.description} />
                 <span className="as-files-mobile-date" title={fullDate(item.updatedAt)}>{formatTimestamp(item.updatedAt)}</span>
                 <details className="as-files-mobile-details">

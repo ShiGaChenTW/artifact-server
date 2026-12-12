@@ -177,15 +177,23 @@ test.describe("ARTSV-59 batch 3 components", () => {
         return first.getBoundingClientRect().right - second.getBoundingClientRect().left;
       });
       expect(overlap).toBeGreaterThan(0);
+      // The agents register concurrently, so which two fold into +2 depends on arrival order:
+      // read the four shown discs and expect the control to name exactly the other two.
+      const shownLabels = await group.locator(":scope > button[aria-label]:not(.as-avatar-group__more)")
+        .evaluateAll((discs) => discs.map((disc) => disc.getAttribute("aria-label") ?? ""));
+      const shown = names.filter((name) => shownLabels.some((label) => label.startsWith(name)));
+      expect(shown).toHaveLength(4);
+      const [hiddenA, hiddenB] = names.filter((name) => !shown.includes(name));
+      const hiddenPair = new RegExp(`^(?:${hiddenA}, ${hiddenB}|${hiddenB}, ${hiddenA})$`, "u");
       // Hover shows the hidden names; the control's own name carries them for keyboard and screen readers.
       await more.hover();
-      await expect(page.locator('[data-slot="tooltip"]')).toHaveText(/^(?:Eve|Fay), (?:Eve|Fay)$/u);
-      await expect(more).toHaveAccessibleName(/^2 more: (?:Eve|Fay), (?:Eve|Fay)$/u);
+      await expect(page.locator('[data-slot="tooltip"]')).toHaveText(hiddenPair);
+      await expect(more).toHaveAccessibleName(new RegExp(`^2 more: (?:${hiddenA}, ${hiddenB}|${hiddenB}, ${hiddenA})$`, "u"));
       await page.mouse.move(0, 0);
       // A disc names its agent on keyboard focus, as it does on hover; the presence ring stays.
       const first = group.locator(":scope > button").first();
       await first.focus();
-      await expect(page.getByRole("dialog").filter({hasText: /Ada|Bea|Cid|Dee/u})).toBeVisible();
+      await expect(page.getByRole("dialog").filter({hasText: new RegExp(shown.join("|"), "u")})).toBeVisible();
       await expect(first.locator("[data-presence-ring]")).toHaveCount(1);
     } finally {
       await stopBrowserFixture(fixture);

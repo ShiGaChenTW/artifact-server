@@ -1,16 +1,16 @@
 {
   "composeVersion": "5.5.0",
-  "imageRevision": "a9faa053026f7511a96ae3bda00d97d56c26b00e",
-  "measuredAt": "2026-12-12T08:15:54.373Z",
+  "imageRevision": "ae09bcd9f198f280758b07bbd139b41cef273d54",
+  "measuredAt": "2026-12-12T09:03:13.047Z",
   "platform": "darwin",
-  "providerReadyMilliseconds": 4618,
+  "providerReadyMilliseconds": 5178,
   "readBaseline": {
     "completedRequests": 40,
-    "elapsedMilliseconds": 214.82195800000045,
-    "p95Milliseconds": 213.22237499999937,
-    "requestsPerSecond": 186.20070486462987
+    "elapsedMilliseconds": 37.65741700000035,
+    "p95Milliseconds": 35.238250000000335,
+    "requestsPerSecond": 1062.2077451568073
   },
-  "replacementMilliseconds": 5758.846459,
+  "replacementMilliseconds": 5771.635250000001,
   "replicas": 2,
-  "startupMilliseconds": 5329.7744999999995
+  "startupMilliseconds": 5297.8826659999995
 }

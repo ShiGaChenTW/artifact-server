@@ -14,6 +14,8 @@ RUN corepack enable \
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json ./apps/web/package.json
+# The shared brand tokens the web application imports (ARTSV-61).
+COPY packages/brand ./packages/brand
 COPY patches ./patches
 RUN --mount=type=cache,id=artifact-server-pnpm,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile --ignore-scripts

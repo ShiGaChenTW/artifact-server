@@ -43,6 +43,9 @@ const agents = [
 </section>
 
 <style>
+  /* An always-dark card drawn from the brand's night palette
+     (packages/brand/brand.css, :root.dark), so it reads the same in
+     either site mode. */
   .team-welcome {
     position: relative;
     display: flex;
@@ -52,9 +55,9 @@ const agents = [
     overflow: hidden;
     border: 1px solid color-mix(in oklab, white 16%, transparent);
     background:
-      linear-gradient(135deg, color-mix(in oklab, #4c2cff 18%, transparent), transparent 48%),
-      #09090b;
-    color: #fafafa;
+      linear-gradient(135deg, color-mix(in oklab, #5daad4 16%, transparent), transparent 48%),
+      #0a141d;
+    color: #dfe8ef;
   }
 
   .team-welcome::after {
@@ -63,7 +66,7 @@ const agents = [
     bottom: -8rem;
     width: 18rem;
     height: 18rem;
-    border: 1px solid color-mix(in oklab, #7c5cff 28%, transparent);
+    border: 1px solid color-mix(in oklab, #5daad4 28%, transparent);
     border-radius: 50%;
     content: "";
     pointer-events: none;
@@ -81,8 +84,8 @@ const agents = [
     height: 2.5rem;
     margin-bottom: 2.5rem;
     place-items: center;
-    background: #4c2cff;
-    color: white;
+    background: #5daad4;
+    color: #061420;
   }
 
   .team-welcome__mark :global(svg) {
@@ -93,7 +96,7 @@ const agents = [
   .team-welcome__eyebrow,
   .team-welcome__agents > p {
     margin: 0;
-    color: #a9a6b3;
+    color: #93a6b6;
     font-family: var(--nb-font-mono);
     font-size: 0.6875rem;
     font-weight: 600;
@@ -104,7 +107,7 @@ const agents = [
   .team-welcome__title {
     max-width: 36rem;
     margin: 0.5rem 0 0;
-    color: #fafafa;
+    color: #dfe8ef;
     font-size: clamp(2.25rem, 6vw, 3.25rem);
     font-weight: 600;
     letter-spacing: -0.045em;
@@ -115,7 +118,7 @@ const agents = [
   .team-welcome__copy > p:last-child {
     max-width: 35rem;
     margin: 1.25rem 0 0;
-    color: #b8b5c2;
+    color: #bccad6;
     font-size: 1rem;
     line-height: 1.6;
     text-wrap: pretty;
@@ -143,9 +146,9 @@ const agents = [
     height: 2.4rem;
     margin-left: -0.35rem;
     place-items: center;
-    border: 1px solid #34313d;
+    border: 1px solid #2f4454;
     border-radius: 50%;
-    background: #141318;
+    background: #12202b;
   }
 
   .team-welcome__agent:first-child {

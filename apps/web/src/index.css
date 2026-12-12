@@ -11,6 +11,7 @@
 @import "@fontsource-variable/noto-serif-tc/wght.css";
 @import "@fontsource/noticia-text/400.css";
 @import "@fontsource/noticia-text/700.css";
+@import "@artifact-server/brand/brand.css";
 @import "./hallmark/tokens.css";
 @import "./themes/plannotator.css";
 @import "./themes/reader.css";

@@ -69,6 +69,10 @@ test.describe("DRF-001 draft durability", () => {
       await thread.focus();
       await thread.getByRole("button", {exact: true, name: "Reply"}).click();
       const reply = page.getByLabel("Reply", {exact: true});
+      // Reply moves focus into its field on the next animation frame. Filling
+      // another field before that frame lets the focus move land mid-fill, so
+      // the text goes into Reply (ARTSV-60). Wait for the move first.
+      await expect(reply).toBeFocused();
       const newText = "A careful multi-paragraph thought about the heading.";
       const replyText = "Reply in progress, do not lose me.";
       await newThread.fill(newText);

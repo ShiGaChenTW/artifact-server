@@ -156,6 +156,9 @@ test.describe("ARTSV-59 batch 2 components", () => {
       await expect(list).toBeVisible();
       const highlighted = list.locator("[role=option][data-highlighted]");
       await expect(highlighted).toHaveAttribute("data-value", "");
+      // The list takes focus a frame after it opens; an arrow pressed before
+      // that reaches the closed trigger and is lost. Wait for the move first.
+      await expect(highlighted).toBeFocused();
       await page.keyboard.press("ArrowDown");
       await expect(highlighted).not.toHaveAttribute("data-value", "");
       await page.keyboard.press("Enter");

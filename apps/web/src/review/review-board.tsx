@@ -113,6 +113,14 @@ function sheetStyle(width: number, scale: number, position: {readonly x: number;
   return style;
 }
 
+/**
+ * Full screen has no board, but the document keeps the width the reader chose
+ * there: a centred column no wider than the window, not the whole window.
+ */
+function fullScreenSheetStyle(width: number): CSSProperties {
+  return {flex: "0 1 auto", marginInline: "auto", width: `min(${width}px, 100%)`};
+}
+
 const narrowQuery = "(max-width: 1100px)";
 /** Fold the cards when the board shares a medium viewport with the comment rail. */
 export function useNarrowBoard(): boolean {
@@ -380,7 +388,7 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
       onPointerUp={() => {drag.current = null;}}
       onPointerCancel={() => {drag.current = null;}}
     >
-      <div className="as-board__sheet" style={enabled ? sheetStyle(documentWidth, scale, position) : undefined}>
+      <div className="as-board__sheet" style={enabled ? sheetStyle(documentWidth, scale, position) : fullScreenSheetStyle(width)}>
         {enabled && free ? <button className="as-board__handle" type="button" aria-label={boardText.move}
           onKeyDown={(event) => {
             const step = event.shiftKey ? 50 : 10;

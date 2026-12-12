@@ -6866,6 +6866,18 @@ requirements:
     status: specified
     depends_on: [UXR-058]
     evidence: []
+  - id: UXR-060
+    kind: behavior
+    behavior: The document width buttons change how wide a Markdown page reads, and full screen keeps the width chosen on the board and carries the same send-to-agent position as the title bar.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: impeccable-critique}
+    acceptance:
+      behavior: {id: UXR-060-B, description: "On a Markdown file, Narrow, Original and Wide lay the page out at 560, 780 and 1280px; full screen draws the sheet at the chosen 780px, not the whole window, and its toolbar shows Send to agent, Connect agent or the waiting status as the title bar does."}
+      failure: {id: UXR-060-F, description: "A window narrower than the chosen width shrinks the full-screen sheet to the window with no sideways scroll."}
+    deployments: [local]
+    status: specified
+    depends_on: [UXR-059]
+    evidence: []
   - id: DSC-001
     kind: behavior
     behavior: An artifact carries an optional short description (1-30 characters, one line) and long description (1-200 characters), set, changed and cleared over HTTP, MCP and CLI under the current-version guard, returned by every artifact read with its author and anchor version, matched by file search on the short text, and never changing a version, content token, comment or link.

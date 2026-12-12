@@ -2618,6 +2618,36 @@ function ArtifactReview({
                     {reviewAppText.focus.comments}
                     <span className="as-focus-controls__count">{openCommentCount}</span>
                   </button>
+                  {archived ? null : titleSend.kind === "connect" ? (
+                    <a
+                      className="as-button as-focus-controls__button"
+                      href="/review/settings/mcp"
+                      title={boardCommentsText.connectReason}
+                    >
+                      {boardCommentsText.connect}
+                    </a>
+                  ) : titleSend.kind === "waiting" ? (
+                    <button
+                      className="as-button as-focus-controls__button"
+                      data-board-waiting={titleSend.state}
+                      onClick={showDispatched}
+                      title={titleWaitingTitle(titleSend.state)}
+                      type="button"
+                    >
+                      {titleWaitingLabel(titleSend.state)}
+                    </button>
+                  ) : (
+                    <button
+                      className="as-button as-focus-controls__button"
+                      disabled={selectedVersion === null || titleSend.sendable === 0}
+                      onClick={sendToAgent}
+                      title={titleSend.sendable === 0 ? boardCommentsText.nothingToSend : critiqueText.sendTooltip}
+                      type="button"
+                    >
+                      <HugeiconsIcon aria-hidden="true" icon={ArrowRight02Icon} strokeWidth={1.8} />
+                      {readerText.title.sendToAgent}
+                    </button>
+                  )}
                   <ReviewShareControl
                     details={details}
                     key={`focus-share-${details?.artifact.id ?? "empty"}`}

@@ -109,9 +109,9 @@
 .landing-hero h1 {
   max-width: 14ch;
   font-size: clamp(2.75rem, 4.4vw, 4.5rem);
-  font-weight: 600;
-  letter-spacing: -0.04em;
-  line-height: 0.94;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
 }
 
 .landing-byline {
@@ -680,8 +680,9 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin-top: clamp(2rem, 4vw, 3rem);
-  border-top: 1px solid var(--nb-border);
-  border-left: 1px solid var(--nb-border);
+  overflow: hidden;
+  border: 1px solid var(--nb-border);
+  border-radius: var(--brand-radius);
 }
 
 .landing-principle-grid article,
@@ -689,6 +690,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  margin: 0 -1px -1px 0; /* the outer edge's lines fall under the grid's clip */
   padding: 2rem;
   border-right: 1px solid var(--nb-border);
   border-bottom: 1px solid var(--nb-border);
@@ -1288,4 +1290,30 @@
     animation: none;
     border-right-color: var(--nb-primary);
   }
+}
+
+/* The application's radii (packages/brand, ARTSV-61): 6px for buttons,
+   fields and panels, 4px for small labels and tiles. */
+.landing-button,
+.landing-copy-prompt,
+.landing-prompt-preview pre,
+.artifact-window,
+.artifact-document,
+.loop-panel,
+.landing-deploy__cta {
+  border-radius: var(--brand-radius);
+}
+
+.collage,
+.artifact-inspector__send span,
+.landing-loop__agents li,
+.loop-panel__send span,
+.landing-cloudflare-artifacts__label em {
+  border-radius: var(--brand-radius-small);
+}
+
+/* Inner panes carry their own fills; keep them inside the rounded frame. */
+.artifact-window,
+.loop-panel {
+  overflow: hidden;
 }

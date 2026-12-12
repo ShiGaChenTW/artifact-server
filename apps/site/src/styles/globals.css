@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@artifact-server/brand/brand.css";
 
 /* ============================================================
  * Nimbus Theme — THE file you edit to customize your site.
@@ -18,68 +19,69 @@
  *     `shadow-lg`, etc. as color names — they collide with built-ins)
  * ============================================================ */
 
-/* ---- Light mode (default) ---- */
+/* ---- Light mode (default) ----
+ * Colours come from the shared brand layer (packages/brand, ARTSV-61), the
+ * application's Reader palette. It switches to night under data-mode="dark",
+ * so the dark block below sets no colour of its own. */
 :root {
 	color-scheme: light;
 
 	/* Surfaces (paired with foregrounds for contrast) */
-	--nb-background: oklch(0.99 0.003 325);
-	--nb-foreground: oklch(0.145 0.008 326);
+	--nb-background: var(--brand-paper);
+	--nb-foreground: var(--brand-ink);
 
-	--nb-card: oklch(1 0 0);
+	--nb-card: var(--brand-paper-raised);
 	--nb-card-foreground: var(--nb-foreground);
 
-	--nb-muted: oklch(0.96 0.003 325.6);
-	--nb-muted-foreground: oklch(0.542 0.034 322.5);
+	--nb-muted: var(--brand-paper-sunk);
+	--nb-muted-foreground: var(--brand-muted);
 
-	--nb-accent: oklch(0.96 0.012 277);
+	--nb-accent: var(--brand-hover);
 	--nb-accent-foreground: var(--nb-foreground);
 
 	/* Primary action / brand */
-	--nb-primary: oklch(0.511 0.262 276.966);
-	--nb-primary-foreground: oklch(0.962 0.018 272.314);
-	--nb-primary-hover: oklch(0.457 0.24 277.023);
+	--nb-primary: var(--brand-accent);
+	--nb-primary-foreground: var(--brand-accent-ink);
+	--nb-primary-hover: var(--brand-accent-hover);
 
 	/* Borders / focus */
-	--nb-border: oklch(0.922 0.005 325.62);
-	--nb-border-strong: oklch(0.82 0.014 323);
-	--nb-selected: oklch(0.94 0.026 277);
-	--nb-ring: oklch(0.511 0.262 276.966);
+	--nb-border: var(--brand-rule);
+	--nb-border-strong: var(--brand-rule-strong);
+	--nb-selected: var(--brand-accent-soft);
+	--nb-ring: var(--brand-focus);
 	/* Outline of a control whose border is its only edge: 3:1 on the page. */
-	--nb-control-border: oklch(0.64 0.018 323);
+	--nb-control-border: var(--brand-muted);
 
 	/* Status colors — paired (saturated for text/border + muted for bg) */
-	--nb-info: oklch(0.45 0.18 255);
-	--nb-info-foreground: oklch(0.45 0.18 255);
-	--nb-info-muted: oklch(0.965 0.015 255);
+	--nb-info: var(--brand-accent);
+	--nb-info-foreground: var(--brand-accent);
+	--nb-info-muted: var(--brand-accent-soft);
 
-	--nb-success: oklch(0.42 0.14 152);
-	--nb-success-foreground: oklch(0.42 0.14 152);
-	--nb-success-muted: oklch(0.965 0.015 152);
+	--nb-success: var(--brand-ok);
+	--nb-success-foreground: var(--brand-ok);
+	--nb-success-muted: var(--brand-ok-soft);
 
-	--nb-warning: oklch(0.48 0.15 65);
-	--nb-warning-foreground: oklch(0.48 0.15 65);
-	--nb-warning-muted: oklch(0.97 0.02 70);
+	--nb-warning: var(--brand-warn);
+	--nb-warning-foreground: var(--brand-warn);
+	--nb-warning-muted: color-mix(in oklab, var(--brand-warn) 12%, var(--brand-paper));
 
-	--nb-danger: oklch(0.47 0.18 25);
-	--nb-danger-foreground: oklch(0.47 0.18 25);
-	--nb-danger-muted: oklch(0.965 0.015 25);
+	--nb-danger: var(--brand-bad);
+	--nb-danger-foreground: var(--brand-bad);
+	--nb-danger-muted: var(--brand-bad-soft);
 
 	/* Layout */
 	--nb-sidebar-width: 18.75rem;
 	--nb-toc-width: 18rem;
 	--nb-content-max: 43.5rem;
 
-	/* Typography — shared with the Artifact Server review. */
-	--nb-font-sans:
-		"Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto,
-		sans-serif;
-	--nb-font-mono:
-		"Atkinson Hyperlegible Mono", ui-monospace, "Cascadia Code",
-		"Source Code Pro", Menlo, Consolas, monospace;
+	/* Typography — the application's Reader faces, from the brand layer:
+	   Source Sans 3 for text, Noticia Text for page titles. */
+	--nb-font-sans: var(--brand-font-text);
+	--nb-font-display: var(--brand-font-display);
+	--nb-font-mono: var(--brand-font-mono);
 	--nb-h1-size: 2.1875rem;
-	--nb-h1-weight: 600;
-	--nb-h1-tracking: -0.025em;
+	--nb-h1-weight: 700;
+	--nb-h1-tracking: -0.01em;
 	--nb-h2-size: 1.5rem;
 	--nb-h2-weight: 650;
 	--nb-h2-tracking: -0.015em;
@@ -104,46 +106,6 @@
 /* ---- Dark mode ---- */
 [data-mode="dark"] {
 	color-scheme: dark;
-
-	--nb-background: oklch(0.145 0.008 326);
-	--nb-foreground: oklch(0.97 0 0);
-
-	--nb-card: oklch(0.165 0.012 324);
-	--nb-card-foreground: var(--nb-foreground);
-
-	--nb-muted: oklch(0.205 0.018 323);
-	--nb-muted-foreground: oklch(0.711 0.019 323.02);
-
-	--nb-accent: oklch(0.225 0.025 322);
-	--nb-accent-foreground: var(--nb-foreground);
-
-	/* Light enough to read as link text on the dark page (7.5:1) and to
-	   carry dark ink as a filled button (7.5:1). */
-	--nb-primary: oklch(0.72 0.17 277);
-	--nb-primary-foreground: oklch(0.145 0.008 326);
-	--nb-primary-hover: oklch(0.78 0.14 277);
-
-	--nb-border: oklch(1 0 0 / 10%);
-	--nb-border-strong: oklch(1 0 0 / 20%);
-	--nb-selected: oklch(0.28 0.045 277);
-	--nb-ring: oklch(0.72 0.17 277);
-	--nb-control-border: oklch(0.5 0.015 323);
-
-	--nb-info: oklch(0.75 0.12 255);
-	--nb-info-foreground: oklch(0.75 0.12 255);
-	--nb-info-muted: oklch(0.17 0.03 260);
-
-	--nb-success: oklch(0.72 0.12 150);
-	--nb-success-foreground: oklch(0.72 0.12 150);
-	--nb-success-muted: oklch(0.17 0.025 153);
-
-	--nb-warning: oklch(0.78 0.11 80);
-	--nb-warning-foreground: oklch(0.78 0.11 80);
-	--nb-warning-muted: oklch(0.19 0.03 70);
-
-	--nb-danger: oklch(0.72 0.14 25);
-	--nb-danger-foreground: oklch(0.72 0.14 25);
-	--nb-danger-muted: oklch(0.17 0.03 25);
 
 	--nb-shadow-sm: 0 1px 2px oklch(0 0 0 / 0.2);
 	--nb-shadow: 0 1px 3px oklch(0 0 0 / 0.3), 0 1px 2px oklch(0 0 0 / 0.2);
@@ -199,17 +161,22 @@
 	--shadow-default: var(--nb-shadow);
 	--shadow-lg: var(--nb-shadow-lg);
 
-	/* Artifact Server uses square, structural geometry across app and site. */
-	--radius-sm: 0;
-	--radius-md: 0;
-	--radius-lg: 0;
-	--radius-xl: 0;
+	/* The application's radii: 6px for cards, buttons, fields and menus,
+	   4px for small labels. */
+	--radius-sm: var(--brand-radius-small);
+	--radius-md: var(--brand-radius);
+	--radius-lg: var(--brand-radius);
+	--radius-xl: var(--brand-radius);
 }
 
 /* ---- Minimal overrides the plugin doesn't cover ---- */
 html {
 	font-family: var(--nb-font-sans);
-	font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+/* Page titles are the serif display face, as in the application. */
+h1 {
+	font-family: var(--nb-font-display);
 }
 
 body {
@@ -369,7 +336,7 @@ pre.astro-code {
 	position: relative;
 	margin: 1rem 0;
 	padding: 0.75rem 1rem;
-	border-radius: 0;
+	border-radius: var(--brand-radius);
 	border: 1px solid var(--nb-border);
 	background-color: var(--nb-card);
 	overflow-x: auto;
@@ -407,7 +374,7 @@ pre.astro-code span {
 	margin: 0;
 	padding: 0;
 	border: 1px solid var(--nb-border);
-	border-radius: 0;
+	border-radius: var(--brand-radius-small);
 	background: var(--nb-card);
 	color: var(--nb-muted-foreground);
 	cursor: pointer;
@@ -479,14 +446,14 @@ pre.astro-code span {
 	position: relative;
 	margin: 1rem 0;
 	border: 1px solid var(--nb-border);
-	border-radius: 0;
+	border-radius: var(--brand-radius);
 	background-color: var(--nb-card);
 	overflow: hidden;
 }
 .nb-code-figure > pre.astro-code {
 	margin: 0;
 	border: 0;
-	border-radius: 0;
+	border-radius: var(--brand-radius);
 	background-color: transparent;
 }
 .nb-code-title {
@@ -511,7 +478,7 @@ pre.astro-code span {
 .nb-code-title-lang {
 	flex-shrink: 0;
 	padding: 0.0625rem 0.375rem;
-	border-radius: 0;
+	border-radius: var(--brand-radius-small);
 	background: var(--nb-muted);
 	color: var(--nb-muted-foreground);
 	font-size: 0.6875rem;
@@ -528,7 +495,7 @@ pre.astro-code span {
 	top: 0.5rem;
 	right: 0.625rem;
 	padding: 0.0625rem 0.375rem;
-	border-radius: 0;
+	border-radius: var(--brand-radius-small);
 	background: var(--nb-muted);
 	color: var(--nb-muted-foreground);
 	font-family: var(--nb-font-mono);
@@ -624,7 +591,7 @@ pre.astro-code .line.highlighted.warning {
 pre.astro-code .highlighted-word {
 	padding: 0.0625rem 0.25rem;
 	margin: -0.0625rem -0.125rem;
-	border-radius: 0;
+	border-radius: var(--brand-radius-small);
 	background: color-mix(in oklch, var(--nb-info) 18%, transparent);
 	box-shadow: 0 0 0 1px color-mix(in oklch, var(--nb-info) 30%, transparent);
 }

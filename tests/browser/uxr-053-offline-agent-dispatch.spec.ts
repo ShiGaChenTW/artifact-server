@@ -202,7 +202,7 @@ test.describe("UXR-053 dispatch to an offline agent", () => {
     });
     const zh = await zhContext.newPage();
     await zh.goto(`${fixture.server.baseUrl}/review?project=prj_default`);
-    await expect(zh.locator(".as-titlebar .as-comments__waiting")).toHaveAccessibleName("排隊中 · 等 Agent 收件", {timeout: 20_000});
+    await expect(zh.locator(".as-titlebar .as-comments__waiting")).toHaveAccessibleName("排隊中，等 Agent 收件", {timeout: 20_000});
     await zhContext.close();
 
     // The agent checks its inbox over the real MCP endpoint and takes the
@@ -225,7 +225,9 @@ test.describe("UXR-053 dispatch to an offline agent", () => {
     await openDrawer(page, "comments");
     const panel = page.locator(".as-comments").first();
     await expect(panel.locator(".as-comments__connect")).toContainText("No agent connected — connect one to send.");
-    await expect(panel.getByRole("link", {name: "Connect an agent"})).toHaveAttribute("href", "/review/settings/mcp");
+    // The title bar's one Connect agent is the way to connect; the panel names the state only (UXR-043, UXR-058).
+    await expect(panel.getByRole("link", {name: "Connect an agent"})).toHaveCount(0);
+    await expect(titlebar(page).getByRole("link", {name: "Connect agent", exact: true})).toHaveAttribute("href", "/review/settings/mcp");
     await expect(panel.getByRole("button", {name: /^Send all open/u})).toHaveCount(0);
     await page.getByRole("button", {name: "Annotate", exact: true}).click();
     await expect(titlebar(page).getByRole("link", {name: "Connect agent", exact: true})).toHaveAttribute("href", "/review/settings/mcp");
@@ -269,7 +271,7 @@ test.describe("UXR-053 dispatch to an offline agent", () => {
     await dispatchInbox(fixture, northToken, {agentName: "North mailbox", operation: "list"});
     await page.reload();
     await expect(page.locator("iframe.as-artifact-frame")).toBeVisible();
-    await expect(inspector(page).locator(".as-comments__agents")).toContainText("1 agent connected · 1 offline", {timeout: 30_000});
+    await expect(inspector(page).locator(".as-comments__agents")).toContainText("1 agent connected, 1 offline", {timeout: 30_000});
     const remembered = titlebar(page).getByRole("button", {name: "Send to South mailbox", exact: true});
     await expect(remembered).toBeDisabled();
     await expect(remembered).toHaveAccessibleDescription("South mailbox disconnected — pick another");

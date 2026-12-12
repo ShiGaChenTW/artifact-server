@@ -115,7 +115,7 @@ test("Trash recovers a folder group under a new name when its old name was taken
     const {page} = fixture;
     await page.goto(`${fixture.server.baseUrl}/review/files/trash`);
     const row = page.getByRole("row").filter({hasText: "Reports"});
-    await expect(row).toContainText("Folder · 0 artifacts");
+    await expect(row).toContainText("Folder with 0 artifacts");
     await row.getByRole("button", {name: "Recover Reports"}).click();
     const dialog = page.getByRole("dialog", {name: "Recover Reports"});
     await expect(dialog).toContainText("A folder with this name already exists there.");

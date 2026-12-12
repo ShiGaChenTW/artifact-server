@@ -2,6 +2,7 @@ import {expect, test, type Page} from "@playwright/test";
 
 import {ApiClient, issueApiKey, signInAdministrator} from "../support/agent-dispatch.js";
 import {publishNew, publishVersion} from "../support/publishing.js";
+import {expectStatusCount} from "./board-controls.js";
 import {type BrowserFixture, localLogin, startBrowserFixture, stopBrowserFixture} from "./browser-fixture.js";
 import {createThreadOverApi} from "./comment-api.js";
 
@@ -69,9 +70,10 @@ test.describe("Board critique fixes", () => {
     // Board view position is one segmented choice; widths read without a middle dot.
     const view = page.getByRole("group", {name: "Document position"});
     await expect(view.getByRole("button")).toHaveText(["Centered", "Free view"]);
-    // The width menu replaced the select (UXR-042); its options read the same.
+    // The width menu replaced the select (UXR-042); its options read the same
+    // (a width wider than the sheet's room adds a note under its label).
     await page.getByRole("button", {name: "Document width", exact: true}).click();
-    await expect(page.getByRole("dialog", {name: "Document width"}).getByRole("button")).toHaveText(["Narrow 560px", "Original 780px", "Wide 1280px"]);
+    await expect(page.getByRole("dialog", {name: "Document width"}).locator(".as-board-menu__label")).toHaveText(["Narrow 560px", "Original 780px", "Wide 1280px"]);
     await page.keyboard.press("Escape");
 
     // Catalog stepping beside the catalog, with its shortcuts in the tooltip.
@@ -111,13 +113,13 @@ test.describe("Board critique fixes", () => {
     await footer.getByRole("button", {name: "Resolve all open comments"}).click();
     const notice = page.locator(".as-toast--resolve-all");
     await expect(notice).toContainText("Resolved 2 comments.");
-    await expect(statusCount(page, "Open")).toHaveText("0");
+    await expectStatusCount(page, "Open", 0);
     await expect(statusCount(page, "Resolved")).toHaveText("2");
     await expect(footer.getByRole("status")).toHaveText("No comments to dispatch to an agent");
     await notice.getByRole("button", {name: "Undo"}).click();
     await expect(notice).toContainText("Reopened 2 comments.");
     await expect(statusCount(page, "Open")).toHaveText("2");
-    await expect(statusCount(page, "Resolved")).toHaveText("0");
+    await expectStatusCount(page, "Resolved", 0);
 
     // Traditional Chinese: same states and words, with 本機 for the local token.
     const zhContext = await browser.newContext({viewport: {width: 1440, height: 960}});
@@ -135,14 +137,14 @@ test.describe("Board critique fixes", () => {
     await expect(zhInspector.locator(".as-comment-card header strong").first()).toHaveText("本機");
     await expect(zh.getByRole("group", {name: "文件位置"}).getByRole("button")).toHaveText(["置中", "自由視角"]);
     await zh.getByRole("button", {name: "文件寬度", exact: true}).click();
-    await expect(zh.getByRole("dialog", {name: "文件寬度"}).getByRole("button")).toHaveText(["窄版寬度 560px", "原始寬度 780px", "寬版寬度 1280px"]);
+    await expect(zh.getByRole("dialog", {name: "文件寬度"}).locator(".as-board-menu__label")).toHaveText(["窄版寬度 560px", "原始寬度 780px", "寬版寬度 1280px"]);
     await zh.keyboard.press("Escape");
     await zh.locator(".as-titlebar").getByRole("group", {name: "切換 Artifact"}).getByRole("button", {name: "下一個 Artifact"}).hover();
     await expect(zh.locator('[data-slot="tooltip"]')).toHaveText("下一個 Artifact（→ 或 J）");
     await zhContext.close();
   });
 
-  test("UXR-041-F: narrow status card shows all four counts, hidden counts move to Comments, a disabled send says why, and a partial Resolve all says what failed", async () => {
+  test("UXR-041-F: narrow status card shows every count it has, hidden counts move to Comments, a disabled send says why, and a partial Resolve all says what failed", async () => {
     const {page} = fixture;
     const published = (await publishNew(fixture.server, fixture.installation, {
       accessSetting: "account_required", content: content("Narrow report"), idempotencyKey: "uxr041-publish-f", name: "Narrow report",
@@ -156,7 +158,8 @@ test.describe("Board critique fixes", () => {
     await expect(page.locator("iframe.as-artifact-frame")).toBeVisible();
     await page.getByRole("button", {name: "Annotate", exact: true}).click();
 
-    // All five counts (All and the four statuses, UXR-043) sit inside the status card's box with nothing to scroll.
+    // Every count the card draws (All and the statuses that hold a comment, here
+    // Open, UXR-043) sits inside the status card's box with nothing to scroll.
     // Since UXR-046 the narrow status rows drop from a trigger in the board controls.
     await page.locator(".as-board-status__trigger").click();
     const card = page.locator(".as-board-status");
@@ -171,8 +174,8 @@ test.describe("Board critique fixes", () => {
         scrolls: list.scrollHeight > list.clientHeight + 1 || list.scrollWidth > list.clientWidth + 1,
       };
     });
-    expect(fits).toEqual({counts: 5, inside: true, scrolls: false});
-    await Promise.all(["All", "Open", "Awaiting confirmation", "Dispatched", "Resolved"].map((label) => expect(statusCount(page, label)).toBeInViewport()));
+    expect(fits).toEqual({counts: 2, inside: true, scrolls: false});
+    await Promise.all(["All", "Open"].map((label) => expect(statusCount(page, label)).toBeInViewport()));
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.keyboard.press("Escape");
 
@@ -208,7 +211,7 @@ test.describe("Board critique fixes", () => {
 
     // With an agent connected and nothing left to send, the disabled send says why.
     await footer.getByRole("button", {name: "Resolve all open comments"}).click();
-    await expect(statusCount(page, "Open")).toHaveText("0");
+    await expectStatusCount(page, "Open", 0);
     await connectAgent(fixture, "Narrow reviewer");
     await page.reload();
     const send = titlebar(page).getByRole("button", {name: "Send to Narrow reviewer", exact: true});
@@ -224,11 +227,18 @@ test.describe("Board critique fixes", () => {
     await expect(page.getByRole("group", {name: "Review mode"}).getByRole("button")).toHaveText(["Reading", "Annotate"]);
     const compare = titlebar(page).getByRole("button", {name: "Compare", exact: true});
     await expect(compare).toBeVisible();
-    const order = await page.evaluate(() => {
+    // Compare comes last in the left group, after the version chip and Info
+    // and before the spacer, so nothing before it moves with the mode.
+    const between = await page.evaluate(() => {
       const items = [...document.querySelectorAll(".as-titlebar > *")];
-      return [items.findIndex((item) => item.classList.contains("as-version-trigger")), items.findIndex((item) => item.classList.contains("as-compare-trigger"))];
+      const version = items.findIndex((item) => item.classList.contains("as-version-trigger"));
+      const compareAt = items.findIndex((item) => item.classList.contains("as-compare-trigger"));
+      return {between: items.slice(version + 1, compareAt).map((item) => item.className), version, compareAt, next: items[compareAt + 1]?.className ?? ""};
     });
-    expect(order[1]).toBe((order[0] ?? -2) + 1);
+    expect(between.version).toBeGreaterThanOrEqual(0);
+    expect(between.compareAt).toBeGreaterThan(between.version);
+    expect(between.between.every((name) => name.includes("as-info-trigger"))).toBe(true);
+    expect(between.next).toContain("as-titlebar__grow");
     await compare.click();
     await expect(page.locator("#review-version-drawer")).toBeVisible();
 

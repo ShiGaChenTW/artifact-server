@@ -1,35 +1,66 @@
-import {ArrowDown01Icon} from "@hugeicons/core-free-icons";
+import {ArrowDown01Icon, PaintBoardIcon} from "@hugeicons/core-free-icons";
 import {HugeiconsIcon} from "@hugeicons/react";
 import {useState} from "react";
 
-import {DropdownMenuGroup, DropdownMenuGroupLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem} from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuGroupLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {readerText} from "@/i18n/messages/reader";
 import {applyReviewPalette, readReviewPalette, type ReviewPalette} from "./review-palette.ts";
 
+const paletteLabels = {
+  borderloop: readerText.palette.borderloop,
+  reader: readerText.palette.reader,
+} as const satisfies Readonly<Record<ReviewPalette, string>>;
+
+function choosePalette(value: string, setPalette: (palette: ReviewPalette) => void): void {
+  const next = value === "borderloop" ? "borderloop" : "reader";
+  applyReviewPalette(next);
+  setPalette(next);
+}
+
+/** The palette's two choices as radio items, named in the interface language. */
+function PaletteRadioItems({palette, setPalette}: {readonly palette: ReviewPalette; readonly setPalette: (palette: ReviewPalette) => void}) {
+  return (
+    <DropdownMenuRadioGroup aria-label={readerText.palette.label} onValueChange={(value: string) => choosePalette(value, setPalette)} value={palette}>
+      <DropdownMenuRadioItem closeOnClick={false} value="reader">{paletteLabels.reader}</DropdownMenuRadioItem>
+      <DropdownMenuRadioItem closeOnClick={false} value="borderloop">{paletteLabels.borderloop}</DropdownMenuRadioItem>
+    </DropdownMenuRadioGroup>
+  );
+}
+
 /**
- * Available in every area's existing top bar, including Settings. The select
- * is as wide as its words, with the chevron right after them (UI-34).
+ * The palette in the desktop top bar: one themed bar button, its icon and the
+ * chosen palette's name, which opens the same menu as every other top-bar
+ * control (design critique round 3, Q32). It replaces the native select, which
+ * drew the platform's own list in the product's top bar.
  */
 export function PaletteSelect({className}: {readonly className?: string}) {
   const [palette, setPalette] = useState<ReviewPalette>(readReviewPalette);
   return (
-    <span className={className === undefined ? "as-palette-select" : `as-palette-select ${className}`}>
-      <select
-        aria-label={readerText.palette.label}
-        className="as-bar-button as-palette-select__control"
-        onChange={(event) => {
-          const next = event.currentTarget.value === "borderloop" ? "borderloop" : "reader";
-          applyReviewPalette(next);
-          setPalette(next);
-        }}
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={`${readerText.palette.label}: ${paletteLabels[palette]}`}
+        className={className === undefined ? "as-bar-button as-palette-select" : `as-bar-button as-palette-select ${className}`}
         title={readerText.palette.label}
-        value={palette}
       >
-        <option value="reader">{readerText.palette.reader}</option>
-        <option value="borderloop">Borderloop</option>
-      </select>
-      <HugeiconsIcon aria-hidden="true" className="as-palette-select__chevron" icon={ArrowDown01Icon} strokeWidth={2} />
-    </span>
+        <HugeiconsIcon aria-hidden="true" icon={PaintBoardIcon} strokeWidth={1.6} />
+        <span className="as-topbar__optional-label">{paletteLabels[palette]}</span>
+        <HugeiconsIcon aria-hidden="true" className="as-palette-select__chevron" icon={ArrowDown01Icon} strokeWidth={2} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="as-topbar-menu">
+        <DropdownMenuGroup>
+          <DropdownMenuGroupLabel>{readerText.palette.label}</DropdownMenuGroupLabel>
+          <PaletteRadioItems palette={palette} setPalette={setPalette} />
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -42,17 +73,7 @@ export function PaletteMenuGroup() {
   return (
     <DropdownMenuGroup>
       <DropdownMenuGroupLabel>{readerText.palette.label}</DropdownMenuGroupLabel>
-      <DropdownMenuRadioGroup
-        onValueChange={(value: string) => {
-          const next = value === "borderloop" ? "borderloop" : "reader";
-          applyReviewPalette(next);
-          setPalette(next);
-        }}
-        value={palette}
-      >
-        <DropdownMenuRadioItem closeOnClick={false} value="reader">{readerText.palette.reader}</DropdownMenuRadioItem>
-        <DropdownMenuRadioItem closeOnClick={false} value="borderloop">Borderloop</DropdownMenuRadioItem>
-      </DropdownMenuRadioGroup>
+      <PaletteRadioItems palette={palette} setPalette={setPalette} />
     </DropdownMenuGroup>
   );
 }

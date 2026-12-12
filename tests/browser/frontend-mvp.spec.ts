@@ -110,7 +110,7 @@ test.describe("Artifact Server frontend MVP", () => {
       await expect(shortcutTrigger).toBeVisible();
       // The icon-only trigger explains itself in a tooltip on hover (ARTSV-59.2).
       await shortcutTrigger.hover();
-      await expect(fixture.page.locator('[data-slot="tooltip"]')).toHaveText("Keyboard shortcuts");
+      await expect(fixture.page.locator('[data-slot="tooltip"]')).toHaveText("Keyboard shortcuts (?)");
       await fixture.page.mouse.move(0, 0);
       await expect(fixture.page.locator('[data-slot="tooltip"]')).toHaveCount(0);
       const catalogFooterBox = await catalogFooter.boundingBox();
@@ -142,6 +142,8 @@ test.describe("Artifact Server frontend MVP", () => {
         "V",
         "I",
         "F",
+        "A",
+        "U",
         "Esc",
         "N",
         // Combinations render one cap per key (ARTSV-59.1).
@@ -178,12 +180,20 @@ test.describe("Artifact Server frontend MVP", () => {
       await expect(readingMode).toHaveAttribute("aria-pressed", "true");
       await annotateMode.click();
       await expect(annotateMode).toHaveAttribute("aria-pressed", "true");
-      // Escape inside the artifact leaves Annotate for Reading (UXR-023).
+      // Escape inside the artifact no longer leaves Annotate (it only closes a
+      // draft); the Reading toggle does (UXR-023).
       await preview.locator("#review-native-action").focus();
       await fixture.page.keyboard.press("Escape");
+      await expect(annotateMode).toHaveAttribute("aria-pressed", "true");
+      await readingMode.click();
       await expect(readingMode).toHaveAttribute("aria-pressed", "true");
       await expect(annotateMode).toHaveAttribute("aria-pressed", "false");
+      // The catalog opens over the board (Q29), so it covers the left of the
+      // sheet: close it to reach the artifact's own button, then reopen it.
+      await fixture.page.getByRole("complementary", {name: "Artifact catalog"}).getByRole("button", {name: "Close"}).click();
+      await expect(fixture.page.getByRole("complementary", {name: "Artifact catalog"})).toBeHidden();
       await preview.locator("#review-native-action").click();
+      await openDrawer(fixture.page, "catalog");
       await expect(preview.locator("#review-native-action"))
         .toHaveAttribute("data-clicked", "true");
       await expect(reviewFrame.getByPlaceholder("Add a comment...")).toHaveCount(0);
@@ -196,13 +206,16 @@ test.describe("Artifact Server frontend MVP", () => {
       const inspector = fixture.page.locator("#review-version-drawer");
       await expect(catalog).toBeVisible();
       await expect(inspector).toBeVisible();
-      // Drawers narrow the preview on a wide screen and overlay it on a narrow one.
-      await expect(catalog).toHaveCSS("position", "static");
+      // The catalog overlays the board from 761px (Q29) so the sheet never moves;
+      // the comments drawer narrows the preview on a wide screen and overlays it on a narrow one.
+      await expect(catalog).toHaveCSS("position", "absolute");
+      await expect(inspector).toHaveCSS("position", "static");
       await fixture.page.setViewportSize({height: 720, width: 680});
       await expect(catalog).toHaveCSS("position", "absolute");
       await expect(inspector).toHaveCSS("position", "absolute");
       await fixture.page.setViewportSize({height: 720, width: 1280});
-      await expect(catalog).toHaveCSS("position", "static");
+      await expect(catalog).toHaveCSS("position", "absolute");
+      await expect(inspector).toHaveCSS("position", "static");
 
       await preview.locator("#review-target").hover();
       await expect(preview.locator("[data-plannotator-pinpoint-box]"))
@@ -233,9 +246,9 @@ test.describe("Artifact Server frontend MVP", () => {
       await expect(fixture.page.locator(".as-bottombar")).toHaveCount(0);
       const more = fixture.page.locator(".as-titlebar").getByRole("button", {name: "More actions", exact: true});
       await more.click();
-      await expect(fixture.page.getByRole("menuitem", {name: "Reload", exact: true})).toBeVisible();
+      await expect(fixture.page.getByRole("menuitem", {name: "Reload view", exact: true})).toBeVisible();
       await more.click();
-      await expect(fixture.page.getByRole("menuitem", {name: "Reload", exact: true})).toHaveCount(0);
+      await expect(fixture.page.getByRole("menuitem", {name: "Reload view", exact: true})).toHaveCount(0);
       await expect(fixture.page.getByRole("button", {
         name: /Review fixture.*2 versions.*1 open thread/u,
       })).toBeVisible();
@@ -392,13 +405,17 @@ test.describe("Artifact Server frontend MVP", () => {
       await expect(fixture.page.getByRole("button", {name: "Exit full screen"})).toBeVisible();
       await expect(fixture.page.getByRole("button", {name: "Annotate", exact: true}))
         .toHaveAttribute("aria-pressed", "true");
+      // Escape leaves full screen and never switches the mode (A does), so
+      // the next full screen still annotates.
       await fixture.page.keyboard.press("Escape");
-      const focusReadingMode = fixture.page.getByRole("button", {
-        name: "Reading",
-        exact: true,
-      });
-      await expect(focusReadingMode).toHaveAttribute("aria-pressed", "false");
-      await focusReadingMode.click();
+      await expect(fixture.page.getByRole("button", {name: "Exit full screen"})).toHaveCount(0);
+      await expect(fixture.page.getByRole("button", {name: "Annotate", exact: true}))
+        .toHaveAttribute("aria-pressed", "true");
+      await fixture.page.locator(".as-preview-panel").focus();
+      await fixture.page.keyboard.press("f");
+      await fixture.page.getByRole("button", {name: /Show viewer controls/u}).click();
+      await expect(fixture.page.getByRole("button", {name: "Annotate", exact: true}))
+        .toHaveAttribute("aria-pressed", "true");
       const focusComments = fixture.page.getByRole("complementary", {name: "Comments"});
       await expect(focusComments).toBeHidden();
       await preview.locator("#review-native-action").click();
@@ -440,7 +457,8 @@ test.describe("Artifact Server frontend MVP", () => {
       await expect(focusComments).toBeHidden();
       await expect(fixture.page.locator(".as-app"))
         .toHaveAttribute("data-html-annotate-mode", "true");
-      await fixture.page.keyboard.press("Escape");
+      // A, not Escape, leaves Annotate: Escape only closes what is open.
+      await fixture.page.keyboard.press("a");
       await expect(fixture.page.locator(".as-app"))
         .toHaveAttribute("data-html-annotate-mode", "false");
       expect(await fixture.page.evaluate(() => ({x: window.scrollX, y: window.scrollY})))
@@ -1073,7 +1091,7 @@ test.describe("Artifact Server frontend MVP", () => {
       const share = fixture.page.locator(".as-share-dialog[data-open]");
       await expect(share).toHaveAttribute("role", "dialog");
       await expect(share.getByRole("heading", {name: "Share fixture"})).toBeVisible();
-      await expect(share.getByText("Exact version · Version 1", {exact: true})).toBeVisible();
+      await expect(share.getByText("Exact version: Version 1", {exact: true})).toBeVisible();
       await expect(share.getByText(exactReviewLink.toString(), {exact: true})).toBeVisible();
       await expect(share.getByRole("radio", {name: /Private/u})).toBeChecked();
       // The latest and raw links sit in a collapsed secondary block.
@@ -1119,9 +1137,8 @@ test.describe("Artifact Server frontend MVP", () => {
         );
       }
 
-      await expect(share.getByRole("img", {
-        name: "Claude, Codex, Cursor, GitHub Copilot, Pi, and OpenCode",
-      })).toBeVisible();
+      // The agent prompt and the MCP setup sit on their own tab, so the Share tab stays about the link and access.
+      await share.getByRole("tab", {name: "Agent"}).click();
       if (canInspectClipboard) {
         await share.getByRole("button", {name: "Copy review prompt"}).click();
         await expect(share.getByRole("button", {name: "Prompt copied"})).toBeVisible();
@@ -1138,7 +1155,6 @@ test.describe("Artifact Server frontend MVP", () => {
         expect(agentPrompt).toContain("artifactserver connect");
       }
 
-      await share.getByRole("button", {name: "Connect MCP"}).click();
       await expect(share.getByRole("heading", {name: "Connect MCP"})).toBeVisible();
       await expect(share.getByText("On this computer", {exact: true})).toBeVisible();
       await expect(share.getByText("Team or remote server", {exact: true})).toBeVisible();
@@ -1149,7 +1165,7 @@ test.describe("Artifact Server frontend MVP", () => {
           `${fixture.server.baseUrl}/mcp`,
         );
       }
-      await share.getByRole("button", {name: "Back to Share"}).click();
+      await share.getByRole("tab", {name: "Share", exact: true}).click();
 
       await expect(share.getByRole("heading", {name: "Artifact access"})).toBeVisible();
       await expect(share.getByRole("button", {name: "Save"})).toHaveCount(0);
@@ -1637,9 +1653,11 @@ test.describe("Artifact Server frontend MVP", () => {
       expect(isolated.status()).toBe(404);
       expect(isolated.headers()["content-type"]).toContain("application/json");
 
+      // The bare /projects address lands on the projects page, not on Settings.
       await fixture.page.goto(`${fixture.server.baseUrl}/projects`);
-      await expect(fixture.page).toHaveURL(/\/review\/settings\/projects$/u);
-      await expect(fixture.page.getByRole("heading", {level: 1, name: "Projects"})).toBeVisible();
+      await expect(fixture.page).toHaveURL(/\/review\/projects$/u);
+      await fixture.page.goto(`${fixture.server.baseUrl}/review/settings/projects`);
+      await expect(fixture.page.getByRole("heading", {level: 1, name: "Settings", exact: true})).toBeVisible();
       const defaultProjectRow = fixture.page.getByRole("row").filter({hasText: "Default"});
       await defaultProjectRow.getByRole("link", {name: "Settings"}).click();
       await expect(fixture.page.getByRole("heading", {name: "Project identity"})).toBeVisible();

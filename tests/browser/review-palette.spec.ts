@@ -1,8 +1,17 @@
 import {AxeBuilder} from "@axe-core/playwright";
-import {expect, test} from "@playwright/test";
+import {expect, test, type Page} from "@playwright/test";
 
 import {publishNew} from "../support/publishing.js";
 import {localLogin, startBrowserFixture, stopBrowserFixture, type BrowserFixture} from "./browser-fixture.js";
+
+/** The palette is a top-bar menu button named with its current choice (design critique round 3, Q32). */
+const paletteButton = (page: Page, current: "Borderloop" | "Reader") => page.getByRole("button", {name: `Color palette: ${current}`, exact: true});
+
+async function choosePalette(page: Page, next: "Borderloop" | "Reader"): Promise<void> {
+  await page.getByRole("button", {name: /^Color palette: /u}).click();
+  await page.getByRole("menuitemradio", {name: next, exact: true}).click();
+  await page.keyboard.press("Escape");
+}
 
 test.describe("ARTSV-7.6 Borderloop palette", () => {
   let fixture: BrowserFixture;
@@ -23,7 +32,7 @@ test.describe("ARTSV-7.6 Borderloop palette", () => {
   for (const mode of ["moon", "dawn"]) {
     test(`UXR-018-B: Borderloop text and control boundaries meet AA in ${mode}`, async () => {
       const {page} = fixture;
-      await page.getByRole("combobox", {name: "Color palette", exact: true}).selectOption("borderloop");
+      await choosePalette(page, "Borderloop");
       if (mode === "dawn") await page.getByRole("button", {name: "Use light theme", exact: true}).click();
       const pairs = await page.locator("html").evaluate((element) => {
         const style = getComputedStyle(element);
@@ -69,17 +78,16 @@ test.describe("ARTSV-7.6 Borderloop palette", () => {
     const {page} = fixture;
     await page.evaluate(() => localStorage.setItem("artifact-review-palette", "unknown-palette"));
     await page.reload();
-    await expect(page.getByRole("combobox", {name: "Color palette", exact: true})).toHaveValue("reader");
+    await expect(paletteButton(page, "Reader")).toBeVisible();
     await expect(page.locator("html")).toHaveClass(/theme-reader/u);
-    await page.getByRole("combobox", {name: "Color palette", exact: true}).selectOption("borderloop");
+    await choosePalette(page, "Borderloop");
     await expect(page.locator("html")).toHaveClass(/theme-borderloop/u);
   });
 
   test("UXR-018-B: palette and light/dark choices persist across reading, board and settings", async () => {
     const {page} = fixture;
-    const palette = page.getByRole("combobox", {name: "Color palette", exact: true});
-    await expect(palette).toHaveValue("reader");
-    await palette.selectOption("borderloop");
+    await expect(paletteButton(page, "Reader")).toBeVisible();
+    await choosePalette(page, "Borderloop");
     await expect(page.locator("html")).toHaveClass(/theme-borderloop/u);
     const frame = page.locator("iframe.as-artifact-frame");
     await expect(frame).toBeVisible();
@@ -90,15 +98,15 @@ test.describe("ARTSV-7.6 Borderloop palette", () => {
     await page.getByRole("button", {name: "Annotate", exact: true}).click();
     expect(await frame.evaluate((element, previous) => element === previous, original)).toBe(true);
     await page.reload();
-    await expect(palette).toHaveValue("borderloop");
+    await expect(paletteButton(page, "Borderloop")).toBeVisible();
     await expect(page.locator("html")).not.toHaveClass(/\bdark\b/u);
     await page.getByRole("button", {name: "Use dark theme", exact: true}).click();
     await expect.poll(() => page.locator("html").evaluate((element) => getComputedStyle(element).getPropertyValue("--color-paper").trim().toUpperCase())).toBe("#15171E");
     await page.getByRole("link", {name: "Settings", exact: true}).click();
-    await expect(palette).toHaveValue("borderloop");
-    await palette.selectOption("reader");
+    await expect(paletteButton(page, "Borderloop")).toBeVisible();
+    await choosePalette(page, "Reader");
     await page.reload();
-    await expect(palette).toHaveValue("reader");
+    await expect(paletteButton(page, "Reader")).toBeVisible();
     await expect(page.locator("html")).toHaveClass(/theme-reader/u);
     await expect(page.locator("html")).toHaveClass(/\bdark\b/u);
   });

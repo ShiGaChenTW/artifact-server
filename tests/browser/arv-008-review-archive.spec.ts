@@ -73,7 +73,8 @@ async function accessibilityViolations(page: Page, include: string) {
 async function expectOrdinaryReview(page: Page): Promise<void> {
   await expect(page.locator(".as-archive-banner")).toHaveCount(0);
   await expect(page.getByRole("group", {name: /Review mode/u}).or(page.locator(".as-titlebar .as-segmented"))).toBeVisible();
-  await expect(page.getByRole("button", {name: "Send to agent", exact: true})).toBeVisible();
+  // The send position is Send to agent, or Connect agent while no agent is registered.
+  await expect(page.locator(".as-titlebar .as-bar-button--accent")).toBeVisible();
 }
 
 test.describe("ARV-008 Review's read-only archived file", () => {
@@ -119,7 +120,7 @@ test.describe("ARV-008 Review's read-only archived file", () => {
 
     // The information panel shows the description without any way to write it.
     await page.locator(".as-titlebar .as-info-trigger").click();
-    const info = page.locator("#review-info-drawer");
+    const info = page.locator("#review-version-drawer");
     await expect(info.getByText("No description yet", {exact: true})).toBeVisible();
     await expect(info.getByRole("button", {name: "Write it yourself", exact: true})).toHaveCount(0);
     await expect(info.getByRole("button", {name: "Ask an agent to describe", exact: true})).toHaveCount(0);

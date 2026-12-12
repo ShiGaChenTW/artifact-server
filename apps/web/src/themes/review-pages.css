@@ -1,0 +1,441 @@
+/*
+ * Page-level corrections for the top bar, Home, Files, Projects, Settings and
+ * the Share dialog (design critique, four rounds). It loads after every page
+ * style, so a rule here wins on equal weight; the rules it changes are named in
+ * each comment. Radii, colours and the focus ring come from the shared tokens.
+ */
+
+/* ── Top bar ─────────────────────────────────────────────────────────────── */
+
+/* The project selector sits in one fixed-width slot, filled or not, so the
+   area links keep the same x on every page (UXR-022). */
+:root .as-topbar__project-slot {
+  display: flex;
+  flex: none;
+  min-width: 0;
+  width: 11rem;
+}
+
+:root .as-topbar .as-topbar__project-slot > * {
+  flex: 1 1 auto;
+  max-width: none;
+  min-width: 0;
+  width: 100%;
+}
+
+/* The project icon only shows on a phone, where the slot is one 44px target. */
+:root .as-topbar .as-topbar__project-icon {
+  display: none;
+}
+
+/* The palette is a themed bar button (Q32): its icon, the chosen palette's
+   name and a chevron in the flow, opening the top bar's own menu. */
+:root .as-topbar .as-palette-select {
+  gap: 6px;
+  padding-right: 8px;
+}
+
+:root .as-topbar .as-palette-select .as-palette-select__chevron {
+  position: static;
+}
+
+/* Every top bar control is the standard 32px (UI-13): brand, areas, icon and text buttons, the project and the palette. */
+:root .as-topbar__brand,
+:root .as-topbar__nav a,
+:root .as-topbar .as-icon-button,
+:root .as-topbar .as-bar-button,
+:root .as-topbar .as-project-trigger {
+  height: 32px;
+}
+
+:root .as-topbar .as-icon-button {
+  min-width: 32px;
+}
+
+/* ── Desktop: a 24px hit area for every link and disclosure ───────────────── */
+
+:root .as-dashboard-link,
+:root .as-rail-panel .as-rail-panel__link,
+:root .as-files-name a,
+:root .as-projects__file-name a,
+:root .as-settings table a:not([data-slot="button-link"], .as-button) {
+  display: inline-block;
+  margin-block: -3px;
+  padding-block: 3px;
+}
+
+:root .as-dashboard-rows .as-dashboard-link {
+  display: block;
+}
+
+:root .as-storage__growth summary {
+  align-items: center;
+  display: flex;
+  min-height: 24px;
+}
+
+/* ── Phone: 44px targets ──────────────────────────────────────────────────── */
+
+@media (max-width: 760px) {
+  /* Mark, project, four areas and More share one 390px row. The project is
+     one 44px target holding its icon: the control, which keeps the full name
+     as its label, lies over the icon, invisible but focusable, so a name is
+     never cut to one glyph. */
+  /* The slot is the bar's full 44px square, centred in it, so the control
+     laid over it neither hangs below the bar nor narrows (Q1, R19). */
+  :root .as-topbar__project-slot {
+    align-self: center;
+    flex: none;
+    height: 44px;
+    position: relative;
+    width: 44px;
+  }
+
+  :root .as-topbar .as-topbar__project-icon {
+    color: var(--color-ink);
+    display: block;
+    height: 18px;
+    left: 13px;
+    pointer-events: none;
+    position: absolute;
+    top: 13px;
+    width: 18px;
+  }
+
+  :root .as-topbar .as-topbar__project-slot > :not(svg) {
+    height: 100%;
+    inset: 0;
+    max-width: none;
+    min-height: 44px;
+    min-width: 0;
+    opacity: 0;
+    position: absolute;
+    width: 100%;
+  }
+
+  :root .as-topbar .as-topbar__project-slot select,
+  :root .as-topbar .as-topbar__project-slot .as-select__native {
+    height: 100%;
+    min-width: 44px;
+    width: 100%;
+  }
+
+  :root .as-topbar__project-slot:focus-within {
+    border-radius: 6px;
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+  }
+
+  :root .as-topbar__brand,
+  :root .as-topbar__nav a,
+  :root .as-topbar .as-icon-button,
+  :root .as-topbar .as-bar-button,
+  :root .as-topbar .as-project-trigger {
+    height: auto;
+    min-height: 44px;
+  }
+
+  :root .as-topbar__brand,
+  :root .as-topbar__nav a,
+  :root .as-topbar .as-icon-button {
+    justify-content: center;
+    min-width: 44px;
+  }
+
+  :root .as-topbar .as-topbar__nav a {
+    padding-inline: 0;
+  }
+
+  /* The four areas keep their 44px targets whole; the project name, which
+     can end in an ellipsis, is what gives way when the row is tight. */
+  :root .as-topbar__nav {
+    flex: 1 0 auto;
+    gap: 0;
+  }
+}
+
+/* A touch pointer gets 44px targets everywhere else (a narrow desktop window keeps the component standard). */
+@media (max-width: 760px) and (pointer: coarse) {
+  :root .as-page-tab,
+  :root .as-segmented .as-bar-button,
+  :root .as-page .as-button,
+  :root .as-page .as-bar-button,
+  :root .as-page .as-icon-button,
+  :root .as-page .as-copy-button,
+  :root .as-settings .as-button,
+  :root .as-settings .as-bar-button,
+  :root .as-settings .as-icon-button,
+  :root .as-settings .as-copy-button,
+  :root .as-share-dialog .as-button,
+  :root .as-share-dialog .as-icon-button,
+  :root .as-share-dialog .as-copy-button,
+  :root .as-share-dialog .as-share-agent__prompt,
+  :root .as-share-dialog .as-share-agent-value button,
+  :root .as-share-dialog .as-share-access-option,
+  :root .as-share-dialog summary {
+    min-height: 44px;
+  }
+
+  /* The product's own buttons and button links (New project, Edit, Archive, Rename) and the code rows beside a copy button. */
+  :root .as-page [data-slot="button"],
+  :root .as-page [data-slot="button-link"],
+  :root .as-settings [data-slot="button"],
+  :root .as-settings [data-slot="button-link"],
+  :root .as-settings [data-slot="copy-button"],
+  :root .as-settings [data-slot="input-group"],
+  :root .as-settings [data-slot="input-group"] code,
+  :root .as-attention__name {
+    min-height: 44px;
+  }
+
+  :root .as-settings [data-slot="input-group"] code {
+    align-items: center;
+    display: flex;
+  }
+
+  /* One 44px line keeps the name's ellipsis. */
+  :root .as-attention__name {
+    line-height: 44px;
+  }
+
+  /* Every menu item, in the top bar's menus and the title bar's, is a 44px row (R18). */
+  :root .as-more-menu__item {
+    min-height: 44px;
+  }
+
+  /* The unread queue's entry link (Q14). */
+  :root .as-attention__queue a {
+    align-items: center;
+    display: inline-flex;
+    min-height: 44px;
+  }
+
+  :root .as-page .as-icon-button,
+  :root .as-settings .as-icon-button,
+  :root .as-share-dialog .as-icon-button,
+  :root .as-share-dialog .as-copy-button,
+  :root .as-share-dialog .as-share-agent-value button {
+    min-width: 44px;
+  }
+
+  :root .as-page input:not([type="checkbox"], [type="radio"]),
+  :root .as-settings input:not([type="checkbox"], [type="radio"], [type="hidden"]),
+  :root .as-page select,
+  :root .as-settings select {
+    min-height: 44px;
+  }
+
+  /* A file name is a link a thumb can hit: the whole line, 44px tall. */
+  :root .as-files-name a,
+  :root .as-projects__file-name a,
+  :root .as-dashboard-link {
+    align-items: center;
+    display: inline-flex;
+    min-height: 44px;
+  }
+
+  :root .as-files-name a,
+  :root .as-projects__file-name a {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  :root .as-dashboard-rows .as-dashboard-link {
+    display: flex;
+  }
+
+  /* The name link covers its row, so the row is the target. */
+  :root .as-attention__group li {
+    min-height: 44px;
+  }
+}
+
+/* Where a name matters on a phone it wraps instead of ending in an ellipsis. */
+@media (max-width: 760px) {
+  :root .as-projects__file-name {
+    max-width: none;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    width: auto;
+  }
+
+  :root .as-projects__file-path,
+  :root .as-files-name__file {
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  :root .as-files-mobile-date {
+    white-space: nowrap;
+  }
+}
+
+/* ── Settings ─────────────────────────────────────────────────────────────── */
+
+/* On a phone the settings tabs wrap to a second row instead of scrolling past
+   the edge, so 公開連結 is never cut off without a cue (Q22, R22). */
+@media (max-width: 760px) {
+  :root .as-settings__nav {
+    flex-wrap: wrap;
+    mask-image: none;
+    overflow-x: visible;
+    padding-right: 0;
+  }
+}
+
+/* A card's description fills its card: a 48rem cap inside a 1390px card broke
+   CJK lines mid-word (Q25). */
+:root .as-settings section > header > p {
+  max-width: none;
+}
+
+/* ── Home ─────────────────────────────────────────────────────────────────── */
+
+/* The width of a progress bar's fill comes from a custom property set through CSSOM (CSP: style-src 'self'). */
+:root .as-progress > span {
+  width: var(--as-fill, 0%);
+}
+
+/* A day's heading never sits flush on the rule above it. */
+:root .as-activity--timeline > .as-activity__day:first-child > .as-activity__day-title {
+  margin-top: 14px;
+}
+
+/* The storage chart is a focusable application region: it shows where focus is. */
+:root .recharts-surface[role="application"]:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* ── Files and Projects ───────────────────────────────────────────────────── */
+
+.as-files-table__meta {
+  color: var(--color-muted);
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+
+/* Two figures of a public link's meta line sit apart by space, not by a dot. */
+.as-public-links-table__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+
+/* ── Share dialog ─────────────────────────────────────────────────────────── */
+
+:root .as-share-tabs {
+  gap: 0;
+}
+
+:root .as-share-tabs > .as-page-tabs {
+  border-bottom: 1px solid var(--as-border);
+  padding: 0 0.9rem;
+}
+
+:root .as-share-agent-setup > .as-share-agent {
+  border-top: 0;
+  margin-top: 0;
+  padding: 0 0 0.75rem;
+}
+
+:root .as-share-agent-setup__heading {
+  border-top: 1px solid var(--as-border);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  margin: 0;
+  padding-top: 0.75rem;
+}
+
+/* The dialog is as tall as its panel, up to the window (Q19): a fixed 40rem
+   left 200px empty under Share. Long panels scroll inside. */
+:root .as-share-dialog {
+  height: auto;
+  max-height: calc(100dvh - 2rem);
+}
+
+/* Both panels stay mounted so each tab's aria-controls names a real panel
+   (R25); the one not chosen stays hidden. */
+:root .as-share-dialog [role="tabpanel"][hidden] {
+  display: none;
+}
+
+/* The title's two clamped lines keep their descenders. */
+:root .as-share-dialog__header h2 {
+  line-height: 1.4;
+  padding-block: 1px;
+}
+
+/* A panel the keyboard can focus shows where focus is. */
+:root .as-share-dialog [role="tabpanel"]:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+/* The Connect MCP rule runs the dialog's full width, through the panel's
+   0.9rem side padding (Q19). */
+:root .as-share-agent-setup__heading {
+  align-self: stretch;
+  box-sizing: border-box;
+  display: block;
+  margin-inline: -0.9rem;
+  max-width: none;
+  padding-inline: 0.9rem;
+  width: calc(100% + 1.8rem);
+}
+
+/* The words after a connection's name are plain muted text, not link blue. */
+:root .as-share-agent-setup section > header span {
+  color: var(--color-muted);
+}
+
+:root .as-share-agent-setup__settings {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── Checkboxes: a 24px target (44px on a phone) around the 16px box ─────── */
+
+/* The element is the target; the 16px box is drawn inside it, so the control
+   is never smaller than its hit area. */
+:root [data-slot="checkbox"] {
+  --as-hit: 24px;
+  background: transparent;
+  border: 0;
+  height: var(--as-hit);
+  width: var(--as-hit);
+}
+
+:root [data-slot="checkbox"]::before {
+  background: var(--color-paper);
+  border: 1px solid var(--color-rule-2);
+  border-radius: 4px;
+  content: "";
+  inset: calc((var(--as-hit) - 16px) / 2);
+  position: absolute;
+}
+
+:root [data-slot="checkbox"]:is([data-checked], [data-indeterminate]) {
+  background: transparent;
+  border-color: transparent;
+}
+
+:root [data-slot="checkbox"]:is([data-checked], [data-indeterminate])::before {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+:root [data-slot="checkbox"] [data-slot="checkbox-indicator"] {
+  position: relative;
+}
+
+@media (max-width: 760px) and (pointer: coarse) {
+  :root [data-slot="checkbox"] {
+    --as-hit: 44px;
+  }
+}

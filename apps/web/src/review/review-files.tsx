@@ -32,7 +32,7 @@ import {HomeHead, readHomeScope, setHomeScopeQuery, writeHomeScope} from "../hom
 import {AppTopBar, TopBarProjectSelect} from "./app-shell.tsx";
 import {FileDescriptionLine} from "./file-description.tsx";
 import {DateRangeFilter} from "./files-date-range.tsx";
-import {fullDate} from "./projects-dates.ts";
+import {fullDate, shortDate} from "./projects-dates.ts";
 import {folderTreeKeys, LoadedFolderTree} from "./folder-tree.tsx";
 import {FolderDestinationPicker, visibleArtifactName} from "./review-folders.tsx";
 import {filesPath, linkedFoldersPath} from "./review-routes.ts";
@@ -115,6 +115,13 @@ function pageQuery(filters: FileFilters): URLSearchParams {
   ] as const;
   for (const [name, value] of values) if (value !== "") query.set(name, value);
   return query;
+}
+
+/** Whether the file's short description only says its name or its file name again. */
+function repeatsName(item: FileItem): boolean {
+  const short = item.description?.short?.trim().toLocaleLowerCase();
+  if (short === undefined || short === "") return false;
+  return [item.name, item.entryPath].some((value) => value.trim().toLocaleLowerCase() === short);
 }
 
 /** The API query for the same filters; dates are whole UTC days. */
@@ -459,18 +466,21 @@ export function FilesPage({
               value={filters.kind}
             />
           </label>
-          <label>
-            <span className="as-visually-hidden">{filesText.linked}</span>
-            <Select
-              aria-label={filesText.linked}
-              onValueChange={(next) => change({linked: linkedStates.find((value) => value === next) ?? "any"})}
-              options={linkedStates.map((state) => ({label: filesText.linkedStates[state], value: state}))}
-              value={filters.linked}
-            />
-          </label>
+          {/* Without linked folders every file reads "not linked", so the filter would offer nothing. */}
+          {session.capabilities.linkedFolders ? (
+            <label>
+              <span className="as-visually-hidden">{filesText.linked}</span>
+              <Select
+                aria-label={filesText.linked}
+                onValueChange={(next) => change({linked: linkedStates.find((value) => value === next) ?? "any"})}
+                options={linkedStates.map((state) => ({label: filesText.linkedStates[state], value: state}))}
+                value={filters.linked}
+              />
+            </label>
+          ) : null}
           <label className="as-files-field">
             <span>{filesText.tag}</span>
-            <Input className="w-32" list="files-tag-facets" maxLength={40} onChange={(event) => change({tag: event.currentTarget.value})} value={filters.tag} />
+            <Input className="w-32" list="files-tag-facets" maxLength={40} onChange={(event) => change({tag: event.currentTarget.value})} placeholder={filesText.tagPlaceholder} value={filters.tag} />
             <datalist id="files-tag-facets">
               {facets?.tags.map(({tag}) => <option key={tag} value={tag} />)}
             </datalist>
@@ -736,11 +746,17 @@ function FileTable({
   const [loadingMore, setLoadingMore] = useState(false);
   const allSelected = items.length > 0 && items.every(({id}) => selected.has(id));
   const someSelected = !allSelected && items.some(({id}) => selected.has(id));
+  // A column nothing in the list fills is left out rather than showing a dash on every row.
+  const showTags = items.some(({tags}) => tags.length > 0);
+  const showLinked = items.some(({linked}) => linked !== null);
   return (
     <section aria-labelledby="files-table-title" className="as-files-table" onKeyDown={onKeyDown}>
       <div className="as-files-table__head">
         <h2 id="files-table-title">{title}</h2>
-        <span>{filesText.tableMeta(total, sortLabel)}</span>
+        <span className="as-files-table__meta">
+          <span>{filesText.tableCount(total)}</span>
+          <span>{filesText.tableSort(sortLabel)}</span>
+        </span>
       </div>
       <Table>
         <TableHeader>
@@ -759,9 +775,9 @@ function FileTable({
             {showProject ? <TableHead className="as-files-col-project">{filesText.project}</TableHead> : null}
             <TableHead>{reviewAppText.inspector.versionsTab}</TableHead>
             <TableHead className="as-files-col-optional">{filesText.columns.kind}</TableHead>
-            <TableHead className="as-files-col-optional">{filesText.columns.tags}</TableHead>
+            {showTags ? <TableHead className="as-files-col-optional">{filesText.columns.tags}</TableHead> : null}
             <TableHead className="as-files-col-optional text-right">{filesText.columns.comments}</TableHead>
-            <TableHead className="as-files-col-source">{filesText.columns.linked}</TableHead>
+            {showLinked ? <TableHead className="as-files-col-source">{filesText.columns.linked}</TableHead> : null}
             <TableHead className="as-files-col-optional text-right">{filesText.columns.size}</TableHead>
             <TableHead className="as-files-col-updated text-right">{filesText.columns.updated}</TableHead>
           </TableRow>
@@ -791,16 +807,17 @@ function FileTable({
                 {item.entryPath === "" || item.entryPath === item.name ? null : (
                   <span className="as-files-name__file" title={item.entryPath}>{visibleArtifactName(item.entryPath)}</span>
                 )}
-                <FileDescriptionLine description={item.description} />
-                <span className="as-files-mobile-date" title={fullDate(item.updatedAt)}>{formatTimestamp(item.updatedAt)}</span>
+                {/* A description that only repeats the name or the file name adds no line (UXR-056). */}
+                <FileDescriptionLine description={repeatsName(item) ? null : item.description} />
+                <span className="as-files-mobile-date" title={formatTimestamp(item.updatedAt)}>{shortDate(item.updatedAt)}</span>
                 <details className="as-files-mobile-details">
                   <summary>{filesText.details}</summary>
                   <dl>
                     {showProject ? <><dt>{filesText.project}</dt><dd>{projectNames.get(item.projectId) ?? item.projectName}</dd></> : null}
                     <dt>{filesText.columns.kind}</dt><dd>{folderText.kinds[item.fileKind]}</dd>
-                    <dt>{filesText.columns.tags}</dt><dd>{item.tags.join(", ") || "—"}</dd>
+                    {showTags ? <><dt>{filesText.columns.tags}</dt><dd>{item.tags.join(", ") || "—"}</dd></> : null}
                     <dt>{filesText.columns.comments}</dt><dd>{item.commentCount}</dd>
-                    <dt>{filesText.columns.linked}</dt><dd>{item.linked === null ? filesText.linkedStates["not-linked"] : sourceFreshnessLabel(item.linked)}</dd>
+                    {showLinked ? <><dt>{filesText.columns.linked}</dt><dd>{item.linked === null ? filesText.linkedStates["not-linked"] : sourceFreshnessLabel(item.linked)}</dd></> : null}
                     <dt>{filesText.columns.size}</dt><dd>{formatBytes(item.size)}</dd>
                   </dl>
                 </details>
@@ -810,18 +827,22 @@ function FileTable({
                 : null}
               <TableCell><span className="as-files-version">v{item.currentVersionNumber}</span></TableCell>
               <TableCell className="as-files-col-optional">{folderText.kinds[item.fileKind]}</TableCell>
-              <TableCell className="as-files-col-optional max-w-[14rem] truncate">
-                {item.tags.map((tag) => <span className="as-files-tag" key={tag}>{tag}</span>)}
-              </TableCell>
+              {showTags ? (
+                <TableCell className="as-files-col-optional max-w-[14rem] truncate">
+                  {item.tags.map((tag) => <span className="as-files-tag" key={tag}>{tag}</span>)}
+                </TableCell>
+              ) : null}
               <TableCell className="as-files-col-optional as-files-num" data-open={item.commentCount > 0 ? "true" : undefined}>
                 {item.commentCount}
               </TableCell>
-              <TableCell className="as-files-source as-files-col-source" data-source={item.linked ?? "not-linked"}>
-                {/* An unlinked file shows a quiet dash instead of repeating "Not linked" on every row (UI-43). */}
-                {item.linked === null
-                  ? <span aria-label={filesText.linkedStates["not-linked"]} role="img">—</span>
-                  : sourceFreshnessLabel(item.linked)}
-              </TableCell>
+              {showLinked ? (
+                <TableCell className="as-files-source as-files-col-source" data-source={item.linked ?? "not-linked"}>
+                  {/* An unlinked file shows a quiet dash instead of repeating "Not linked" on every row (UI-43). */}
+                  {item.linked === null
+                    ? <span aria-label={filesText.linkedStates["not-linked"]} role="img">—</span>
+                    : sourceFreshnessLabel(item.linked)}
+                </TableCell>
+              ) : null}
               <TableCell className="as-files-col-optional as-files-num">{formatBytes(item.size)}</TableCell>
               <TableCell className="as-files-col-updated as-files-num">
                 <time dateTime={item.updatedAt} title={fullDate(item.updatedAt)}>{formatTimestamp(item.updatedAt)}</time>

@@ -49,9 +49,9 @@ test.describe("Resizable Review panels", () => {
     const cardsHandle = page.getByRole("separator", {name: "Resize board cards"});
     const commentsHandle = page.getByRole("separator", {name: "Resize comments panel"});
 
-    await expect(cardsHandle).toHaveAttribute("aria-valuenow", "300");
+    await expect(cardsHandle).toHaveAttribute("aria-valuenow", "216");
     await expect(commentsHandle).toHaveAttribute("aria-valuenow", "360");
-    expect(await width(cards)).toBe(300);
+    expect(await width(cards)).toBe(216);
     expect(await width(drawer)).toBe(360);
 
     // Since UXR-050 the cards are groups of a flat side panel, not frosted
@@ -68,11 +68,11 @@ test.describe("Resizable Review panels", () => {
     expect(surface).toContain("linear-gradient(");
 
     await dragBy(page, cardsHandle, 80);
-    await expect(cardsHandle).toHaveAttribute("aria-valuenow", "380");
-    expect(await width(cards)).toBe(380);
+    await expect(cardsHandle).toHaveAttribute("aria-valuenow", "296");
+    expect(await width(cards)).toBe(296);
     await cardsHandle.focus();
     await cardsHandle.press("ArrowRight");
-    await expect(cardsHandle).toHaveAttribute("aria-valuenow", "396");
+    await expect(cardsHandle).toHaveAttribute("aria-valuenow", "312");
 
     await dragBy(page, commentsHandle, -100);
     await expect(commentsHandle).toHaveAttribute("aria-valuenow", "460");
@@ -83,16 +83,16 @@ test.describe("Resizable Review panels", () => {
 
     await page.reload();
     await expect(page.locator("#review-comments-drawer")).toBeVisible();
-    await expect(cardsHandle).toHaveAttribute("aria-valuenow", "396");
+    await expect(cardsHandle).toHaveAttribute("aria-valuenow", "312");
     await expect(commentsHandle).toHaveAttribute("aria-valuenow", "476");
-    expect(await width(cards)).toBe(396);
+    expect(await width(cards)).toBe(312);
     expect(await width(drawer)).toBe(476);
 
     await commentsHandle.dblclick();
     await expect(commentsHandle).toHaveAttribute("aria-valuenow", "360");
     await cardsHandle.focus();
     await cardsHandle.press("Enter");
-    await expect(cardsHandle).toHaveAttribute("aria-valuenow", "300");
+    await expect(cardsHandle).toHaveAttribute("aria-valuenow", "216");
   });
 
   test("UXR-026-F: widths stay within bounds, bad or unavailable storage falls back to the defaults, and narrow screens show no handles", async () => {
@@ -118,7 +118,7 @@ test.describe("Resizable Review panels", () => {
       window.localStorage.setItem("artifact-server.review.comments-width", "99999");
     });
     await page.reload();
-    await expect(cardsHandle).toHaveAttribute("aria-valuenow", "300");
+    await expect(cardsHandle).toHaveAttribute("aria-valuenow", "216");
     await expect(commentsHandle).toHaveAttribute("aria-valuenow", "360");
 
     const blocked = await fixture.page.context().newPage();

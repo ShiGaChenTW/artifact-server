@@ -440,11 +440,13 @@
   padding: 0.1rem 0.15rem 0.35rem;
 }
 
+/* An option at rest is in the text ink, never the muted one that reads as
+   disabled; the chosen one adds the wash and the tick (round 3, Q16). */
 .as-catalog-filter-option {
   align-items: center;
   background: transparent;
   border: 0;
-  color: var(--as-muted);
+  color: var(--as-text);
   cursor: pointer;
   display: flex;
   font-size: var(--text-xs);
@@ -472,13 +474,6 @@
   flex: 0 0 auto;
   height: 0.78rem;
   width: 0.78rem;
-}
-
-.as-catalog-filter-popover__empty {
-  color: var(--as-subtle);
-  font-size: var(--text-xs);
-  margin: 0;
-  padding: 0.35rem 0.45rem;
 }
 
 .as-catalog-refresh {
@@ -800,8 +795,14 @@
 }
 
 .as-keyboard-shortcuts {
-  max-height: min(28rem, 70dvh);
+  max-height: min(44rem, 80dvh);
   overflow-y: auto;
+}
+
+/* A list that still scrolls is a region the keyboard can reach (UXR-058). */
+.as-keyboard-shortcuts:focus-visible {
+  outline: 2px solid var(--as-focus, var(--ring, currentColor));
+  outline-offset: 2px;
 }
 
 .as-keyboard-shortcuts section,
@@ -1477,7 +1478,7 @@
 }
 
 .as-share-agent-setup section > header span {
-  color: var(--color-cool);
+  color: var(--color-muted);
   font-family: var(--font-body);
   font-size: var(--text-xs);
 }
@@ -2238,7 +2239,6 @@
 /* The passage the comment is on, quoted above it and cut at three lines. */
 .as-comment-card__quote {
   -webkit-box-orient: vertical;
-  border-left: 2px solid var(--color-accent);
   color: var(--color-muted);
   display: -webkit-box;
   font-size: var(--text-xs);
@@ -3211,6 +3211,8 @@
   min-height: 2.75rem;
 }
 
+/* Above the catalog, which overlays the board from 761px (Q29). */
+.as-folder-menu-positioner { z-index: var(--z-dropdown); }
 .as-folder-menu {
   display: grid;
   padding: 0.25rem;
@@ -3716,8 +3718,11 @@
   font-weight: 600;
 }
 
+/* A tab's count is read with its name, not as a footnote: the name's own
+   ink and size (round 3, Q35). */
 .as-tab > span {
-  color: var(--color-muted);
+  color: inherit;
+  font-size: inherit;
 }
 
 /* Bottom bar: position, the path, size, the shortcut hints, reload. */
@@ -4107,4 +4112,148 @@
 
 @media (min-width: 761px) and (max-width: 1100px) {
   .as-board__controls .as-board-cards { min-width: 18rem; }
+}
+
+/* Design critique: the catalog's review marker, the one-row filter tabs, the
+   quote without a stripe, stable title-bar widths and touch targets. */
+
+/* A catalog row says what needs the reader in words, not a dot or a pill. */
+:root .as-artifact-card__flag {
+  color: var(--color-accent);
+  flex: 0 0 auto;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Times and counts are read, not measured: the text face, tabular figures. */
+:root .as-artifact-card__history time {
+  font-family: var(--font-body);
+}
+
+:root .as-artifact-card__counts [data-open-count] {
+  background: none;
+  color: var(--color-ink-2);
+  padding-inline: 0;
+}
+
+:root .as-artifact-card__meta {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+
+/* The status tabs wrap onto a second row instead of clipping (the Dispatched
+   tab used to sit off the edge); a count shows after its name only when > 0. */
+:root .as-comments .as-comments__filters {
+  flex-wrap: wrap;
+  overflow: visible;
+  row-gap: 2px;
+}
+
+:root .as-comments .as-comments__filters .as-button {
+  gap: 4px;
+  min-height: 28px;
+}
+
+:root .as-comments__filter-count {
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+
+/* The page-wide comment composer folds behind one control until wanted. */
+:root .as-comments__new-thread {
+  align-self: flex-start;
+  border: 1px solid var(--color-rule);
+  margin: 0.5rem 0.75rem;
+}
+
+[data-new-thread-composer][data-collapsed] {
+  display: flex;
+}
+
+/* The quoted passage is set off by a quiet wash, not a coloured side stripe. */
+:root .as-comment-card__quote {
+  background: color-mix(in oklab, var(--color-ink) 5%, transparent);
+  border-radius: 4px;
+  padding: 0.25rem 0.5rem;
+}
+
+/* Where a repeated phrase sits: "第 2 處，共 2 處，在「Risks」" under the quote (Q5). */
+.as-comment-card__place {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  margin: -0.15rem 0.75rem 0.35rem;
+}
+
+/* The page a comment is on is a name, not a measured value. */
+:root .as-comment-card__path {
+  font-family: var(--font-body);
+  overflow-wrap: anywhere;
+}
+
+/* Reading and Annotate keep every title-bar control where it was: a count's
+   room is held even when the number is not shown, and the send position keeps
+   one width in both modes. */
+/* A held count is the number itself, unseen: the button keeps the exact width
+   it has in Reading, so nothing beside it moves on a mode switch (Q10). */
+.as-bar-button__count-held {
+  font-family: var(--font-outlier);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  visibility: hidden;
+}
+
+:root .as-titlebar__connect,
+:root .as-titlebar__send {
+  justify-content: center;
+  min-width: 8.5rem;
+}
+
+:root .as-titlebar__stepper {
+  margin-inline-start: auto;
+}
+
+:root .as-info-panel {
+  padding-top: 12px;
+}
+
+:root .as-artifact-frame:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+/* Small controls in the catalog and the board reach 24px on a desktop. */
+:root .as-catalog-refresh {
+  min-height: 28px;
+  padding-inline: 0.5rem;
+}
+
+:root .as-catalog__footer .as-keyboard-shortcuts__trigger {
+  min-height: 28px;
+  min-width: 28px;
+}
+
+/* On a touch screen every control in these panels is at least 44px. */
+@media (pointer: coarse) {
+  :root :is(
+    .as-titlebar .as-bar-button,
+    .as-titlebar .as-icon-button,
+    .as-catalog-refresh,
+    .as-catalog__footer .as-keyboard-shortcuts__trigger,
+    .as-catalog-filter-trigger,
+    .as-catalog-query-controls select,
+    .as-comments__filters .as-button,
+    .as-comments__new-thread,
+    .as-board__controls button,
+    .as-drawer__head .as-icon-button,
+    .as-tab
+  ) {
+    min-height: 44px;
+  }
+
+  :root :is(.as-bar-button--icon, .as-drawer__head .as-icon-button, .as-catalog__footer .as-keyboard-shortcuts__trigger) {
+    min-width: 44px;
+  }
 }

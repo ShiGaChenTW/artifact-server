@@ -1,5 +1,8 @@
+// Before every module that builds a zod schema: the CSP forbids the eval zod would probe for.
+import "@/lib/zod-jitless";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import {CSPProvider} from "@base-ui/react/csp-provider";
 
 import { installDraftGuard } from "@/components/comments/comment-drafts";
 import { ToastProvider } from "@/components/ui/toast";
@@ -21,6 +24,8 @@ import "./styles/projects.css";
 import "./styles/settings.css";
 import "./styles/component-standard.css";
 import "./styles/quiet-review.css";
+// Page-level corrections load last, so they win on equal weight.
+import "../themes/review-pages.css";
 
 // Transient controls (focus-mode chrome, the shortcuts sheet) hide at rest
 // only once script is running; without it they stay visible.
@@ -46,10 +51,15 @@ if (!(rootElement instanceof HTMLElement)) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <TooltipProvider>
-      <ToastProvider>
-        <ReviewApp />
-      </ToastProvider>
-    </TooltipProvider>
+    {/* The page's CSP allows no inline style element, so Base UI's popups
+        (selects, menus) skip the one they would inject; their scrollbar rule
+        lives in component-standard.css. */}
+    <CSPProvider disableStyleElements>
+      <TooltipProvider>
+        <ToastProvider>
+          <ReviewApp />
+        </ToastProvider>
+      </TooltipProvider>
+    </CSPProvider>
   </StrictMode>,
 );

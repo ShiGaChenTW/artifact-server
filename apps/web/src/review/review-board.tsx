@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode} from "react";
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode} from "react";
 import {ToggleGroup, ToggleGroupItem} from "@/components/ui/toggle-group";
 import {Popover} from "@base-ui/react/popover";
 import {ArrowDown01Icon} from "@hugeicons/core-free-icons";
@@ -10,11 +10,13 @@ import {resizeText, useStoredWidth, WidthHandle, type WidthBounds} from "./resiz
 import {boardDetailsText} from "./board-details.tsx";
 
 const cardsWidthKey = "artifact-server.review.board-cards-width";
-const cardsWidthBounds: WidthBounds = {initial: 300, max: 480, min: 160};
+// 216px keeps a 1440px window's sheet at the 780px Original width beside the
+// 360px comments panel, so the width menu and the zoom read the same sheet (UXR-058).
+const cardsWidthBounds: WidthBounds = {initial: 216, max: 480, min: 160};
 
 export const boardText = defineMessages({
-  en: {context: "Context", board: "Board view", view: "Document position", centered: "Centered", free: "Free view", width: "Document width", widthOption: {narrow: "Narrow", original: "Original", wide: "Wide"}, customWidth: "Custom width", widerThanWindow: (shown: number) => `Wider than the window: shown at ${shown}px`, shownAt: (shown: number) => `shown ${shown}px`, fit: "Fit width", zoom: "Zoom", move: "Move document (arrow keys)", reset: "Reset position"},
-  "zh-TW": {context: "脈絡", board: "白板檢視", view: "文件位置", centered: "置中", free: "自由視角", width: "文件寬度", widthOption: {narrow: "窄版寬度", original: "原始寬度", wide: "寬版寬度"}, customWidth: "自訂寬度", widerThanWindow: (shown) => `大於視窗，以 ${shown}px 顯示`, shownAt: (shown) => `顯示 ${shown}px`, fit: "符合寬度", zoom: "縮放", move: "移動文件（方向鍵）", reset: "重設位置"},
+  en: {context: "Context", board: "Board view", view: "Document position", centered: "Centered", free: "Free view", width: "Document width", widthOption: {narrow: "Narrow", original: "Original", wide: "Wide"}, customWidth: "Custom width", viewMenu: "View", widerThanWindow: (shown: number) => `Wider than the window: shown at ${shown}px`, shownAt: (shown: number) => `shown ${shown}px`, fit: "Fit width", zoom: "Zoom", move: "Move document (arrow keys)", reset: "Reset position"},
+  "zh-TW": {context: "脈絡", board: "白板檢視", view: "文件位置", centered: "置中", free: "自由視角", width: "文件寬度", widthOption: {narrow: "窄版寬度", original: "原始寬度", wide: "寬版寬度"}, customWidth: "自訂寬度", viewMenu: "檢視", widerThanWindow: (shown) => `大於視窗，以 ${shown}px 顯示`, shownAt: (shown) => `顯示 ${shown}px`, fit: "符合寬度", zoom: "縮放", move: "移動文件（方向鍵）", reset: "重設位置"},
 });
 
 /**
@@ -111,6 +113,14 @@ function sheetStyle(width: number, scale: number, position: {readonly x: number;
   return style;
 }
 
+/**
+ * Full screen has no board, but the document keeps the width the reader chose
+ * there: a centred column no wider than the window, not the whole window.
+ */
+function fullScreenSheetStyle(width: number): CSSProperties {
+  return {flex: "0 1 auto", marginInline: "auto", width: `min(${width}px, 100%)`};
+}
+
 const narrowQuery = "(max-width: 1100px)";
 /** Fold the cards when the board shares a medium viewport with the comment rail. */
 export function useNarrowBoard(): boolean {
@@ -125,13 +135,29 @@ export function useNarrowBoard(): boolean {
   return narrow;
 }
 
+const compactQuery = "(max-width: 600px)";
+/** On a phone the board's controls fold into one View menu so they take one row. */
+function useCompactBoard(): boolean {
+  const [compact, setCompact] = useState(() => window.matchMedia(compactQuery).matches);
+  useEffect(() => {
+    const media = window.matchMedia(compactQuery);
+    const change = () => setCompact(media.matches);
+    change();
+    media.addEventListener("change", change);
+    return () => media.removeEventListener("change", change);
+  }, []);
+  return compact;
+}
+
 /** Keep the child at the same React position when switching layouts. */
 export function ReviewBoard({enabled, children, context, cards, cardsVisible, zoomRequest, onContextExpandedChange}: {readonly zoomRequest?: {readonly id: number; readonly delta: number} | null;readonly enabled: boolean; readonly children: ReactNode; readonly context?: ReactNode; readonly cards?: ReactNode; readonly cardsVisible?: boolean; readonly onContextExpandedChange?: (expanded: boolean) => void}) {
   const viewport = useRef<HTMLDivElement>(null);
   const board = useRef<HTMLDivElement>(null);
   const narrow = useNarrowBoard();
   const cardsWidth = useStoredWidth(cardsWidthKey, cardsWidthBounds);
-  useEffect(() => {
+  // Set before the first paint and before the sheet is measured below, so the
+  // rail never starts at its default width and then narrows (a load shift).
+  useLayoutEffect(() => {
     board.current?.style.setProperty("--as-board-cards-width", `${cardsWidth.width}px`);
   }, [cardsWidth.width]);
   const [available, setAvailable] = useState(0);
@@ -173,14 +199,25 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
   }, []);
   const contextShown = enabled && context !== undefined;
   useEffect(() => onContextExpandedChange?.(contextShown && contextExpanded), [contextExpanded, contextShown, onContextExpandedChange]);
-  useEffect(() => {
+  // The first measure happens before the first paint, so the sheet is drawn at
+  // its real size once instead of at one pixel and then jumping (layout shift).
+  useLayoutEffect(() => {
     const element = viewport.current;
     if (element === null) return undefined;
-    const observer = new ResizeObserver(() => setAvailable(element.clientWidth));
+    // The room the sheet has: the viewport less its padding beyond the board's
+    // own 24px each side, which a wide screen uses to keep the comments
+    // drawer's width free while it is closed (round 3, R5).
+    const measure = (): void => {
+      const style = getComputedStyle(element);
+      const reserved = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight) - 48;
+      setAvailable(element.clientWidth - Math.max(0, Number.isFinite(reserved) ? reserved : 0));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  const documentWidth = Math.min(width, Math.max(1, available - 48));
+  const documentWidth = available === 0 ? width : Math.min(width, Math.max(1, available - 48));
   const zoomLimit = boardZoomLimit(width, documentWidth);
   const scale = Math.min(zoom, zoomLimit);
   const zoomBy = useCallback((delta: number) => {
@@ -212,18 +249,26 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
   // with the width it is shown at, instead of promising 780px in a 700px
   // window (UXR-048); a custom width is told the same (UXR-051).
   const fitWidth = Math.max(1, available - 48);
+  // The note appears wherever the sheet really is narrower than the chosen
+  // width, not only on a narrow window, so the trigger never promises 780px
+  // while the sheet is drawn at 700.
   const widerNote = (candidate: number) =>
-    narrow && available > 0 && candidate > fitWidth ? boardText.widerThanWindow(fitWidth) : null;
+    available > 0 && candidate > fitWidth ? boardText.widerThanWindow(fitWidth) : null;
   const currentNote = widerNote(width);
   // On wide screens the controls lead the cards column instead of taking a
   // full-width row above the sheet, so the sheet starts one row higher
   // (UXR-042); at 760 pixels and below they are a wrapping row again.
-  const controls = enabled ? <div className="as-board__controls" role="group" aria-label={boardText.board}>
-      {contextShown ? <button type="button" className="as-board__context-toggle" aria-label={contextExpanded ? boardDetailsText.collapse : boardDetailsText.expand} aria-expanded={contextExpanded} aria-controls="as-board-context-details" onClick={() => setContextExpanded(!contextExpanded)}>
+  const compact = useCompactBoard();
+  const contextToggle = contextShown ? <button type="button" className="as-board__context-toggle" aria-label={contextExpanded ? boardDetailsText.collapse : boardDetailsText.expand} aria-expanded={contextExpanded} aria-controls={contextExpanded ? "as-board-context-details" : undefined} onClick={() => setContextExpanded(!contextExpanded)}>
         <span aria-hidden="true">{contextExpanded ? "▾" : "▸"}</span> {boardText.context}
-      </button> : null}
-      {/* One segmented choice, drawn like the title bar's mode group (UXR-041). */}
-      <ToggleGroup
+      </button> : null;
+  // Reading has no context to expand, but keeps the toggle's row in the rail,
+  // unseen, so switching to Annotate does not push the controls and cards down.
+  const contextRoom = enabled && !contextShown && !compact
+    ? <button aria-hidden="true" className="as-board__context-toggle" disabled inert style={{visibility: "hidden"}} tabIndex={-1} type="button"><span aria-hidden="true">▸</span> {boardText.context}</button>
+    : null;
+  // One segmented choice, drawn like the title bar's mode group (UXR-041).
+  const viewToggle = <ToggleGroup
         aria-label={boardText.view}
         className="as-board__view"
         onValueChange={(next) => {
@@ -238,20 +283,8 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
       >
         <ToggleGroupItem value="centered">{boardText.centered}</ToggleGroupItem>
         <ToggleGroupItem value="free">{boardText.free}</ToggleGroupItem>
-      </ToggleGroup>
-      {/* Width and zoom open the shared popover menu, not a native select (UXR-042). */}
-      <Popover.Root open={widthMenuOpen} onOpenChange={setWidthMenuOpen}>
-        <Popover.Trigger render={<button type="button" className="as-board__menu-trigger as-board__width-trigger" aria-label={boardText.width} aria-describedby={currentNote === null ? "as-board-width-current" : "as-board-width-current as-board-width-note"} title={currentNote ?? undefined} />}>
-          <span id="as-board-width-current">{currentLabel}</span>
-          {/* A phone also says the width the sheet is shown at; the full sentence
-              is already the trigger's title and description. */}
-          {currentNote === null ? null : <span aria-hidden="true" className="as-board__width-shown">{boardText.shownAt(fitWidth)}</span>}
-          {currentNote === null ? null : <span className="as-visually-hidden" id="as-board-width-note">{currentNote}</span>}
-          <HugeiconsIcon aria-hidden="true" className="as-board__chevron" icon={ArrowDown01Icon} size={14} strokeWidth={1.8} />
-        </Popover.Trigger>
-        <Popover.Portal>
-          <Popover.Positioner align="start" className="as-more-positioner" sideOffset={6}>
-            <Popover.Popup aria-label={boardText.width} className="as-more-menu as-board-menu">
+      </ToggleGroup>;
+  const widthMenuBody = <>
               {boardDocumentWidths.map((candidate) => {
                 const note = widerNote(candidate.width);
                 return <button type="button" className="as-more-menu__item" key={candidate.width} data-board-width={candidate.width} data-board-width-wider={note !== null ? "true" : undefined} aria-pressed={candidate.width === width} onClick={() => {setWidth(candidate.width); setWidthMenuOpen(false);}}><span className="as-board-menu__label">{widthLabel(candidate)}</span>{note === null ? null : <span className="as-board-menu__note">{note}</span>}</button>;
@@ -263,6 +296,57 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
                 <input id="as-board-width-custom" className="as-board-menu__range" type="range" min={boardCustomWidthBounds.min} max={boardCustomWidthBounds.max} step={boardCustomWidthBounds.step} value={width} aria-valuetext={`${width}px`} aria-describedby={currentNote === null ? undefined : "as-board-width-custom-note"} onChange={(event) => setWidth(Number(event.currentTarget.value))} />
                 {currentNote === null ? null : <span className="as-board-menu__note" id="as-board-width-custom-note">{currentNote}</span>}
               </div>
+            </>;
+  const zoomMenuBody = <>
+              <div className="as-board-menu__zoom">
+                <button type="button" className="as-more-menu__item" data-board-zoom="out" aria-label={`${boardText.zoom} −`} onClick={() => changeZoom(scale - 0.1)}>−</button>
+                <output aria-label={boardText.zoom}>{Math.round(scale * 100)}%</output>
+                <button type="button" className="as-more-menu__item" data-board-zoom="in" aria-label={`${boardText.zoom} +`} onClick={() => changeZoom(scale + 0.1)}>+</button>
+              </div>
+              <button type="button" className="as-more-menu__item" data-board-zoom="fit" onClick={() => {setZoom(1); setPosition({x: 0, y: 0});}}>{boardText.fit}</button>
+              <button type="button" className="as-more-menu__item" data-board-zoom="reset" onClick={() => setPosition({x: 0, y: 0})}>{boardText.reset}</button>
+            </>;
+  const controls = enabled ? <div className="as-board__controls" role="group" aria-label={boardText.board} data-compact={compact ? "true" : undefined}>
+      {contextToggle ?? contextRoom}
+      {compact ? (
+        // A phone has room for one row: every view choice lives in one menu,
+        // and the outline and status triggers stay beside it.
+        <Popover.Root open={widthMenuOpen} onOpenChange={setWidthMenuOpen}>
+          <Popover.Trigger render={<button type="button" className="as-board__menu-trigger as-board__view-trigger" aria-label={boardText.viewMenu} title={`${currentLabel}, ${Math.round(scale * 100)}%${currentNote === null ? "" : `, ${currentNote}`}`} />}>
+            <span>{boardText.viewMenu}</span>
+            <span className="as-visually-hidden" id="as-board-width-current">{currentLabel}</span>
+            <span className="as-board__zoom-value">{Math.round(scale * 100)}%</span>
+            <HugeiconsIcon aria-hidden="true" className="as-board__chevron" icon={ArrowDown01Icon} size={14} strokeWidth={1.8} />
+          </Popover.Trigger>
+          <Popover.Portal>
+            <Popover.Positioner align="start" className="as-more-positioner" sideOffset={6}>
+              <Popover.Popup aria-label={boardText.viewMenu} className="as-more-menu as-board-menu as-board-menu--view">
+                {viewToggle}
+                <p className="as-board-menu__heading">{boardText.width}</p>
+                {widthMenuBody}
+                <p className="as-board-menu__heading">{boardText.zoom}</p>
+                {zoomMenuBody}
+              </Popover.Popup>
+            </Popover.Positioner>
+          </Popover.Portal>
+        </Popover.Root>
+      ) : <>
+      {viewToggle}
+      {/* Width and zoom open the shared popover menu, not a native select (UXR-042). */}
+      <Popover.Root open={widthMenuOpen} onOpenChange={setWidthMenuOpen}>
+        <Popover.Trigger render={<button type="button" className="as-board__menu-trigger as-board__width-trigger" aria-label={boardText.width} aria-describedby={currentNote === null ? "as-board-width-current" : "as-board-width-current as-board-width-note"} title={currentNote ?? undefined} />}>
+          <span id="as-board-width-current">{currentLabel}</span>
+          {/* The trigger also says the width the sheet is shown at when that is
+              less than the chosen one; the full sentence is already its title
+              and description. */}
+          {currentNote === null ? null : <span aria-hidden="true" className="as-board__width-shown">{boardText.shownAt(fitWidth)}</span>}
+          {currentNote === null ? null : <span className="as-visually-hidden" id="as-board-width-note">{currentNote}</span>}
+          <HugeiconsIcon aria-hidden="true" className="as-board__chevron" icon={ArrowDown01Icon} size={14} strokeWidth={1.8} />
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Positioner align="start" className="as-more-positioner" sideOffset={6}>
+            <Popover.Popup aria-label={boardText.width} className="as-more-menu as-board-menu">
+              {widthMenuBody}
             </Popover.Popup>
           </Popover.Positioner>
         </Popover.Portal>
@@ -275,17 +359,12 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
         <Popover.Portal>
           <Popover.Positioner align="start" className="as-more-positioner" sideOffset={6}>
             <Popover.Popup aria-label={boardText.zoom} className="as-more-menu as-board-menu">
-              <div className="as-board-menu__zoom">
-                <button type="button" className="as-more-menu__item" data-board-zoom="out" aria-label={`${boardText.zoom} −`} onClick={() => changeZoom(scale - 0.1)}>−</button>
-                <output aria-label={boardText.zoom}>{Math.round(scale * 100)}%</output>
-                <button type="button" className="as-more-menu__item" data-board-zoom="in" aria-label={`${boardText.zoom} +`} onClick={() => changeZoom(scale + 0.1)}>+</button>
-              </div>
-              <button type="button" className="as-more-menu__item" data-board-zoom="fit" onClick={() => {setZoom(1); setPosition({x: 0, y: 0});}}>{boardText.fit}</button>
-              <button type="button" className="as-more-menu__item" data-board-zoom="reset" onClick={() => setPosition({x: 0, y: 0})}>{boardText.reset}</button>
+              {zoomMenuBody}
             </Popover.Popup>
           </Popover.Positioner>
         </Popover.Portal>
       </Popover.Root>
+      </>}
       {/* At 760 pixels and below the outline and status cards fold into this
           row as two small triggers, so no cards row sits above the sheet (UXR-046). */}
       {narrow ? cards : null}
@@ -309,7 +388,7 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
       onPointerUp={() => {drag.current = null;}}
       onPointerCancel={() => {drag.current = null;}}
     >
-      <div className="as-board__sheet" style={enabled ? sheetStyle(documentWidth, scale, position) : undefined}>
+      <div className="as-board__sheet" style={enabled ? sheetStyle(documentWidth, scale, position) : fullScreenSheetStyle(width)}>
         {enabled && free ? <button className="as-board__handle" type="button" aria-label={boardText.move}
           onKeyDown={(event) => {
             const step = event.shiftKey ? 50 : 10;

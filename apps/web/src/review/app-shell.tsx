@@ -1,4 +1,4 @@
-import {GlobeIcon, Logout03Icon, MoreHorizontalIcon, Moon02Icon, Settings02Icon, Sun03Icon} from "@hugeicons/core-free-icons";
+import {Folder01Icon, LanguageSquareIcon, Logout03Icon, MoreHorizontalIcon, Moon02Icon, Settings02Icon, Sun03Icon} from "@hugeicons/core-free-icons";
 import {HugeiconsIcon} from "@hugeicons/react";
 import type {MouseEvent as ReactMouseEvent, ReactNode} from "react";
 
@@ -100,8 +100,18 @@ export function AppTopBar({
         <ArtifactMark className="as-topbar__mark" />
         <span className="as-topbar__brand-label">Artifact Server</span>
       </a>
-      <span aria-hidden="true" className="as-topbar__sep" />
-      {showProject ? projectControl : null}
+      {/* The rule after the mark separates it from the project; with no project control it would divide nothing. */}
+      {showProject ? <span aria-hidden="true" className="as-topbar__sep" /> : null}
+      {/* A fixed-width slot, filled or not, so the area links stay at the same x on every page. */}
+      {/* On a phone the slot is one 44px target: the project icon shows and the control, which keeps the full name as its label, lies over it. */}
+      <span className="as-topbar__project-slot">
+        {showProject ? (
+          <>
+            <HugeiconsIcon aria-hidden="true" className="as-topbar__project-icon" icon={Folder01Icon} strokeWidth={1.6} />
+            {projectControl}
+          </>
+        ) : null}
+      </span>
       <nav aria-label={readerText.nav.label} className="as-topbar__nav">
         <a aria-current={current("home")} href={withProject(dashboardPath, projectId)}>{readerText.nav.home}</a>
         {capabilities.fileOverview
@@ -121,7 +131,7 @@ export function AppTopBar({
         title={commonText.language.switchToLabel}
         type="button"
       >
-        <HugeiconsIcon aria-hidden="true" icon={GlobeIcon} strokeWidth={1.6} />
+        <HugeiconsIcon aria-hidden="true" icon={LanguageSquareIcon} strokeWidth={1.6} />
         <span className="as-topbar__optional-label">{commonText.language.switchTo}</span>
       </button>
       <PaletteSelect className="as-topbar__wide" />
@@ -140,8 +150,9 @@ export function AppTopBar({
       {/* On a phone the bar keeps one row: the controls above fold into this menu (UI-10). */}
       <div className="as-topbar__more">
         <DropdownMenu>
-          <Tooltip label={readerText.title.more}>
-            <DropdownMenuTrigger aria-label={readerText.title.more} className="as-icon-button">
+          {/* Named apart from the document title bar's own More actions (design critique round 3, Q20). */}
+          <Tooltip label={readerText.nav.siteMenu}>
+            <DropdownMenuTrigger aria-label={readerText.nav.siteMenu} className="as-icon-button">
               <HugeiconsIcon aria-hidden="true" icon={MoreHorizontalIcon} strokeWidth={1.6} />
             </DropdownMenuTrigger>
           </Tooltip>
@@ -149,7 +160,7 @@ export function AppTopBar({
             {status === undefined ? null : <p className="as-topbar-menu__status">{status}</p>}
             <DropdownMenuItem
               aria-label={commonText.language.switchToLabel}
-              icon={GlobeIcon}
+              icon={LanguageSquareIcon}
               lang={locale === "en" ? "zh-Hant-TW" : "en"}
               onClick={switchLanguage}
             >
@@ -199,7 +210,6 @@ export function TopBarProjectSelect({
         ...(unknown ? [{disabled: true, label: dashboardText.page.unknownProject, value}] : []),
         ...choices.map((project) => ({label: project.name, value: project.id})),
       ]}
-      size="sm"
       value={value ?? ""}
     />
   );

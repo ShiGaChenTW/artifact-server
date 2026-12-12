@@ -142,6 +142,13 @@ body:has(.as-settings),
   white-space: nowrap;
 }
 
+/* The page's 24px link hit area makes table links inline-block, and a nowrap
+   inline-block cannot shrink below its text: the URL would push the row wider
+   than a 390px screen. Staying a block keeps it inside its cell and ellipsized. */
+:root .as-settings .as-public-links-table a.as-public-links-table__url {
+  display: block;
+}
+
 .as-public-links-table__meta {
   color: var(--as-subtle);
   font-size: var(--text-xs);

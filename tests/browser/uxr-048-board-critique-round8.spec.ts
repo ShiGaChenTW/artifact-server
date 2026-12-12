@@ -40,8 +40,10 @@ async function shot(page: Page, name: string): Promise<void> {
   await page.screenshot({path: path.join(shotDirectory, `after-${name}.png`)});
 }
 
+/** Counts in All, Open, Awaiting, Dispatched, Resolved order; a status with none has no row (the status card draws only non-zero rows), so it reads 0. */
 async function counts(page: Page): Promise<number[]> {
-  return (await statusCard(page).locator(".as-board-status__count").allTextContents()).map(Number);
+  const present = await statusCard(page).locator("button").evaluateAll((rows) => Object.fromEntries(rows.map((row) => [row.getAttribute("data-status") ?? "", Number(row.querySelector(".as-board-status__count")?.textContent ?? "NaN")])));
+  return ["all", "open", "awaiting", "sent", "resolved"].map((status) => present[status] ?? 0);
 }
 
 async function seed(fixture: BrowserFixture, key: string): Promise<void> {
@@ -497,7 +499,7 @@ test.describe("UXR-048 board critique, eighth round", () => {
     await zh.page.locator(".as-board__controls .as-board-status__trigger").click();
     await zh.page.locator('.as-board-status [data-status="sent"]').click();
     await openDrawer(zh.page, "comments");
-    await expect(zh.page.locator(".as-board-dispatch-chip")).toHaveText("處理中 · 離線");
+    await expect(zh.page.locator(".as-board-dispatch-chip")).toHaveText("處理中，離線");
     await expect(zh.page.locator(".as-comments__offline-actions > *")).toHaveText(["連接 Agent", "取消派工"]);
     await zh.close();
 

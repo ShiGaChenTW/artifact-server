@@ -290,6 +290,12 @@ export function PresenceAvatarGroup({
       {shown.map((agent) => (
         <PresenceAvatar agent={agent} key={agent.id} now={now} />
       ))}
+      {/* A lone agent is named, with its state in words, beside its avatar. */}
+      {agents.length === 1 && agents[0] !== undefined ? (
+        <span className="as-avatar-group__caption">
+          {text.caption(agents[0].displayName, ringHeadings[presenceRing(agents[0])])}
+        </span>
+      ) : null}
       {hidden.length === 0 ? null : (
         <Tooltip label={hiddenNames}>
           <button

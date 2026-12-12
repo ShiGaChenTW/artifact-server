@@ -131,7 +131,7 @@ const markdownDocumentStyle = [
   ":root{color-scheme:light dark}",
   "html,body{margin:0;background:var(--background);color:var(--foreground)}",
   "body{font-family:var(--font-sans);font-size:15px;line-height:1.65}",
-  ".markdown-body{box-sizing:border-box;max-width:52rem;margin:0 auto;padding:2rem 1.5rem 4rem;overflow-wrap:anywhere}",
+  ".markdown-body{box-sizing:border-box;max-width:none;margin:0;padding:2rem 1.5rem 4rem;overflow-wrap:anywhere}",
   ".markdown-body h1,.markdown-body h2,.markdown-body h3,.markdown-body h4,.markdown-body h5,.markdown-body h6{line-height:1.25;margin:1.6em 0 .6em}",
   ".markdown-body h1{font-size:1.9em}.markdown-body h2{font-size:1.45em}.markdown-body h3{font-size:1.2em}",
   ".markdown-body h1,.markdown-body h2{border-bottom:1px solid var(--border);padding-bottom:.3em}",

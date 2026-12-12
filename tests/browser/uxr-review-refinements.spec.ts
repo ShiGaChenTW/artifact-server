@@ -145,8 +145,14 @@ test.describe("Review interface refinements", () => {
     // ARTSV-27: the grouped attention list leads Home's activity tab; each
     // group lists its items under a heading that carries the count.
     const attention = page.getByRole("region", {name: "Needs you"});
-    await expect(attention.locator(".as-attention__group[data-kind] .as-attention__count")).toHaveText(["1", "1", "1"]);
-    await expect(attention.locator(".as-attention__total")).toHaveText("3 items");
+    // Unread versions are the server's count (the one the projects page shows): Third publish was never opened, Release got a v2 after it was, and Feedback's threads came from an agent, so no member has read or answered its version.
+    await expect(attention.locator(".as-attention__group[data-kind] .as-attention__count")).toHaveText(["1", "3", "1"]);
+    await expect(attention.locator(".as-attention__total")).toHaveText("5 items");
+    // Each unread version says what changed and when: a first version, or an update to a later one.
+    const unread = attention.locator('.as-attention__group[data-kind="versions"] li');
+    await expect(unread.filter({hasText: "Release artifact"}).locator(".as-attention__meta")).toContainText("Updated to v2");
+    await expect(unread.filter({hasText: "Third publish"}).locator(".as-attention__meta")).toContainText("First version");
+    await expect(unread.filter({hasText: "Third publish"}).locator(".as-attention__meta time")).toHaveText(/20\d\d/u);
     const group = page.locator("summary").filter({hasText: /3.*publish/iu});
     await expect(group).toHaveCount(1);
     // A drawn chevron, not the browser's marker, opens the row and turns while open.
@@ -176,9 +182,11 @@ test.describe("Review interface refinements", () => {
     // Every item is listed under its group and opens in Review.
     const links: (string | null)[] = [];
     for (const kind of ["addressed", "versions", "failed"]) {
-      const items = attention.locator(`.as-attention__group[data-kind="${kind}"]`).getByRole("link");
+      const listed = attention.locator(`.as-attention__group[data-kind="${kind}"]`).getByRole("link");
+      const items = kind === "versions" ? listed.filter({hasText: "Release artifact"}) : listed;
+      // Three unread versions plus the "start reviewing from the first" link (Q14).
       // eslint-disable-next-line no-await-in-loop
-      await expect(items).toHaveCount(1);
+      await expect(listed).toHaveCount(kind === "versions" ? 4 : 1);
       // eslint-disable-next-line no-await-in-loop
       links.push(await items.getAttribute("href"));
     }
@@ -202,15 +210,15 @@ test.describe("Review interface refinements", () => {
       Object.defineProperty(window, "localStorage", {get: () => {throw new Error("Storage blocked");}});
     });
     await page.goto(`${fixture.server.baseUrl}/review/dashboard`);
-    // Without remembered visits only new versions are unknown; the empty
-    // groups stay out of the list and the readings still load.
+    // Unread versions come from the server, so blocked storage leaves them known:
+    // with nothing waiting the list says so, and the readings still load.
     const attention = page.getByRole("region", {name: "需要你處理"});
-    await expect(attention.locator(".as-attention__group[data-kind] .as-attention__count")).toHaveText(["未知"]);
-    await expect(attention.locator('.as-attention__group[data-kind="versions"]')).toContainText("記不住你上次造訪的時間");
+    await expect(attention.locator(".as-attention__group[data-kind]")).toHaveCount(0);
+    await expect(attention).toContainText("沒有等你處理的項目");
     await expect(page.getByRole("region", {name: "讀數"}).locator(".as-stat__value").first()).toHaveText("0");
   });
 
-  test("UXR-002-B: catalog rows show non-default access, open counts, and exact relative times", async () => {
+  test("UXR-002-B: catalog rows show non-default access, open counts, and absolute times with the full timestamp on hover", async () => {
     const {page} = fixture;
     await publish(fixture, "Quiet artifact");
     const active = await publish(fixture, "Public artifact", true);
@@ -222,21 +230,23 @@ test.describe("Review interface refinements", () => {
     const publicRow = page.getByRole("button", {name: /Public artifact/u});
     await expect(quiet.locator("[data-access], .as-artifact-card__counts")).toHaveCount(0);
     await expect(publicRow.locator("[data-access=public_link]")).toHaveText("public");
-    await expect(publicRow.locator("[data-open-count]")).toHaveText("2");
+    await expect(publicRow.locator("[data-open-count]")).toHaveText("2 to resolve");
     const time = publicRow.locator("time");
-    await expect(time).toContainText(/now|ago/u);
-    await expect(time).toHaveAttribute("aria-label", active.artifact.createdAt);
+    // An absolute time reads the same tomorrow; the full timestamp is its title.
+    await expect(time).toContainText(/20\d\d/u);
+    await expect(time).not.toContainText(/ago/u);
     await expect(time).toHaveAttribute("title", active.artifact.createdAt);
   });
 
-  test("UXR-002-F: future and malformed dates fall back to the supplied timestamp", async () => {
+  test("UXR-002-F: a future date still shows its absolute time and a malformed one falls back to the supplied text", async () => {
     const {page} = fixture;
     const future = await publish(fixture, "Future catalog artifact");
     await page.clock.setFixedTime(new Date("2000-01-01T00:00:00Z"));
     await page.reload();
     await openDrawer(page, "catalog");
     const time = page.getByRole("button", {name: /Future catalog artifact/u}).locator("time");
-    await expect(time).toHaveText(future.artifact.createdAt);
+    await expect(time).toContainText(/20\d\d/u);
+    await expect(time).toHaveAttribute("title", future.artifact.createdAt);
     // The catalog lists through the folder route when folders are available.
     await page.route("**/api/v1/artifacts?*", malformDates);
     await page.route("**/api/v1/projects/*/folders/*?*", malformDates);
@@ -252,10 +262,11 @@ test.describe("Review interface refinements", () => {
     await openArtifact(fixture, item);
     await comments(page);
     await expect(card(page, "addressed discussion").getByText("Addressed", {exact: true})).toBeVisible();
-    await page.getByRole("button", {name: "Awaiting you (1)"}).click();
+    await expect(page.getByRole("button", {name: "Awaiting confirmation", exact: true})).toHaveAttribute("title", /^Awaiting confirmation 1: /u);
+    await page.getByRole("button", {name: "Awaiting confirmation", exact: true}).click();
     await expect(card(page, "addressed discussion").getByText("Addressed", {exact: true})).toBeVisible();
     await card(page, "addressed discussion").getByRole("button", {name: "Resolve"}).click();
-    await expect(page.getByRole("button", {name: "Awaiting you (0)"})).toBeVisible();
+    await expect(page.getByRole("button", {name: "Awaiting confirmation", exact: true})).not.toHaveAttribute("title", /\d/u);
     await expect(card(page, "addressed discussion")).toHaveCount(0);
   });
 
@@ -265,7 +276,7 @@ test.describe("Review interface refinements", () => {
     await dispatches(fixture, item, ["resolved", "failed", "delivered", "canceled", "claimed", "queued"]);
     await openArtifact(fixture, item);
     await comments(page);
-    await page.getByRole("button", {name: "Awaiting you (0)"}).click();
+    await page.getByRole("button", {name: "Awaiting confirmation", exact: true}).click();
     await expect(page.getByText("No threads are awaiting you.")).toBeVisible();
     await expect(page.getByRole("article")).toHaveCount(0);
   });
@@ -276,7 +287,9 @@ test.describe("Review interface refinements", () => {
     await comment(fixture, item, "Reveal my anchor");
     await openArtifact(fixture, item);
     await comments(page);
-    await expect(page.getByRole("link", {name: "Connect an agent"})).toHaveAttribute("href", "/review/settings/mcp");
+    // The panel names the missing agent in words; the one connect link lives in the title bar (G23).
+    await expect(page.getByRole("link", {name: "Connect an agent"})).toHaveCount(0);
+    await expect(page.getByRole("link", {name: "Connect agent"})).toHaveAttribute("href", "/review/settings/mcp");
     const thread = card(page, "Reveal my anchor");
     await expect(thread.getByRole("button", {name: "Resolve"})).toBeVisible();
     await thread.getByText("Reveal my anchor").click();
@@ -314,11 +327,15 @@ test.describe("Review interface refinements", () => {
     await openArtifact(fixture, await publish(fixture, "Composer fixture"));
     await chooseAnnotate(page);
     await comments(page);
+    await page.getByRole("button", {name: "Add a page comment", exact: true}).click();
     const composer = page.getByRole("textbox", {name: "Add a comment"});
     await composer.fill("Keyboard comment");
     await composer.press("Control+Enter");
     const thread = card(page, "Keyboard comment");
     await expect(thread).toHaveCount(1);
+    // The page composer folds behind its button once it posts; opening it again shows the draft cleared.
+    await expect(composer).toHaveCount(0);
+    await page.getByRole("button", {name: "Add a page comment", exact: true}).click();
     await expect(composer).toHaveValue("");
     await thread.focus();
     await thread.getByRole("button", {exact: true, name: "Reply"}).click();
@@ -335,6 +352,7 @@ test.describe("Review interface refinements", () => {
     await openArtifact(fixture, await publish(fixture, "Invalid composer fixture"));
     await chooseAnnotate(page);
     await comments(page);
+    await page.getByRole("button", {name: "Add a page comment", exact: true}).click();
     const composer = page.getByRole("textbox", {name: "Add a comment"});
     await composer.press("Control+Enter");
     await composer.fill("x".repeat(100_001));

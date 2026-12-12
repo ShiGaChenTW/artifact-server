@@ -3,6 +3,7 @@ import {expect, test, type Locator, type Page} from "@playwright/test";
 import {publishNew} from "../support/publishing.js";
 import {boardZoom, chooseWidth, widthReadout, zoomReadout} from "./board-controls.js";
 import {localLogin, openDrawer, startBrowserFixture, stopBrowserFixture, type BrowserFixture} from "./browser-fixture.js";
+import {createThreadOverApi} from "./comment-api.js";
 
 /*
  * UXR-030 browser proof (ARTSV-33): Reading sits on the same whiteboard board
@@ -31,13 +32,16 @@ async function sheetGeometry(page: Page) {
   return page.locator(".as-board__sheet").evaluate((sheet) => {
     const box = sheet.getBoundingClientRect();
     const viewport = sheet.parentElement?.getBoundingClientRect();
+    const padding = sheet.parentElement === null ? undefined : getComputedStyle(sheet.parentElement);
     const above = document.querySelector(".as-board__controls")?.getBoundingClientRect();
     if (viewport === undefined || above === undefined) throw new Error("Board is incomplete");
     return {
       width: box.width,
       gapBelowViewportTop: box.top - viewport.top,
       gapBelowControls: box.top - (above.bottom <= viewport.top + 1 ? above.bottom : viewport.top),
-      centreOffset: Math.abs((box.left + box.right) / 2 - (viewport.left + viewport.right) / 2),
+      // Centred in the board less the width kept free for the comments drawer
+      // (round 3, R4 to R6: the card never moves when that drawer opens).
+      centreOffset: Math.abs((box.left + box.right) / 2 - ((viewport.left + Number.parseFloat(padding?.paddingLeft ?? "0")) + (viewport.right - Number.parseFloat(padding?.paddingRight ?? "0"))) / 2),
       bottomGap: viewport.bottom - box.bottom,
     };
   });
@@ -59,8 +63,8 @@ async function noSidewaysScroll(page: Page): Promise<boolean> {
   return page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 }
 
-async function publishReport(fixture: BrowserFixture): Promise<void> {
-  await publishNew(fixture.server, fixture.installation, {accessSetting: "account_required", content: report, idempotencyKey: "uxr-030-reading-report", name: "Reading board"});
+async function publishReport(fixture: BrowserFixture) {
+  return (await publishNew(fixture.server, fixture.installation, {accessSetting: "account_required", content: report, idempotencyKey: "uxr-030-reading-report", name: "Reading board"})).body;
 }
 
 async function openReview(page: Page, fixture: BrowserFixture): Promise<void> {
@@ -91,7 +95,10 @@ test.describe("UXR-030 Reading on the whiteboard board", () => {
 
   test("UXR-030-B: Reading shows the grid, a centred sheet, widths with per-mode caps, zoom, pan and the outline card without the review layer", async () => {
     const {page} = fixture;
-    await publishReport(fixture);
+    const published = await publishReport(fixture);
+    // The status card is drawn once a comment exists, so Reading proves it is
+    // absent even then and Annotate proves it appears.
+    await createThreadOverApi(fixture, {artifactId: published.artifact.id, versionId: published.version.id, body: "A point to review", idempotencyKey: "uxr-030-reading-thread"});
     await openReview(page, fixture);
     await expect(modeButton(page, "Reading")).toHaveAttribute("aria-pressed", "true");
 
@@ -137,7 +144,11 @@ test.describe("UXR-030 Reading on the whiteboard board", () => {
         await expect(zoomReadout(page)).toHaveText("100%");
         // Fit lays out at the mode's width, or the board's width less 48px
         // where that is narrower (Wide's 1280 at 1440, UXR-051).
-        const room = await page.locator(".as-board__viewport").evaluate((viewport) => viewport.clientWidth - 48);
+        const room = await page.locator(".as-board__viewport").evaluate((viewport) => {
+          const style = getComputedStyle(viewport);
+          // The board's padding includes the width kept free for the comments drawer.
+          return viewport.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight);
+        });
         await expect.poll(async () => (await sheetGeometry(page)).width).toBeCloseTo(Math.min(mode, room), 0);
         await expectTopGap(page);
       });
@@ -198,12 +209,16 @@ test.describe("UXR-030 Reading on the whiteboard board", () => {
     await expectTopGap(page);
     await page.screenshot({animations: "disabled", path: `${shots}/reading-light-1440.png`});
     await page.screenshot({animations: "disabled", clip: {x: 0, y: 40, width: 900, height: 220}, path: `${shots}/reading-light-top-gap.png`});
-    await page.getByRole("combobox", {name: "Color palette", exact: true}).selectOption("borderloop");
+    await page.getByRole("button", {name: /^Color palette: /u}).click();
+    await page.getByRole("menuitemradio", {name: "Borderloop", exact: true}).click();
+    await page.keyboard.press("Escape");
     expect(await backgroundImage(page.locator(".as-board__viewport"))).toContain("radial-gradient");
     await page.screenshot({animations: "disabled", path: `${shots}/reading-light-borderloop-1440.png`});
     await page.getByRole("button", {name: "Use dark theme", exact: true}).click();
     await page.screenshot({animations: "disabled", path: `${shots}/reading-dark-borderloop-1440.png`});
-    await page.getByRole("combobox", {name: "Color palette", exact: true}).selectOption("reader");
+    await page.getByRole("button", {name: /^Color palette: /u}).click();
+    await page.getByRole("menuitemradio", {name: "Reader", exact: true}).click();
+    await page.keyboard.press("Escape");
     await page.screenshot({animations: "disabled", clip: {x: 0, y: 40, width: 900, height: 220}, path: `${shots}/reading-dark-top-gap.png`});
   });
 
@@ -269,8 +284,8 @@ test.describe("UXR-030 Reading on the whiteboard board", () => {
     await page.locator(".as-board__controls").evaluate((node) => {node.scrollLeft = 0;});
     await page.screenshot({animations: "disabled", path: `${shots}/reading-dark-390.png`});
     // On a phone the theme switch sits in the top bar's More menu (ARTSV-34).
-    await page.locator(".as-topbar").getByRole("button", {name: "More actions", exact: true}).click();
-    await page.getByRole("menu", {name: "More actions"}).getByRole("menuitem", {name: "Use light theme", exact: true}).click();
+    await page.locator(".as-topbar").getByRole("button", {name: "Site menu", exact: true}).click();
+    await page.getByRole("menu", {name: "Site menu"}).getByRole("menuitem", {name: "Use light theme", exact: true}).click();
     await page.keyboard.press("Escape");
     await expect(page.locator("html")).not.toHaveClass(/\bdark\b/u);
     // The artifact frame repaints for the new theme before the evidence capture.

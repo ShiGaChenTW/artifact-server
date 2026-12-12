@@ -78,7 +78,7 @@ test.describe("UXR-028 One page head", () => {
       {path: "/review", title: "Head report"},
       {path: "/review/dashboard", title: "Home"},
       {path: "/review/files", title: "Files"},
-      {path: "/review/settings/projects", title: "Projects"},
+      {path: "/review/projects", title: "Projects"},
       {path: "/review/settings/mcp", title: "Settings"},
     ];
     const measured: HeadGeometry[] = [];
@@ -107,7 +107,8 @@ test.describe("UXR-028 One page head", () => {
     await expect(page.locator(pageHead).locator("h1")).toHaveText(longTitle);
     const crowded = await measureHead(page);
     expect(Math.abs(crowded.headHeight - (home?.headHeight ?? 0))).toBeLessThanOrEqual(1);
-    await expect(page.locator(pageHead).getByRole("button", {name: "Send to Agent"})).toBeInViewport();
+    // With no agent registered the send position reads Connect agent, a link.
+    await expect(page.locator(pageHead).getByRole("link", {name: "Connect agent"})).toBeInViewport();
     await page.getByRole("button", {name: "Annotate", exact: true}).click();
     expect(await page.locator(".as-titlebar h1").evaluate((heading) => heading.getBoundingClientRect().width)).toBeGreaterThanOrEqual(160);
     await expect(page.locator(".as-titlebar .as-version-trigger")).toBeHidden();
@@ -123,9 +124,9 @@ test.describe("UXR-028 One page head", () => {
     await expect(tabs.getByRole("link", {name: "MCP", exact: true})).toHaveAttribute("title", "Connect external coding agents");
     await expect(tabs.getByRole("link", {name: "WebMCP", exact: true})).toHaveAttribute("title", "Browser tools for Review");
     await expect(page.getByRole("main").getByRole("heading", {level: 2, name: "Connect agents with MCP"})).toBeVisible();
-    await tabs.getByRole("link", {name: "Projects", exact: true}).click();
+    await tabs.getByRole("link", {name: "Project settings", exact: true}).click();
     await expect(page).toHaveURL(`${server.baseUrl}/review/settings/projects`);
-    await expect(page.locator(pageHead).getByRole("heading", {level: 1, name: "Projects", exact: true})).toBeVisible();
+    await expect(page.locator(pageHead).getByRole("heading", {level: 1, name: "Settings", exact: true})).toBeVisible();
     await expect(page.getByRole("main").getByRole("heading", {level: 2, name: "All projects"})).toBeVisible();
     await page.evaluate(() => window.sessionStorage.removeItem("artifact-review-return-url"));
     await page.reload();

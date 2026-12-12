@@ -38,12 +38,10 @@ export function GrowthChart({
 }) {
   return (
     <ChartContainer
-      aria-label={text.growthLabel}
       className="aspect-auto h-56 w-full"
       config={growthConfig}
-      role="img"
     >
-      <AreaChart data={[...points]} margin={{bottom: 0, left: 4, right: 12, top: 8}}>
+      <AreaChart aria-label={text.growthLabel} data={[...points]} margin={{bottom: 0, left: 4, right: 12, top: 8}}>
         <CartesianGrid strokeDasharray="3 3" vertical={false} />
         <XAxis
           axisLine={false}
@@ -147,12 +145,12 @@ export function TagChart({tags}: {readonly tags: readonly TagCount[]}) {
   return (
     <ChartContainer
       aria-label={text.tagLabel}
-      className="aspect-auto w-full"
+      className="aspect-auto h-(--as-chart-height) w-full"
       config={tagConfig}
-      role="img"
-      style={{height: `${Math.max(2, tags.length) * 32 + 8}px`}}
+      height={Math.max(2, tags.length) * 32 + 8}
     >
       <BarChart
+        aria-label={text.tagLabel}
         barCategoryGap={8}
         data={[...tags]}
         layout="vertical"

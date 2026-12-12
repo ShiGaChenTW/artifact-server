@@ -464,7 +464,6 @@ export function PublicLinksScreen() {
                           </a>
                           <p className="as-public-links-table__meta">
                             <span>{settingsText.publicLinks.version(item.currentVersion.number)}</span>
-                            <span aria-hidden="true"> · </span>
                             <span>{settingsText.publicLinks.saved(formatTimestamp(item.currentVersion.createdAt))}</span>
                           </p>
                         </td>

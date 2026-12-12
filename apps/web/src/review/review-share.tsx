@@ -1,5 +1,4 @@
 import {
-  ArrowLeft01Icon,
   ArrowRight01Icon,
   Cancel01Icon,
   Copy01Icon,
@@ -20,6 +19,7 @@ import {
   type ArtifactVersion,
 } from "@/api/client";
 import { ClipboardUnavailableError, CopyButton, useCopyText } from "@/components/ui/copy-button";
+import {Tabs, TabsContent, TabsList, TabsTrigger} from "@/components/ui/tabs";
 import {reviewPartsText} from "@/i18n/messages/review-parts";
 import claudeLogoUrl from "./assets/agents/claude.svg";
 import codexDarkLogoUrl from "./assets/agents/codex-dark.svg";
@@ -33,7 +33,7 @@ import opencodeLightLogoUrl from "./assets/agents/opencode-light.svg";
 import piLogoUrl from "./assets/agents/pi.svg";
 import piLightLogoUrl from "./assets/agents/pi-light.svg";
 
-type ShareScreen = "agents" | "overview";
+type ShareTab = "agent" | "share";
 
 const shareText = reviewPartsText.share;
 
@@ -58,7 +58,7 @@ export function ReviewShareControl({
   triggerClassName,
 }: ReviewShareControlProps) {
   const [open, setOpen] = useState(false);
-  const [screen, setScreen] = useState<ShareScreen>("overview");
+  const [tab, setTab] = useState<ShareTab>("share");
   const [selectedAccess, setSelectedAccess] = useState<AccessSetting>(
     details?.artifact.accessSetting ?? "account_required",
   );
@@ -79,7 +79,7 @@ export function ReviewShareControl({
     if (pending && !next) return;
     setOpen(next);
     if (next) {
-      setScreen("overview");
+      setTab("share");
       setSelectedAccess(details?.artifact.accessSetting ?? "account_required");
       setFailure(null);
       setNotice(null);
@@ -137,7 +137,7 @@ export function ReviewShareControl({
       {failure === null ? null : (
         <p className="as-share-message" data-tone="error" role="alert">{failure}</p>
       )}
-      {notice === null || screen !== "overview" ? null : (
+      {notice === null || tab !== "share" ? null : (
         <p className="as-share-message" data-tone="notice" role="status">{notice}</p>
       )}
     </>
@@ -161,56 +161,41 @@ export function ReviewShareControl({
       <Dialog.Portal>
         <Dialog.Backdrop className="as-share-backdrop" />
         <Dialog.Popup className="as-share-dialog">
-          {screen === "overview" ? (
-            <header className="as-share-dialog__header as-share-dialog__header--artifact">
-              <span aria-hidden="true" className="as-share-destination__icon">
-                <HugeiconsIcon icon={File01Icon} strokeWidth={1.8} />
-              </span>
-              <div>
-                {/* A long name stops at two lines; the full name is the tooltip (UI-30). */}
-                <Dialog.Title className="line-clamp-2 break-words" title={details?.artifact.name}>{details?.artifact.name ?? "Artifact"}</Dialog.Title>
-                <p>{shareText.exactVersion(selectedVersion?.version.number ?? null)}</p>
-              </div>
-              <button
-                aria-label={shareText.close}
-                className="as-icon-button"
-                disabled={pending}
-                onClick={() => updateOpen(false)}
-                type="button"
-              >
-                <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} strokeWidth={1.8} />
-              </button>
-            </header>
-          ) : (
-            <header className="as-share-dialog__header">
-              <button
-                aria-label={shareText.back}
-                className="as-icon-button"
-                onClick={() => {
-                  setFailure(null);
-                  setScreen("overview");
-                }}
-                type="button"
-              >
-                <HugeiconsIcon aria-hidden="true" icon={ArrowLeft01Icon} strokeWidth={1.8} />
-              </button>
-              <div>
-                <Dialog.Title>{shareText.connectHeading}</Dialog.Title>
-                <p className="line-clamp-2 break-words" title={details?.artifact.name}>{details?.artifact.name ?? shareText.noArtifact}</p>
-              </div>
-              <button
-                aria-label={shareText.close}
-                className="as-icon-button"
-                onClick={() => updateOpen(false)}
-                type="button"
-              >
-                <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} strokeWidth={1.8} />
-              </button>
-            </header>
-          )}
+          <header className="as-share-dialog__header as-share-dialog__header--artifact">
+            <span aria-hidden="true" className="as-share-destination__icon">
+              <HugeiconsIcon icon={File01Icon} strokeWidth={1.8} />
+            </span>
+            <div>
+              {/* A long name stops at two lines; the full name is the tooltip (UI-30). */}
+              <Dialog.Title className="line-clamp-2 break-words" title={details?.artifact.name}>{details?.artifact.name ?? shareText.noArtifact}</Dialog.Title>
+              <p>{shareText.exactVersion(selectedVersion?.version.number ?? null)}</p>
+            </div>
+            <button
+              aria-label={shareText.close}
+              className="as-icon-button"
+              disabled={pending}
+              onClick={() => updateOpen(false)}
+              type="button"
+            >
+              <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} strokeWidth={1.8} />
+            </button>
+          </header>
 
-          {screen === "overview" ? (
-            <div className="as-share-overview">
+          {/* Two tabs keep the dialog to one job at a time: the link and who may open it, or an agent. */}
+          <Tabs
+            className="as-share-tabs"
+            onValueChange={(next) => {
+              setFailure(null);
+              setTab(next === "agent" ? "agent" : "share");
+            }}
+            value={tab}
+          >
+            <TabsList aria-label={shareText.tabsLabel}>
+              <TabsTrigger value="share">{shareText.tabShare}</TabsTrigger>
+              <TabsTrigger value="agent">{shareText.tabAgent}</TabsTrigger>
+            </TabsList>
+
+            <TabsContent className="as-share-overview" keepMounted value="share">
               <section aria-labelledby="as-share-link-heading" className="as-share-link">
                 <h3 id="as-share-link-heading">{shareText.reviewHeading}</h3>
                 <div>
@@ -311,7 +296,9 @@ export function ReviewShareControl({
                   value={selectedVersion?.links.version ?? ""}
                 />
               </details>
+            </TabsContent>
 
+            <TabsContent className="as-share-agent-setup" keepMounted value="agent">
               <section aria-labelledby="as-share-agent-heading" className="as-share-agent">
                 <h3 id="as-share-agent-heading">{shareText.agentHeading}</h3>
                 <p>{shareText.agentDescription}</p>
@@ -322,7 +309,6 @@ export function ReviewShareControl({
                     onClick={() => void copyAgentPrompt()}
                     type="button"
                   >
-                    <AgentLogos />
                     <span>
                       {prompt.copied ? shareText.promptCopied : shareText.copyPrompt}
                     </span>
@@ -332,24 +318,14 @@ export function ReviewShareControl({
                       strokeWidth={1.8}
                     />
                   </button>
-                  <button
-                    className="as-share-agent__setup"
-                    disabled={details === null}
-                    onClick={() => {
-                      setFailure(null);
-                      setScreen("agents");
-                    }}
-                    type="button"
-                  >
-                    {shareText.connectMcp}
-                    <HugeiconsIcon aria-hidden="true" icon={ArrowRight01Icon} strokeWidth={1.8} />
-                  </button>
                 </div>
               </section>
-            </div>
-          ) : (
-            <div className="as-share-agent-setup">
-              <p>{shareText.setupIntro}</p>
+
+              <h3 className="as-share-agent-setup__heading">{shareText.connectHeading}</h3>
+              <p>
+                {shareText.setupIntro}{" "}
+                <a className="as-share-agent-setup__settings" href="/review/settings/mcp">{shareText.settingsLink}</a>
+              </p>
 
               <section>
                 <header>
@@ -388,14 +364,10 @@ export function ReviewShareControl({
               </section>
 
               {messages}
-            </div>
-          )}
+            </TabsContent>
+          </Tabs>
 
-          {screen === "overview" ? (
-            <footer className="as-share-dialog__footer">
-              {shareText.pinnedFooter(selectedVersion?.version.number ?? null, selectedPath)}
-            </footer>
-          ) : null}
+          {/* The header already names the pinned version; a footer sentence repeated it (design critique round 3, Q19). */}
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>

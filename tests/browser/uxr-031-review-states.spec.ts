@@ -58,6 +58,7 @@ test.describe("UXR-031 Review states tell the truth", () => {
     // A whole-version comment written from the panel stays whole-version too.
     await page.getByRole("group", {name: "Review mode"}).getByRole("button", {name: "Annotate", exact: true}).click();
     await openDrawer(page, "comments");
+    await drawer.getByRole("button", {name: "Add a page comment", exact: true}).click();
     await drawer.getByLabel("Add a comment").fill("Panel whole version note");
     await drawer.getByRole("button", {name: "Post comment", exact: true}).click();
     const panelCard = drawer.locator("article").filter({hasText: "Panel whole version note"});

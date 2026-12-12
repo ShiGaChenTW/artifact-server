@@ -39,9 +39,10 @@ test.describe("Review board", () => {
     await expect(context).toContainText("v2");
     await page.locator(".as-version-trigger").click();
     const openCount = page.locator(".as-board-status button").filter({has: page.locator(".as-board-status__label", {hasText: /^Open$/u})}).locator(".as-board-status__count");
-    await context.getByRole("button", {name: /^v1 ·/u}).click();
-    await expect(page.locator(".as-board-status")).toHaveText("No comments yet");
-    await context.getByRole("button", {name: /^v2 ·/u}).click();
+    await context.getByRole("button", {name: /^v1\b/u}).click();
+    // With no comment yet the status card is not drawn at all.
+    await expect(page.locator(".as-board-status")).toHaveCount(0);
+    await context.getByRole("button", {name: /^v2\b/u}).click();
     await expect(openCount).toHaveText("1");
     await page.locator(".as-version-trigger").click();
     const outline = page.getByRole("navigation", {name: "Outline"});
@@ -117,7 +118,10 @@ test.describe("Review board", () => {
     });
     await expect(page.getByRole("button", {name: "Spoofed heading", exact: true})).toHaveCount(0);
     await page.screenshot({animations: "disabled", path: "test-results/board/board-desktop.png"});
-    await page.getByRole("combobox", {name: "Color palette", exact: true}).selectOption("borderloop");
+    // The palette is a top-bar menu button named with its current choice.
+    await page.getByRole("button", {name: /^Color palette: /u}).click();
+    await page.getByRole("menuitemradio", {name: "Borderloop", exact: true}).click();
+    await page.keyboard.press("Escape");
     const hostColor = await page.locator("html").evaluate((node) => getComputedStyle(node).getPropertyValue("--as-action").trim());
     await expect.poll(() => frame.locator("html").evaluate((node) => getComputedStyle(node).getPropertyValue("--primary").trim())).toBe(hostColor);
     await page.getByRole("button", {name: "Use light theme", exact: true}).click();
@@ -366,7 +370,9 @@ test.describe("Review board on a narrow touch screen", () => {
   test.beforeEach(async ({browser}) => {
     fixture = await startBrowserFixture(browser, {hasTouch: true, isMobile: true, viewport: {width: 700, height: 844}});
     await localLogin(fixture);
-    await publishNew(fixture.server, fixture.installation, {accessSetting: "account_required", content, idempotencyKey: "board-touch-00001", name: "Board report"});
+    const published = await publishNew(fixture.server, fixture.installation, {accessSetting: "account_required", content, idempotencyKey: "board-touch-00001", name: "Board report"});
+    // The status card is drawn once a comment exists, so its trigger needs one.
+    await createThreadOverApi(fixture, {artifactId: published.body.artifact.id, versionId: published.body.version.id, body: "Touch point", idempotencyKey: "board-touch-thread-1"});
     await fixture.page.goto(`${fixture.server.baseUrl}/review?project=prj_default`);
     await expect(fixture.page.locator("iframe.as-artifact-frame")).toBeVisible();
   });

@@ -36,7 +36,7 @@ export const dashboardText = defineMessages({
     },
     dispatchState: {
       queued: "Queued",
-      claimed: "Claimed",
+      claimed: "In progress",
       delivered: "Delivered",
       addressed: "Addressed",
       failed: "Failed",
@@ -54,6 +54,7 @@ export const dashboardText = defineMessages({
       unknownArtifact: "an artifact",
       actor: {
         service: "An API key",
+        you: "You",
         human: "A member",
         gone: "Someone no longer here",
       },
@@ -122,9 +123,10 @@ export const dashboardText = defineMessages({
     },
     home: {
       attentionCount: (count: number) => count === 1 ? "1 item" : `${count} items`,
-      attentionEmpty: "No agent replies, new versions or failed dispatches in this scope.",
+      attentionEmpty: "No unresolved threads, unread versions or failed dispatches in this scope.",
       attentionEmptyTitle: "Nothing waiting on you",
-      attentionUnknown: "Unknown: this browser cannot remember your last visit.",
+      attentionUnknown: "Unknown: this server does not report which versions are unread.",
+      openArtifact: (name: string) => `Open ${name}`,
       open: "Open",
       versions: (count: number) => count === 1 ? "1 version" : `${count} versions`,
       resolvedInWindow: (count: number) => `${count} resolved in this window`,
@@ -148,8 +150,8 @@ export const dashboardText = defineMessages({
       description: "How the live artifacts are tagged.",
       tags: "Tags",
       noTags: "No artifact carries a tag.",
-      tagSummary: (untagged: number, publicLinks: number) =>
-        `${untagged} untagged, ${publicLinks} with a public link.`,
+      tagSummary: (untagged: number) =>
+        untagged === 1 ? "1 artifact has no tag." : `${untagged} artifacts have no tag.`,
     },
     projectFiles: {
       title: (project: string) => `Files in ${project}`,
@@ -175,8 +177,10 @@ export const dashboardText = defineMessages({
         `${open} open, ${sent} of them sent to an agent.`,
       oldestOpened: (when: string) => ` The oldest was opened ${when}.`,
       dispatches: "Dispatches",
+      dispatchesLine: "Dispatches:",
       mostOpenThreads: "Most open threads",
       nothingWaiting: "Nothing is waiting for review.",
+      noDispatches: "No dispatches in this window.",
     },
     storage: {
       title: "Storage",
@@ -247,7 +251,7 @@ export const dashboardText = defineMessages({
     },
     dispatchState: {
       queued: "排隊中",
-      claimed: "已領取",
+      claimed: "處理中",
       delivered: "已送達",
       addressed: "已處理",
       failed: "失敗",
@@ -265,6 +269,7 @@ export const dashboardText = defineMessages({
       unknownArtifact: "某個 Artifact",
       actor: {
         service: "某個 API 金鑰",
+        you: "你",
         human: "某位成員",
         gone: "已不在的成員",
       },
@@ -332,9 +337,10 @@ export const dashboardText = defineMessages({
     },
     home: {
       attentionCount: (count: number) => `${count} 筆`,
-      attentionEmpty: "目前範圍沒有 Agent 回覆、新版本或失敗的派工。",
+      attentionEmpty: "目前範圍沒有未解決的留言串、未讀版本或失敗的派工。",
       attentionEmptyTitle: "沒有等你處理的項目",
-      attentionUnknown: "未知：這個瀏覽器記不住你上次造訪的時間。",
+      attentionUnknown: "未知：這台伺服器沒有回報哪些版本還沒讀過。",
+      openArtifact: (name: string) => `開啟 ${name}`,
       open: "開啟",
       versions: (count: number) => `${count} 個版本`,
       resolvedInWindow: (count: number) => `期間解決 ${count} 則`,
@@ -358,8 +364,7 @@ export const dashboardText = defineMessages({
       description: "現存 Artifact 的標籤分布。",
       tags: "標籤",
       noTags: "沒有任何 Artifact 加上標籤。",
-      tagSummary: (untagged: number, publicLinks: number) =>
-        `${untagged} 個沒有標籤，${publicLinks} 個有公開連結。`,
+      tagSummary: (untagged: number) => `${untagged} 個 Artifact 沒有標籤。`,
     },
     projectFiles: {
       title: (project: string) => `${project} 的檔案`,
@@ -385,8 +390,10 @@ export const dashboardText = defineMessages({
         `${open} 則未解決，其中 ${sent} 則已交給 Agent。`,
       oldestOpened: (when: string) => `最早的一則開啟於 ${when}。`,
       dispatches: "派工",
+      dispatchesLine: "派工：",
       mostOpenThreads: "未解決留言最多",
       nothingWaiting: "沒有等待審閱的內容。",
+      noDispatches: "這段期間沒有派工。",
     },
     storage: {
       title: "儲存空間",

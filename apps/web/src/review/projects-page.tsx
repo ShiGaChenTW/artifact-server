@@ -5,6 +5,8 @@ import {api, type Project, type ProjectSummaries, type ProjectSummary, type Sess
 import {EmptyState, ErrorState, LoadingState} from "@/components/product";
 import {ButtonLink} from "@/components/ui/button";
 import {projectsText} from "@/i18n/messages/projects";
+import {refinementText} from "@/i18n/messages/review-refinements";
+import {needsYouFromSummary, needsYouTotal} from "@/lib/needs-you";
 import {formatBytes} from "@/lib/presentation";
 import {AppTopBar, TopBarProjectSelect} from "./app-shell.tsx";
 import {fullDate, shortDate} from "./projects-dates.ts";
@@ -169,7 +171,8 @@ export function ProjectsPage({
             />
           ) : (
             <>
-              {loaded.status === "ready" ? <Totals summaries={loaded.summaries} /> : (
+              {/* One strip per page (Q24): with a single project the totals equal its own figures, so only those show. */}
+              {loaded.status === "ready" ? (loaded.summaries.projects.length > 1 ? <Totals summaries={loaded.summaries} /> : null) : (
                 <p className="as-projects__unavailable" role="note">
                   <strong>{projectsText.unavailable}</strong> {projectsText.unavailableDescription}
                 </p>
@@ -201,22 +204,27 @@ export function ProjectsPage({
   );
 }
 
+/**
+ * The totals across projects. What needs the reader is one figure under one
+ * name, 需要你處理, counted as Home counts it (lib/needs-you) and linking to
+ * Home's list across every project (design critique round 3, Q12).
+ */
 function Totals({summaries}: {readonly summaries: ProjectSummaries}) {
   const {totals} = summaries;
-  const figures = [
-    [projectsText.totals.projects, String(totals.projects)],
-    [projectsText.totals.awaitingReview, String(totals.awaitingReviewProjects)],
-    [projectsText.totals.needsAttention, String(totals.needsAttentionProjects)],
-    [projectsText.totals.archivedFiles, String(totals.archivedArtifacts)],
-    [projectsText.totals.openThreads, String(totals.openThreads)],
-    [projectsText.totals.stored, formatBytes(totals.logicalBytes)],
-  ] as const;
+  const needsYou = summaries.projects.reduce((sum, summary) => sum + needsYouTotal(needsYouFromSummary(summary)), 0);
+  const figures: readonly (readonly [string, string, string | undefined])[] = [
+    [projectsText.totals.projects, String(totals.projects), undefined],
+    [refinementText.attention.title, String(needsYou), `${dashboardPath}#home-attention-title`],
+    [projectsText.totals.archivedFiles, String(totals.archivedArtifacts), undefined],
+    [projectsText.totals.openThreads, String(totals.openThreads), undefined],
+    [projectsText.totals.stored, formatBytes(totals.logicalBytes), undefined],
+  ];
   return (
     <dl aria-label={projectsText.totals.label} className="as-projects__totals">
-      {figures.map(([label, value]) => (
+      {figures.map(([label, value, href]) => (
         <div key={label}>
           <dt>{label}</dt>
-          <dd>{value}</dd>
+          <dd>{href === undefined ? value : <a href={href}>{value}</a>}</dd>
         </div>
       ))}
     </dl>
@@ -255,15 +263,7 @@ function ProjectList({
                   {summary === null ? null : <StatusWord summary={summary} />}
                 </span>
                 {sameNames.has(project.name) ? <span className="as-projects__id">{projectsText.list.projectId(project.id)}</span> : null}
-                {summary === null ? null : (
-                  <span className="as-projects__row-figures">
-                    <span>{projectsText.list.artifacts} {summary.artifactCount}</span>
-                    <span>{projectsText.list.comments} {summary.openThreads}</span>
-                    {summary.latestVersionAt === null
-                      ? <span>{projectsText.list.never}</span>
-                      : <span title={fullDate(summary.latestVersionAt)}>{projectsText.list.updated} {shortDate(summary.latestVersionAt)}</span>}
-                  </span>
-                )}
+                {/* The figures live in the strip above and the status line beside; a row carries only its name and status word. */}
               </a>
               {summary === null ? null : (
                 <span className="as-projects__reason" id={reasonId} role="tooltip">{statusReason(summary)}</span>
@@ -295,19 +295,17 @@ function ProjectDetail({
           <h2>{listed.name}</h2>
           {showId ? <p className="as-projects__id">{projectsText.list.projectId(listed.id)}</p> : null}
           {summary === null ? null : (
-            <p className="as-projects__detail-status">
-              <StatusWord summary={summary} />
-              <span>{statusReason(summary)}</span>
-            </p>
+            <p className="as-projects__detail-status">{statusReason(summary)}</p>
           )}
         </div>
         <nav aria-label={projectsText.actions.label} className="as-projects__actions">
-          <ButtonLink href={withProject("/review", listed.id)} size="sm" variant="outline">{projectsText.actions.review}</ButtonLink>
+          {/* One filled action per screen: opening the project is what this page is for. */}
+          <ButtonLink href={withProject("/review", listed.id)} size="sm">{projectsText.actions.review}</ButtonLink>
           {session.capabilities.fileOverview
-            ? <ButtonLink href={withProject(filesPath, listed.id)} size="sm" variant="outline">{projectsText.actions.files}</ButtonLink>
+            ? <ButtonLink href={withProject(filesPath, listed.id)} size="sm" variant="ghost">{projectsText.actions.files}</ButtonLink>
             : null}
-          <ButtonLink href={withProject(dashboardPath, listed.id)} size="sm" variant="outline">{projectsText.actions.dashboard}</ButtonLink>
-          <ButtonLink href={projectSettingsHref(listed.id)} size="sm" variant="outline">{projectsText.actions.settings}</ButtonLink>
+          <ButtonLink href={withProject(dashboardPath, listed.id)} size="sm" variant="ghost">{projectsText.actions.dashboard}</ButtonLink>
+          <ButtonLink href={projectSettingsHref(listed.id)} size="sm" variant="ghost">{projectsText.actions.settings}</ButtonLink>
         </nav>
       </header>
       {summary === null ? null : <Figures summary={summary} />}
@@ -326,6 +324,11 @@ function ProjectDetail({
   );
 }
 
+/**
+ * The chosen project's own figures (PST-004-B). The strip above totals every
+ * project and the status line names the reason, so these are the only
+ * per-project readings; the grid sits under the status line, once.
+ */
 function Figures({summary}: {readonly summary: ProjectSummary}) {
   const figures: readonly (readonly [string, string, string | undefined])[] = [
     [projectsText.figures.artifactsVersions, `${summary.artifactCount} / ${summary.versionCount}`, undefined],

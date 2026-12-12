@@ -5,11 +5,14 @@ import {publishNew} from "../support/publishing.js";
 import {type BrowserFixture, localLogin, startBrowserFixture, stopBrowserFixture} from "./browser-fixture.js";
 import {createThreadOverApi} from "./comment-api.js";
 
-/** The status card is the board's one place for comment counts (UXR-040). */
+/** The status card is the board's one place for comment counts (UXR-040). A status with none has no row, so it reads 0. */
 async function expectCounts(page: Page, open: number, awaiting: number): Promise<void> {
-  const count = (label: string) => page.locator(".as-board-status button").filter({has: page.locator(".as-board-status__label", {hasText: new RegExp(`^${label}$`, "u")})}).locator(".as-board-status__count");
-  await expect(count("Open")).toHaveText(String(open));
-  await expect(count("Awaiting confirmation")).toHaveText(String(awaiting));
+  const count = async (label: string): Promise<number> => {
+    const row = page.locator(".as-board-status button").filter({has: page.locator(".as-board-status__label", {hasText: new RegExp(`^${label}$`, "u")})}).locator(".as-board-status__count");
+    return row.evaluateAll((nodes) => nodes.length === 0 ? 0 : Number(nodes[0]?.textContent));
+  };
+  await expect.poll(() => count("Open")).toBe(open);
+  await expect.poll(() => count("Awaiting confirmation")).toBe(awaiting);
 }
 
 test.describe("Board comment workflow", () => {
@@ -61,9 +64,10 @@ test.describe("Board comment workflow", () => {
     await fixture.page.goto(reviewUrl.href);
     const inspector = fixture.page.locator('.as-comments[data-board-mode="true"]');
     await expect(inspector).toBeVisible();
-    // The status card's rows are the filters: All, then the four statuses (UXR-042, UXR-043).
+    // The status card's rows are the filters: All, then only the statuses that
+    // hold a comment, here Open and Awaiting confirmation (UXR-042, UXR-043).
     const statusFilters = fixture.page.getByRole("group", {name: "Comment status", exact: true});
-    await expect(statusFilters.getByRole("button")).toHaveCount(5);
+    await expect(statusFilters.getByRole("button")).toHaveCount(3);
     // The statuses are exclusive (UXR-043): the awaiting thread is not also Open.
     await expectCounts(fixture.page, 1, 1);
     await statusFilters.getByRole("button", {name: /^Awaiting confirmation \d+$/u}).click();
@@ -151,8 +155,9 @@ test.describe("Board comment workflow", () => {
     await expect(gate.getByRole("button", {name: /^Send to /u})).toHaveCount(0);
     await expect(gate.getByRole("button", {name: "Resolve all open comments"})).toBeDisabled();
     await expect(gate.getByRole("status").last()).toHaveText("No comments to dispatch to an agent");
-    // With no comments the status card says so instead of five zeros.
-    await expect(fixture.page.locator(".as-board-status")).toHaveText("No comments yet");
+    // With no comments the status card is not drawn instead of showing five zeros;
+    // the comments panel's empty state is the one message.
+    await expect(fixture.page.locator(".as-board-status")).toHaveCount(0);
     // The panel never repeats the title bar's Connect agent (UXR-043).
     await expect(inspector.locator(".as-comments__agents").getByRole("link")).toHaveCount(0);
   });

@@ -96,5 +96,5 @@ export async function openReviewOn(page: Page, published: PublishResponse, headi
 /** The information panel's trigger in the Review action bar. */
 export const infoTrigger = (page: Page): Locator => page.locator(".as-titlebar .as-info-trigger");
 
-/** The information panel drawer. */
-export const infoPanel = (page: Page): Locator => page.locator("#review-info-drawer");
+/** The information panel: the inspector drawer, on its Info tab. */
+export const infoPanel = (page: Page): Locator => page.locator("#review-version-drawer");

@@ -3,7 +3,7 @@
 介面翻譯一律照這份；要改用詞，先改這裡再改字典（`apps/web/src/i18n/messages/`）。2026-11-24 定案。
 
 - 用途：fork 的網頁介面加入繁體中文（預設），英文保留為第二語言。
-- 範圍：`/review`、`/review/dashboard`、`/review/settings/*`。不含 iframe 內的標註工具、給 agent 的提示詞、CLI 與 MCP 輸出。
+- 範圍：`/review`、`/review/dashboard`、`/review/settings/*`，以及 Annotate 時 iframe 內的選取留言框（輸入框、儲存、移除目標、展開與關閉、段落／清單項目等目標標籤、送出快捷鍵提示，字典在 `review-frame/composer-patch.ts`）。不含給 agent 的提示詞、CLI 與 MCP 輸出。2026-12 起 iframe 內的留言框也照語言設定翻譯。
 - 次數是英文字串裡出現的大約次數，只用來判斷優先順序。
 - ★ 表示需要你決定；其他項目沒意見就照「建議」走。
 - ✅ 表示 2026-11-24 已由 Scott 定案。
@@ -26,7 +26,7 @@
 | tag | 28 | 標籤 | | |
 | ✅ agent | 56 | Agent（不翻） | AI 代理、代理程式 | 這個領域在台灣多半直接講 Agent |
 | ✅ dispatch | 22 | 派工 | 指派、送交 | 把留言打包交給 agent 處理 |
-| send to agent | 19 | 交給 Agent | 傳給 Agent | |
+| send to agent | 19 | 交給 Agent | 傳給 Agent | 動作一律「交給 Agent」，名詞一律「派工」；選單、指令列、按鈕、提示與快捷鍵說明都用這一組，不用「傳送」「交出」「送出」（送出只留給留言與回覆本身，UXR-058） |
 | bundle | 1 | 一批留言 | 批次 | |
 | 派工流程裡的 annotation／thread | | 留言 | 標註、留言串 | 送出、取消、復原的通知與「附上備註傳送」一律說「留言」（UXR-047）；「標註」只當模式名稱（閱讀／標註） |
 | cancel dispatch（確認框） | | 保留派工／撤回 N 則留言（單則：撤回留言） | 取消／取消派工 | 確認框兩顆按鈕不能都叫「取消」（Keep dispatch／Withdraw N comments，UXR-047） |
@@ -61,7 +61,7 @@
 | revoke | 撤銷 | 註銷 | API 金鑰 |
 | rotate | 輪替 | 更換 | API 金鑰 |
 | sign in／sign out | 登入／登出 | | |
-| refresh／reload | 重新整理／重新載入 | | |
+| refresh／reload | 重新載入畫面（這個 Artifact 的留言與版本）／更新清單（目錄） | 重新整理、重新載入 Artifact | 兩個動詞依範圍命名（2026-12 設計評審第 3 輪 Q33） |
 | copy | 複製 | | |
 
 ## 三、介面區塊與模式
@@ -70,6 +70,8 @@
 |---|---|---|
 | catalog | 目錄 | 清單、列表 |
 | inspector | 資訊面板 | 檢視器 |
+| inspector 標題與分頁（2026-12-13） | 標題列按鈕與面板標題都叫「檔案資訊」（I）；分頁 簡介／版本（V）／屬性／檔案／活動；簡介裡的欄位叫「摘要」「詳述」 | 說明（在 zh-TW 讀成「求助」）、資訊與版本、詳細資料、詳細說明（UXR-058，第 3 輪 Q11） |
+| 標題列的 ⋯（文件動作） | 文件更多動作 | 更多動作（和頂列的「網站選單」同名，第 3 輪 Q20） |
 | details | 詳細資料 | 細節 |
 | files (the area holding all files, trash and linked folders, ARTSV-17) | 檔案 | |
 | all (the Files tab listing every live file) | 全部 | 所有檔案 |
@@ -80,6 +82,9 @@
 | Reading／Annotate（Review 的唯一模式切換，ARTSV-20） | 閱讀／標註 | 不再用「互動模式」「審閱白板」；按鈕上只寫兩個字，不加「模式」 |
 | board view（標註時的白板版面） | 白板檢視 | 審閱白板 |
 | keyboard shortcuts | 鍵盤快捷鍵 | |
+| switch Reading and Annotate（快捷鍵） | | 切換閱讀與標註（A） | Esc 切換 | Esc 只負責關閉目前這一層與離開全螢幕，不再切換模式 |
+| next artifact that needs you（快捷鍵） | | 跳到下一個需要你處理的 Artifact（U） | 下一個未讀、下一個待審閱 | 目錄篩選器、Home 與專案頁的總數都叫「需要你處理」（2026-12 設計評審第 3 輪 Q12），專案頁的總數連到 Home 的清單；目錄列仍用「新版本」文字標示。「待審閱」只留作專案的狀態詞（PST-004-B） |
+| add a page comment | | 新增整頁留言 | 新增留言（單獨） | Annotate 右側欄的整頁留言入口，按下才展開輸入框 |
 | danger zone | 危險操作 | 危險區域 |
 | settings | 設定 | |
 | home (the area holding the activity, overview and storage tabs; files moved to the Files area in ARTSV-17) | 首頁 | 主頁 |
@@ -109,10 +114,11 @@
 | 英文 | 建議 |
 |---|---|
 | queued／claimed／delivered／addressed／failed／canceled（派工） | 排隊中／已領取／已送達／已處理／失敗／已取消 |
-| claimed／delivered（審閱白板的留言卡片） | 處理中（Working），和標題列「Agent 處理中」一致；其他頁面仍用已領取／已送達（UXR-046） |
-| Agent offline（白板等待控制） | 排隊中 · Agent 離線（UXR-046）；已領取後才離線時是「處理中 · Agent 離線」（Working · Agent offline，UXR-047） |
+| 派工狀態的字彙 | 排隊中 → 處理中 → 已處理，審閱頁（標題列、白板與閱讀的留言卡片、留言面板）一律這三個詞；claimed 與 delivered 都叫「處理中」，不再出現「已領取」「已送達」「Agent 處理中」（UXR-058） |
+| claimed／delivered（審閱白板的留言卡片） | 處理中（Working），和標題列「Agent 處理中」一致；2026-12-13 起審閱頁的其他位置也用這個詞（UXR-046、UXR-058） |
+| Agent offline（白板等待控制） | 排隊中，Agent 離線（UXR-046）；已領取後才離線時是「處理中，Agent 離線」（Working · Agent offline，UXR-047） |
 | queued／working（審閱白板的留言卡片標籤） | 排隊中／處理中，兩種樣式要分得出來，都不用操作藍（UXR-047）；處理中是中性底加 rule 階淡線（UXR-048） |
-| working, agent offline（審閱白板的留言卡片標籤） | 處理中 · 離線（Working · Offline），和標題列「處理中 · Agent 離線」一致（UXR-048） |
+| working, agent offline（審閱白板的留言卡片標籤） | 處理中，離線（Working · Offline），和標題列「處理中，Agent 離線」一致（UXR-048） |
 | open comments, no agent（白板頁尾） | 未解決的留言等 Agent 連線（No agent connected），在 360px 留言欄不折行（UXR-048） |
 | wider than the window（窄版文件寬度選單） | 大於視窗，以 Npx 顯示（Wider than the window: shown at Npx，UXR-048） |
 | canceled dispatch（審閱白板的留言卡片） | 卡片照留言本身的狀態（未解決），不顯示紅色「已取消」；資訊列用中性色寫「已取消派工」（Dispatch canceled，UXR-047） |
@@ -134,6 +140,13 @@
 | budget | 額度 | 預算 |
 | 7 days／30 days／90 days／all time | 7 天／30 天／90 天／全部 | |
 | readings | 讀數 | 指標 |
+| unread versions（Home 的需要你處理、專案頁） | 未讀版本 | 新版本（沒開過的 Artifact 不算「新」，算「未讀」；數字取自伺服器的檢視紀錄，Home 與專案頁同一個來源） |
+| held by an agent（派工中、Agent 手上的留言串） | 等 Agent | 不算進「需要你處理」的筆數，另列一組 |
+| first version／updated to vN（未讀版本的列） | 首個版本／更新到 vN | |
+| dispatch state: claimed（Home 的派工列） | 處理中 | 已領取（派工的字彙：排隊中 → 處理中 → 已處理） |
+| color palette（上方列的配色選單） | 配色 | 和亮色／暗色切換是兩件事，上方列會寫出「配色」兩個字 |
+| Project settings（設定的第一個頁籤） | 專案設定 | 專案（和上方列的「專案」同名） |
+| you（登入的擁有者在活動紀錄裡） | 你 | 本機管理員；API 金鑰仍用它自己的名字 |
 
 ## 七、連結的資料夾（2026-11-24 加入）
 

@@ -5,18 +5,22 @@ import {
 } from "@plannotator/ui/components/html-viewer";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import {z} from "zod";
 
 import {withReaderBridge} from "./reader-bridge.ts";
 import {withComparisonScroll} from "./comparison-scroll.ts";
 import { withBaseHref } from "./base-href.ts";
+import {commentExcerpt, composerText, rememberSelectionPlace} from "./composer-patch.ts";
 import { withFallbackTokens } from "./fallback-tokens.ts";
 import { needsLightSheet, withSheetProbe } from "./frame-sheet.ts";
 import {
   comparisonScrollSchema,
   frameMessageSchema,
   reviewReaderReadySchema,
+  reviewAnchorOrderSchema,
   reviewAnchorRectLimit,
   reviewSheetReportSchema,
+  textContextSchema,
   type ReviewAnchorRect,
   hostMessageSchema,
   reviewAnchorFrom,
@@ -25,6 +29,7 @@ import {
   type ReviewAnnotation,
   type ReviewInit,
   type ReviewTheme,
+  type TextContext,
 } from "./protocol.ts";
 
 interface ReviewSession {
@@ -72,6 +77,7 @@ function toAnnotation(review: ReviewAnnotation): Annotation {
   if (anchor.htmlAdditionalTargets !== undefined) {
     annotation.htmlAdditionalTargets = anchor.htmlAdditionalTargets;
   }
+  if (anchor.textContext !== undefined) annotation.htmlTextContext = anchor.textContext;
   return annotation;
 }
 
@@ -84,6 +90,35 @@ interface FrameSheet {
   readonly generation: number;
   readonly light: boolean;
   readonly painted: boolean;
+}
+
+function coarsePointer(): boolean {
+  return window.matchMedia("(pointer: coarse)").matches;
+}
+
+const focusableSelector = "button:not([disabled]), textarea:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex='-1'])";
+
+/**
+ * Tab keeps to the open comment composer: from its last control to its first
+ * and back, so every control is reachable and Tab never drops focus on the
+ * page behind it, which closed the draft (R12, R13).
+ */
+function keepTabInComposer(event: KeyboardEvent): void {
+  if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey) return;
+  const composer = document.querySelector<HTMLElement>("[data-comment-popover]");
+  const active = document.activeElement;
+  if (composer === null || !(active instanceof HTMLElement) || !composer.contains(active)) return;
+  const controls = [...composer.querySelectorAll<HTMLElement>(focusableSelector)].filter(control => control.getClientRects().length > 0);
+  const first = controls[0];
+  const last = controls.at(-1);
+  if (first === undefined || last === undefined) return;
+  if (!event.shiftKey && active === last) {
+    event.preventDefault();
+    first.focus();
+  } else if (event.shiftKey && active === first) {
+    event.preventDefault();
+    last.focus();
+  }
 }
 
 /** Reveal anyway if a document never reports, e.g. one whose own policy blocks scripts. */
@@ -153,6 +188,11 @@ export function ReviewFrame(): React.ReactNode {
   }, []);
 
   useEffect(() => {
+    document.addEventListener("keydown", keepTabInComposer, true);
+    return () => document.removeEventListener("keydown", keepTabInComposer, true);
+  }, []);
+
+  useEffect(() => {
     const wheel = (event: WheelEvent) => {
       if (!boardMode.current || (!event.ctrlKey && !event.metaKey)) return;
       event.preventDefault();
@@ -192,6 +232,17 @@ export function ReviewFrame(): React.ReactNode {
               threadId: rect.threadId, width: rect.width, height: rect.height, x: rect.x + bounds.x, y: rect.y + bounds.y,
             })));
           }
+          return;
+        }
+        const order = reviewAnchorOrderSchema.safeParse(event.data);
+        if (order.success) {
+          // Only threads this frame was given: the artifact cannot name others.
+          const known = new Set(reviewAnnotations.current.map(annotation => annotation.threadId));
+          window.parent.postMessage({
+            threadIds: order.data.threadIds.filter(threadId => known.has(threadId)),
+            type: "as-review-anchor-order",
+            v: reviewProtocolVersion,
+          }, window.location.origin);
           return;
         }
         if (reviewReaderReadySchema.safeParse(event.data).success) {
@@ -310,7 +361,30 @@ export function ReviewFrame(): React.ReactNode {
     paintedIdsRef.current = next;
   }, [annotations]);
 
-  const handleAdd = useCallback((annotation: Annotation): void => {
+  // The bridge reports what surrounds each selection; the viewer drops it, so
+  // the frame keeps the latest and stores it with the comment saved on that text.
+  const selectionContext = useRef<{readonly context: TextContext; readonly text: string} | null>(null);
+  useEffect(() => {
+    const remember = (event: MessageEvent): void => {
+      const message = z.object({
+        text: z.string(),
+        textContext: textContextSchema.optional().catch(undefined),
+        type: z.literal("plannotator-bridge-selection"),
+      }).safeParse(event.data);
+      if (!message.success) return;
+      if (message.data.textContext !== undefined) {
+        selectionContext.current = {context: message.data.textContext, text: message.data.text};
+        rememberSelectionPlace(message.data.text, message.data.textContext);
+      }
+    };
+    window.addEventListener("message", remember);
+    return () => window.removeEventListener("message", remember);
+  }, []);
+
+  const handleAdd = useCallback((added: Annotation): void => {
+    const remembered = selectionContext.current;
+    const textContext = remembered !== null && remembered.text === added.originalText ? remembered.context : undefined;
+    const annotation: Annotation = textContext === undefined ? added : {...added, htmlTextContext: textContext};
     setSession((current) =>
       current === null
         ? current
@@ -321,6 +395,7 @@ export function ReviewFrame(): React.ReactNode {
         annotation.originalText,
         annotation.htmlAnchor,
         annotation.htmlAdditionalTargets,
+        textContext,
       ),
       body: annotation.text ?? "",
       originalText: annotation.originalText,
@@ -371,7 +446,7 @@ export function ReviewFrame(): React.ReactNode {
   if (session === null) {
     return (
       <p className="p-4 text-sm text-muted-foreground" role="status">
-        Waiting for the artifact to load.
+        {composerText.waiting}
       </p>
     );
   }
@@ -385,9 +460,8 @@ export function ReviewFrame(): React.ReactNode {
       inputMethod="pinpoint"
       mode="comment"
       onAddAnnotation={handleAdd}
-      onAnnotateModeExit={session.supportsAnnotateMode
-        ? () => requestAnnotateMode(false)
-        : undefined}
+      // Escape closes a draft or a hover and nothing more: it never leaves
+      // Annotate (the A key and the mode toggle do), so no onAnnotateModeExit.
       onAnnotateModeToggle={session.supportsAnnotateMode
         ? () => requestAnnotateMode(!session.annotateModeActive)
         : undefined}
@@ -397,34 +471,54 @@ export function ReviewFrame(): React.ReactNode {
       readOnly={readOnlyNow(session)}
       ref={viewerRef}
       selectedAnnotationId={selectedThreadId}
-      title={`Artifact review: ${session.entryPath}`}
+      title={composerText.viewerTitle(session.entryPath)}
     />
   );
-  let previousMarkerY = -32;
+  // Markers stack down the margin with a gap between their touch targets, so
+  // two passages on neighbouring lines never share a hit box (R9).
+  const markerSize = coarsePointer() ? 44 : 28;
+  const markerStep = markerSize + 4;
+  let previousMarkerY = -markerStep;
   const markers = anchorRects.toSorted((a, b) => a.y - b.y).map(rect => {
-    const y = Math.max(4, rect.y, previousMarkerY + 30);
+    const y = Math.max(4, rect.y, previousMarkerY + markerStep);
     previousMarkerY = y;
     return {threadId: rect.threadId, x: rect.x, width: rect.width, height: rect.height, y};
-  }).filter(rect => rect.y + 28 <= window.innerHeight);
+  }).filter(rect => rect.y + markerSize <= window.innerHeight);
   const currentSheet = sheet.generation === session.generation ? sheet : null;
-  return <div
-    className="as-reader-frame"
-    data-sheet={currentSheet?.light === true ? "light" : "theme"}
-    data-painted={currentSheet?.painted === true ? "true" : "false"}
-    ref={comparePaneRef}
-  >
-    {viewer}
-    {!session.comparison && <div className="as-reader-markers" ref={markerLayerRef}>
-      {markers.map(rect => <button
-        aria-label={`Select comment ${session.annotations.findIndex(annotation => annotation.id === rect.threadId) + 1}`}
-        aria-pressed={selectedThreadId === rect.threadId}
-        className="as-reader-marker"
-        data-thread-id={rect.threadId}
-        key={rect.threadId}
-        onClick={() => handleSelect(rect.threadId)}
-        style={{top: rect.y}}
-        type="button"
-      >{session.annotations.findIndex(annotation => annotation.id === rect.threadId) + 1}</button>)}
-    </div>}
-  </div>;
+  // The page's own landmark and heading (R27); the markers come before the
+  // artifact in Tab order, so the frame is one stop on the way to them (R14).
+  return <main aria-labelledby="as-reader-title" className="as-reader-main">
+    <h1 className="as-reader-visually-hidden" id="as-reader-title">{composerText.viewerTitle(session.entryPath)}</h1>
+    <div
+      className="as-reader-frame"
+      data-gutter={!session.comparison && session.annotations.length > 0 ? "true" : undefined}
+      data-sheet={currentSheet?.light === true ? "light" : "theme"}
+      data-painted={currentSheet?.painted === true ? "true" : "false"}
+      ref={comparePaneRef}
+    >
+      {!session.comparison && <div className="as-reader-markers" ref={markerLayerRef}>
+        {markers.map(rect => {
+          const index = session.annotations.findIndex(annotation => annotation.id === rect.threadId);
+          const excerpt = commentExcerpt(session.annotations[index]?.text ?? "");
+          const tipId = `as-reader-tip-${index + 1}`;
+          return <button
+            aria-describedby={tipId}
+            aria-label={composerText.selectComment(index + 1)}
+            aria-pressed={selectedThreadId === rect.threadId}
+            className="as-reader-marker"
+            data-dispatched={reviewAnnotations.current.some(annotation => annotation.threadId === rect.threadId && annotation.dispatched === true) ? "true" : undefined}
+            data-thread-id={rect.threadId}
+            key={rect.threadId}
+            onClick={() => handleSelect(rect.threadId)}
+            style={{top: rect.y}}
+            type="button"
+          >
+            {index + 1}
+            <span className="as-reader-marker__tip" id={tipId} role="tooltip">{composerText.markerLabel(index + 1, excerpt)}</span>
+          </button>;
+        })}
+      </div>}
+      {viewer}
+    </div>
+  </main>;
 }

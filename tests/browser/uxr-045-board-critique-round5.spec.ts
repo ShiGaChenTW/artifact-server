@@ -28,8 +28,10 @@ const footerWords = (page: Page) => inspector(page).locator(".as-comments__board
 const resolveAll = (page: Page) => inspector(page).locator(".as-comments__board-gate-row > button");
 const waiting = (page: Page) => titlebar(page).locator(".as-comments__waiting");
 
+/** Counts in All, Open, Awaiting, Dispatched, Resolved order; a status with none has no row (the status card draws only non-zero rows), so it reads 0. */
 async function counts(page: Page): Promise<number[]> {
-  return (await statusCard(page).locator(".as-board-status__count").allTextContents()).map(Number);
+  const present = await statusCard(page).locator("button").evaluateAll((rows) => Object.fromEntries(rows.map((row) => [row.getAttribute("data-status") ?? "", Number(row.querySelector(".as-board-status__count")?.textContent ?? "NaN")])));
+  return ["all", "open", "awaiting", "sent", "resolved"].map((status) => present[status] ?? 0);
 }
 
 async function seed(fixture: BrowserFixture, key: string): Promise<void> {
@@ -79,13 +81,10 @@ test.describe("UXR-045 board critique, fifth round", () => {
     await openAnnotate(fixture);
     await expect(cards(page)).toHaveCount(2);
 
-    // Every status row carries its explanation as an accessible description,
-    // so it is there on keyboard focus, not only on hover.
-    const sentRow = statusCard(page).locator('[data-status="sent"]');
-    await sentRow.focus();
-    await expect(sentRow).toBeFocused();
-    await expect(sentRow).toHaveAccessibleDescription(/dispatched to an agent/u);
-    await Promise.all(["all", "open", "awaiting", "resolved"].map(async (status) => {
+    // Every status row that is drawn carries its explanation as an accessible
+    // description, so it is there on keyboard focus, not only on hover. Only the
+    // statuses that hold a comment have a row: two Open, so All and Open.
+    await Promise.all(["all", "open"].map(async (status) => {
       const row = statusCard(page).locator(`[data-status="${status}"]`);
       expect((await row.getAttribute("aria-describedby")) ?? "").not.toBe("");
       await expect(row).toHaveAccessibleDescription(/\w{6,}/u);
@@ -94,6 +93,10 @@ test.describe("UXR-045 board critique, fifth round", () => {
     // Send both. The waiting control names the furthest state, without a number.
     await titlebar(page).getByRole("button", {name: "Send to Fifth reviewer", exact: true}).click();
     await expect.poll(() => counts(page)).toEqual([2, 0, 0, 2, 0]);
+    const sentRow = statusCard(page).locator('[data-status="sent"]');
+    await sentRow.focus();
+    await expect(sentRow).toBeFocused();
+    await expect(sentRow).toHaveAccessibleDescription(/dispatched to an agent/u);
     await expect(waiting(page)).toHaveAccessibleName("Queued · Waiting for agent");
     await expect(waiting(page)).not.toHaveText(/\d/u);
     await expect(waiting(page).locator("svg")).toHaveCount(1);
@@ -133,7 +136,7 @@ test.describe("UXR-045 board critique, fifth round", () => {
     });
     const zh = await zhContext.newPage();
     await zh.goto(`${fixture.server.baseUrl}/review?project=prj_default`);
-    await expect(zh.locator(".as-titlebar .as-comments__waiting")).toHaveAccessibleName("Agent 處理中");
+    await expect(zh.locator(".as-titlebar .as-comments__waiting")).toHaveAccessibleName("處理中");
     await expect(zh.locator(".as-comments__board-gate-words")).toContainText("沒有未解決的留言，已派工的留言等 Agent 處理。");
     await expect(zh.locator(".as-comment-card").first().getByRole("button", {name: "取消派工（2 則）", exact: true})).toBeVisible();
     await zhContext.close();
@@ -162,7 +165,8 @@ test.describe("UXR-045 board critique, fifth round", () => {
     // the last group keeps a margin inside the card.
     // Since UXR-046 the narrow status rows drop from a trigger in the board controls.
     await page.locator(".as-board-status__trigger").click();
-    await expect(statusCard(page).locator("button")).toHaveCount(5);
+    // Two Open comments: the card draws All and Open (statuses with none have no row).
+    await expect(statusCard(page).locator("button")).toHaveCount(2);
     await expect(statusCard(page)).toBeVisible();
     const strip = await statusCard(page).evaluate((group) => {
       const rows = [...group.querySelectorAll("button")].map((row) => ({

@@ -132,7 +132,9 @@ test.describe("Review send-all", () => {
       await page.getByRole("button", {name: "Send all open (101) to builder"}).click();
       await expect(page.getByText("Dispatched 101 comments to builder")).toBeVisible();
       await expect(page.locator(".as-comment-card")).toHaveCount(0);
-      await expect(preview.locator("button[data-plannotator-marker]")).toHaveCount(0);
+      // A dispatched passage stays marked, as a hollow ring in the margin (G3), so the author can still see what was handed over.
+      await expect(page.frameLocator(".as-artifact-frame").locator(".as-reader-marker[data-dispatched=\"true\"]")).toHaveCount(1);
+      await expect(page.frameLocator(".as-artifact-frame").locator(".as-reader-marker:not([data-dispatched=\"true\"])")).toHaveCount(0);
 
       const owner = new ApiClient(fixture.server, fixture.installation.apiToken);
       const dispatches = dispatchPageSchema.parse(
@@ -141,7 +143,8 @@ test.describe("Review send-all", () => {
       expect(dispatches).toHaveLength(2);
       expect(dispatches.flatMap((dispatch) => dispatch.threadIds)).toHaveLength(101);
 
-      await page.getByRole("button", {name: "Sent (101)"}).click();
+      await expect(page.getByRole("button", {name: "Dispatched", exact: true})).toHaveAttribute("title", "Dispatched 101");
+      await page.getByRole("button", {name: "Dispatched", exact: true}).click();
       await expect(page.locator(".as-comment-card")).toHaveCount(101);
       await expect(page.getByText("Queued", {exact: true})).toHaveCount(101);
 

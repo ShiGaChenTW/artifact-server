@@ -1,10 +1,10 @@
 ---
 id: ARTSV-61
 title: 官網改用產品品牌 token（以產品為準）
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-12T12:00:52Z'
-updated_date: '2026-12-12T12:03:02Z'
+updated_date: '2026-12-12T14:13:26Z'
 labels:
   - design
   - site
@@ -21,8 +21,14 @@ ordinal: 124000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 主色、中性色、狀態色、字體、圓角只在一份共用檔定義，官網和產品都引用它
-- [ ] #2 官網亮色與深色模式的文字對比都達 WCAG AA
-- [ ] #3 產品畫面不因此改變外觀
-- [ ] #4 pnpm verify:iteration 通過
+- [x] #1 主色、中性色、狀態色、字體、圓角只在一份共用檔定義，官網和產品都引用它
+- [x] #2 官網亮色與深色模式的文字對比都達 WCAG AA
+- [x] #3 產品畫面不因此改變外觀
+- [x] #4 pnpm verify:iteration 通過
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+61.1–61.6 全部完成，PR #74 合併為 23a5d49，Scott 2026-12-12 驗收通過。
+<!-- SECTION:NOTES:END -->

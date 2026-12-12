@@ -166,13 +166,15 @@ test.describe("Board shows each thing once", () => {
     await expect(page.locator("#review-comments-drawer")).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
-    // Reading keeps its bottom bar, counted Comments button and own Send to agent.
+    // Reading keeps its bottom bar, counted Comments button and own send position.
     await page.setViewportSize({width: 1440, height: 960});
     await page.getByRole("button", {name: "Reading", exact: true}).click();
     await expect(page.locator(".as-bottombar")).toBeVisible();
     await expect(page.locator(".as-titlebar .as-bar-button__count").last()).toHaveText("1");
     await expect(page.getByRole("group", {name: "Review mode"}).getByRole("button")).toHaveText(["Reading", "Annotate"]);
-    await expect(page.locator(".as-titlebar").getByRole("button", {name: "Send to agent", exact: true})).toBeEnabled();
+    // With no agent registered Reading reads Connect agent too, a link, not a disabled send.
+    await expect(page.locator(".as-titlebar").getByRole("link", {name: "Connect agent", exact: true})).toHaveAttribute("href", "/review/settings/mcp");
+    await expect(page.locator(".as-titlebar").getByRole("button", {name: "Send to agent", exact: true})).toHaveCount(0);
     await expect(page.getByRole("button", {name: "Expand context"})).toHaveCount(0);
 
     // With two versions Compare, beside the version chip, opens the version drawer.

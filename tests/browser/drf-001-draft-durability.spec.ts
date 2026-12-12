@@ -66,6 +66,9 @@ test.describe("DRF-001 draft durability", () => {
 
       const thread = page.getByRole("article").filter({hasText: "Seeded thread for the reply draft."});
       const newThread = page.getByLabel("Add a comment");
+      // The page-wide composer is folded behind one control until it is wanted.
+      await expect(newThread).toHaveCount(0);
+      await page.getByRole("button", {exact: true, name: "Add a page comment"}).click();
       await thread.focus();
       await thread.getByRole("button", {exact: true, name: "Reply"}).click();
       const reply = page.getByLabel("Reply", {exact: true});
@@ -134,7 +137,8 @@ test.describe("DRF-001 draft durability", () => {
       await expect(page.getByLabel("Add a comment")).toHaveValue("");
       await page.reload();
       await openDrawer(page, "comments");
-      await expect(page.getByLabel("Add a comment")).toHaveValue("");
+      // With no draft left the composer is folded again.
+      await expect(page.getByLabel("Add a comment")).toHaveCount(0);
       await expect(page.getByLabel("Reply", {exact: true})).toHaveCount(0);
       await thread.focus();
       await expect(thread.getByRole("button", {exact: true, name: "Reply"})).toBeVisible();

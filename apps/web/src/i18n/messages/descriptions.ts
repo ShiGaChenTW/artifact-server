@@ -9,6 +9,8 @@ export const descriptionText = defineMessages({
   en: {
     stale: "May be outdated",
     trigger: "Info",
+    /** The inspector's first tab: the file's short and long description (Q11). */
+    tab: "Info",
     openPanel: "Open info panel",
     panel: {
       title: "Info",
@@ -17,7 +19,7 @@ export const descriptionText = defineMessages({
       short: "Short description",
       long: "Long description",
       written: (version: number | null, author: string, time: string) =>
-        `Written for ${version === null ? "an earlier version" : `v${version}`} · ${author} · ${time}`,
+        `Written for ${version === null ? "an earlier version" : `v${version}`} by ${author}, ${time}`,
       staleNotice: (written: number | null, current: number) =>
         `This description was written for ${written === null ? "an earlier version" : `v${written}`}; the current version is v${current}. It may be outdated.`,
       stillAccurate: "Still accurate",
@@ -46,16 +48,17 @@ export const descriptionText = defineMessages({
   },
   "zh-TW": {
     stale: "可能過時",
-    trigger: "資訊",
+    trigger: "檔案資訊",
+    tab: "簡介",
     openPanel: "開啟資訊面板",
     panel: {
-      title: "資訊",
-      close: "關閉資訊",
+      title: "檔案資訊",
+      close: "關閉檔案資訊",
       name: "檔名",
-      short: "簡短說明",
-      long: "詳細說明",
+      short: "摘要",
+      long: "詳述",
       written: (version: number | null, author: string, time: string) =>
-        `寫於 ${version === null ? "較早的版本" : `v${version}`} · ${author} · ${time}`,
+        `寫於 ${version === null ? "較早的版本" : `v${version}`}，${author}，${time}`,
       staleNotice: (written: number | null, current: number) =>
         `這段說明寫於 ${written === null ? "較早的版本" : `v${written}`}，目前是 v${current}，可能已過時`,
       stillAccurate: "仍然適用",

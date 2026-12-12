@@ -74,7 +74,11 @@ async function reviewPage(browser: Browser, fixture: BrowserFixture, options: Re
 }
 
 const sheetWidth = (page: Page) => page.locator(".as-board__sheet").evaluate((element) => Math.round(element.getBoundingClientRect().width));
-const roomOnBoard = (page: Page) => page.locator(".as-board__viewport").evaluate((viewport) => viewport.clientWidth - 48);
+// The board's padding includes the width kept free for the comments drawer on a wide screen (round 3, R4 to R6).
+const roomOnBoard = (page: Page) => page.locator(".as-board__viewport").evaluate((viewport) => {
+  const style = getComputedStyle(viewport);
+  return viewport.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight);
+});
 const widthTrigger = (page: Page) => page.locator(".as-board__controls .as-board__width-trigger");
 const slider = (page: Page) => page.locator("#as-board-width-custom");
 
@@ -110,7 +114,8 @@ test.describe("UXR-051 reading width", () => {
     await desk.close();
 
     // Where the board has room, Wide lays out at 1280px at 100%.
-    const {close, errors, page} = await reviewPage(browser, fixture, {width: 1920});
+    // 2400 wide: the board keeps the comments drawer's width free (round 3).
+    const {close, errors, page} = await reviewPage(browser, fixture, {width: 2400});
     await chooseWidth(page, 1280);
     expect(await roomOnBoard(page)).toBeGreaterThanOrEqual(1360);
     await expect.poll(() => sheetWidth(page)).toBe(1280);
@@ -169,7 +174,7 @@ test.describe("UXR-051 reading width", () => {
     await widthTrigger(zh.page).click();
     const zhRange = zh.page.getByRole("dialog", {name: "文件寬度", exact: true}).getByRole("slider", {name: "自訂寬度", exact: true});
     await expect(zhRange).toHaveAttribute("aria-valuetext", "1360px");
-    await expect(zh.page.getByRole("dialog", {name: "文件寬度", exact: true}).getByRole("button")).toHaveText(["窄版寬度 560px", "原始寬度 780px", "寬版寬度 1280px"]);
+    await expect(zh.page.getByRole("dialog", {name: "文件寬度", exact: true}).locator(".as-board-menu__label")).toHaveText(["窄版寬度 560px", "原始寬度 780px", "寬版寬度 1280px"]);
     await zh.close();
   });
 
@@ -226,7 +231,8 @@ test.describe("UXR-051 reading width", () => {
     // At 760 pixels and below a custom width wider than the board says so.
     const phone = await reviewPage(browser, fixture, {width: 390, height: 844, stored: "1600"});
     const room390 = await roomOnBoard(phone.page);
-    await expect(widthTrigger(phone.page)).toHaveAccessibleDescription(`Custom width 1600px Wider than the window: shown at ${room390}px`);
+    // On a phone the width lives in the one View menu, whose title carries the note.
+    await expect(phone.page.locator(".as-board__controls .as-board__view-trigger")).toHaveAttribute("title", new RegExp(`Wider than the window: shown at ${room390}px`, "u"));
     await expect.poll(() => sheetWidth(phone.page)).toBe(room390);
     expect(await phone.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     expect(phone.errors).toEqual([]);

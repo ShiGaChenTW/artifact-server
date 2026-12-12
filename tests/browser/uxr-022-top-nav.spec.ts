@@ -202,12 +202,12 @@ test.describe("UXR-022 Top bar", () => {
         // eslint-disable-next-line no-await-in-loop
         await expect(bar.getByRole("button", {name: "登出"})).toHaveCount(0);
         // eslint-disable-next-line no-await-in-loop
-        await bar.getByRole("button", {name: "更多動作"}).click();
-        const menu = narrow.getByRole("menu", {name: "更多動作"});
+        await bar.getByRole("button", {name: "網站選單"}).click();
+        const menu = narrow.getByRole("menu", {name: "網站選單"});
         // eslint-disable-next-line no-await-in-loop
         await expect(menu.getByRole("menuitem", {name: "設定"})).toBeVisible();
         // eslint-disable-next-line no-await-in-loop
-        await expect(menu.getByRole("menuitemradio")).toHaveText(["閱讀器", "Borderloop"]);
+        await expect(menu.getByRole("menuitemradio")).toHaveText(["閱讀器", "靛藍"]);
         // eslint-disable-next-line no-await-in-loop
         await expect(menu.getByRole("menuitem", {name: "登出"})).toBeInViewport();
         // eslint-disable-next-line no-await-in-loop

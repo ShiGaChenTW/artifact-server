@@ -843,8 +843,12 @@ export function createHttpApp(
     const requestUrl = new URL(context.req.url);
     return context.redirect(`/review${requestUrl.search}`, 308);
   });
+  // The two areas people type by hand land on their own pages: Files and
+  // the projects page (not Settings, whose list is a different screen).
   app.on(["GET", "HEAD"], "/projects", (context) =>
-    redirectWithRequestQuery(context, "/review/settings/projects"));
+    redirectWithRequestQuery(context, "/review/projects"));
+  app.on(["GET", "HEAD"], "/files", (context) =>
+    redirectWithRequestQuery(context, "/review/files"));
   app.on(["GET", "HEAD"], "/administration/members", (context) =>
     redirectWithRequestQuery(context, "/review/settings/members"));
   app.on(["GET", "HEAD"], "/administration/api-keys", (context) =>
@@ -2877,12 +2881,23 @@ export function createHttpApp(
     return context.redirect(versionUrl, 302);
   });
 
-  app.notFound((context) =>
-    context.json(
+  app.notFound(async (context) => {
+    // A person who types an unknown address gets the application's own
+    // not-found screen; API clients and other callers keep the JSON error.
+    // Never on an artifact's own content host, which serves artifact bytes only.
+    const onContentHost = tokenFromContentHost(
+      new URL(context.req.url).hostname,
+      dependencies.contentDomain,
+    ) !== null;
+    if (!onContentHost && wantsHtmlNavigation(context)) {
+      const page = await serveNotFoundShell(context, dependencies);
+      if (page !== null) return page;
+    }
+    return context.json(
       {error: {code: "NOT_FOUND", message: "The requested route does not exist."}},
       404,
-    ),
-  );
+    );
+  });
 
   app.onError(async (error, context) => {
     if (isArtifactServerFailure(error)) {
@@ -4718,6 +4733,36 @@ async function serveWebAsset(
     headers,
     status: 200,
   });
+}
+
+/** Whether the request is a browser navigation that asks for an HTML page. */
+function wantsHtmlNavigation(context: Context<HttpEnvironment>): boolean {
+  if (context.req.method !== "GET" && context.req.method !== "HEAD") return false;
+  const pathname = new URL(context.req.url).pathname;
+  if (pathname === "/api" || pathname.startsWith("/api/")) return false;
+  return (context.req.header("accept") ?? "").includes("text/html");
+}
+
+/**
+ * The application shell with a 404 status, so the page's own router renders
+ * its not-found screen. Null when this deployment serves no web assets.
+ */
+async function serveNotFoundShell(
+  context: Context<HttpEnvironment>,
+  dependencies: HttpAppDependencies,
+): Promise<Response | null> {
+  if (dependencies.webAssets === undefined) return null;
+  const method = context.req.method === "HEAD" ? "HEAD" : "GET";
+  const asset = await dependencies.webAssets.fetch("/review.html", method);
+  if (asset === null || !asset.ok) return null;
+  const headers = new Headers({
+    "Cache-Control": "no-cache, must-revalidate",
+    "Content-Security-Policy": applicationContentSecurityPolicy(dependencies.contentDomain),
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
+  });
+  copyAssetHeader(asset.headers, headers, "Content-Type");
+  return new Response(method === "HEAD" ? null : asset.body, {headers, status: 404});
 }
 
 function copyAssetHeader(

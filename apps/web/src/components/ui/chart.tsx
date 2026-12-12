@@ -26,10 +26,13 @@ function ChartContainer({
   className,
   children,
   config,
+  height,
   initialDimension = INITIAL_DIMENSION,
   ...props
 }: React.ComponentProps<"div"> & {
   readonly config: ChartConfig
+  /** A fixed frame height in pixels, set as a custom property through CSSOM. */
+  readonly height?: number
   readonly children: React.ComponentProps<
     typeof RechartsPrimitive.ResponsiveContainer
   >["children"]
@@ -44,8 +47,9 @@ function ChartContainer({
       for (const [key, series] of Object.entries(config)) {
         node.style.setProperty(`--color-${key}`, series.color)
       }
+      if (height !== undefined) node.style.setProperty("--as-chart-height", `${height}px`)
     },
-    [config]
+    [config, height]
   )
 
   return (
@@ -102,7 +106,7 @@ function ChartTooltipFrame({
             <span
               aria-hidden="true"
               className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
-              style={{ backgroundColor: row.color }}
+              ref={(node) => node?.style.setProperty("background-color", row.color)}
             />
             <span className="text-muted-foreground">{row.label}</span>
             <span className="ml-auto font-mono font-medium text-foreground tabular-nums">

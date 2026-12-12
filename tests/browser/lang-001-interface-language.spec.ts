@@ -50,11 +50,11 @@ test.describe("LANG-001 interface language", () => {
 
       // The choice holds across screens and reloads.
       await page.goto(`${fixture.server.baseUrl}/review/settings/projects`);
-      await expect(page.getByRole("heading", {level: 1, name: "Projects"})).toBeVisible();
+      await expect(page.getByRole("heading", {level: 1, name: "Settings", exact: true})).toBeVisible();
 
       await page.getByRole("button", {name: "切換為繁體中文"}).click();
       await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hant-TW");
-      await expect(page.getByRole("heading", {level: 1, name: "專案"})).toBeVisible();
+      await expect(page.getByRole("heading", {level: 1, name: "設定", exact: true})).toBeVisible();
     } finally {
       await stopLanguageFixture(fixture);
     }

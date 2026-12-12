@@ -25,8 +25,10 @@ const cards = (page: Page) => inspector(page).locator(".as-comment-card");
 const footer = (page: Page) => inspector(page).locator(".as-comments__board-gate");
 const resolveAll = (page: Page) => inspector(page).locator(".as-comments__board-gate-row button");
 
+/** Counts in All, Open, Awaiting, Dispatched, Resolved order; a status with none has no row (the status card draws only non-zero rows), so it reads 0. */
 async function counts(page: Page): Promise<number[]> {
-  return (await statusCard(page).locator(".as-board-status__count").allTextContents()).map(Number);
+  const present = await statusCard(page).locator("button").evaluateAll((rows) => Object.fromEntries(rows.map((row) => [row.getAttribute("data-status") ?? "", Number(row.querySelector(".as-board-status__count")?.textContent ?? "NaN")])));
+  return ["all", "open", "awaiting", "sent", "resolved"].map((status) => present[status] ?? 0);
 }
 
 async function seed(fixture: BrowserFixture, key: string): Promise<void> {
@@ -95,8 +97,8 @@ test.describe("UXR-044 board critique, fourth round", () => {
 
     // Every status row explains itself; the agent row names what is connected.
     const titles = await statusCard(page).locator("button").evaluateAll((rows) => rows.map((row) => [row.getAttribute("data-status"), (row.getAttribute("title") ?? "").length > 12]));
-    expect(titles).toEqual([["all", true], ["open", true], ["awaiting", true], ["sent", true], ["resolved", true]]);
-    await expect(statusCard(page).locator('[data-status="sent"]')).toHaveAttribute("title", /dispatched to an agent/u);
+    // Only the statuses that hold a comment have a row: two Open comments, so All and Open.
+    expect(titles).toEqual([["all", true], ["open", true]]);
     await expect(inspector(page).locator(".as-comments__agents")).toContainText("1 agent connected");
 
     // All, chosen at rest, is quiet: no fill, unlike the title bar's send.
@@ -152,6 +154,7 @@ test.describe("UXR-044 board critique, fourth round", () => {
 
     // A new comment of the reader's own reads You and can be sent again.
     await inspector(page).locator(".as-comments__filter-note").getByRole("button", {name: "Clear the comment filter"}).click();
+    await inspector(page).getByRole("button", {name: "Add a page comment", exact: true}).click();
     await inspector(page).getByRole("textbox", {name: "Add a comment"}).fill("Third point");
     await inspector(page).getByRole("button", {name: "Post comment", exact: true}).click();
     const own = cards(page).filter({hasText: "Third point"});
@@ -160,6 +163,10 @@ test.describe("UXR-044 board critique, fourth round", () => {
 
     // Resolve all takes only that open thread; the two dispatched stay held.
     await expect.poll(() => counts(page)).toEqual([3, 1, 0, 2, 0]);
+    // Every row that is drawn explains itself, Dispatched included.
+    expect(await statusCard(page).locator("button").evaluateAll((rows) => rows.map((row) => [row.getAttribute("data-status"), (row.getAttribute("title") ?? "").length > 12])))
+      .toEqual([["all", true], ["open", true], ["sent", true]]);
+    await expect(statusCard(page).locator('[data-status="sent"]')).toHaveAttribute("title", /dispatched to an agent/u);
     await expect(resolveAll(page)).toHaveText("Resolve all open comments (1)");
     await resolveAll(page).click();
     await expect(page.getByText("Resolved 1 comment.")).toBeVisible();
@@ -176,12 +183,12 @@ test.describe("UXR-044 board critique, fourth round", () => {
     });
     const zh = await zhContext.newPage();
     await zh.goto(`${fixture.server.baseUrl}/review?project=prj_default`);
-    await expect(zh.locator(".as-titlebar").getByRole("button", {name: "排隊中 · 等待 Agent", exact: true})).toBeVisible();
+    await expect(zh.locator(".as-titlebar").getByRole("button", {name: "排隊中，等待 Agent", exact: true})).toBeVisible();
     const zhInspector = zh.locator('.as-comments[data-board-mode="true"]');
     await expect(zhInspector.locator(".as-comments__board-gate-row button")).toHaveText("全部標為已解決（0）");
     await expect(zhInspector.locator(".as-comments__agents")).toContainText("1 個 Agent 已連線");
     await expect(zhInspector.locator(".as-comment-card").filter({hasText: "Also check the summary"}).locator(".as-comment-replies header strong")).toHaveText("你");
-    await expect(zh.getByRole("group", {name: "留言狀態", exact: true}).locator('[data-status="awaiting"]')).toHaveAttribute("title", /等你確認/u);
+    await expect(zh.getByRole("group", {name: "留言狀態", exact: true}).locator('[data-status="sent"]')).toHaveAttribute("title", /已交給 Agent/u);
     await zhContext.close();
   });
 
@@ -222,7 +229,8 @@ test.describe("UXR-044 board critique, fourth round", () => {
       const count = row.querySelector(".as-board-status__count")?.getBoundingClientRect();
       return label !== undefined && count !== undefined && label.left < count.left && row.getAttribute("title") !== null;
     }));
-    expect(order).toEqual([true, true, true, true, true]);
+    // All and Open: the rows drawn are the statuses that hold a comment.
+    expect(order).toEqual([true, true]);
     const allPaint = await pressedPaint(page, "all");
     expect(allPaint.backgroundAlpha).toBe(0);
     await page.keyboard.press("Escape");

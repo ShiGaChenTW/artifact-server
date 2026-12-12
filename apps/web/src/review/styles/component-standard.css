@@ -146,10 +146,18 @@
 }
 
 :root [data-slot="checkbox"] {
+  position: relative;
   background: var(--color-paper);
   border-color: var(--color-rule-2);
   height: 16px;
   width: 16px;
+}
+
+/* The box stays 16px; its hit area reaches 24px. */
+:root [data-slot="checkbox"]::before {
+  content: "";
+  inset: -4px;
+  position: absolute;
 }
 
 :root [data-slot="checkbox"]:is([data-checked], [data-indeterminate]) {
@@ -680,7 +688,7 @@
 }
 
 :root .as-avatar-group > * {
-  border-radius: 999px;
+  border-radius: var(--radius-chip, 4px);
   box-shadow: 0 0 0 2px var(--color-paper);
   position: relative;
   transition: transform var(--dur-short, 160ms) var(--ease-out, ease);
@@ -794,4 +802,116 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 1.5;
+}
+
+/* Base UI's select list hides its scrollbar with an injected style element,
+   which the page's CSP forbids (it skips that element); the rule lives here. */
+.base-ui-disable-scrollbar {
+  scrollbar-width: none;
+}
+
+.base-ui-disable-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---- Impeccable critique, round 2 (UXR-058) ---- */
+
+/* A lone agent is named beside its avatar, with its state in words. */
+:root .as-avatar-group > .as-avatar-group__caption {
+  box-shadow: none;
+  color: var(--color-ink-2, var(--color-muted));
+  font-size: var(--text-xs);
+  margin-left: 8px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root .as-comments__agents > div:last-child { max-width: min(16rem, 70cqi); }
+
+/* The comment status filter is one 32px segmented control on one row, All
+   through Resolved, with the count after each name (G7). Its corners are
+   DESIGN.md's rounded.control, like every other segmented control. */
+:root .as-comments .as-comments__filters {
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-control);
+  box-sizing: border-box;
+  flex-wrap: nowrap;
+  gap: 0;
+  margin: 8px 12px;
+  min-height: 32px;
+  overflow: hidden;
+  padding: 2px;
+}
+:root .as-comments .as-comments__filters .as-button {
+  border: 0;
+  border-radius: 6px;
+  flex: 1 1 auto;
+  font-size: 12px;
+  justify-content: center;
+  min-height: 28px;
+  min-width: 0;
+  padding-inline: 4px;
+}
+
+/* A card carries the number its passage has on the page. */
+.as-comment-card > header span.as-comment-card__number {
+  background: none;
+  color: var(--color-muted);
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  min-width: 1.25ch;
+  padding: 0;
+}
+
+/* Resize handles are 24px to hit and a thin line to see (N7); the comments
+   handle sits just outside the panel's edge, over the board, so it overlaps
+   no card (N19, round 3 R28). */
+.as-width-handle { width: 24px; }
+.as-width-handle::after { inset: 0 11px; }
+.as-comments-drawer { overflow: visible; }
+.as-comments-drawer__handle.as-width-handle { left: -24px; }
+.as-comments-drawer__handle.as-width-handle::after { inset: 0 2px 0 auto; width: 2px; }
+.as-board__cards-handle.as-width-handle { margin-inline: -6px; position: relative; z-index: 3; }
+
+/* A descender or a stroke is never cut by a line box (N15, N17). */
+:root .as-board-status__label { padding-block: 2px; }
+:root .as-board-outline__toggle-label { padding-block: 2px; }
+
+/* A title bar's button keeps its count beside the icon (G39). */
+:root .as-titlebar .as-bar-button:has(> :is(.as-bar-button__count, .as-bar-button__count-held)) {
+  gap: 4px;
+  min-width: 44px;
+  width: auto;
+}
+:root .as-titlebar .as-bar-button > :is(.as-bar-button__count, .as-bar-button__count-held) { display: inline; }
+
+/* Touch targets in the review (G17, N10). */
+@media (pointer: coarse) {
+  :root :is(
+    .as-comments .as-button,
+    .as-comment-card__actions .as-button,
+    .as-comment-card__actions button,
+    .as-avatar-group > button,
+    .as-send-to-agent button,
+    .as-comments__waiting,
+    .as-bottombar button,
+    .as-titlebar__stepper .as-bar-button,
+    .as-inspector-actions .as-button,
+    .as-inspector-actions button,
+    .as-folder-toolbar button,
+    .as-palette input,
+    .as-command-item,
+    .as-review-keyboard-dialog [data-slot="dialog-close"],
+    .as-comment-card__reply
+  ) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  :root .as-tab { min-width: 44px; }
+  /* The status filters and the inspector's own actions are touch targets
+     too (round 3, R16 and R17). */
+  :root .as-comments .as-comments__filters .as-button { min-height: 44px; min-width: 0; }
+  :root .as-inspector__body :is(.as-inspector-section__action, .as-button, button) { min-height: 44px; }
 }

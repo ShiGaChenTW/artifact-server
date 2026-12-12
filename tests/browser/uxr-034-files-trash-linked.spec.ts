@@ -215,10 +215,10 @@ test.describe("UXR-034 Files, Trash and Linked folders", () => {
         await page.getByRole("button", {name: "清除篩選"}).click();
         await expect(range).toHaveAccessibleName("更新時間：不限時間");
 
-        // Unlinked rows show a quiet dash, names underline only on hover, and the time names the full instant on hover (UI-43).
+        // With no linked file in the list the linked column is left out; names underline only on hover, and the time names the full instant on hover (UI-43).
         const first = page.locator("tbody tr").first();
-        await expect(first.locator(".as-files-source")).toHaveText("—");
-        await expect(first.getByRole("img", {name: "沒有連結"})).toBeVisible();
+        await expect(page.getByRole("columnheader", {name: "連結"})).toHaveCount(0);
+        await expect(first.locator(".as-files-source")).toHaveCount(0);
         const name = first.locator(".as-files-name a");
         expect(await name.evaluate((node) => getComputedStyle(node).textDecorationLine)).toBe("none");
         await name.hover();

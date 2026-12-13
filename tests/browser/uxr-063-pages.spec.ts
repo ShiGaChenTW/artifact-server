@@ -5,7 +5,7 @@ import {localLogin, startBrowserFixture, stopBrowserFixture, type BrowserFixture
 import {createThreadOverApi} from "./comment-api.js";
 
 /*
- * UXR-061 design critique round 4, the pages outside Review and the top bar:
+ * UXR-063 design critique round 4, the pages outside Review and the top bar:
  * one name for what needs you (S7), Home's thread rows (S8), a top bar that
  * does not move (S9, S10), quiet zeros (S12, S17), one copy style in Share
  * (S16), and hit areas (T3–T7).
@@ -52,8 +52,8 @@ async function heights(controls: Locator): Promise<readonly number[]> {
   }));
 }
 
-test.describe("UXR-061 pages and top bar (design critique round 4)", () => {
-  test("UXR-061-B: Home names each thread's place and passage, zeros read quietly, the projects status says Open threads, and the top bar holds still", async ({browser}) => {
+test.describe("UXR-063 pages and top bar (design critique round 4)", () => {
+  test("UXR-063-B: Home names each thread's place and passage, zeros read quietly, the projects status says Open threads, and the top bar holds still", async ({browser}) => {
     const fixture = await startBrowserFixture(browser, {viewport: {height: 900, width: 1280}});
     try {
       await localLogin(fixture);
@@ -117,7 +117,7 @@ test.describe("UXR-061 pages and top bar (design critique round 4)", () => {
     }
   });
 
-  test("UXR-061-F: the Share dialog's copy buttons match, inline links reach 24px, and a touch phone gets 44px project rows and settings controls", async ({browser}) => {
+  test("UXR-063-F: the Share dialog's copy buttons match, inline links reach 24px, and a touch phone gets 44px project rows and settings controls", async ({browser}) => {
     const fixture = await startBrowserFixture(browser, {viewport: {height: 900, width: 1280}});
     try {
       await localLogin(fixture);

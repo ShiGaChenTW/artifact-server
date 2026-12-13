@@ -246,7 +246,7 @@ export const reviewPartsText = defineMessages({
       settingsLink: "在設定中查看完整說明",
       localHeading: "在這台電腦上",
       localBadge: "本機使用建議",
-      localDescription: "自動偵測支援的用戶端，安裝它專用的 MCP 連線並完成驗證，不必複製權杖。",
+      localDescription: "自動偵測支援的用戶端，安裝它專用的 MCP 連線並完成驗證，不必複製金鑰。",
       copyLocalCommand: "複製本機連線指令",
       remoteHeading: "團隊或遠端伺服器",
       remoteDescription: "把這個伺服器位址加到 Agent。相容的部署會開啟瀏覽器登入；其他自架部署則使用管理員核發、限定範圍的金鑰。",

@@ -16,7 +16,7 @@ import {
  * board, while the sheet stays put (S3); the catalog's filter row is one 44px
  * touch row at phone width (S14); its badge reads "N unresolved" (S7); the
  * filter trigger names an applied filter (Q16); and inspector tabs count only
- * what they hold (Q35). Requirement ids follow the ledger's UXR-061.
+ * what they hold (Q35). Requirement ids follow the ledger's UXR-062.
  */
 
 const report = `<!doctype html><title>Risk report</title><h1>Risk report</h1>
@@ -40,8 +40,8 @@ const titlebar = (page: Page) => page.locator(".as-titlebar");
 const catalogCount = (page: Page) => titlebar(page).locator(".as-catalog-trigger .as-bar-button__count");
 const commentsCount = (page: Page) => titlebar(page).getByRole("button", {name: /^Comments/u}).locator(".as-bar-button__count");
 
-test.describe("UXR-061 impeccable critique round 4, the review frame", () => {
-  test("UXR-061-B: the open catalog takes the board rail out of reach, Annotate counts like Reading with no strip under the board, the sheet stays put, and the catalog and inspector name their counts and filter", async ({browser}) => {
+test.describe("UXR-062 impeccable critique round 4, the review frame", () => {
+  test("UXR-062-B: the open catalog takes the board rail out of reach, Annotate counts like Reading with no strip under the board, the sheet stays put, and the catalog and inspector name their counts and filter", async ({browser}) => {
     const fixture = await startBrowserFixture(browser, {viewport: {height: 900, width: 1440}});
     try {
       await fixture.context.addInitScript(() => {
@@ -126,7 +126,7 @@ test.describe("UXR-061 impeccable critique round 4, the review frame", () => {
     }
   });
 
-  test("UXR-061-F: in Traditional Chinese at 390 pixels the filter row is one 44px row, the badge reads 則未解決, a filter is named, and an empty count shows no number", async ({browser}) => {
+  test("UXR-062-F: in Traditional Chinese at 390 pixels the filter row is one 44px row, the badge reads 則未解決, a filter is named, and an empty count shows no number", async ({browser}) => {
     const fixture = await startBrowserFixture(browser, {viewport: {height: 844, width: 390}});
     try {
       await fixture.context.addInitScript(() => {

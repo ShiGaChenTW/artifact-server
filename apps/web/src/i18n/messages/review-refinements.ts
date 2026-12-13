@@ -60,7 +60,7 @@ export const refinementText = defineMessages({
       addressed: "待你確認",
       failed: "失敗的派工",
       held: "等 Agent",
-      loadFailed: "無法載入待處理項目，請重試。",
+      loadFailed: "無法載入需要你處理的項目，請重試。",
       open: "未解決留言串",
       retry: "重試",
       thread: (artifact, body) => `${artifact} 上的「${body}」`,

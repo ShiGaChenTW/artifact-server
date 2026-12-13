@@ -182,17 +182,24 @@ const maximumWidth = 384;
 const comfortableHeight = 280;
 
 /**
- * Where the composer sits against the passage. It prefers the side of the
- * selection, so the lines under it stay readable; with no room beside, above;
- * only with no room either does it open below the selection, as the vendored
- * placement always did.
+ * One line of text. The viewer's anchor is a point at the top of the
+ * selection, so the line's own height is not known; 24px covers body text.
+ */
+const lineHeight = 24;
+
+/**
+ * Where the composer sits against the passage. It never covers the selected
+ * line or the line just above or below it (round 4, S2): it opens below that
+ * band, or above it when only above has room; with room on neither side it
+ * keeps to the page's edge beside the passage, and only with no room there
+ * either does it take the larger side with a shorter field.
  */
 export function composerPosition(anchorRect: AnchorRect, bounds: Bounds): ComposerPosition {
   const width = Math.min(maximumWidth, bounds.width);
-  const spaceBelow = Math.max(0, bounds.bottom - anchorRect.bottom - gap);
-  const spaceAbove = Math.max(0, anchorRect.top - bounds.top - gap);
-  const spaceRight = bounds.right - anchorRect.right - gap;
-  const spaceLeft = anchorRect.left - bounds.left - gap;
+  const bandTop = anchorRect.top - lineHeight;
+  const bandBottom = Math.max(anchorRect.bottom, anchorRect.top + lineHeight) + lineHeight;
+  const spaceBelow = Math.max(0, bounds.bottom - bandBottom - gap);
+  const spaceAbove = Math.max(0, bandTop - bounds.top - gap);
   const place = (left: number, top: number, flipAbove: boolean, maxHeight: number): ComposerPosition => ({
     flipAbove,
     left: Math.max(bounds.left, Math.min(left, bounds.right - width)),
@@ -201,15 +208,16 @@ export function composerPosition(anchorRect: AnchorRect, bounds: Bounds): Compos
     top,
     width,
   });
-  const beside = spaceRight >= width || spaceLeft >= width;
-  if (beside && bounds.bottom - bounds.top >= comfortableHeight) {
-    const top = Math.max(bounds.top, Math.min(anchorRect.top, bounds.bottom - comfortableHeight));
-    const left = spaceRight >= width ? anchorRect.right + gap : anchorRect.left - gap - width;
-    return place(left, top, false, bounds.bottom - top);
-  }
   const centred = anchorRect.left + anchorRect.width / 2 - width / 2;
-  if (spaceAbove >= comfortableHeight || (spaceAbove > spaceBelow && spaceBelow < comfortableHeight)) {
-    return place(centred, anchorRect.top - gap, true, spaceAbove);
+  if (spaceBelow >= comfortableHeight) return place(centred, bandBottom + gap, false, spaceBelow);
+  if (spaceAbove >= comfortableHeight) return place(centred, bandTop - gap, true, spaceAbove);
+  const fitsRight = bounds.right - width >= anchorRect.right + gap;
+  const fitsLeft = bounds.left + width <= anchorRect.left - gap;
+  if ((fitsRight || fitsLeft) && bounds.bottom - bounds.top >= comfortableHeight) {
+    const top = Math.max(bounds.top, Math.min(bandTop, bounds.bottom - comfortableHeight));
+    return place(fitsRight ? bounds.right - width : bounds.left, top, false, bounds.bottom - top);
   }
-  return place(centred, anchorRect.bottom + gap, false, spaceBelow);
+  return spaceAbove > spaceBelow
+    ? place(centred, bandTop - gap, true, spaceAbove)
+    : place(centred, bandBottom + gap, false, spaceBelow);
 }

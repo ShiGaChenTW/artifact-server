@@ -328,7 +328,9 @@ const textContextHelpers = [
 /**
  * The marks in the artifact's own frame. The comment highlight is a wash of
  * the interface's Ocean (the host's secondary token), with no underline in a
- * third colour; the numbered bubble sits just after the passage instead of
+ * third colour. Its lightness is held at most at the light theme's Ocean, so
+ * the dark theme's paler Ocean washes the white sheet as plainly as light does
+ * (round 4, S6). The numbered bubble sits just after the passage instead of
  * on its last characters; its number is 12px and it is 44px to touch.
  */
 const bridgeScriptEdits: readonly VendoredEdit[] = [
@@ -362,15 +364,15 @@ const bridgeScriptEdits: readonly VendoredEdit[] = [
   },
   {
     from: "'.pn-hl-focus { background: oklch(from var(--pn-focus-highlight, #4493f8) l c h / 0.35); box-shadow: 0 0 8px oklch(from var(--pn-focus-highlight, #4493f8) l c h / 0.4); }',",
-    to: "'.pn-hl-focus { background: color-mix(in oklab, var(--pn-secondary, #1D84B5) 38%, transparent); }',",
+    to: "'.pn-hl-focus { background: color-mix(in oklab, oklch(from var(--pn-secondary, #1D84B5) min(l, 0.46) c h) 38%, transparent); }',",
   },
   {
     from: "'.pn-hl-comment { background: oklch(0.70 0.18 60 / 0.28); border-bottom: 2px solid var(--pn-accent, #d97757); }',",
-    to: "'.pn-hl-comment { background: color-mix(in oklab, var(--pn-secondary, #1D84B5) 22%, transparent); }',",
+    to: "'.pn-hl-comment { background: color-mix(in oklab, oklch(from var(--pn-secondary, #1D84B5) min(l, 0.46) c h) 22%, transparent); }',",
   },
   {
     from: "var PRINT_HL_COMMENT = 'background:oklch(0.70 0.18 60 / 0.28);border-bottom:2px solid var(--pn-accent, #d97757);';",
-    to: "var PRINT_HL_COMMENT = 'background:color-mix(in oklab, var(--pn-secondary, #1D84B5) 22%, transparent);';",
+    to: "var PRINT_HL_COMMENT = 'background:color-mix(in oklab, oklch(from var(--pn-secondary, #1D84B5) min(l, 0.46) c h) 22%, transparent);';",
   },
   {
     from: "transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer;",

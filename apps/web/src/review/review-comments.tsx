@@ -276,6 +276,11 @@ export interface ReviewCommentSession {
   readonly repliesByThread: ReadonlyMap<string, readonly CommentReply[]>;
   readonly selectionAttempt: number;
   readonly selectedThreadId: string | null;
+  /**
+   * The thread this panel just saved, counted per save: the panel brings its
+   * card into view, marks it once and announces it (round 4, S1).
+   */
+  readonly justCreated: {readonly attempt: number; readonly threadId: string} | null;
   readonly selectThread: (threadId: string | null) => void;
   readonly submit: (
     body: string,
@@ -309,6 +314,7 @@ export function useReviewComments({
     readonly CommentReply[]
   >>(new Map());
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
+  const [justCreated, setJustCreated] = useState<{readonly attempt: number; readonly threadId: string} | null>(null);
   const [selectionAttempt, setSelectionAttempt] = useState(0);
   const [extraSelection, setExtraSelection] = useState<CommentThread | null>(null);
   const [unanchoredIds, setUnanchoredIds] = useState<readonly string[]>([]);
@@ -472,6 +478,7 @@ export function useReviewComments({
       } else {
         await reload();
         setSelectedThreadId(created.thread.id);
+        setJustCreated((current) => ({attempt: (current?.attempt ?? 0) + 1, threadId: created.thread.id}));
       }
       return true;
     } catch (caught) {
@@ -628,6 +635,7 @@ export function useReviewComments({
     revealThread,
     repliesByThread,
     selectedThreadId,
+    justCreated,
     selectionAttempt,
     selectThread,
     submit,
@@ -1070,6 +1078,30 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
   const loadingVisible = boardMode ? session.loading || sentLoading : view === "sent" ? sentLoading : session.loading;
   const now = Date.now();
   const linkedThread = visibleThreads.find((thread) => thread.id === linkedThreadId);
+  // A comment just saved comes into view in the list, is marked once, and is
+  // announced by its number, so its card never lands out of sight unconfirmed (S1).
+  const [addedNotice, setAddedNotice] = useState("");
+  const [addedThreadId, setAddedThreadId] = useState<string | null>(null);
+  const handledCreation = useRef(0);
+  const justCreated = session.justCreated;
+  useEffect(() => {
+    if (justCreated === null || handledCreation.current === justCreated.attempt) return;
+    handledCreation.current = justCreated.attempt;
+    const {threadId} = justCreated;
+    const number = session.annotationNumbers.get(threadId) ?? visibleThreads.findIndex((thread) => thread.id === threadId) + 1;
+    setAddedNotice(boardCommentsText.commentAdded(Math.max(1, number)));
+    const card = [...commentList.current?.querySelectorAll<HTMLElement>("[data-cancel-thread]") ?? []]
+      .find((node) => node.dataset["cancelThread"] === threadId);
+    if (card !== undefined) {
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      card.scrollIntoView({behavior: still ? "auto" : "smooth", block: "nearest"});
+      setAddedThreadId(threadId);
+    }
+  }, [justCreated, session.annotationNumbers, visibleThreads]);
+  useEffect(() => {
+    const timer = addedThreadId === null ? 0 : window.setTimeout(() => setAddedThreadId(null), 1600);
+    return () => window.clearTimeout(timer);
+  }, [addedThreadId]);
   useEffect(() => {
     if (linkedThread === undefined || revealedLink.current === linkedThread.id) return;
     revealedLink.current = linkedThread.id;
@@ -1373,6 +1405,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
             : view === "awaiting" ? refinementText.awaitingEmpty : text.empty[view]}
         </p>
       ) : null}
+      <p aria-live="polite" className="sr-only" data-comment-added-status role="status">{addedNotice}</p>
       <ol className="as-comment-list" ref={commentList} tabIndex={-1}>
         {visibleThreads.map((thread) => {
           const lastDispatch = boardMode || view === "all" || view === "sent" || view === "awaiting" || view === "open" || thread.id === linkedThreadId
@@ -1400,6 +1433,7 @@ export const ReviewCommentsInspector = forwardRef<ReviewCommentsInspectorHandle,
                 aria-current={selected ? "true" : undefined}
                 aria-keyshortcuts="Enter"
                 className="as-comment-card"
+                data-just-added={addedThreadId === thread.id ? "true" : undefined}
                 data-cancel-thread={thread.id}
                 data-board-thread={boardMode ? thread.id : undefined}
                 data-selected={selected}

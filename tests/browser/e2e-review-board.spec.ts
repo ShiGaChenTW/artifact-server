@@ -283,6 +283,15 @@ test.describe("Review board", () => {
     await outline.focus();
     await outline.press("ArrowDown");
     await expect.poll(scrollTop).toBeGreaterThan(rest);
+    // The step scrolls smoothly: let it land before the key that undoes it.
+    let landed = -1;
+    await expect.poll(async () => {
+      const before = await scrollTop();
+      await page.waitForTimeout(250);
+      landed = await scrollTop();
+      return before === landed;
+    }).toBe(true);
+    expect(landed).toBeGreaterThan(rest);
     await outline.press("ArrowUp");
     await expect.poll(scrollTop).toBe(rest);
     expect(new URL(page.url()).searchParams.get("artifact")).toBe(artifact);

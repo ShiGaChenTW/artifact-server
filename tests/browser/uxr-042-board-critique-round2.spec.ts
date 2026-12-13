@@ -85,7 +85,8 @@ test.describe("UXR-042 board critique, second round", () => {
     await expect(page.getByRole("navigation", {name: "Outline", exact: true}).getByRole("button", {name: "Decision", exact: true})).toBeVisible();
     await expect(page.getByText("Document outline", {exact: true})).toHaveCount(0);
     await expect(titlebar(page).getByRole("group", {name: "Step through the catalog"}).getByRole("status")).toHaveText("1/2");
-    await expect(catalogCount).toHaveCount(0);
+    // Annotate counts the catalog as Reading does (round 4, S3).
+    await expect(catalogCount).toHaveText("2");
 
     // The card's close is a borderless 24px icon button.
     const close = page.getByRole("button", {name: "Close Comment status", exact: true});

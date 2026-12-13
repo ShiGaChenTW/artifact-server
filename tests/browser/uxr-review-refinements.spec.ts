@@ -230,7 +230,7 @@ test.describe("Review interface refinements", () => {
     const publicRow = page.getByRole("button", {name: /Public artifact/u});
     await expect(quiet.locator("[data-access], .as-artifact-card__counts")).toHaveCount(0);
     await expect(publicRow.locator("[data-access=public_link]")).toHaveText("public");
-    await expect(publicRow.locator("[data-open-count]")).toHaveText("2 to resolve");
+    await expect(publicRow.locator("[data-open-count]")).toHaveText("2 unresolved");
     const time = publicRow.locator("time");
     // An absolute time reads the same tomorrow; the full timestamp is its title.
     await expect(time).toContainText(/20\d\d/u);

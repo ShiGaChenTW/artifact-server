@@ -179,23 +179,24 @@ test.describe("Board critique fixes", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.keyboard.press("Escape");
 
-    // The Comments button counts only while the status card cannot.
+    // The Comments button counts in Annotate as in Reading, whether or not
+    // the status card shows (round 4, S3).
     const commentsCount = titlebar(page).getByRole("button", {name: /^Comments/u}).locator(".as-bar-button__count");
-    await expect(commentsCount).toHaveCount(0);
+    await expect(commentsCount).toHaveText("2");
     const controls = page.getByRole("group", {name: "Board view"});
     await controls.getByRole("button", {name: "Expand context", exact: true}).click();
     await expect(page.locator(".as-board-cards")).toBeHidden();
     await expect(commentsCount).toHaveText("2");
     await controls.getByRole("button", {name: "Collapse context", exact: true}).click();
-    await expect(commentsCount).toHaveCount(0);
+    await expect(commentsCount).toHaveText("2");
 
-    // A closed status card moves the count to Comments. The narrow trigger
+    // A closed or reopened status card leaves the Comments count alone. The narrow trigger
     // has no close of its own since UXR-046, so the card closes on a wide screen.
     await page.setViewportSize({width: 1440, height: 960});
     await page.getByRole("button", {name: "Close Comment status"}).click();
     await expect(commentsCount).toHaveText("2");
     await page.locator(".as-board-cards").getByRole("button", {name: "Comment status", exact: true}).click();
-    await expect(commentsCount).toHaveCount(0);
+    await expect(commentsCount).toHaveText("2");
 
     // A partial Resolve all says how many did not change and keeps them open.
     await page.route(`**/api/v1/artifacts/*/comments/${failing.id}?*`, async (route) => {

@@ -150,7 +150,7 @@ function useCompactBoard(): boolean {
 }
 
 /** Keep the child at the same React position when switching layouts. */
-export function ReviewBoard({enabled, children, context, cards, cardsVisible, zoomRequest, onContextExpandedChange}: {readonly zoomRequest?: {readonly id: number; readonly delta: number} | null;readonly enabled: boolean; readonly children: ReactNode; readonly context?: ReactNode; readonly cards?: ReactNode; readonly cardsVisible?: boolean; readonly onContextExpandedChange?: (expanded: boolean) => void}) {
+export function ReviewBoard({enabled, children, context, cards, cardsVisible, railObscured = false, zoomRequest, onContextExpandedChange}: {readonly zoomRequest?: {readonly id: number; readonly delta: number} | null;readonly enabled: boolean; readonly railObscured?: boolean; readonly children: ReactNode; readonly context?: ReactNode; readonly cards?: ReactNode; readonly cardsVisible?: boolean; readonly onContextExpandedChange?: (expanded: boolean) => void}) {
   const viewport = useRef<HTMLDivElement>(null);
   const board = useRef<HTMLDivElement>(null);
   const narrow = useNarrowBoard();
@@ -374,7 +374,10 @@ export function ReviewBoard({enabled, children, context, cards, cardsVisible, zo
     </div> : null;
   return <div className="as-board" data-enabled={enabled} data-cards={cardsVisible} data-context-expanded={contextShown && contextExpanded} ref={board}>
     <div className="as-board__stage">
-    {enabled ? <div className="as-board__rail">{controls}{narrow ? null : cards}</div> : null}
+    {/* The catalog overlays the rail from 761px (Q29); the rail under it
+        leaves the tab order and the accessibility tree and fades, so the
+        keyboard never lands on a control nobody can see (round 4, T1). */}
+    {enabled ? <div aria-hidden={railObscured || undefined} className="as-board__rail" data-obscured={railObscured || undefined} inert={railObscured || undefined}>{controls}{narrow ? null : cards}</div> : null}
     {enabled && cards !== undefined && cardsVisible === true ? <WidthHandle bounds={cardsWidth.bounds} className="as-board__cards-handle" edge="end" label={resizeText.cards} onChange={cardsWidth.change} width={cardsWidth.width} /> : null}
     <div className="as-board__main">
     {!narrow && contextShown && contextExpanded ? context : null}

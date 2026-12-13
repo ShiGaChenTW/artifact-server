@@ -79,10 +79,11 @@ test.describe("Board shows each thing once", () => {
     await collapse.click();
     await expect(fileName).toHaveCount(0);
 
-    // Counted once: the status card, not the Comments button or the filter.
+    // The status card counts, and the Comments button keeps the count it
+    // shows in Reading (round 4, S3); the panel adds no filter count.
     await expect(statusCount(page, "Open")).toHaveText("2");
     const commentsButton = page.locator(".as-titlebar").getByRole("button", {name: /^Comments/u});
-    await expect(commentsButton.locator(".as-bar-button__count")).toHaveCount(0);
+    await expect(commentsButton.locator(".as-bar-button__count")).toHaveText("2");
     // The status card's counts are the filters (UXR-042): the panel has no filter row.
     await expect(inspector.locator(".as-comments__filters")).toHaveCount(0);
     await expect(page.getByText(/ready to send ·/u)).toHaveCount(0);

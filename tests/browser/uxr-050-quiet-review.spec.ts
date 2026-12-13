@@ -431,7 +431,9 @@ test.describe("UXR-050 quiet review", () => {
       const send = page.locator(".as-titlebar__send .as-send-to-agent__primary");
       await expect(send).toBeVisible();
       await expectLineAccent(page, send);
-      await expect(commentsTrigger(page).locator(".as-bar-button__count")).toHaveCount(0);
+      // Annotate counts the same as Reading (round 4, S3).
+      await expect(catalogTrigger(page).locator(".as-bar-button__count")).toHaveText("2");
+      await expect(commentsTrigger(page).locator(".as-bar-button__count")).toHaveText("1");
       await expectFlatRail(page);
       const controls = page.getByRole("group", {name: "Board view"});
       await controls.getByRole("button", {name: "Free view", exact: true}).click();

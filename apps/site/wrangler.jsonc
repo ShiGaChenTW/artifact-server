@@ -6,7 +6,7 @@
   "preview_urls": false,
   "routes": [
     {
-      "pattern": "artifactserver.com",
+      "pattern": "artifact.shigachen.me",
       "custom_domain": true
     }
   ],

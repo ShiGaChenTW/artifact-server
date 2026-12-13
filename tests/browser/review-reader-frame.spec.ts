@@ -56,7 +56,9 @@ test("ARTSV-7.5-B ARTSV-7.5-F: real frame outlines, collision-free numbered mark
     const second = await markers.nth(1).boundingBox();
     expect(first).not.toBeNull();
     expect(second).not.toBeNull();
-    expect(second?.y).toBeGreaterThanOrEqual((first?.y ?? 0) + (first?.height ?? 0));
+    // Two markers on one line share its row, 4px apart, and never overlap (UXR-061, S4).
+    expect(second?.y).toBe(first?.y);
+    expect((first?.x ?? 0) - ((second?.x ?? 0) + (second?.width ?? 0))).toBe(4);
     await markers.nth(1).click();
     await expect(fixture.page.locator("#selected")).toHaveText("second");
     const contrasts = await markers.evaluateAll(elements => elements.map(element => {

@@ -63,6 +63,7 @@ export const boardCommentsText = defineMessages({
     clearFilter: "Clear",
     clearFilterLabel: "Clear the comment filter",
     versionItem: (version: number, tag: string) => `Version ${version} (${tag})`,
+    commentAdded: (number: number) => `Comment ${number} added`,
   },
   "zh-TW": {
     awaiting: "待你確認",
@@ -124,5 +125,6 @@ export const boardCommentsText = defineMessages({
     clearFilter: "清除",
     clearFilterLabel: "清除留言篩選",
     versionItem: (version, tag) => `版本 ${version}（${tag}）`,
+    commentAdded: (number) => `已新增第 ${number} 則留言`,
   },
 });

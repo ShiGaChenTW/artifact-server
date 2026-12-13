@@ -118,10 +118,6 @@ test.describe("Review board", () => {
     });
     await expect(page.getByRole("button", {name: "Spoofed heading", exact: true})).toHaveCount(0);
     await page.screenshot({animations: "disabled", path: "test-results/board/board-desktop.png"});
-    // The palette is a top-bar menu button named with its current choice.
-    await page.getByRole("button", {name: /^Color palette: /u}).click();
-    await page.getByRole("menuitemradio", {name: "Borderloop", exact: true}).click();
-    await page.keyboard.press("Escape");
     const hostColor = await page.locator("html").evaluate((node) => getComputedStyle(node).getPropertyValue("--as-action").trim());
     await expect.poll(() => frame.locator("html").evaluate((node) => getComputedStyle(node).getPropertyValue("--primary").trim())).toBe(hostColor);
     await page.getByRole("button", {name: "Use light theme", exact: true}).click();
@@ -287,6 +283,15 @@ test.describe("Review board", () => {
     await outline.focus();
     await outline.press("ArrowDown");
     await expect.poll(scrollTop).toBeGreaterThan(rest);
+    // The step scrolls smoothly: let it land before the key that undoes it.
+    let landed = -1;
+    await expect.poll(async () => {
+      const before = await scrollTop();
+      await page.waitForTimeout(250);
+      landed = await scrollTop();
+      return before === landed;
+    }).toBe(true);
+    expect(landed).toBeGreaterThan(rest);
     await outline.press("ArrowUp");
     await expect.poll(scrollTop).toBe(rest);
     expect(new URL(page.url()).searchParams.get("artifact")).toBe(artifact);

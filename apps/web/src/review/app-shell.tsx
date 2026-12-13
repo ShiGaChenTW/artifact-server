@@ -19,7 +19,6 @@ import {dashboardText} from "@/i18n/messages/dashboard";
 import {readerText} from "@/i18n/messages/reader";
 import {reviewAppText} from "@/i18n/messages/review-app";
 import {settingsText} from "@/i18n/messages/settings";
-import {PaletteMenuGroup, PaletteSelect} from "./palette-select.tsx";
 import {ArtifactMark} from "./artifact-mark.tsx";
 import {dashboardPath, filesPath, isProjectsPagePath, parseSettingsRoute, projectsPagePath} from "./review-routes.ts";
 
@@ -134,7 +133,6 @@ export function AppTopBar({
         <HugeiconsIcon aria-hidden="true" icon={LanguageSquareIcon} strokeWidth={1.6} />
         <span className="as-topbar__optional-label">{commonText.language.switchTo}</span>
       </button>
-      <PaletteSelect className="as-topbar__wide" />
       <Tooltip label={themeLabel}>
         <button aria-label={themeLabel} className="as-icon-button as-topbar__wide" onClick={onThemeChange} type="button">
           <HugeiconsIcon aria-hidden="true" icon={themeIcon} strokeWidth={1.6} />
@@ -167,7 +165,6 @@ export function AppTopBar({
               {commonText.language.switchTo}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <PaletteMenuGroup />
             <DropdownMenuItem closeOnClick={false} icon={themeIcon} onClick={onThemeChange}>
               {themeLabel}
             </DropdownMenuItem>

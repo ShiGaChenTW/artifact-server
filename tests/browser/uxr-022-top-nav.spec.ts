@@ -184,7 +184,7 @@ test.describe("UXR-022 Top bar", () => {
     await expect(summaryValue(page, "Artifacts")).toHaveText("3");
 
     // At 390 pixels the top bar keeps one row: the mark, the project, the four
-    // areas and a More menu that holds language, palette, theme, Settings and Sign out (ARTSV-34).
+    // areas and a More menu that holds language, theme, Settings and Sign out (ARTSV-34).
     const phone = await browser.newContext({viewport: {height: 844, width: 390}});
     try {
       const narrow = await phone.newPage();
@@ -207,7 +207,7 @@ test.describe("UXR-022 Top bar", () => {
         // eslint-disable-next-line no-await-in-loop
         await expect(menu.getByRole("menuitem", {name: "設定"})).toBeVisible();
         // eslint-disable-next-line no-await-in-loop
-        await expect(menu.getByRole("menuitemradio")).toHaveText(["閱讀器", "靛藍"]);
+        await expect(menu.getByRole("menuitemradio")).toHaveCount(0);
         // eslint-disable-next-line no-await-in-loop
         await expect(menu.getByRole("menuitem", {name: "登出"})).toBeInViewport();
         // eslint-disable-next-line no-await-in-loop

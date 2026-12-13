@@ -17,7 +17,6 @@ import {type BrowserFixture, englishContext, localLogin, stopBrowserFixture} fro
  * server, real pages, no mocks.
  */
 type Theme = "moon" | "dawn";
-type Palette = "reader" | "borderloop";
 
 const filler = "<p>Body text for the section, long enough to fill the sheet.</p>".repeat(24);
 const content = (title: string) => `<!doctype html><title>${title}</title><style>body{background:#fff;color:#1d2433;margin:40px}</style><h1>${title}</h1><section><h2>Context</h2>${filler}</section>`;
@@ -32,8 +31,8 @@ async function shot(page: Page, name: string): Promise<void> {
   await page.screenshot({path: path.join(shotDirectory, `${name}.png`)});
 }
 
-/** A signed-in Review page in the given scheme, palette, mode and window. */
-async function reviewPage(browser: Browser, fixture: BrowserFixture, options: {readonly theme: Theme; readonly palette?: Palette; readonly mode?: "reading" | "annotate"; readonly width: number; readonly height: number; readonly documentWidth?: number}): Promise<{readonly close: () => Promise<void>; readonly page: Page}> {
+/** A signed-in Review page in the given scheme, mode and window. */
+async function reviewPage(browser: Browser, fixture: BrowserFixture, options: {readonly theme: Theme; readonly mode?: "reading" | "annotate"; readonly width: number; readonly height: number; readonly documentWidth?: number}): Promise<{readonly close: () => Promise<void>; readonly page: Page}> {
   const context = await browser.newContext({viewport: {width: options.width, height: options.height}});
   await context.addCookies(await fixture.context.cookies());
   await context.addInitScript((value) => {
@@ -41,7 +40,6 @@ async function reviewPage(browser: Browser, fixture: BrowserFixture, options: {r
     localStorage.setItem("artifact-review-locale", "en");
     localStorage.setItem("artifact-review-theme", value.theme);
     localStorage.setItem("artifact-review-mode", value.mode ?? "reading");
-    localStorage.setItem("artifact-review-palette", value.palette ?? "reader");
     if (value.documentWidth !== undefined) localStorage.setItem(value.widthKey, String(value.documentWidth));
   }, {...options, widthKey});
   const page = await context.newPage();
@@ -210,7 +208,7 @@ async function innerAccentFrames(page: Page): Promise<readonly string[]> {
 }
 
 /** The light boards as they were before UXR-052 (UXR-050's day palettes). */
-const lightBoards = {reader: "rgb(225, 233, 239)", borderloop: "rgb(227, 229, 236)"} as const satisfies Record<Palette, string>;
+const lightBoard = "rgb(225, 233, 239)";
 
 test.describe("UXR-052 dark board and sheet margin", () => {
   let fixture: BrowserFixture;
@@ -277,24 +275,12 @@ test.describe("UXR-052 dark board and sheet margin", () => {
     await shot(page, "reader-dark-annotate-1440");
     await close();
 
-    // Borderloop's night board makes the same step, with 6-pixel corners.
-    const {close: closeLoop, page: loop} = await reviewPage(browser, fixture, {theme: "moon", palette: "borderloop", width: 1440, height: 900});
-    const loopBoard = await channels(loop, await boardColor(loop));
-    const loopBar = await channels(loop, await loop.locator(".as-titlebar").evaluate((node) => getComputedStyle(node).backgroundColor));
-    expect(luma(loopBoard), `borderloop board ${loopBoard.join(",")} over bar ${loopBar.join(",")}`).toBeGreaterThan(luma(loopBar));
-    expect(luma(loopBoard)).toBeGreaterThan(luma([0x0D, 0x0F, 0x15]));
-    await expectMargins(loop, "borderloop night", 6, true);
-    await shot(loop, "borderloop-dark-1440");
-    await closeLoop();
-
-    // The light boards keep their colours.
-    await inOrder((["reader", "borderloop"] as const).map((palette) => async () => {
-      const {close: closeDay, page: day} = await reviewPage(browser, fixture, {theme: "dawn", palette, width: 1440, height: 900});
-      expect(await boardColor(day)).toBe(lightBoards[palette]);
-      await expectMargins(day, `${palette} day`, palette === "reader" ? 8 : 6, false);
-      if (palette === "reader") await shot(day, "reader-light-1440");
-      await closeDay();
-    }));
+    // The light board keeps its colour.
+    const {close: closeDay, page: day} = await reviewPage(browser, fixture, {theme: "dawn", width: 1440, height: 900});
+    expect(await boardColor(day)).toBe(lightBoard);
+    await expectMargins(day, "reader day", 8, false);
+    await shot(day, "reader-light-1440");
+    await closeDay();
   });
 
   test("UXR-052-F: at 40% and 200% zoom, after a free-view drag and at a 1600-pixel width the paper still keeps 24 pixels of board below it and its corners with no sideways page scroll, and Tab to the document draws a focus ring outside the paper that a pointer click does not", async ({browser}) => {

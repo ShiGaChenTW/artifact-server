@@ -18,9 +18,12 @@ async function seed(fixture: BrowserFixture): Promise<string> {
   return published.body.artifact.id;
 }
 
+/** The visible controls' heights, all read in one pass so a re-render cannot detach one between the listing and its measure. */
 async function heights(controls: Locator): Promise<readonly number[]> {
-  const visible = await controls.filter({visible: true}).all();
-  return Promise.all(visible.map(async (control) => (await control.boundingBox())?.height ?? 0));
+  return controls.evaluateAll((elements) => elements.flatMap((element) => {
+    const box = element.getBoundingClientRect();
+    return box.width > 0 && box.height > 0 && getComputedStyle(element).visibility !== "hidden" ? [box.height] : [];
+  }));
 }
 
 async function sidewaysOverflow(page: Page): Promise<number> {

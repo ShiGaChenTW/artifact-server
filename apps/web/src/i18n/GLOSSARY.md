@@ -84,6 +84,8 @@
 | keyboard shortcuts | 鍵盤快捷鍵 | |
 | switch Reading and Annotate（快捷鍵） | | 切換閱讀與標註（A） | Esc 切換 | Esc 只負責關閉目前這一層與離開全螢幕，不再切換模式 |
 | next artifact that needs you（快捷鍵） | | 跳到下一個需要你處理的 Artifact（U） | 下一個未讀、下一個待審閱 | 目錄篩選器、Home 與專案頁的總數都叫「需要你處理」（2026-12 設計評審第 3 輪 Q12），專案頁的總數連到 Home 的清單；目錄列仍用「新版本」文字標示。「待審閱」只留作專案的狀態詞（PST-004-B） |
+| needs you vs. open（用語分工） | | 合計才叫「需要你處理」（Needs you）：未解決留言＋未讀版本＋失敗派工的聯集，只用在 Home 清單標題與專案頁總數。單一留言串的狀態一律叫「未解決」（Open）；專案的狀態詞是「有未解決留言」（Open threads） | 需處理、待處理、需要注意、Needs attention | 2026-12 設計評審第 4 輪 S7；審閱頁目錄的徽章另行改名 |
+| thread place（Home 留言串列的第二行） | | 第 N 處 · 章節 · 日期（Passage N · heading · date）；整頁留言寫「整份文件」（Whole version）。引文分「留言內容」與「被留言的段落」 | | 2026-12 設計評審第 4 輪 S8；N 是同一版本留言由上到下的順序 |
 | add a page comment | | 新增整頁留言 | 新增留言（單獨） | Annotate 右側欄的整頁留言入口，按下才展開輸入框 |
 | danger zone | 危險操作 | 危險區域 |
 | settings | 設定 | |
@@ -105,7 +107,7 @@
 | ★ installation | 這台伺服器（暫定） | 安裝實例、站台 | 依上下文翻，例如「這台伺服器只有一個封閉的成員群組」 |
 | API key | API 金鑰 | | |
 | capability | 權限 | 能力 | 例如 `artifact:read` 這類代碼維持原樣 |
-| token | 權杖 | Token | |
+| token（API key、bearer credential） | 金鑰 | 權杖、Token | 介面一律寫「金鑰」或「API 金鑰」，不寫「權杖」（2026-12 設計評審第 4 輪 S11）；英文介面仍可寫 token |
 | scope | 範圍 | | |
 | MCP／WebMCP | 不翻 | | |
 

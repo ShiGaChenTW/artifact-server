@@ -317,7 +317,8 @@ function journeys(viewport: Viewport): void {
 
       await page.goto(`${fixture.server.baseUrl}/review/dashboard?project=${projectId}`);
       await expect(metric(page, "Open threads")).toHaveText("0");
-      await expect(metric(page, "Dispatches")).toHaveText("0");
+      // A zero dispatch count that leads nowhere reads as a quiet dash (UXR-061, S12 and S17).
+      await expect(metric(page, "Dispatches")).toHaveText("—");
 
       await openReview(page, published);
       await chooseAnnotate(page);

@@ -5,8 +5,23 @@ import {refinementText} from "@/i18n/messages/review-refinements";
 import {collectReviewPages, listArtifactThreads, listProjectArtifacts, mapReviewItems} from "@/lib/review-data";
 import {isHeldByAgent, needsYouFromSummary, needsYouTotal, unseenVersionWindowMs, type NeedsYou} from "@/lib/needs-you";
 import {readReviewVisits} from "@/lib/review-visits";
+import {reviewAnchorSchema} from "@/review-frame/protocol";
 
 const text = refinementText.attention;
+
+/** Where a thread sits in its artifact, for Home's second line (design critique round 4, S8). */
+export interface AttentionThread {
+  readonly artifact: string;
+  /** What the reviewer wrote. */
+  readonly body: string;
+  readonly createdAt: string;
+  /** The heading the passage sits under, when the page recorded one. */
+  readonly heading?: string | undefined;
+  /** The thread's place among its version's threads, top to bottom, counted from 1; null for a whole-version comment. */
+  readonly ordinal: number | null;
+  /** The passage the comment was written on; empty for a whole-version comment. */
+  readonly passage: string;
+}
 
 export interface AttentionItem {
   /** When the version an unread-version item opens was published. */
@@ -16,6 +31,8 @@ export interface AttentionItem {
   readonly href: string;
   readonly id: string;
   readonly label: string;
+  /** For a thread: the comment, the passage it is on, and where that passage sits. */
+  readonly thread?: AttentionThread | undefined;
   /** The version an unread-version item opens, shown as an instrument figure. */
   readonly version?: number;
 }
@@ -58,6 +75,40 @@ function threadHref(thread: CommentThread): string {
     thread: thread.id,
     version: thread.versionId,
   })}`;
+}
+
+/**
+ * Each thread's place among its version's threads, top to bottom, the way
+ * Review numbers its cards before the page reports where passages landed:
+ * by stored offset, then oldest first. A whole-version comment has no place.
+ */
+function threadPlaces(artifact: string, threads: readonly CommentThread[]): ReadonlyMap<string, AttentionThread> {
+  const places = new Map<string, AttentionThread>();
+  for (const versionThreads of Map.groupBy(threads, (thread) => thread.versionId).values()) {
+    const parsed = versionThreads.map((thread) => {
+      const anchor = reviewAnchorSchema.safeParse(thread.anchor);
+      const offset = anchor.success && anchor.data.textContext !== undefined ? anchor.data.textContext.offset : Number.MAX_SAFE_INTEGER;
+      return {anchor, offset, thread};
+    });
+    const ordered = parsed.toSorted((left, right) => left.offset - right.offset
+      || left.thread.createdAt.localeCompare(right.thread.createdAt)
+      || left.thread.id.localeCompare(right.thread.id));
+    let ordinal = 0;
+    for (const {anchor, thread} of ordered) {
+      const passage = anchor.success ? anchor.data.originalText.trim() : "";
+      const placed = anchor.success && (passage !== "" || anchor.data.htmlAnchor !== null);
+      if (placed) ordinal += 1;
+      places.set(thread.id, {
+        artifact,
+        body: thread.body,
+        createdAt: thread.createdAt,
+        heading: anchor.success ? anchor.data.textContext?.heading : undefined,
+        ordinal: placed ? ordinal : null,
+        passage,
+      });
+    }
+  }
+  return places;
 }
 
 async function loadProjectAttention(
@@ -113,8 +164,14 @@ async function loadProjectAttention(
   const held: AttentionItem[] = [];
   const open: AttentionItem[] = [];
   for (const {name, threads} of groups) {
+    const places = threadPlaces(name, threads);
     for (const thread of threads) {
-      const item = {href: threadHref(thread), id: thread.id, label: text.thread(name, thread.body)};
+      const item: AttentionItem = {
+        href: threadHref(thread),
+        id: thread.id,
+        label: text.thread(name, thread.body),
+        thread: places.get(thread.id),
+      };
       threadItems.set(thread.id, item);
       if (thread.state !== "open") continue;
       const latest = latestByThread.get(thread.id)?.state;

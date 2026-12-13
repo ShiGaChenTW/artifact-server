@@ -19,7 +19,6 @@ export const projectsText = defineMessages({
       label: "All projects",
       projects: "Projects",
       awaitingReview: "Awaiting review",
-      needsAttention: "Needs attention",
       archivedFiles: "Archived files",
       openThreads: "Open threads",
       stored: "Stored",
@@ -35,7 +34,7 @@ export const projectsText = defineMessages({
     status: {
       normal: "Normal",
       awaiting_review: "Awaiting review",
-      needs_attention: "Needs attention",
+      needs_attention: "Open threads",
       archived: "Archived",
     },
     reason: {
@@ -164,7 +163,6 @@ export const projectsText = defineMessages({
       label: "全部專案",
       projects: "專案",
       awaitingReview: "待審閱",
-      needsAttention: "需處理",
       archivedFiles: "已歸檔檔案",
       openThreads: "未解決留言串",
       stored: "已儲存",
@@ -180,7 +178,7 @@ export const projectsText = defineMessages({
     status: {
       normal: "正常",
       awaiting_review: "待審閱",
-      needs_attention: "需處理",
+      needs_attention: "有未解決留言",
       archived: "已歸檔",
     },
     reason: {

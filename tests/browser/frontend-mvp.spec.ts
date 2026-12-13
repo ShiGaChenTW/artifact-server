@@ -226,8 +226,8 @@ test.describe("Artifact Server frontend MVP", () => {
       await composer.fill("Make the release status easier to scan.");
       await reviewFrame.getByRole("button", {name: "Save"}).click();
 
-      // Annotate counts comments once, in the status card (UXR-040).
-      await expect(fixture.page.getByRole("button", {name: "Comments", exact: true}))
+      // Annotate counts comments on the Comments button as Reading does (UXR-062) and in the status card.
+      await expect(fixture.page.getByRole("button", {name: "Comments 1", exact: true}))
         .toHaveAttribute("aria-expanded", "true");
       await expect(fixture.page.locator(".as-board-status button").filter({
         has: fixture.page.locator(".as-board-status__label", {hasText: /^Open$/u}),

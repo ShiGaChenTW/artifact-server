@@ -27,7 +27,7 @@ import {createReplyOverApi, createThreadOverApi, listThreadsOverApi} from "./com
  *    and unarchiving the folder returning exactly that group;
  * 3. Add files moving another project's file here with its versions, threads,
  *    replies and tags, both projects' figures following;
- * 4. a project walking through 待審閱, 正常, 需處理 and 已歸檔.
+ * 4. a project walking through 待審閱, 正常, 有未解決留言 and 已歸檔.
  *
  * The first journey also runs at 390 pixels, without sideways scroll.
  */
@@ -168,7 +168,7 @@ test.describe("ARTSV-18.6 archive and project status journeys", () => {
 
       // The projects page: select Quarterly report and archive it.
       await openProjectsPage(page, fixture);
-      await expect(statusFigure(page, "Archived files")).toHaveText("0");
+      await expect(statusFigure(page, "Archived files")).toHaveText("—");
       await projectFiles(page).getByRole("checkbox", {name: "Select Quarterly report"}).check();
       await projectFiles(page).getByRole("toolbar", {name: "Selected files"}).getByRole("button", {name: "Archive", exact: true}).click();
       const notice = projectFiles(page).getByRole("status").filter({hasText: "Archived 1 file."});
@@ -225,7 +225,7 @@ test.describe("ARTSV-18.6 archive and project status journeys", () => {
       await expect(filesRow(page, "Quarterly report").getByText("Archived", {exact: true})).toHaveCount(0);
       await openProjectsPage(page, fixture);
       await expect(projectFileRow(page, "Quarterly report")).toBeVisible();
-      await expect(statusFigure(page, "Archived files")).toHaveText("0");
+      await expect(statusFigure(page, "Archived files")).toHaveText("—");
       if (narrow) {
         await expectNoSidewaysScroll(page);
         // The top bar's trailing controls still work at this width (More menu).
@@ -388,7 +388,7 @@ test.describe("ARTSV-18.6 archive and project status journeys", () => {
     await projectRow(page, "Beta").getByRole("link").click();
     await expect(page.getByRole("heading", {level: 2, name: "Beta"})).toBeVisible();
     await expect(statusFigure(page, "Artifacts / versions")).toHaveText("0 / 0");
-    await expect(statusFigure(page, "Open threads")).toHaveText("0");
+    await expect(statusFigure(page, "Open threads")).toHaveText("—");
     await expect(projectFileRow(page, "Incoming report")).toHaveCount(0);
 
     // In Review, the moved file shows its thread and the reply.
@@ -432,7 +432,7 @@ test.describe("ARTSV-18.6 archive and project status journeys", () => {
     })).body;
     await expectStatus("awaiting_review", "Awaiting review");
 
-    // The member comments on it in Annotate: the open thread puts the project in Needs attention.
+    // The member comments on it in Annotate: the open thread puts the project in Open threads.
     await openReview(page, memoTwo, "Status memo two");
     await chooseAnnotate(page);
     await artifactFrame(page).locator("#first").click();
@@ -441,7 +441,7 @@ test.describe("ARTSV-18.6 archive and project status journeys", () => {
     await page.frameLocator(".as-artifact-frame").getByRole("button", {name: "Save", exact: true}).click();
     const commentsDrawer = page.locator("#review-comments-drawer");
     await expect(commentsDrawer.getByRole("article").filter({hasText: "The first claim needs a source."})).toBeVisible();
-    await expectStatus("needs_attention", "Needs attention");
+    await expectStatus("needs_attention", "Open threads");
 
     // Resolving the thread returns it to Normal.
     await openReview(page, memoTwo, "Status memo two");

@@ -85,6 +85,11 @@ function formatBytes(value: number): string {
   return `${(value / 1_000_000).toFixed(1)} MB`;
 }
 
+/** A figure as the page shows it: a zero that is not a link reads as a quiet dash (UXR-061, S12). */
+function shown(value: number): string {
+  return value === 0 ? "—" : String(value);
+}
+
 function figure(page: Page, group: string, label: string) {
   return page.locator(`dl[aria-label="${group}"] > div`)
     .filter({has: page.getByRole("term").filter({hasText: new RegExp(`^${label}$`, "u")})})
@@ -165,14 +170,14 @@ test.describe("PST-004 the projects page", () => {
     const needsYou = summaries.projects.reduce((sum, project) => sum + project.openThreads + project.awaitingReviewArtifacts + project.failedDispatches, 0);
     await expect(total("Needs you")).toHaveText(String(needsYou));
     await expect(totals.getByRole("link", {name: String(needsYou), exact: true})).toHaveAttribute("href", "/review/dashboard#home-attention-title");
-    await expect(total("Archived files")).toHaveText(String(summaries.totals.archivedArtifacts));
-    await expect(total("Open threads")).toHaveText(String(summaries.totals.openThreads));
+    await expect(total("Archived files")).toHaveText(shown(summaries.totals.archivedArtifacts));
+    await expect(total("Open threads")).toHaveText(shown(summaries.totals.openThreads));
     await expect(total("Stored")).toHaveText(formatBytes(summaries.totals.logicalBytes));
 
     // Each row carries its status word; the reason shows on hover and on keyboard focus.
     const list = page.getByRole("navigation", {name: "Projects", exact: true});
     const row = (name: string) => list.getByRole("listitem").filter({has: page.getByRole("link", {name: new RegExp(`^${name}`, "u")})});
-    await expect(row("Default").locator(".as-projects__status")).toHaveText("Needs attention");
+    await expect(row("Default").locator(".as-projects__status")).toHaveText("Open threads");
     await expect(row("Beta").locator(".as-projects__status")).toHaveText("Awaiting review");
     await expect(row("Gamma").locator(".as-projects__status")).toHaveText("Normal");
     await expect(row("Old").locator(".as-projects__status")).toHaveText("Archived");
@@ -194,12 +199,12 @@ test.describe("PST-004 the projects page", () => {
       const summary = byId.get(projectId);
       if (summary === undefined) throw new Error(`No summary for ${projectId}.`);
       await expect(figure(page, "Status", "Artifacts / versions")).toHaveText(`${summary.artifactCount} / ${summary.versionCount}`);
-      await expect(figure(page, "Status", "Open threads")).toHaveText(String(summary.openThreads));
+      await expect(figure(page, "Status", "Open threads")).toHaveText(shown(summary.openThreads));
       await expect(figure(page, "Status", "Stored")).toHaveText(formatBytes(summary.logicalBytes));
-      await expect(figure(page, "Status", "Dispatches in progress")).toHaveText(String(summary.inProgressDispatches));
-      await expect(figure(page, "Status", "Failed dispatches")).toHaveText(String(summary.failedDispatches));
+      await expect(figure(page, "Status", "Dispatches in progress")).toHaveText(shown(summary.inProgressDispatches));
+      await expect(figure(page, "Status", "Failed dispatches")).toHaveText(shown(summary.failedDispatches));
       await expect(figure(page, "Status", "Git history")).toHaveText(summary.gitHistory.state === "disabled" ? "Off" : /.+/u);
-      await expect(figure(page, "Status", "Archived files")).toHaveText(String(summary.archivedArtifacts));
+      await expect(figure(page, "Status", "Archived files")).toHaveText(shown(summary.archivedArtifacts));
       if (summary.latestVersionAt === null) await expect(figure(page, "Status", "Last published")).toHaveText("None");
       else await expect(figure(page, "Status", "Last published")).toHaveAttribute("title", /\d/u);
     };
@@ -259,7 +264,7 @@ test.describe("PST-004 the projects page", () => {
           await expect(zh.getByRole("heading", {level: 1, name: "專案", exact: true})).toBeVisible();
           const zhList = zh.getByRole("navigation", {name: "專案", exact: true});
           // eslint-disable-next-line no-await-in-loop
-          await expect(zhList.locator(".as-projects__status")).toContainText(["需處理", "待審閱", "正常", "已歸檔"]);
+          await expect(zhList.locator(".as-projects__status")).toContainText(["有未解決留言", "待審閱", "正常", "已歸檔"]);
           for (const label of ["Artifact／版本", "最後發布", "未解決留言串", "已儲存", "進行中派工", "失敗派工", "Git 歷史", "已歸檔檔案"]) {
             // eslint-disable-next-line no-await-in-loop
             await expect(zh.locator('dl[aria-label="狀態條件"]').getByRole("term").filter({hasText: new RegExp(`^${label}$`, "u")})).toHaveCount(1);

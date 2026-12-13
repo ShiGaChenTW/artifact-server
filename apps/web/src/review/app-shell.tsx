@@ -89,18 +89,21 @@ export function AppTopBar({
   const settingsCurrent = current("settings");
   const settingsLink = settingsHref ?? settingsLandingPath;
   // Settings pages about the installation (MCP, WebMCP, members, API keys,
-  // public links) choose no project; only the projects list and one project's
-  // settings keep the selector (ARTSV-34 decision 7).
-  const showProject = area !== "settings"
-    || ["project", "projects"].includes(parseSettingsRoute(window.location.pathname).kind);
+  // public links) choose no project; only the settings projects list keeps the
+  // selector (ARTSV-34 decision 7). One project's settings page takes its
+  // project from the address, so a selector there would offer a second,
+  // conflicting choice (design critique round 4, S10).
+  const showProject = projectControl !== undefined && projectControl !== null
+    && (area !== "settings" || parseSettingsRoute(window.location.pathname).kind === "projects");
   return (
     <header className="as-topbar">
       <a aria-label="Artifact Server" className="as-topbar__brand" href={reviewLink} onClick={onBrandClick} title="Artifact Server">
         <ArtifactMark className="as-topbar__mark" />
         <span className="as-topbar__brand-label">Artifact Server</span>
       </a>
-      {/* The rule after the mark separates it from the project; with no project control it would divide nothing. */}
-      {showProject ? <span aria-hidden="true" className="as-topbar__sep" /> : null}
+      {/* The rule after the mark separates it from the project. With no project control it stays,
+          unseen, so the area links keep the same x on every page (design critique round 4, S9). */}
+      <span aria-hidden="true" className="as-topbar__sep" data-empty={showProject ? undefined : ""} />
       {/* A fixed-width slot, filled or not, so the area links stay at the same x on every page. */}
       {/* On a phone the slot is one 44px target: the project icon shows and the control, which keeps the full name as its label, lies over it. */}
       <span className="as-topbar__project-slot">

@@ -4,7 +4,7 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 
 const siteDirectory = resolve(import.meta.dirname, "..");
 const outputDirectory = join(siteDirectory, "dist");
-const canonicalOrigin = "https://artifactserver.com";
+const canonicalOrigin = (process.env["ARTIFACT_SERVER_SITE_ORIGIN"] ?? "https://artifactserver.com").replace(/\/$/u, "");
 
 assert.ok(existsSync(outputDirectory), "Build apps/site before verifying agent surfaces.");
 

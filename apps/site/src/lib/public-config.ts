@@ -10,4 +10,11 @@
 export const artifactServerAppUrl: string | null =
   import.meta.env.PUBLIC_ARTIFACT_SERVER_APP_URL ?? null;
 
+/**
+ * The site's own origin, from Astro's `site` (ARTIFACT_SERVER_SITE_ORIGIN at
+ * build time, artifactserver.com by default), so a fork deployed on its own
+ * domain links to its own pages.
+ */
+export const siteOrigin: string = (import.meta.env.SITE ?? "https://artifactserver.com").replace(/\/$/u, "");
+
 export const repositoryUrl = "https://github.com/plannotator/artifact-server";

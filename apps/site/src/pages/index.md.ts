@@ -1,3 +1,5 @@
+import { siteOrigin } from "../lib/public-config";
+
 export const prerender = true;
 
 const markdown = `# Artifact Server
@@ -28,16 +30,16 @@ Open source under either the MIT License or the Apache License 2.0, at your opti
 
 ## Start
 
-- [Documentation](https://artifactserver.com/docs/index.md)
-- [Run it locally](https://artifactserver.com/docs/get-started/index.md)
-- [Built-in MCP server](https://artifactserver.com/docs/mcp/index.md)
-- [Review with coding agents](https://artifactserver.com/docs/agents/index.md)
-- [Deploy for a team](https://artifactserver.com/docs/deploy/index.md)
-- [Cloudflare deployment](https://artifactserver.com/docs/deploy/cloudflare/index.md)
-- [Compose deployment](https://artifactserver.com/docs/deploy/compose/index.md)
-- [Kubernetes deployment](https://artifactserver.com/docs/deploy/kubernetes/index.md)
-- [AWS deployment](https://artifactserver.com/docs/deploy/aws/index.md)
-- [Google Cloud deployment](https://artifactserver.com/docs/deploy/google-cloud/index.md)
+- [Documentation](${siteOrigin}/docs/index.md)
+- [Run it locally](${siteOrigin}/docs/get-started/index.md)
+- [Built-in MCP server](${siteOrigin}/docs/mcp/index.md)
+- [Review with coding agents](${siteOrigin}/docs/agents/index.md)
+- [Deploy for a team](${siteOrigin}/docs/deploy/index.md)
+- [Cloudflare deployment](${siteOrigin}/docs/deploy/cloudflare/index.md)
+- [Compose deployment](${siteOrigin}/docs/deploy/compose/index.md)
+- [Kubernetes deployment](${siteOrigin}/docs/deploy/kubernetes/index.md)
+- [AWS deployment](${siteOrigin}/docs/deploy/aws/index.md)
+- [Google Cloud deployment](${siteOrigin}/docs/deploy/google-cloud/index.md)
 - [Source](https://github.com/plannotator/artifact-server)
 `;
 

@@ -96,6 +96,49 @@ function coarsePointer(): boolean {
   return window.matchMedia("(pointer: coarse)").matches;
 }
 
+interface PlacedMarker {
+  readonly height: number;
+  /** How far in from the margin's edge: 0 for the first marker on a line. */
+  readonly right: number;
+  readonly threadId: string;
+  readonly width: number;
+  readonly x: number;
+  readonly y: number;
+}
+
+/** The margin marker's distance from the frame's right edge (the CSS default). */
+const markerEdge = 8;
+const markerGap = 4;
+
+/**
+ * Where each margin marker sits. Passages on one line share the line's row and
+ * line up across the margin, 4px apart, so a marker never drops lines below
+ * its passage (round 4, S4); passages on different lines stack down the margin
+ * with a gap between their touch targets, so neighbouring lines never share a
+ * hit box (R9).
+ */
+function placeMarkers(rects: readonly ReviewAnchorRect[], size: number, viewportHeight: number): PlacedMarker[] {
+  const step = size + markerGap;
+  const placed: PlacedMarker[] = [];
+  let lineTop = Number.NEGATIVE_INFINITY;
+  let lineHeight = 0;
+  let rowY = -step;
+  let inRow = 0;
+  for (const rect of rects.toSorted((a, b) => a.y - b.y)) {
+    const sameLine = Math.abs(rect.y - lineTop) < Math.max(4, Math.min(lineHeight, rect.height) / 2);
+    if (sameLine) {
+      inRow += 1;
+    } else {
+      lineTop = rect.y;
+      lineHeight = rect.height;
+      rowY = Math.max(4, rect.y, rowY + step);
+      inRow = 0;
+    }
+    placed.push({height: rect.height, right: markerEdge + inRow * step, threadId: rect.threadId, width: rect.width, x: rect.x, y: rowY});
+  }
+  return placed.filter(marker => marker.y + size <= viewportHeight);
+}
+
 const focusableSelector = "button:not([disabled]), textarea:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex='-1'])";
 
 /**
@@ -474,16 +517,7 @@ export function ReviewFrame(): React.ReactNode {
       title={composerText.viewerTitle(session.entryPath)}
     />
   );
-  // Markers stack down the margin with a gap between their touch targets, so
-  // two passages on neighbouring lines never share a hit box (R9).
-  const markerSize = coarsePointer() ? 44 : 28;
-  const markerStep = markerSize + 4;
-  let previousMarkerY = -markerStep;
-  const markers = anchorRects.toSorted((a, b) => a.y - b.y).map(rect => {
-    const y = Math.max(4, rect.y, previousMarkerY + markerStep);
-    previousMarkerY = y;
-    return {threadId: rect.threadId, x: rect.x, width: rect.width, height: rect.height, y};
-  }).filter(rect => rect.y + markerSize <= window.innerHeight);
+  const markers = placeMarkers(anchorRects, coarsePointer() ? 44 : 28, window.innerHeight);
   const currentSheet = sheet.generation === session.generation ? sheet : null;
   // The page's own landmark and heading (R27); the markers come before the
   // artifact in Tab order, so the frame is one stop on the way to them (R14).
@@ -510,7 +544,7 @@ export function ReviewFrame(): React.ReactNode {
             data-thread-id={rect.threadId}
             key={rect.threadId}
             onClick={() => handleSelect(rect.threadId)}
-            style={{top: rect.y}}
+            style={{right: rect.right, top: rect.y}}
             type="button"
           >
             {index + 1}

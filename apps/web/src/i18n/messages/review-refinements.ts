@@ -32,6 +32,7 @@ export const refinementText = defineMessages({
     focusHint: "Press ⌘\\ or Ctrl+\\ to show the controls.",
     focusRestore: (label: string, count: number) => `${label} (${count} open comment${count === 1 ? "" : "s"})`,
     openThreads: (count: number) => `${count} open thread${count === 1 ? "" : "s"}`,
+    catalogUnresolved: (count: number) => `${count.toLocaleString()} unresolved`,
     palette: {
       annotate: "Switch to Annotate",
       compare: "Compare versions",
@@ -59,7 +60,7 @@ export const refinementText = defineMessages({
       addressed: "待你確認",
       failed: "失敗的派工",
       held: "等 Agent",
-      loadFailed: "無法載入待處理項目，請重試。",
+      loadFailed: "無法載入需要你處理的項目，請重試。",
       open: "未解決留言串",
       retry: "重試",
       thread: (artifact, body) => `${artifact} 上的「${body}」`,
@@ -85,6 +86,7 @@ export const refinementText = defineMessages({
     focusHint: "按 ⌘\\ 或 Ctrl+\\ 可顯示工具列。",
     focusRestore: (label, count) => `${label}（${count} 則未解決留言）`,
     openThreads: (count) => `${count} 個未解決留言串`,
+    catalogUnresolved: (count) => `${count.toLocaleString()} 則未解決`,
     palette: {
       annotate: "切換到標註",
       compare: "比較版本",

@@ -121,29 +121,31 @@ export function ReviewSection({
           )}
         <p className="as-review-progress__counts">
           <span>{homeText.openCount} <strong>{review.openThreads}</strong></span>
-          <span>{homeText.sentCount} <strong>{review.openDispatchedThreads}</strong></span>
+          {/* A zero that leads nowhere is left out (design critique round 4, S12). */}
+          {review.openDispatchedThreads === 0
+            ? null
+            : <span>{homeText.sentCount} <strong>{review.openDispatchedThreads}</strong></span>}
         </p>
         {review.oldestOpenThreadAt === null
           ? null
           : <Quiet>{reviewText.oldestOpened(formatRelativeTime(review.oldestOpenThreadAt, now)).trim()}</Quiet>}
       </div>
-      <div className="as-review-progress__dispatches" id="dispatches">
-        {/* A plain row, "Dispatches: In progress 1", never a box that reads as a disabled field. */}
-        <h3>{reviewText.dispatchesLine}</h3>
-        {/* Only the states that hold a dispatch; with none, one quiet line. */}
-        {dispatchStates.every((entry) => review.dispatches[entry.state] === 0)
-          ? <Quiet>{reviewText.noDispatches}</Quiet>
-          : (
-            <dl className="as-dispatch-states">
-              {dispatchStates.filter((entry) => review.dispatches[entry.state] > 0).map((entry) => (
-                <div data-state={entry.state} data-tone={entry.tone} key={entry.state}>
-                  <dt>{entry.label}</dt>
-                  <dd>{review.dispatches[entry.state]}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-      </div>
+      {/* Home names the dispatch count once, in the readings (design critique round 4, S17): this
+          panel adds only the states that hold one, and with none it says nothing more. */}
+      {dispatchStates.every((entry) => review.dispatches[entry.state] === 0) ? null : (
+        <div className="as-review-progress__dispatches" id="dispatches">
+          {/* A plain row, "Dispatches: In progress 1", never a box that reads as a disabled field. */}
+          <h3>{reviewText.dispatchesLine}</h3>
+          <dl className="as-dispatch-states">
+            {dispatchStates.filter((entry) => review.dispatches[entry.state] > 0).map((entry) => (
+              <div data-state={entry.state} data-tone={entry.tone} key={entry.state}>
+                <dt>{entry.label}</dt>
+                <dd>{review.dispatches[entry.state]}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
     </section>
   );
 }

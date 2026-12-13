@@ -220,11 +220,15 @@
 .as-board-cards nav [data-level="3"] { padding-inline-start: 36px; }
 
 /* The board keeps two bars above the document, the title bar and these
-   controls, and none below (UXR-040); the bottom bar's row stays as empty
-   paper, so the document card keeps one height in Reading and Annotate
-   (round 3, R6). */
+   controls, and none below (UXR-040). The board runs on into the bottom
+   bar's row, so no strip of empty paper is left under it (round 4, S3), and
+   the viewport pads that row's height below the sheet, so the document card
+   keeps one place and height in Reading and Annotate (round 3, R6). */
 .as-app[data-review-mode="annotate"]:not([data-focus-mode="true"]) {
-  grid-template-rows: var(--as-bar-height) auto minmax(0, 1fr) var(--as-bottom-height);
+  grid-template-rows: var(--as-bar-height) auto minmax(0, 1fr);
+}
+.as-app[data-review-mode="annotate"]:not([data-focus-mode="true"]) .as-board[data-enabled="true"] .as-board__viewport {
+  padding-bottom: calc(24px + var(--as-bottom-height));
 }
 
 /*
@@ -356,6 +360,11 @@
 }
 .as-board[data-cards="false"] .as-board__rail { max-width: 200px; width: auto; }
 .as-board__rail .as-board-cards section:last-child { margin-bottom: 0; }
+/* Under the open catalog the rail is inert and steps back (round 4, T1). */
+.as-board__rail[data-obscured="true"] { opacity: 0.4; transition: opacity 120ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .as-board__rail[data-obscured="true"] { transition: none; }
+}
 @media (min-width: 1101px) {
   .as-board__rail .as-board__controls {
     -webkit-backdrop-filter: blur(10px) saturate(1.2);

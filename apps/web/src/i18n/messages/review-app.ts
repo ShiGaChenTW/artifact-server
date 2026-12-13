@@ -45,6 +45,7 @@ export const reviewAppText = defineMessages({
       withComments: "With comments",
       noComments: "No comments",
       filterCount: (count: number) => `${count} filters`,
+      activeLabel: (label: string) => `Filter: ${label}`,
       triggerLabel: (count: number) =>
         `Filter artifacts. ${count === 0 ? "No filters applied" : `${count} applied`}.`,
       popupLabel: "Filter artifacts",
@@ -315,6 +316,7 @@ export const reviewAppText = defineMessages({
       withComments: "有留言",
       noComments: "沒有留言",
       filterCount: (count: number) => `${count} 個篩選條件`,
+      activeLabel: (label: string) => `篩選：${label}`,
       triggerLabel: (count: number) =>
         `篩選 Artifact。${count === 0 ? "未套用篩選條件" : `已套用 ${count} 個`}。`,
       popupLabel: "篩選 Artifact",

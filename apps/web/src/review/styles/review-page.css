@@ -4257,3 +4257,11 @@
     min-width: 44px;
   }
 }
+
+/* At phone width the catalog's filter row is one 44px touch row: the filter
+   trigger and the sort field share one height whatever the pointer (round 4, S14). */
+@media (max-width: 760px) {
+  :root :is(.as-catalog-filter-trigger, .as-catalog-query-controls select, .as-catalog-query-controls .as-select) {
+    min-height: 44px;
+  }
+}

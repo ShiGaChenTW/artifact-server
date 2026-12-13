@@ -97,11 +97,12 @@ body {
 }
 /*
  * A phone sheet keeps a margin column for the comment markers, so a marker
- * never sits on the artifact's words (Q30). The column is the sheet's colour.
+ * never sits on the artifact's words (Q30). The column is the sheet's white
+ * in both themes: a plain document reads on a white sheet in dark too, and a
+ * dark column beside it cut the sheet in two (round 4, S5).
  */
 @media (max-width: 600px), (pointer: coarse) {
   .as-reader-frame[data-gutter="true"] { background: #ffffff; }
-  :root:not(.light) .as-reader-frame[data-gutter="true"][data-sheet="theme"] { background: var(--background); }
   .as-reader-frame[data-gutter="true"] iframe { width: calc(100% - 52px) !important; }
 }
 .as-reader-markers { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
@@ -121,12 +122,14 @@ body {
 /*
  * The marker's label: the comment's number and first words, in the interface
  * language, to the marker's left so it never covers the marker below (Q7).
+ * Its top is the marker's top, which is never above its passage's line, so it
+ * never reaches up over the end of the line before (round 4, S13).
  */
 .as-reader-marker__tip {
   background: var(--foreground); border-radius: 4px; color: var(--background);
   display: none; font: 500 12px/1.4 system-ui; max-width: 280px; overflow: hidden;
   padding: 4px 8px; pointer-events: none; position: absolute; right: calc(100% + 8px);
-  text-overflow: ellipsis; top: 50%; transform: translateY(-50%); white-space: nowrap;
+  text-overflow: ellipsis; top: 0; white-space: nowrap;
 }
 .as-reader-marker:hover .as-reader-marker__tip,
 .as-reader-marker:focus-visible .as-reader-marker__tip { display: block; }

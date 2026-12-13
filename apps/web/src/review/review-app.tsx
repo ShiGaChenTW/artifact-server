@@ -96,7 +96,7 @@ import {
 import {deriveTitleSend, titleWaitingLabel, titleWaitingTitle} from "./title-send.ts";
 import {BoardContext, BoardCards, BoardConnections, type BoardFilter, type BoardStats} from "./board-details.tsx";
 import type {ReviewOutlineEntry, ReviewAnchorRect} from "@/review-frame/protocol";
-import {ReviewBoard, useNarrowBoard, useReviewMode} from "./review-board.tsx";
+import {ReviewBoard, useReviewMode} from "./review-board.tsx";
 import {resizeText, useStoredWidth, WidthHandle, type WidthBounds} from "./resizable-width.tsx";
 import { ReviewPreview } from "./review-preview.tsx";
 import {descriptionRepeatsName, FileDescriptionLine} from "./file-description.tsx";
@@ -261,6 +261,9 @@ function CatalogFilters({
   } else if (activeFilterCount > 0) {
     triggerLabel = reviewAppText.filter.filterCount(activeFilterCount);
   }
+  // Q16: an applied filter is named as one, so the trigger never reads like
+  // a plain heading over a list that is in fact narrowed.
+  if (activeFilterCount > 0) triggerLabel = reviewAppText.filter.activeLabel(triggerLabel);
   const tags = [...new Set([...knownTags, ...tagFilters])].toSorted();
   const toggleTag = (tag: string): void => {
     onTagFiltersChange(
@@ -786,11 +789,6 @@ function ArtifactReview({
   const [boardStats, setBoardStats] = useState<BoardStats>({open: 0, awaiting: 0, sent: 0, resolved: 0});
   const [boardPeople, setBoardPeople] = useState<{readonly reviewers: readonly string[]; readonly targets: readonly string[]}>({reviewers: [], targets: []});
   const [boardCardsVisible, setBoardCardsVisible] = useState(true);
-  // The status card is the board's one count (UXR-040); when it is closed or
-  // an expanded context takes its place, the Comments button counts again (UXR-041).
-  const [boardStatusOpen, setBoardStatusOpen] = useState(true);
-  const [boardContextExpanded, setBoardContextExpanded] = useState(false);
-  const boardFolded = useNarrowBoard();
   useEffect(() => {
     const media = window.matchMedia("(min-width: 761px)");
     const update = () => setBoardWide(media.matches);
@@ -1847,8 +1845,6 @@ function ArtifactReview({
   const previewBytes = selectedVersion?.manifest.entries.reduce((sum, entry) => sum + entry.size, 0) ?? 0;
   const viewingCurrent = selectedVersion !== null && details !== null
     && selectedVersion.version.id === details.artifact.currentVersionId;
-  // On a folded board an expanded context replaces the cards (UXR-013).
-  const boardStatusShown = boardStatusOpen && !(boardContextExpanded && boardFolded);
   const boardSendsFromPanel = reviewMode.annotate && !focusMode && canComment
     && details !== null && selectedVersion !== null;
   // The title bar's send position reads the agent state alone, so its label is
@@ -2064,14 +2060,11 @@ function ArtifactReview({
           >
             <HugeiconsIcon aria-hidden="true" icon={LayoutLeftIcon} strokeWidth={1.6} />
             <span className="as-button__label">{readerText.catalog.trigger}</span>
-            {/* Annotate's ‹ n/N › already says how many artifacts there are
-                (UXR-042); a count of none is not shown (UXR-050). */}
+            {/* The count reads the same in Reading and Annotate, so the
+                button keeps one width and one meaning in both (round 4, S3);
+                a count of none is not shown (UXR-050). */}
             {catalogCounted && catalogItems.length > 0
-              ? reviewMode.annotate
-                // The held room is the number itself, unseen, so the button
-                // keeps its exact Reading width (Q10).
-                ? <span aria-hidden="true" className="as-bar-button__count-held">{catalogItems.length}</span>
-                : <span className="as-bar-button__count">{catalogItems.length}</span>
+              ? <span className="as-bar-button__count">{catalogItems.length}</span>
               : null}
           </button>
           <h1 title={previewName}>{previewName}</h1>
@@ -2207,13 +2200,9 @@ function ArtifactReview({
           >
             <HugeiconsIcon aria-hidden="true" icon={Comment01Icon} strokeWidth={1.6} />
             <span className="as-button__label">{readerText.title.comments}</span>
-            {/* A count shows only when there is something to count (UXR-050). */}
-            {!reviewMode.annotate ? (openCommentCount > 0 ? <span className="as-bar-button__count">{openCommentCount}</span> : null)
-              : boardStatusShown || boardStats.open === 0
-                // The count's room stays reserved, so the controls beside it
-                // do not move when the panel shows the status card instead.
-                ? (openCommentCount > 0 || boardStats.open > 0 ? <span aria-hidden="true" className="as-bar-button__count-held">{Math.max(openCommentCount, boardStats.open)}</span> : null)
-                : <span className="as-bar-button__count">{boardStats.open}</span>}
+            {/* A count shows only when there is something to count (UXR-050),
+                and the same count in Reading and Annotate (round 4, S3). */}
+            {openCommentCount > 0 ? <span className="as-bar-button__count">{openCommentCount}</span> : null}
           </button>
           {archived ? null : boardSendsFromPanel ? (
             <span className="as-titlebar__send" ref={setBoardSendSlot} />
@@ -2502,7 +2491,7 @@ function ArtifactReview({
                               <span aria-label={openCount > 0 ? refinementText.openThreads(openCount) : undefined}
                                 data-open-count={openCount > 0 ? openCount : undefined}>
                                 <HugeiconsIcon aria-hidden="true" icon={Comment01Icon} strokeWidth={1.8} />
-                                {openCount > 0 ? critiqueText.openComments(openCount) : reviewAppText.catalog.commentCount(commentCount)}
+                                {openCount > 0 ? refinementText.catalogUnresolved(openCount) : reviewAppText.catalog.commentCount(commentCount)}
                               </span>
                             </span>
                           )}
@@ -2759,9 +2748,9 @@ function ArtifactReview({
                 document sheet, widths, zoom, pan and the outline card. Only
                 Annotate adds the review layer: context, the status card,
                 comment cards and their connections. */}
-            <ReviewBoard zoomRequest={boardZoomRequest} enabled={!focusMode} cardsVisible={boardCardsVisible} onContextExpandedChange={setBoardContextExpanded}
+            <ReviewBoard zoomRequest={boardZoomRequest} enabled={!focusMode} cardsVisible={boardCardsVisible} railObscured={catalogOpen && boardWide}
               context={reviewMode.annotate ? <BoardContext people={boardPeople} version={selectedVersion} path={selectedPath} threads={comments.threads} versions={versions} onVersion={(id) => {setSelectedVersionId(id); setSelectedPath(null);}} /> : undefined}
-              cards={<BoardCards outline={boardComparing ? [] : boardOutline} showStatus={reviewMode.annotate} stats={boardStats} filter={boardFilter} onFilterChange={chooseBoardFilter} onSpaceChange={setBoardCardsVisible} onStatusChange={setBoardStatusOpen} />}>
+              cards={<BoardCards outline={boardComparing ? [] : boardOutline} showStatus={reviewMode.annotate} stats={boardStats} filter={boardFilter} onFilterChange={chooseBoardFilter} onSpaceChange={setBoardCardsVisible} />}>
             {detailError === null || targetFailed ? null : (
               <div className="as-preview-error" role="alert">{displayError(detailError)}</div>
             )}
@@ -3831,7 +3820,8 @@ function InspectorTabButton({
       type="button"
     >
       {label}
-      {count === undefined ? null : <span>{count}</span>}
+      {/* A tab names how many it holds; none is not counted (round 4, Q35). */}
+      {count === undefined || count === 0 ? null : <span>{count}</span>}
     </button>
   );
 }

@@ -291,3 +291,23 @@
     display: none;
   }
 }
+
+/*
+ * A comment just saved is brought into view and marked once: an Iris ring
+ * that fades back to the card's own edge. With reduced motion the ring holds
+ * still for the same time and then goes (round 4, S1).
+ */
+.as-comment-card[data-just-added="true"] {
+  animation: as-comment-added 1.6s ease-out;
+}
+
+@keyframes as-comment-added {
+  from { box-shadow: 0 0 0 2px var(--as-iris); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .as-comment-card[data-just-added="true"] {
+    animation: none;
+    box-shadow: 0 0 0 2px var(--as-iris);
+  }
+}

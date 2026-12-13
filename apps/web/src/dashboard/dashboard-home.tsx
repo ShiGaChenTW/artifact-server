@@ -9,7 +9,7 @@ import {refinementText} from "@/i18n/messages/review-refinements";
 import {formatBytes, formatRelativeTime, formatTimestamp} from "@/lib/presentation";
 import {homeTabHref, type HomeScope, type InsightsState} from "../home/home-head.tsx";
 import {dashboardOverviewPath} from "../review/review-routes.ts";
-import {attentionGroups, attentionTotal, type AttentionItem, type AttentionState} from "./dashboard-attention.tsx";
+import {attentionGroups, attentionTotal, type AttentionItem, type AttentionState, type AttentionThread} from "./dashboard-attention.tsx";
 import {artifactReviewHref, periodReadings} from "./dashboard-format.ts";
 
 const text = dashboardText.home;
@@ -37,7 +37,8 @@ export function AttentionList({state}: {readonly state: AttentionState}) {
       </div>
       {!loading && error !== null ? (
         <div className="as-attention__failure" role="alert">
-          <p>{attentionText.loadFailed}</p>
+          {/* Named as the list is named, 需要你處理, never 待處理 (design critique round 4, S7). */}
+          <p>{text.loadFailed}</p>
           <Button onClick={retry} size="sm" type="button" variant="outline">{attentionText.retry}</Button>
         </div>
       ) : (
@@ -87,6 +88,7 @@ export function AttentionList({state}: {readonly state: AttentionState}) {
  * changed when it is an unread version. The meta line never repeats the name.
  */
 function AttentionRow({item}: {readonly item: AttentionItem}) {
+  if (item.thread !== undefined) return <ThreadRow href={item.href} thread={item.thread} />;
   const description = item.description === undefined || item.description === "" || item.description === item.label
     ? null
     : item.description;
@@ -105,6 +107,39 @@ function AttentionRow({item}: {readonly item: AttentionItem}) {
           <span>{item.version === 1 ? attentionText.versionFirst : attentionText.versionUpdated(item.version)}</span>
           <time dateTime={item.createdAt}>{formatTimestamp(item.createdAt)}</time>
           {description === null ? null : <span className="as-attention__description">{description}</span>}
+        </span>
+      )}
+    </li>
+  );
+}
+
+/**
+ * One thread (design critique round 4, S8): the artifact and what the reviewer
+ * wrote is the link; under it, where the passage sits (第 N 處 · heading ·
+ * date), then the passage itself, set apart as quoted page text so the two
+ * read as different things. A whole-version comment has no passage.
+ */
+function ThreadRow({href, thread}: {readonly href: string; readonly thread: AttentionThread}) {
+  const place = [
+    thread.ordinal === null ? text.wholeVersion : text.threadPlace(thread.ordinal),
+    ...(thread.heading === undefined || thread.heading === "" ? [] : [thread.heading]),
+  ];
+  return (
+    <li data-thread="">
+      <a className="as-attention__name" href={href}>
+        <span className="as-attention__artifact">{thread.artifact}</span>
+        <span className="sr-only">{text.comment}</span>
+        <span className="as-attention__comment">{thread.body}</span>
+      </a>
+      <span />
+      <span className="as-attention__meta as-attention__place">
+        {place.map((part) => <span key={part}>{part}</span>)}
+        <time dateTime={thread.createdAt}>{formatTimestamp(thread.createdAt)}</time>
+      </span>
+      {thread.passage === "" ? null : (
+        <span className="as-attention__passage">
+          <span className="as-attention__passage-label">{text.passage}</span>
+          <q>{thread.passage}</q>
         </span>
       )}
     </li>
@@ -145,7 +180,8 @@ export function ReadingsCard({insights}: {readonly insights: InsightsState}) {
           // A failure count shows only when there is one to act on (Q15).
           detail={detail(({review}) => review.dispatches.failed === 0 ? "" : text.failed(review.dispatches.failed))}
           label={readingsText.dispatches}
-          value={figure(({review}) => review.dispatchesInWindow.toLocaleString())}
+          // The one place Home counts dispatches (S17); a zero that leads nowhere reads as a quiet dash (S12).
+          value={figure(({review}) => review.dispatchesInWindow === 0 ? "—" : review.dispatchesInWindow.toLocaleString())}
         />
         <StatCard
           change={period?.bytesChange}

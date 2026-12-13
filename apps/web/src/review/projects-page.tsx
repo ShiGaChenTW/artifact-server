@@ -224,11 +224,20 @@ function Totals({summaries}: {readonly summaries: ProjectSummaries}) {
       {figures.map(([label, value, href]) => (
         <div key={label}>
           <dt>{label}</dt>
-          <dd>{href === undefined ? value : <a href={href}>{value}</a>}</dd>
+          <dd>{href === undefined ? <Figure value={value} /> : <a href={href}>{value}</a>}</dd>
         </div>
       ))}
     </dl>
   );
+}
+
+/**
+ * A figure that is not a link: a zero reads as a quiet dash, so the strip
+ * draws the eye to the counts that hold something (design critique round 4,
+ * S12). A zero that links somewhere keeps its 0, because it is a control.
+ */
+function Figure({value}: {readonly value: string}) {
+  return value === "0" ? <span className="as-figure-zero">—</span> : <>{value}</>;
 }
 
 function StatusWord({summary}: {readonly summary: ProjectSummary}) {
@@ -349,7 +358,7 @@ function Figures({summary}: {readonly summary: ProjectSummary}) {
       {figures.map(([label, value, title]) => (
         <div key={label}>
           <dt>{label}</dt>
-          <dd title={title}>{value}</dd>
+          <dd title={title}><Figure value={value} /></dd>
         </div>
       ))}
     </dl>

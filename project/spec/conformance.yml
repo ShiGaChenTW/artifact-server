@@ -6878,6 +6878,42 @@ requirements:
     status: specified
     depends_on: [UXR-059]
     evidence: []
+  - id: UXR-061
+    kind: behavior
+    behavior: In the review frame a saved comment is scrolled into view, outlined briefly and announced, the composer keeps clear of the selected line and the lines around it, the margin markers of one line sit side by side, a marker label never covers the line above, the dark theme wash is as visible on the white sheet as the light one, and the phone margin is paper white in both themes.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: impeccable-critique}
+    acceptance:
+      behavior: {id: UXR-061-B, description: "A comment saved in Annotate is in view in the comments panel, marked, and announced as Comment N added; the composer box does not overlap the selected line widened by a line above and below; two comments on one line draw markers in one row 4px apart; a marker label's top is level with its marker."}
+      failure: {id: UXR-061-F, description: "With no room below the passage the composer opens above its lines; on the white sheet the dark theme's wash takes away no less lightness than the light theme's; at 390 pixels in the dark theme the margin beside the sheet is paper white."}
+    deployments: [local]
+    status: specified
+    depends_on: [UXR-059]
+    evidence: []
+  - id: UXR-062
+    kind: behavior
+    behavior: At 761 pixels and wider an open catalog takes the board controls it covers out of the tab order and the accessibility tree and fades them, Annotate shows the catalog and comment counts as Reading does with no empty strip under the board, the catalog badge reads N unresolved, the filter button names the active filter, and inspector tab counts of zero are not shown.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: impeccable-critique}
+    acceptance:
+      behavior: {id: UXR-062-B, description: "With the catalog open no Tab press reaches the board controls, which are inert, aria-hidden and faded, and closing the catalog restores them; Annotate shows the same catalog and comment counts as Reading and the document card keeps its box across the switch; the inspector and catalog name their counts and the active filter."}
+      failure: {id: UXR-062-F, description: "In Traditional Chinese at 390 pixels the catalog filter row is one row of 44px controls, the badge reads N 則未解決, an active filter is named on its button, and a count of zero shows no number."}
+    deployments: [local]
+    status: specified
+    depends_on: [UXR-060]
+    evidence: []
+  - id: UXR-063
+    kind: behavior
+    behavior: Outside Review one word names a thread that needs work (未解決, Open threads) and 需要你處理 names only the total, Home's thread rows show place, section and date under the comment with the passage apart, a zero that cannot be acted on reads as a dash, the top bar's areas hold their place on every page and the project settings page shows no project selector, the Share dialog's copy buttons share one style, and inline links and touch controls meet their target sizes.
+    owner: web-application
+    source: {file: review-refinements-spec.md, anchor: impeccable-critique}
+    acceptance:
+      behavior: {id: UXR-063-B, description: "Home lists each thread with its place, section and date and its passage set apart from the comment; zeros that cannot be clicked read as a dash; the projects status reads Open threads; the top bar's areas keep one x position across Home, Projects and both settings pages."}
+      failure: {id: UXR-063-F, description: "The Share dialog's copy buttons have one style; inline links reach a 24px target; on a touch phone the project menu rows and the settings controls are at least 44px tall."}
+    deployments: [local]
+    status: specified
+    depends_on: [UXR-061]
+    evidence: []
   - id: DSC-001
     kind: behavior
     behavior: An artifact carries an optional short description (1-30 characters, one line) and long description (1-200 characters), set, changed and cleared over HTTP, MCP and CLI under the current-version guard, returned by every artifact read with its author and anchor version, matched by file search on the short text, and never changing a version, content token, comment or link.

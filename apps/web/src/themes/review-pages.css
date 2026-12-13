@@ -428,3 +428,172 @@
     --as-hit: 44px;
   }
 }
+
+/* ── Design critique round 4 (S8, S9, S12, T3–T7) ─────────────────────────── */
+
+/* With no project control the rule after the mark stays, unseen, so the area
+   links never move between pages (S9). */
+:root .as-topbar__sep[data-empty] {
+  visibility: hidden;
+}
+
+/* A zero that leads nowhere is a quiet dash (S12). */
+:root .as-figure-zero {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+/* A thread on Home (S8): the artifact, then what the reviewer wrote; under it
+   where the passage sits; then the passage, set apart as quoted page text on a
+   tint, so the comment and the commented text read as two different things. */
+:root .as-attention__group li[data-thread] .as-attention__name {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+:root .as-attention__artifact {
+  color: var(--color-muted);
+  flex: none;
+  font-weight: 400;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:root .as-attention__comment {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:root .as-attention__place > :not(:last-child)::after {
+  content: "·";
+  margin-left: 14px;
+  margin-right: -10px;
+}
+
+:root .as-attention__passage {
+  align-items: baseline;
+  background: var(--color-hover);
+  border-radius: 4px;
+  color: var(--color-muted);
+  display: flex;
+  font-size: var(--type-caption);
+  gap: 8px;
+  grid-column: 1 / -1;
+  margin: 4px 0 2px;
+  min-width: 0;
+  padding: 3px 8px;
+}
+
+:root .as-attention__passage-label {
+  flex: none;
+  font-weight: 500;
+}
+
+:root .as-attention__passage q {
+  color: var(--color-ink);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Inline links in running text get a 24px hit area without moving the text
+   around them (T3, T4): the padding grows the target, the negative margin
+   gives the space back. */
+:root .as-page p a,
+:root .as-page .as-attention__queue a,
+:root .as-settings p a,
+:root .as-settings td a:not([data-slot="button-link"], .as-button),
+:root .as-share-dialog p a {
+  display: inline-block;
+  line-height: 18px;
+  margin-block: -3px;
+  padding-block: 3px;
+}
+
+/* Every copy button in the Share dialog, on every tab, is one style (S16): a
+   32px bordered button on the raised surface beside its value, icon 14px. The
+   Review link's and the agent prompt's keep their words; the rest are square. */
+:root .as-share-dialog .as-copy-button,
+:root .as-share-dialog .as-share-agent__prompt {
+  align-items: center;
+  background: var(--as-surface-raised);
+  border: 1px solid var(--as-border);
+  border-radius: 4px;
+  color: var(--as-text);
+  display: inline-flex;
+  flex: none;
+  font-size: var(--type-control);
+  font-weight: 500;
+  gap: 6px;
+  align-self: center;
+  height: 32px;
+  justify-content: center;
+  min-height: 32px;
+  min-width: 32px;
+  padding: 0 10px;
+  width: auto;
+}
+
+:root .as-share-secondary__row .as-copy-button,
+:root .as-share-agent-value .as-copy-button {
+  padding: 0;
+  width: 32px;
+}
+
+:root .as-share-dialog .as-copy-button:hover,
+:root .as-share-dialog .as-share-agent__prompt:hover:not(:disabled) {
+  background: var(--color-hover);
+}
+
+:root .as-share-dialog .as-copy-button svg,
+:root .as-share-dialog .as-share-agent__prompt svg {
+  height: 14px;
+  width: 14px;
+}
+
+/* At phone width the top bar's project menu lists 44px rows (T5). */
+@media (max-width: 760px) {
+  :root .as-project-option,
+  :root .as-project-action {
+    min-height: 44px;
+  }
+}
+
+/* A touch pointer gets 44px targets in the folder dialog (T6) and on the
+   settings pages' buttons and table links (T7). */
+@media (max-width: 760px) and (pointer: coarse) {
+  :root .as-folder-dialog button:not([data-slot="checkbox"], [role="checkbox"], [role="switch"]),
+  :root .as-folder-dialog input:not([type="checkbox"], [type="radio"], [type="hidden"]),
+  :root .as-folder-dialog select,
+  :root .as-folder-dialog .as-select__trigger,
+  :root .as-settings button:not([data-slot="checkbox"], [role="checkbox"], [role="switch"]),
+  :root .as-settings [data-slot="button"],
+  :root .as-settings [data-slot="button-link"],
+  :root .as-settings__nav a {
+    min-height: 44px;
+  }
+
+  :root .as-settings td a:not([data-slot="button-link"], .as-button) {
+    align-items: center;
+    display: inline-flex;
+    margin-block: 0;
+    min-height: 44px;
+    padding-block: 0;
+  }
+
+  /* The Share dialog's one copy style, at its touch size. */
+  :root .as-share-dialog .as-copy-button,
+  :root .as-share-dialog .as-share-agent__prompt {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  :root .as-share-secondary__row .as-copy-button,
+  :root .as-share-agent-value .as-copy-button {
+    width: 44px;
+  }
+}

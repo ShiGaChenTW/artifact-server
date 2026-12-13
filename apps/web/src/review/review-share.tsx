@@ -200,8 +200,8 @@ export function ReviewShareControl({
                 <h3 id="as-share-link-heading">{shareText.reviewHeading}</h3>
                 <div>
                   <code title={reviewLink ?? undefined}>{reviewLink ?? ""}</code>
+                  {/* Every copy in the dialog is the same bordered button beside its value (design critique round 4, S16); this one keeps its words. */}
                   <CopyButton
-                    className="as-button as-button--primary"
                     copiedLabel={shareText.copied}
                     label={shareText.copyReviewLink}
                     onCopied={clearFailure}
@@ -466,7 +466,6 @@ function ShareSecondaryLink({
         <small>{description}</small>
       </span>
       <CopyButton
-        className="as-icon-button"
         copiedLabel={shareText.copied}
         label={shareText.copySecondaryLink(label)}
         onCopied={onCopied}
